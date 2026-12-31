@@ -15,6 +15,7 @@ function callWith(full?: number, pro = true) {
 		room: { voice: true, video: false },
 		chatOn: false,
 		on: true,
+		reactions: { on: true },
 		screen: { allowed: false },
 		recording: { available: true, on: false, full },
 		route: { onHost: false },
@@ -44,6 +45,21 @@ describe("Record, when the Pro member's recordings are full", () => {
 		seen.recording.full = Date.now();
 		await new Promise((r) => setTimeout(r, 100));
 		expect(toast).not.toHaveBeenCalled();
+	});
+});
+
+describe('Reactions', () => {
+	it('are on until turned off, and wait for a call', async () => {
+		const call = callWith();
+		const screen = render(CallSwitch, { call: call as unknown as VoiceCall });
+		const reactions = screen.getByRole('checkbox', { name: 'Reactions', exact: true });
+		await expect.element(reactions).toBeChecked();
+		await screen.getByText('Reactions').click();
+		expect(call.control).toHaveBeenCalledWith({ type: 'voice-reactions', on: false });
+		call.reactions.on = false;
+		await expect.element(reactions).not.toBeChecked();
+		call.on = false;
+		await expect.element(reactions).toBeDisabled();
 	});
 });
 

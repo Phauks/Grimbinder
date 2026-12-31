@@ -475,6 +475,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 		title: 'showcase.groupLook',
 		items: [
 			{
+				// The icon on every page's bar (Trevor, 2026-12-28, "E: Expanding icon").
+				id: 'app-search',
+				icon: 'search',
+				title: 'showcase.appSearch',
+				line: 'showcase.appSearchLine',
+				target: { page: '/library' },
+				spot: '[data-testid="app-search-open"]'
+			},
+			{
 				id: 'theme',
 				icon: 'appearance',
 				title: 'showcase.theme',

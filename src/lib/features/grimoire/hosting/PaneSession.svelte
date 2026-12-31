@@ -2,21 +2,11 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { untrack, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import GameSettingsGroup from '#lib/features/game-settings/GameSettingsGroup.svelte';
 	import { settingsGroups } from '#lib/features/game-settings/settings-groups.ts';
-	import type { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
-	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
-	import RoomMapTools from '#lib/features/grimoire/seats/RoomMapTools.svelte';
-	import {
-		enterSeating,
-		leaveSeating,
-		mapInPane
-	} from '#lib/features/grimoire/seats/seating-mode.svelte.ts';
-	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import PaneFooter from '#lib/ui/layout/PaneFooter.svelte';
-	import Collapsible, { showSection } from '#lib/ui/primitives/Collapsible.svelte';
-	import PaneRoomMap from './PaneRoomMap.svelte';
+	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -30,8 +20,8 @@
 
 	/**
 	 * More's Session (Trevor, 2026-10-30: "pre and post game"; moved from the board's ⋯ menu into
-	 * the pane, 2026-11-18). What this moment of the game needs is first, then the room map, each
-	 * group of this game's settings and the online room as sections that open in place, one at a
+	 * the pane, 2026-11-18). What this moment of the game needs is first, then each group of this
+	 * game's settings and the online room as sections that open in place, one at a
 	 * time as Theme's do (Trevor, 2026-12-23), and End game is always in view at the foot. Items
 	 * that can't be used now are left out, not greyed (Trevor, 2026-10-27). A spectator's Session
 	 * has only Game info, as their ⋯ had (Trevor, 2026-11-15).
@@ -42,8 +32,6 @@
 		/** An ended game offers Reopen and New game in place of End game. */
 		ended: boolean;
 		onGameInfo: () => void;
-		grimoire: Grimoire;
-		seatArr: SeatArranging;
 		/** A Fabled, Loric or special rule for this game (moved from Seats, Trevor 2026-12-23). */
 		onAddRule: () => void;
 		/** Back to Character selection; only until Start game (Trevor, 2026-10-24). */
@@ -67,8 +55,6 @@
 		gameInfo,
 		ended,
 		onGameInfo,
-		grimoire,
-		seatArr,
 		onAddRule,
 		onCharacterSelection,
 		onLatePlayer,
@@ -86,24 +72,8 @@
 	}
 
 	const host = roomHost();
-	const gameCall = gameCallOf();
 	const gameId = $derived(gameSettings.gameId);
 	const GROUP = 'pane-session';
-	const MAP = 'session-room-map';
-	// The room map opens by itself for a game played in person and starts closed for one played
-	// online (Trevor, 2026-12-23), once for each game; after that the last section opened stays.
-	untrack(() => {
-		if (watching || sessionDialogs.mapShownFor === grimoire.game.gameId) return;
-		sessionDialogs.mapShownFor = grimoire.game.gameId;
-		const online = host.lobby?.place === 'online' || !!gameCall?.call?.on;
-		showSection(GROUP, MAP, !online);
-	});
-
-	/** Edit map: the map's tools here beside the board, or in the top bar on a phone. */
-	function editMap() {
-		sidePane.hide();
-		enterSeating(seatArr, 'session');
-	}
 	/** Opens the transfer's codes, starting a transfer when none is open. */
 	async function openTransfer() {
 		const transfer = roomTransfer();
@@ -112,47 +82,28 @@
 	}
 </script>
 
-{#if !watching && mapInPane(seatArr)}
-	<div class="session" data-testid="pane-session">
-		<div class="scroll" {@attach moreGlow}>
-			<h3 class="heading">{t('room.map.title')}</h3>
-			<RoomMapTools room={seatArr.room} />
-		</div>
-		<PaneFooter>
-			<span class="spacer"></span>
-			<Button
-				variant="accent"
-				icon="check"
-				data-way-back
-				onclick={() => leaveSeating(seatArr, grimoire)}>{t('room.map.done')}</Button
-			>
-		</PaneFooter>
-	</div>
-{:else}
-	<div class="session" data-testid="pane-session">
-		<div class="scroll" {@attach moreGlow}>
-			{#if watching}
-				{#if gameInfo}
-					<div class="now">{@render info()}</div>
-				{:else}
-					<NoneState icon="info" text={t('none.info')} fill />
-				{/if}
+<div class="session" data-testid="pane-session">
+	<div class="scroll" {@attach moreGlow}>
+		{#if watching}
+			{#if gameInfo}
+				<div class="now">{@render info()}</div>
 			{:else}
-				<div class="now">{@render now()}</div>
-				<div class="sections">{@render sections()}</div>
-				{#if feedback}<div class="feedback">{@render feedback()}</div>{/if}
+				<NoneState icon="info" text={t('none.info')} fill />
 			{/if}
-		</div>
-		{#if !watching && !ended}
-			<PaneFooter>
-				<span class="end">
-					<Button variant="danger" icon="close" onclick={() => onEnd && act(onEnd)}>End game</Button
-					>
-				</span>
-			</PaneFooter>
+		{:else}
+			<div class="now">{@render now()}</div>
+			<div class="sections">{@render sections()}</div>
+			{#if feedback}<div class="feedback">{@render feedback()}</div>{/if}
 		{/if}
 	</div>
-{/if}
+	{#if !watching && !ended}
+		<PaneFooter>
+			<span class="end">
+				<Button variant="danger" icon="close" onclick={() => onEnd && act(onEnd)}>End game</Button>
+			</span>
+		</PaneFooter>
+	{/if}
+</div>
 
 {#snippet info()}
 	<Button variant="quiet" icon="info" onclick={() => act(onGameInfo)}>Game info</Button>
@@ -200,9 +151,6 @@
 {/snippet}
 
 {#snippet sections()}
-	<Collapsible title={t('room.map.title')} storageKey={MAP} group={GROUP} level={3}>
-		<PaneRoomMap {grimoire} onEdit={editMap} />
-	</Collapsible>
 	{#if gameId}
 		{#each settingsGroups() as { value, label } (value)}
 			<Collapsible title={label} storageKey="session-{value}" group={GROUP} level={3}>
@@ -313,17 +261,8 @@
 	.feedback {
 		border-top: 1px solid var(--border);
 	}
-	.heading {
-		margin: 0 0 var(--space-2);
-		font-family: var(--font-control);
-		font-size: 1rem;
-		color: var(--heading);
-	}
 	.end {
 		display: grid;
-		flex: 1;
-	}
-	.spacer {
 		flex: 1;
 	}
 </style>

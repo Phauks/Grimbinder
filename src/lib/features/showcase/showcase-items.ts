@@ -1,3 +1,5 @@
+import { resolve } from '$app/paths';
+import type { ResolvedPathname } from '$app/types';
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -39,6 +41,10 @@ export interface ShowcaseGroup {
 }
 
 export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [...GAME_FEATURES, ...OTHER_FEATURES];
+
+/** The Features page with one feature open. */
+export const featureHref = (id: string): ResolvedPathname =>
+	`${resolve('/features')}#${id}` as ResolvedPathname;
 
 /** What to ring for a row: its own spot, or the tab of the pane view it opens. */
 export function spotOf({ spot, target }: ShowcaseItem): string | undefined {

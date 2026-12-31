@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canReact, reactionReaches } from './room-reactions.ts';
+import { allowReactions, canReact, reactionReaches } from './room-reactions.ts';
 import {
 	DEFAULT_COMMUNICATION,
 	newVoiceState,
@@ -52,5 +52,12 @@ describe('quick emoji reactions in the call', () => {
 		expect(canReact(chatOnly, table, 'ann')).toBe(false);
 		expect(canReact(switchCall(chatOnly, true, 'audio')!, table, 'ann')).toBe(true);
 		expect(canReact(newVoiceState(), table, 'dan')).toBe(false);
+	});
+
+	it('goes nowhere while whoever runs the room has them off', () => {
+		const off = allowReactions(newVoiceState(), false);
+		expect(canReact(off, table, STORYTELLER)).toBe(false);
+		expect(reach(off, 'ann')).toEqual([]);
+		expect(allowReactions(off, true)).toEqual(newVoiceState());
 	});
 });

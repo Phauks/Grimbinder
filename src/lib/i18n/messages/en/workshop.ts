@@ -96,7 +96,6 @@ export const workshop = {
 	'workshop.types.any': 'Any type',
 	'workshop.games.all': 'All games',
 	'workshop.tags.any': 'Any tag',
-	'workshop.searchPlaceholder': 'Names, authors, games or tags',
 	'workshop.table': 'Workshop',
 	'workshop.column.name': 'Name',
 	'workshop.column.nameFilter': 'The search box above the table searches names.',

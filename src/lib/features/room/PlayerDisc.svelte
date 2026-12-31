@@ -101,6 +101,8 @@
 		font-size: 0.9rem;
 	}
 	.away {
+		/* Inside its disc, not the size of an icon on its own (Trevor, 2026-12-28: "very large"). */
+		--icon-size: 0.85em;
 		position: absolute;
 		right: -0.3em;
 		bottom: -0.2em;

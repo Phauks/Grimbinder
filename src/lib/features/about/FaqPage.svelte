@@ -8,7 +8,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
-	import { faqGroups } from './faq.ts';
+	import { faqAnchor, faqGroups } from './faq.ts';
 
 	let touring = $state(false);
 	const groups = $derived(faqGroups());
@@ -21,7 +21,7 @@
 		<PageSection title={group.title} card>
 			<dl>
 				{#each group.questions as { question, answer, more } (question)}
-					<div>
+					<div id={decodeURIComponent(faqAnchor(question))}>
 						<dt>{question}</dt>
 						<dd>
 							{answer}
@@ -78,6 +78,10 @@
 		display: grid;
 		gap: var(--space-4);
 		margin: 0;
+	}
+	/* A question opened from a link stops a little under the top of the screen. */
+	dl > div {
+		scroll-margin-top: var(--space-6);
 	}
 	dt {
 		margin-bottom: var(--space-1);

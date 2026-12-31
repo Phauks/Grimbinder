@@ -200,6 +200,15 @@ export const FONTS: Record<FontId, FontInfo> = {
 		note: 'Poster capitals',
 		by: 'The Bebas Neue Project Authors',
 		load: () => import('@fontsource/bebas-neue/400.css')
+	},
+	rye: {
+		id: 'rye',
+		family: 'Rye',
+		fallback: serif,
+		displayWeight: 400,
+		note: 'Saloon sign',
+		by: 'Sorkin Type Co',
+		load: () => import('@fontsource/rye/400.css')
 	}
 };
 

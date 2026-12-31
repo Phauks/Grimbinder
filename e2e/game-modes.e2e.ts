@@ -2098,6 +2098,7 @@ test('Win Conditions opens the Script preview: each team, the game mode and the 
 	await page.getByTestId('script-list').getByText('Loose Talk', { exact: true }).tap();
 	for (const name of ['Bungler', 'Rival', 'Liar King'])
 		await expect(characters).toContainText(name);
+	await expect(win.getByText('Special Win Conditions')).toBeVisible();
 	await expect(win.getByTestId('how-to-win-mode')).toHaveCount(0);
 	// A game mode with its own way to win adds its line, in every town's preview. Its two
 	// scripts come from BotC Scripts through our Worker.

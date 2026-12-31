@@ -20,7 +20,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
-	import SearchField from '#lib/ui/primitives/SearchField.svelte';
+	import SearchBox from '#lib/features/search/SearchBox.svelte';
 	import DiscoverCard from './DiscoverCard.svelte';
 	import DiscoverLead from './DiscoverLead.svelte';
 	import DiscoverRow from './DiscoverRow.svelte';
@@ -144,15 +144,9 @@
 	>
 {/snippet}
 
-<Page>
+<Page searchOpen>
 	{#snippet toolbar()}
-		<SearchField
-			label={t('workshop.discover.search')}
-			placeholder={t('workshop.discover.searchShort')}
-			shortcut
-			bind:value={term}
-			oncommit={search}
-		/>
+		<SearchBox bind:value={term} onlist={search} />
 	{/snippet}
 	{#snippet actions()}
 		<IconButton

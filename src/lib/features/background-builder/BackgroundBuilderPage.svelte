@@ -17,7 +17,6 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -156,19 +155,19 @@
 					onSelect: () => void withSaved((file) => void useBackground(file))
 				}
 			]}
-		>
-			<IconButton
-				icon="publish"
-				label={t('workshop.publish.button')}
-				short={t('workshop.publish.confirm')}
-				disabled={!draft.ready}
-				onclick={() =>
+			own={{
+				value: 'publish',
+				icon: 'publish',
+				label: t('workshop.publish.button'),
+				short: t('workshop.publish.confirm'),
+				disabled: !draft.ready,
+				onSelect: () =>
 					void withSaved((file) => {
 						publishing = file;
 						publishOpen = true;
-					})}
-			/>
-		</BuilderTools>
+					})
+			}}
+		/>
 	{/snippet}
 
 	{#if sided.current}

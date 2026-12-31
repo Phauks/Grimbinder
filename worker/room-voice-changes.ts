@@ -1,4 +1,5 @@
 /** What a voice message changes in a room's call: its rooms, phase and rules (room-voice.ts). */
+import { allowReactions } from '../src/lib/core/sync/room-reactions.ts';
 import { type VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import {
 	allToTown,
@@ -52,6 +53,8 @@ export function changed(
 			return setMovementLocked(voice, !message.free);
 		case 'voice-call':
 			return setCall(voice, roster, message.members);
+		case 'voice-reactions':
+			return allowReactions(voice, message.on);
 		case 'voice-listen':
 			return { ...voice, storytellerListens: message.on ? true : undefined };
 		case 'voice-communication': {

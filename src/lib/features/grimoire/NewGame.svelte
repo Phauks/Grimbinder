@@ -51,7 +51,9 @@
 		clearNextGame,
 		lastGameSeats,
 		readNextGame,
+		sameName,
 		setNextGame,
+		withoutName,
 		withoutNames,
 		type NextGame
 	} from '#lib/features/game/next-game.ts';
@@ -355,7 +357,9 @@
 		};
 		const local = host === 'local';
 		const names = from[table ? 'table' : compact ? 'board' : local ? 'local' : 'storyteller'];
-		return (names ?? []).filter((name): name is string => !!name);
+		// Whoever runs the game has no seat in it, even if they played in the last one.
+		const runs = !table && host === 'storyteller' ? storytellerName.current : '';
+		return (names ?? []).filter((name): name is string => !!name && !sameName(name, runs));
 	});
 	const canKeep = $derived(keptNames.length > 0);
 	/** Chosen in the Room, its people take the seats (carrySeats), so no last names come along. */
@@ -420,11 +424,13 @@
 		}
 	}
 
+	const kept = (seats: NextGame) =>
+		host === 'storyteller' ? withoutName(seats, storytellerName.current) : seats;
 	/** The players for the game about to be created, as Keep seats says. */
 	function carrySeats(): number | undefined {
 		if (compact) {
 			const next = readNextGame();
-			if (next && !seatsKept) setNextGame(withoutNames(next));
+			if (next) setNextGame(seatsKept ? kept(next) : withoutNames(next));
 			return undefined;
 		}
 		const here = gathered?.names(host === 'app');
@@ -433,7 +439,7 @@
 			return Math.max(MIN_PLAYERS, here.length);
 		}
 		if (!seatsKept || !lastSeats) return undefined;
-		setNextGame(lastSeats);
+		setNextGame(kept(lastSeats));
 		return lastSeats.names.length;
 	}
 	/** Each choice with the line that says when to use it, under Host and in its list. */

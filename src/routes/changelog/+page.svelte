@@ -113,7 +113,6 @@
 		label={t('shell.searchChanges')}
 		placeholder={t('shell.searchChanges')}
 		bind:value={query}
-		shortcut
 		testid="changelog-search"
 	/>
 {/snippet}

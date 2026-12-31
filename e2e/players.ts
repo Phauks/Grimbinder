@@ -223,7 +223,7 @@ export async function paneButton(page: Page, view: PaneTab, name: string | RegEx
  */
 export async function sessionSection(
 	page: Page,
-	name: 'Room map' | 'Day' | 'Players’ devices' | 'Bag draw' | 'Online room'
+	name: 'Day' | 'Players’ devices' | 'Bag draw' | 'Online room'
 ): Promise<Locator> {
 	const session = (await openPane(page, 'Session')).getByTestId('pane-session');
 	const head = session.getByRole('button', { name, exact: true });

@@ -108,7 +108,7 @@ test("Discover's search box opens Search with the words typed, and Categories is
 }) => {
 	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: all } }));
 	await page.goto('/workshop/discover');
-	const box = page.getByRole('searchbox', { name: 'Search the Workshop' });
+	const box = page.getByRole('searchbox', { name: 'Search everything' });
 	await box.fill('three coins');
 	await box.press('Enter');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Search');
