@@ -122,8 +122,9 @@ test('Import takes an art pack over 1 MB @data-check', async ({ page }) => {
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify(pack).padEnd(1_500_000))
 	});
-	const row = page.getByTestId('library-table').getByRole('button', { name: /^Inked/ });
-	await expect(row).toHaveAttribute('data-kind', 'art');
+	// It opens in the Library, over the list on a phone.
+	const added = page.getByRole('dialog', { name: 'Inked' });
+	await expect(added.getByRole('list', { name: 'Pictures' }).getByRole('img')).toHaveCount(1);
 });
 
 test("the Storyteller's art is offered to phones, which choose it", async ({
