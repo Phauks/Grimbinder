@@ -667,9 +667,27 @@ export function resolveLetteringFont(
 	theme: Theme,
 	made?: MadeFonts
 ): FontId {
-	const standard = theme.fonts.heading === getTheme(DEFAULT_THEME_ID).fonts.heading;
-	const lettered = standard && LETTERING_LETTERS.test(words.normalize('NFC'));
-	const heading = lettered ? LETTERING_FONT : theme.fonts.heading;
+	const lettered = LETTERING_LETTERS.test(words.normalize('NFC'));
+	return headingUnlessChosen(lettered ? LETTERING_FONT : undefined, prefs, theme, made);
+}
+
+/** Page and section titles are in the capitals of the logo's small line (Trevor, 2026-12-31). */
+export const TITLE_FONT: FontId = 'josefin-sans';
+
+/** The font of page and section titles: the sign's capitals until someone chose another. */
+export function resolveTitleFont(prefs: Preferences, theme: Theme, made?: MadeFonts): FontId {
+	return headingUnlessChosen(TITLE_FONT, prefs, theme, made);
+}
+
+/** The headings' font, with `standard` in place of the app's own where nobody chose one. */
+function headingUnlessChosen(
+	standard: FontId | undefined,
+	prefs: Preferences,
+	theme: Theme,
+	made?: MadeFonts
+): FontId {
+	const own = theme.fonts.heading === getTheme(DEFAULT_THEME_ID).fonts.heading;
+	const heading = (own && standard) || theme.fonts.heading;
 	return resolveFonts(prefs, { ...theme, fonts: { ...theme.fonts, heading } }, made).heading;
 }
 
