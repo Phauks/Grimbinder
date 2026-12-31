@@ -1008,7 +1008,8 @@ test('the draw reveals tiles, keeps a held tile and lands on seats', async ({ pa
 	const name = (await reveal.getByRole('img').first().getAttribute('aria-label'))!.split(
 		' token'
 	)[0];
-	await expect(reveal.getByTestId('reveal-about')).not.toContainText(name);
+	// An ability may still name its own character, as the Outlaw's does.
+	await expect(reveal.getByTestId('reveal-about').getByText(name, { exact: true })).toHaveCount(0);
 	await expect(reveal.getByTestId('reveal-ability')).not.toBeEmpty();
 	// A name given after the token showed: the pencil goes back to the names (Trevor, 2026-12-04).
 	await reveal.getByRole('button', { name: 'Change your name' }).tap();
