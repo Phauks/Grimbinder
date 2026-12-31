@@ -644,10 +644,10 @@ test('bag tiles show numbers, letters, symbols, colours, emoji or a random mix, 
 	}
 	await choose('Colours');
 	// The colour fills the whole token (Trevor, 2026-10-17).
-	await expect(page.getByRole('button', { name: 'Tile Red', exact: true })).toHaveCSS(
-		'background-color',
-		'rgb(255, 0, 0)'
-	);
+	const red = page.getByRole('button', { name: 'Tile Red', exact: true });
+	await expect(red.locator('.face')).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+	const [whole, colour] = [await red.boundingBox(), await red.locator('.face').boundingBox()];
+	expect(colour!.width).toBeGreaterThan(whole!.width * 0.7);
 	await choose('Emoji');
 	await expect(page.getByRole('button', { name: 'Tile Apple', exact: true })).toContainText('🍎');
 	await choose('Random');
@@ -687,7 +687,7 @@ test('with Require a name, the token stays hidden until a name is given', async 
 	await reveal.getByRole('textbox', { name: 'Other name' }).fill('Ana');
 	await expect(reveal.getByTestId('reveal-player').getByTestId('player-badge')).toHaveText('Ana');
 	await show.tap();
-	await expect(reveal.getByTestId('reveal-name')).not.toBeEmpty();
+	await expect(reveal.getByTestId('reveal-about')).not.toBeEmpty();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByRole('button', { name: 'Tile 1, drawn' })).toBeDisabled();
 });
@@ -999,13 +999,18 @@ test('the draw reveals tiles, keeps a held tile and lands on seats', async ({ pa
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
 	const reveal = page.getByTestId('reveal');
 	await expect(reveal).toBeVisible();
-	await expect(reveal.getByTestId('reveal-name')).not.toBeEmpty();
-	// The token never covers the name or the ability (Trevor, 2026-10-17).
+	await expect(reveal.getByTestId('reveal-about')).not.toBeEmpty();
+	// The token never covers the type or the ability (Trevor, 2026-10-17).
 	const token = (await reveal.getByRole('img').first().boundingBox())!;
-	const caption = (await reveal.getByTestId('reveal-name').boundingBox())!;
+	const caption = (await reveal.getByTestId('reveal-about').boundingBox())!;
 	expect(token.y + token.height).toBeLessThanOrEqual(caption.y + 1);
-	// The name and ability are Character selection's shared row, not their own text (Trevor, 2026-10-31).
-	await expect(reveal.getByTestId('reveal-name').locator('.ring-row')).toHaveCount(1);
+	// The token says the name, so under it come only the type and the ability (Trevor, 2026-12-31).
+	const name = (await reveal.getByRole('img').first().getAttribute('aria-label'))!.split(
+		' token'
+	)[0];
+	// An ability may still name its own character, as the Outlaw's does.
+	await expect(reveal.getByTestId('reveal-about').getByText(name, { exact: true })).toHaveCount(0);
+	await expect(reveal.getByTestId('reveal-ability')).not.toBeEmpty();
 	// A name given after the token showed: the pencil goes back to the names (Trevor, 2026-12-04).
 	await reveal.getByRole('button', { name: 'Change your name' }).tap();
 	await expect(reveal.getByTestId('reveal-token')).toHaveCount(0);
@@ -1867,9 +1872,9 @@ test('a locked draw asks for the PIN to unlock and shows tokens only while held'
 	await page.getByRole('button', { name: /^Tile 1/ }).tap();
 	const reveal = page.getByRole('dialog', { name: /^Tile/ });
 	await expect(reveal.getByTestId('reveal-hold')).toHaveCount(0);
-	await expect(reveal.getByTestId('reveal-name')).not.toBeEmpty();
+	await expect(reveal.getByTestId('reveal-about')).not.toBeEmpty();
 	// No long-press buzz on the shown token or its text either (Trevor, 2026-10-25).
-	for (const id of ['reveal-token', 'reveal-name']) {
+	for (const id of ['reveal-token', 'reveal-about']) {
 		const buzzless = await reveal.getByTestId(id).evaluate((el) => {
 			const touch = new TouchEvent('touchstart', { cancelable: true, bubbles: true });
 			el.dispatchEvent(touch);
@@ -2060,7 +2065,7 @@ test('Hold to see character, a Bag draw setting, shows the token only while held
 	await page.getByRole('button', { name: /^Tile 1/ }).tap();
 	const reveal = page.getByRole('dialog', { name: /^Tile/ });
 	const hold = reveal.getByTestId('reveal-hold');
-	await expect(reveal.getByTestId('reveal-name')).toBeEmpty();
+	await expect(reveal.getByTestId('reveal-about')).toBeEmpty();
 	// No long-press buzz half a second in (Trevor, 2026-10-25): the touch's default is cancelled.
 	const buzzless = await hold.evaluate((el) => {
 		const touch = new TouchEvent('touchstart', { cancelable: true, bubbles: true });
@@ -2086,11 +2091,11 @@ test('Hold to see character, a Bag draw setting, shows the token only while held
 		return !!img && img.complete && img.naturalWidth > 0;
 	});
 	expect(drawnAtOnce).toBe(true);
-	await expect(reveal.getByTestId('reveal-name')).not.toBeEmpty();
+	await expect(reveal.getByTestId('reveal-about')).not.toBeEmpty();
 	const held = (await hold.boundingBox())!;
 	expect(Math.abs(held.y + held.height / 2 - (before.y + before.height / 2))).toBeLessThan(1);
 	await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
-	await expect(reveal.getByTestId('reveal-name')).toBeEmpty();
+	await expect(reveal.getByTestId('reveal-about')).toBeEmpty();
 	await expect(reveal.getByRole('button', { name: 'Confirm' })).toBeEnabled();
 	// Seen, closing it finishes the draw (Trevor, 2026-10-22: no "held" once seen).
 	await page.keyboard.press('Escape');
@@ -2120,13 +2125,13 @@ test("Slot machine reveal, a Bag draw setting, spins the token before it stops o
 	const token = reveal.getByTestId('reveal-token');
 	// Spinning: the name and Confirm wait for the reel to stop.
 	await expect(token).toHaveAttribute('data-spinning', '');
-	await expect(reveal.getByTestId('reveal-name')).toBeEmpty();
+	await expect(reveal.getByTestId('reveal-about')).toBeEmpty();
 	await expect(page.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	// Closed while it spins, the character wasn't seen: the tile stays held for that seat.
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Tile 1, held by Seat 1' }).tap();
 	await expect(token).not.toHaveAttribute('data-spinning');
-	await expect(reveal.getByTestId('reveal-name')).not.toBeEmpty();
+	await expect(reveal.getByTestId('reveal-about')).not.toBeEmpty();
 	await expect(page.getByRole('button', { name: 'Confirm' })).toBeEnabled();
 });
 

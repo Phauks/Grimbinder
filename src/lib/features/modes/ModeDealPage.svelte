@@ -448,7 +448,7 @@
 	}
 </script>
 
-<Page title={dealTitle(gameId)}>
+<Page title={dealTitle(gameId)} fill>
 	{#snippet actions()}
 		<IconButton icon="reset" label={t('modes.deal.restart')} onclick={() => (restarting = true)} />
 	{/snippet}
