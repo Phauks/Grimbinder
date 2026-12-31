@@ -192,6 +192,7 @@ async function tellViews(
 			you: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
 			...(canReact(voice, roster, speaker) && { react: true as const }),
+			...(voice.noReactions && { noReactions: true as const }),
 			...screenView(voice, roster, mod, speaker),
 			...(voice.noVoice && { noVoice: true as const }),
 			...(voice.noVideo && { noVideo: true as const }),

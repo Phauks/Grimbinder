@@ -34,9 +34,17 @@ export function notices(
 	);
 }
 
-/** Whether `who` may react now: the call is on, and they may be seen or heard in it. */
+/** Whether `who` may react now: the call is on with reactions, and they may be seen or heard in it. */
 export function canReact(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
-	return hasMedia(voice) && mayBeNoticed(voice, members, who);
+	return !voice.noReactions && hasMedia(voice) && mayBeNoticed(voice, members, who);
+}
+
+/** The room lets people react, as it does until someone says otherwise, or stops them all. */
+export function allowReactions(voice: VoiceState, on: boolean): VoiceState {
+	const next = { ...voice };
+	if (on) delete next.noReactions;
+	else next.noReactions = true;
+	return next;
 }
 
 /** Who among `everyone` gets a reaction of `sender`, themselves included; nobody when they may not. */

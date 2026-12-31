@@ -228,13 +228,17 @@ describe('voice protocol: your own camera and microphone', () => {
 describe('how long a call description may be', () => {
 	const sdp = (length: number) => 'v'.repeat(length);
 
-	it('lets any device share its screen, and only whoever runs the room allow it', () => {
+	it('lets any device share its screen, and only whoever runs the room allow it, or reactions', () => {
 		const share = parseVoiceMessage({ type: 'voice-screen', on: true })!;
 		expect(share).toEqual({ type: 'voice-screen', on: true });
 		expect(storytellerOnly(share)).toBe(false);
 		const allow = parseVoiceMessage({ type: 'voice-screens', on: true, more: 1 })!;
 		expect(allow).toEqual({ type: 'voice-screens', on: true });
 		expect(storytellerOnly(allow)).toBe(true);
+		const reactions = parseVoiceMessage({ type: 'voice-reactions', on: false, more: 1 })!;
+		expect(reactions).toEqual({ type: 'voice-reactions', on: false });
+		expect(storytellerOnly(reactions)).toBe(true);
+		expect(parseVoiceMessage({ type: 'voice-reactions' })).toBeNull();
 		expect(parseVoiceMessage({ type: 'voice-screen', on: false, member: 4 })).toBeNull();
 		expect(parseVoiceMessage({ type: 'voice-screen' })).toBeNull();
 		expect(parseVoiceMessage({ type: 'voice-unseen', screen: true })).toEqual({

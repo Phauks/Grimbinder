@@ -33,14 +33,15 @@ function room() {
 		socket,
 		receive,
 		/** The call is on; a spectator who only listens may send neither. */
-		start(cantSend: MediaKind[] = []) {
+		start(cantSend: MediaKind[] = [], off: object = {}) {
 			receive({ type: 'voice-ice', iceServers: [] });
 			receive({
 				type: 'voice-view',
 				on: true,
 				view: { here: 'town', rooms: [], communication: {} },
 				names: {},
-				cantSend
+				cantSend,
+				...off
 			});
 		}
 	};
@@ -135,6 +136,25 @@ describe('voice and video set-up', () => {
 		// Seated: what they may send now is set up first.
 		start();
 		await expect.element(screen.getByTestId('call-setup')).toBeVisible();
+	});
+
+	// Trevor, 2026-12-28: "Don't show the icons for video if video is off, same for voice".
+	it('has a button only for what the room has on', async () => {
+		callSettings.update({ ready: true });
+		const { socket, start } = room();
+		const screen = render(CallSetupTest, { socket });
+		const buttons = () =>
+			['call-mic', 'call-camera', 'call-react'].filter((id) => screen.getByTestId(id).query());
+		start();
+		await expect.poll(buttons).toEqual(['call-mic', 'call-camera', 'call-react']);
+		start([], { noVideo: true });
+		await expect.poll(buttons).toEqual(['call-mic', 'call-react']);
+		start([], { noVoice: true, noReactions: true });
+		await expect.poll(buttons).toEqual(['call-camera']);
+		// A spectator who only listens still sees what the room has, disabled.
+		start(['audio', 'video']);
+		await expect.poll(buttons).toEqual(['call-mic', 'call-camera', 'call-react']);
+		await expect.element(screen.getByTestId('call-camera')).toBeDisabled();
 	});
 
 	it('joins unasked after that, and the Call view says when the microphone is blocked', async () => {
