@@ -17,6 +17,8 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
+	import { usingMouse } from '#lib/ui/using-mouse.svelte.ts';
+	import SavedReplies from './SavedReplies.svelte';
 
 	/**
 	 * Where a chat's message is typed: what it answers or that it changes an earlier one above
@@ -42,6 +44,8 @@
 		consultable?: boolean;
 		/** In place of `consult`, during a call: the button that asks for a private talk there. */
 		talk?: Snippet;
+		/** The Storyteller's saved replies over the field: a private chat of theirs. */
+		saved?: boolean;
 		/** What the + before the field sends; none leaves the + out. */
 		attach?: MenuEntry[];
 		onSend: () => void;
@@ -59,6 +63,7 @@
 		consult = $bindable(false),
 		consultable = false,
 		talk,
+		saved = false,
 		attach,
 		onSend,
 		onCancel
@@ -72,14 +77,18 @@
 	const choices = $derived(query === undefined ? [] : mentionChoices(people, query));
 
 	let say = $state<HTMLElement>();
-	/** Puts `name` in for the @ being typed, and the caret after it to type on. */
-	async function mention(name: string): Promise<void> {
-		value = withMention(value, name);
-		// Once the field shows it, not a frame later: what is typed next goes after the name.
+	/** The caret after what the field holds, to type on or send. */
+	async function typeOn(): Promise<void> {
+		// Once the field shows it, not a frame later: what is typed next goes after it.
 		await tick();
 		const input = say?.querySelector('input');
 		input?.focus();
 		input?.setSelectionRange(value.length, value.length);
+	}
+	/** Puts `name` in for the @ being typed. */
+	function mention(name: string): void {
+		value = withMention(value, name);
+		void typeOn();
 	}
 
 	function send(): boolean {
@@ -116,6 +125,16 @@
 		</div>
 	{/if}
 	<p class="problem" aria-live="polite" data-testid="chat-problem">{problem ?? ''}</p>
+	{#if saved}
+		<!-- With a mouse, Enter then sends it; a finger's press doesn't open the keyboard. -->
+		<SavedReplies
+			bind:value
+			disabled={!canSend || editing}
+			onPick={() => {
+				if (usingMouse()) void typeOn();
+			}}
+		/>
+	{/if}
 	<div class="say" class:attaches={!!attach} bind:this={say}>
 		{#if attach}
 			<Menu
@@ -171,6 +190,13 @@
 		gap: var(--space-2);
 		padding: var(--space-2) var(--space-3);
 		border-block-start: 1px solid var(--border);
+	}
+	/* A phone on its side (ChatThread's height). */
+	@container chat-thread (block-size < 14rem) {
+		.composer {
+			gap: var(--space-1);
+			padding-block: var(--space-1);
+		}
 	}
 	.consult {
 		display: flex;
