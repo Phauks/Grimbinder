@@ -52,7 +52,6 @@ describe('glossary terms', () => {
 		const missing = GLOSSARY.filter((t) => !found.has(t.id)).map((t) => t.term);
 		// The rest are words the app shows, or that scripts for this game use in their own text.
 		expect(missing).toEqual([
-			'Might',
 			'Register',
 			'Each night*',
 			'Once per game',

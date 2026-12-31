@@ -11,7 +11,7 @@ export const rulings = {
 	'rulings.pick.add': 'Add answer',
 	'rulings.pick.yes': 'Yes',
 	'rulings.pick.no': 'No',
-	'rulings.grim': 'Show the grim',
+	'rulings.grim': 'Share Storyteller View',
 	'rulings.grim.line': 'Characters and reminders. Never names or notes.',
 	'rulings.grim.tooBig': 'This script is too big to send',
 	'rulings.to': 'Ask',

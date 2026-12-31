@@ -9,13 +9,13 @@
 import type { Night } from './bands.ts';
 
 /**
- * The same ability said another way, in the words the patterns below read: "Pick 1 player" as
+ * The same ability said another way, in the words the patterns below read: "Select 1 player" as
  * "choose a player", "Every night" and "Night 1" as "each night" and "1st night", and "Nights 2+"
  * as "each night*" (each night but the first).
  */
 function inKnownWords(ability: string): string {
 	return ability
-		.replace(/\bpick(s?)\b/gi, 'choose$1')
+		.replace(/\b(?:pick|select)(s?)\b/gi, 'choose$1')
 		.replace(/\b(choose|chooses) 1\b/gi, '$1 a')
 		.replace(/\bnights 2\+/gi, 'each night*')
 		.replace(/\bnight 1\b/gi, '1st night')

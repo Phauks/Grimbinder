@@ -43,6 +43,8 @@
 		align-items: center;
 		gap: var(--menu-gap);
 		position: absolute;
+		/* Over the bar it stands on. */
+		z-index: var(--z-above);
 		top: calc(var(--app-top) + var(--menu-inset));
 		left: calc(env(safe-area-inset-left) + var(--menu-inset));
 	}

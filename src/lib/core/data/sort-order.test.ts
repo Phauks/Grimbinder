@@ -24,6 +24,15 @@ describe('sortOrderRank', () => {
 		);
 	});
 
+	it('ranks "Once, during the day" and "The first time" as openings', () => {
+		expect(sortOrderRank('Once, during the day: Publicly select 1 player.')).toBe(
+			SORT_ORDER_PHRASES.indexOf('Once, during the day')
+		);
+		expect(sortOrderRank('The first time you are nominated, if')).toBe(
+			SORT_ORDER_PHRASES.indexOf('The first time')
+		);
+	});
+
 	it('matches whole words only, and ranks the rest last', () => {
 		expect(sortOrderRank('Your neighbours are something')).toBe(SORT_ORDER_PHRASES.length);
 		expect(sortOrderRank('Nominees die.')).toBe(SORT_ORDER_PHRASES.length);

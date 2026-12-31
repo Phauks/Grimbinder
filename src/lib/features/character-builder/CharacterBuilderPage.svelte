@@ -27,7 +27,6 @@
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import CharacterHelper from './CharacterHelper.svelte';
 	import CharacterForm from './CharacterForm.svelte';
@@ -157,13 +156,15 @@
 			clearLabel={savedRecord ? t('character-builder.delete') : t('character-builder.clear')}
 			clearDisabled={!savedRecord && isEmptyCharacterDraft(d)}
 			onClear={() => (savedRecord ? (deleteOpen = true) : (clearOpen = true))}
-		>
-			{#if helperOn() && !sided.current}<IconButton
-					icon="assistance"
-					label={t('helper.title')}
-					onclick={() => (helperOpen = true)}
-				/>{/if}
-		</BuilderTools>
+			own={helperOn() && !sided.current
+				? {
+						value: 'helper',
+						icon: 'assistance',
+						label: t('helper.title'),
+						onSelect: () => (helperOpen = true)
+					}
+				: undefined}
+		/>
 	{/snippet}
 
 	{#snippet side()}

@@ -341,7 +341,7 @@ test('All data shows everything the app reads about a character, by file', async
 	await expect(rules).toContainText('src/lib/core/data/games/last-orders.game.json');
 	await expect(rules.locator('[data-key="setupPrep"] dt').first()).toHaveText('Setup prep');
 	await expect(data.locator('section[data-part="character"]')).toContainText(
-		'Night 1: Learn 2 players and a Citizen character: one of them has it.'
+		'Night 1: Learn 2 players and 1 Citizen character. That character belongs to 1 of those players.'
 	);
 	await expect(data.locator('section[data-part="jinxes"] .value')).toHaveText('None');
 

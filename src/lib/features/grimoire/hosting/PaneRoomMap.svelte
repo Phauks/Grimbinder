@@ -9,7 +9,7 @@
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 
 	/**
-	 * Session's Room map (Trevor, 2026-12-23: "room map needs better showcasing ... it is more
+	 * Seats' Room map (Trevor, 2026-12-23: "room map needs better showcasing ... it is more
 	 * reflective of in-person stuff"): the room as it is now, the room this game is played in,
 	 * and Edit map, which arranges it on the board.
 	 */

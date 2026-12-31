@@ -232,7 +232,8 @@ export function transferDetails(room: RoomState, standIn = false): TransferDetai
  * give) and players' messages (written to them); in a slow game, which keeps them, each player
  * still has their own chat, and the Storyteller too when it is the `same` person's other device.
  * The Room (room-lobby.ts) knows its new Storyteller when it
- * was handed to one of its people, and otherwise that it isn't the old one.
+ * was handed to one of its people, and otherwise that it isn't the old one, unless it is the
+ * `same` person's.
  */
 export function completeTransfer(
 	room: RoomState,
@@ -245,8 +246,9 @@ export function completeTransfer(
 	if (messages && keepsPrivateChat(room))
 		next.messages = same ? messages : messages.map((m) => ({ ...m, past: true }));
 	if (!lobby) return next;
-	const { storyteller: _old, ...kept } = lobby;
-	void _old;
-	const storyteller = transfer?.offeredMember;
-	return { ...next, lobby: { ...kept, ...(storyteller ? { storyteller } : {}) } };
+	const taker = transfer?.offeredMember;
+	if (same && !taker) return { ...next, lobby };
+	const { storyteller: _old, runner: _ran, ...kept } = lobby;
+	void [_old, _ran];
+	return { ...next, lobby: { ...kept, ...(taker ? { storyteller: taker, runner: taker } : {}) } };
 }

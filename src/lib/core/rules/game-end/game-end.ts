@@ -67,7 +67,8 @@ import { rulesFor } from '#lib/core/rules/rules-for.ts';
  * character's `gameEnd.ends` kind (`data/parts/game-end.ts`), named in `characterId`:
  * - `demon-dead`: every Demon is dead (`seats`: the Demons);
  * - `two-alive`: just 2 players live, not counting Travellers (`seats`: who is alive);
- * - `executed-loses`: its player died by execution, so their team loses (`seats`: them);
+ * - `executed-loses`: its player died by execution, or with `evenIfSaved` lived through one, so
+ *   their team loses (`seats`: them);
  * - `marked-executed`: the player with its token was executed (`seats`: them, then its player);
  * - `day-without-execution`: a day passed with no execution (`day`);
  * - `alive-at-dusk`: so many players live and nobody was executed today;

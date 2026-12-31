@@ -24,6 +24,8 @@
 		disabled?: boolean;
 		/** Runs after the text is cleared. */
 		onclear?: () => void;
+		/** The X and Esc close what the field is in (the app's search), empty or not. */
+		onclose?: () => void;
 		/** One more icon button inside the field, just before the X (e.g. open the link). */
 		end?: Snippet;
 		class?: string;
@@ -35,11 +37,13 @@
 		label,
 		disabled = false,
 		onclear,
+		onclose,
 		end,
 		class: className
 	}: Props = $props();
 	let root = $state<HTMLElement>();
 	const empty = $derived(!value);
+	const name = $derived(label ?? (onclose ? t('common.close') : t('common.clear')));
 
 	function clear() {
 		value = '';
@@ -48,7 +52,13 @@
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || empty || disabled) return;
+		if (event.key !== 'Escape' || disabled) return;
+		if (onclose) {
+			event.preventDefault();
+			event.stopPropagation();
+			return onclose();
+		}
+		if (empty) return;
 		// Only a search or filter: elsewhere Esc keeps closing the dialog, so it never wipes a
 		// note's title or a name by surprise.
 		if (!(event.target instanceof HTMLInputElement) || event.target.type !== 'search') return;
@@ -67,14 +77,14 @@
 	<button
 		type="button"
 		class="clear"
-		aria-label={label ?? t('common.clear')}
-		title={label ?? t('common.clear')}
-		disabled={empty || disabled}
+		aria-label={name}
+		title={name}
+		disabled={(empty && !onclose) || disabled}
 		onpointerdown={(event) => {
 			// Keep focus in the field, so a field that saves on blur (a seat's name) stays open.
 			event.preventDefault();
 		}}
-		onclick={clear}><Icon name="close" /></button
+		onclick={onclose ?? clear}><Icon name="close" /></button
 	>
 </span>
 
