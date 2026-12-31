@@ -148,8 +148,10 @@ test('the pages of the list are at the bottom of the screen, however many posts 
 		await route.fulfill({ json: json satisfies ForumList });
 	});
 	// Read here when it had four replies.
-	await page.evaluate(() =>
-		localStorage.setItem('grim-games:forum-seen', JSON.stringify([['947', 4]]))
+	const { user } = await (await page.request.get('/api/auth/session')).json();
+	await page.evaluate(
+		(seen) => localStorage.setItem('grim-games:forum-seen', JSON.stringify(seen)),
+		{ by: user.id, posts: [['947', 4]] }
 	);
 	await page.goto('/forum');
 	const foot = page.getByTestId('page-foot');

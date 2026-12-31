@@ -131,12 +131,12 @@
 	}
 	.new {
 		margin-inline-end: 0.4em;
-		padding: 0 0.6em;
+		padding: 0.2em 0.6em;
 		border-radius: var(--radius-full);
 		background: var(--accent);
 		color: var(--on-accent, var(--on-surface));
 		font-size: 0.8rem;
-		line-height: 1.6;
+		line-height: 1.15;
 	}
 	.under {
 		grid-column: 2 / -1;

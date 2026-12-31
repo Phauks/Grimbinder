@@ -4,6 +4,7 @@
  * server to know.
  */
 import type { ForumPost } from '#lib/core/forum/forum.ts';
+import { account } from '#lib/features/account/account.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:forum-seen';
@@ -15,10 +16,11 @@ type Seen = [post: string, replies: number][];
 /** A private request's number is its report's, so it can be a post's too. */
 const nameOf = (n: number, kept?: boolean) => (kept ? `request-${n}` : String(n));
 
+/** What the account signed in here has read; another account on the device starts with nothing. */
 function read(): Seen {
-	const kept = readStored(KEY);
-	return Array.isArray(kept)
-		? kept.filter(
+	const kept = readStored<{ by?: unknown; posts?: unknown }>(KEY);
+	return kept && kept.by === account.user?.id && Array.isArray(kept.posts)
+		? kept.posts.filter(
 				(each): each is Seen[number] =>
 					Array.isArray(each) && typeof each[0] === 'string' && typeof each[1] === 'number'
 			)
@@ -29,7 +31,10 @@ function read(): Seen {
 export function keepSeen(post: { n: number; replies: number; private?: boolean }): void {
 	const name = nameOf(post.n, post.private);
 	const others = read().filter(([each]) => each !== name);
-	writeStored(KEY, [...others, [name, post.replies]].slice(-MOST));
+	writeStored(KEY, {
+		by: account.user?.id,
+		posts: [...others, [name, post.replies]].slice(-MOST)
+	});
 }
 
 /** How many replies came to a post since; 0 for one never opened here. */

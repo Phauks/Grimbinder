@@ -38,7 +38,6 @@ class ForumListState {
 
 	/** Goes back to the list as it was left. */
 	back(): Promise<void> {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- href resolves it
 		return goto(this.href);
 	}
 
@@ -89,7 +88,6 @@ class ForumListState {
 	private async go(place: ListPlace, typing = false): Promise<void> {
 		this.place = place;
 		const shown = this.load();
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- href resolves it
 		await goto(this.href, { reset: false, replace: typing });
 		if (await shown) window.scrollTo({ top: 0 });
 	}
