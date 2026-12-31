@@ -186,7 +186,7 @@
 	);
 </script>
 
-<Page title={t('modes.towns.drawTitle')}>
+<Page title={t('modes.towns.drawTitle')} fill>
 	<ErrorBoundary area="setup">
 		{#if !group || missing}
 			<p role="alert">{t('modes.towns.missing')}</p>

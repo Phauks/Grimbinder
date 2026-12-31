@@ -384,6 +384,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'data-settings.e2e.ts',
 			'errors.e2e.ts',
 			'features-page.e2e.ts',
+			'tour.e2e.ts',
 			'home.e2e.ts',
 			'moving-moons.e2e.ts',
 			'install-app.e2e.ts',
@@ -397,7 +398,7 @@ export const E2E_AREAS: E2eArea[] = [
 			// main because only a change to the board ran it.
 			'stacked-blocks.e2e.ts'
 		],
-		features: ['errors', 'offline', 'showcase']
+		features: ['errors', 'offline', 'showcase', 'tour']
 	},
 	// Scripts, the library, the script and character builders, the Game designer, printing, reference.
 	{
