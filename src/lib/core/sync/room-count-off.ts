@@ -8,7 +8,7 @@
  */
 import type { PlayerName } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
-import { numberedNames } from './room-names.ts';
+import { nameKey, numberedNames } from './room-names.ts';
 import { isOpenSeat } from './room-seating-open.ts';
 import type { ClientMessage } from './room-protocol.ts';
 import type { RoomState } from './room.ts';
@@ -151,8 +151,6 @@ export function countOffView(
 	return { size: countOffSize(room), tokens: tokens.sort((a, b) => a.number - b.number) };
 }
 
-const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLocaleLowerCase();
-
 /**
  * The board's seats in counted order (the CountOff command): seat N goes to whoever holds N.
  * A held number takes the seat with that player's name, else an open seat renamed, else a new
@@ -169,7 +167,7 @@ export function countOffSeats(
 	const named = new Map(view.tokens.map((t) => [t.number, t.name]));
 	for (const [number, name] of named) {
 		const seatId = seating.find(
-			(id) => !used.has(id) && key(seats[id]?.playerName ?? '') === key(name)
+			(id) => !used.has(id) && nameKey(seats[id]?.playerName ?? '') === nameKey(name)
 		);
 		if (seatId) {
 			used.add(seatId);

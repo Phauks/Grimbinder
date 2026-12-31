@@ -187,6 +187,23 @@ test("Keep seats on New game keeps the last game's seats, from the board or from
 	await expect(page.locator('[data-testid="seat"][aria-label*="Ana"]')).toHaveCount(0);
 });
 
+// Trevor, 2026-12-28 and 2026-12-31: "I was hosting a game but it said wildheart also had a
+// seat", "a carry over from a previous game with keep seats?".
+test('Keep seats never seats whoever runs the next game', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem('grim-games-room-name', JSON.stringify('Wildheart'))
+	);
+	await page.goto('/new-game');
+	await startFirstRound(page);
+	await nameSeat(page, 1, 'Wildheart');
+	await nameSeat(page, 3, 'Ben');
+	await page.goto('/new-game');
+	await expect(page.getByTestId('kept-names').getByTestId('player-badge')).toHaveText(['Ben']);
+	await startFirstRound(page, { keepSeats: true });
+	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 3: Ben"]')).toBeAttached();
+	await expect(page.locator('[data-testid="seat"][aria-label*="Wildheart"]')).toHaveCount(0);
+});
+
 test("a phone in the room keeps its seat in a new game from Home's New game", async ({
 	page,
 	browser

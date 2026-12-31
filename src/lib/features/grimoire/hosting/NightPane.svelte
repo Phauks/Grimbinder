@@ -24,7 +24,11 @@
 	}
 
 	let { grimoire, walk, flow, ended, setup, onDrag, ...step }: Props = $props();
-	const endNight = () => (flow.endNightOpen = true);
+	/** Asked over the board, which a phone's pane covers, so the night can be checked first. */
+	function endNight(): void {
+		if (!sidePane.beside) sidePane.hide();
+		flow.endNightOpen = true;
+	}
 	/** A phone's pane gives way to the board, however it was opened: the bar's tab or the strip. */
 	function toBoard(placing: boolean): boolean {
 		if (placing && walk.placing && !sidePane.beside) sidePane.hide();

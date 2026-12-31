@@ -5,7 +5,8 @@
  */
 import type { RoomMember, RoomState } from './room.ts';
 
-const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+/** A name as the room compares it with others: any case or spacing. */
+export const nameKey = (name: string) => name.replace(/\s+/g, ' ').trim().toLocaleLowerCase();
 
 /**
  * The numbered name of each member whose name another member already has, by member id, in
@@ -19,19 +20,19 @@ export function numberedNames(
 	const atGame = namedAtGame(room, present);
 	// A seated player keeps their name: a phone coming back later never renames their seat.
 	atGame.sort((a, b) => Number(a.seatId === undefined) - Number(b.seatId === undefined));
-	const used = new Set(atGame.map((m) => key(m.name!)));
+	const used = new Set(atGame.map((m) => nameKey(m.name!)));
 	const seen = new Set<string>();
 	const out: Record<string, string> = {};
 	for (const m of atGame) {
 		const name = m.name!;
-		if (!seen.has(key(name))) {
-			seen.add(key(name));
+		if (!seen.has(nameKey(name))) {
+			seen.add(nameKey(name));
 			continue;
 		}
 		let n = 2;
-		while (used.has(key(`${name} ${n}`))) n++;
+		while (used.has(nameKey(`${name} ${n}`))) n++;
 		const label = `${name} ${n}`;
-		used.add(key(label));
+		used.add(nameKey(label));
 		out[m.memberId] = label;
 	}
 	return out;
@@ -51,8 +52,8 @@ export function withNumberedNames(room: RoomState, present?: ReadonlySet<string>
 export function sameNameIds(room: RoomState, present?: ReadonlySet<string>): string[] {
 	const atGame = namedAtGame(room, present);
 	const count = new Map<string, number>();
-	for (const m of atGame) count.set(key(m.name!), (count.get(key(m.name!)) ?? 0) + 1);
-	return atGame.flatMap((m) => ((count.get(key(m.name!)) ?? 0) > 1 ? [m.memberId] : []));
+	for (const m of atGame) count.set(nameKey(m.name!), (count.get(nameKey(m.name!)) ?? 0) + 1);
+	return atGame.flatMap((m) => ((count.get(nameKey(m.name!)) ?? 0) > 1 ? [m.memberId] : []));
 }
 
 /**

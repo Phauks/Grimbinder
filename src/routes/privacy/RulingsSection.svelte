@@ -46,8 +46,8 @@
 			was asked from, which nobody is shown.
 		</li>
 		<li>
-			The board, only if the Storyteller turns on Show the grim: the script, the characters and the
-			reminders. It never holds the players' names or the Storyteller's notes.
+			The board, only if the Storyteller turns on Share Storyteller View: the script, the characters
+			and the reminders. It never holds the players' names or the Storyteller's notes.
 		</li>
 		<li>
 			Each answer: who gave it, what they picked and why. Only the person who asked sees who

@@ -100,6 +100,7 @@
 <ConfirmDialog
 	bind:open={flow.endNightOpen}
 	title="End the night?"
+	boardInView
 	onConfirm={() => flow.endNight()}
 >
 	<!-- Whether the day opens after it is only in Settings (Trevor, 2026-10-30). -->
@@ -110,6 +111,7 @@
 <ConfirmDialog
 	bind:open={flow.endRoundOpen}
 	title={t('day.endRoundConfirm', { round: dayLabel(game.pastDays.length) })}
+	boardInView
 	onConfirm={() => flow.endDay()}
 />
 
