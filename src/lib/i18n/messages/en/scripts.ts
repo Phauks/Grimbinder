@@ -26,7 +26,6 @@ export const scripts = {
 	'scripts.from.workshop': 'Workshop, version {version}',
 
 	// Picker
-	'scripts.picker.search': 'Search scripts',
 	'scripts.picker.searchPlaceholder': 'Names, authors, characters, or a link',
 	'scripts.sources.label': 'Sources',
 	'scripts.sources.all': 'All sources',

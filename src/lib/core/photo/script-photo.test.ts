@@ -55,6 +55,13 @@ describe('readScriptLines', () => {
 		);
 	});
 
+	it("reads a name through the reader's usual slips", () => {
+		expect(likeness('irnpostor', 'impostor')).toBe(1);
+		expect(likeness('fo1k her0', 'folk hero')).toBe(1);
+		// The label an ability starts with is no slip.
+		expect(likeness('night 1', 'nightl')).toBeLessThan(1);
+	});
+
 	it('marks a close name with no readable ability for the user to check', () => {
 		const reading = readScriptLines([{ text: 'Cardreader' }, { text: 'Bankeep' }], official);
 		expect(reading.found.map((f) => [f.character.id, f.kind])).toEqual([

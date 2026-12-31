@@ -663,7 +663,7 @@
 			"id": "cardcounter",
 			"name": "Card Counter",
 			"team": "townsfolk",
-			"ability": "Night 1: Learn a number: how many pairs of evil players sit side by side.",
+			"ability": "Night 1: Learn how many pairs of neighbours are both evil.",
 			"firstNightReminder": "Hold up fingers for the number of evil pairs.",
 			"firstNight": 61,
 			"rules": {
@@ -772,7 +772,7 @@
 			"id": "privateeye",
 			"name": "Private Eye",
 			"team": "townsfolk",
-			"ability": "Night 1: Learn 2 players and a Henchman character: one of them has it.",
+			"ability": "Night 1: Learn 2 players and 1 Henchman character. That character belongs to 1 of those players.",
 			"firstNightReminder": "Show the Henchman token you picked, then the players marked *HENCHMAN* and *WRONG*, in any order.",
 			"reminders": ["Henchman", "Wrong"],
 			"firstNight": 60,
@@ -846,7 +846,7 @@
 			"id": "barkeep",
 			"name": "Barkeep",
 			"team": "townsfolk",
-			"ability": "Night 1: Learn 2 players and a Citizen character: one of them has it.",
+			"ability": "Night 1: Learn 2 players and 1 Citizen character. That character belongs to 1 of those players.",
 			"firstNightReminder": "Show the Citizen token you picked, then the players marked *CITIZEN* and *WRONG*, in any order.",
 			"reminders": ["Citizen", "Wrong"],
 			"firstNight": 58,
@@ -1040,7 +1040,7 @@
 			"id": "bookkeeper",
 			"name": "Bookkeeper",
 			"team": "townsfolk",
-			"ability": "Night 1: Learn 2 players and an Outcast character: one of them has it. If no Outcasts are in play, learn that instead.",
+			"ability": "Night 1: Learn 2 players and 1 Outcast character. That character belongs to 1 of those players. If no Outcasts are in play, learn that.",
 			"firstNightReminder": "Show the Outcast token you picked, then the players marked *OUTCAST* and *WRONG*, in any order. If there are none in play, hold up a closed fist.",
 			"reminders": ["Outcast", "Wrong"],
 			"firstNight": 59,
@@ -1344,7 +1344,7 @@
 			"id": "pianoplayer",
 			"name": "Piano Player",
 			"team": "townsfolk",
-			"ability": "Every night: Learn a number: how many of your two nearest living neighbours are evil.",
+			"ability": "Every night: Learn how many of your two nearest living neighbours are evil.",
 			"firstNightReminder": "Hold up fingers for how many of their living neighbours are evil.",
 			"otherNightReminder": "Hold up fingers for how many of their living neighbours are evil.",
 			"firstNight": 62,
@@ -2130,7 +2130,7 @@
 			"id": "cardreader",
 			"name": "Card Reader",
 			"team": "townsfolk",
-			"ability": "Every night: Pick 2 players. Learn yes or no: is either one the Beast? Setup: One good player reads as the Beast to you.",
+			"ability": "Every night: Select 2 players. Learn whether either of them is the Beast. Setup: 1 good player reads as the Beast to you.",
 			"firstNightReminder": "They pick two players. Nod if one of them is the Beast or the *RED HERRING*, and shake your head if not.",
 			"otherNightReminder": "They pick two players. Nod if one of them is the Beast or the *RED HERRING*, and shake your head if not.",
 			"reminders": ["Red Herring"],
@@ -2553,7 +2553,7 @@
 			"id": "deputy",
 			"name": "Deputy",
 			"team": "townsfolk",
-			"ability": "Nights 2+: Pick 1 other player. The Beast cannot kill them tonight.",
+			"ability": "Nights 2+: Select 1 other player. The Beast cannot kill them tonight.",
 			"otherNightReminder": "They pick a player other than themselves. :reminder:",
 			"reminders": ["Safe"],
 			"otherNight": 28,
@@ -3734,7 +3734,7 @@
 			"id": "gunfighter",
 			"name": "Gunfighter",
 			"team": "townsfolk",
-			"ability": "Once, by day: Publicly pick 1 player. If they are the Beast, they die.",
+			"ability": "Once, during the day: Publicly select 1 player. If they are the Beast, they die.",
 			"reminders": ["No Ability"],
 			"rules": {
 				"reminderTargets": {
@@ -4495,7 +4495,7 @@
 			"id": "telegraphoperator",
 			"name": "Telegraph Operator",
 			"team": "townsfolk",
-			"ability": "If you die at night: You wake to pick 1 player. Learn their character.",
+			"ability": "If you die at night: Select 1 player, learn their character.",
 			"otherNightReminder": "Did the Telegraph Operator die tonight? Then wake them to pick a player, and show that player's token.",
 			"otherNight": 99,
 			"rules": {
@@ -4742,7 +4742,7 @@
 			"id": "saloonowner",
 			"name": "Saloon Owner",
 			"team": "townsfolk",
-			"ability": "At dusk: If 3 players are alive and nobody was executed today, your team wins. If you die at night: Another player may die instead.",
+			"ability": "At dusk: If 3 players are alive and nobody was executed today, your team wins. If you die at night: Another player might die instead.",
 			"rules": {
 				"actsWhenDead": true,
 				"redirectsKill": {
@@ -4833,7 +4833,7 @@
 			"id": "newlywed",
 			"name": "Newlywed",
 			"team": "townsfolk",
-			"ability": "Your first nomination: If the nominator is a Citizen, they are executed at once.",
+			"ability": "The first time you are nominated, if the nominator is a Citizen, they are executed.",
 			"reminders": ["No Ability"],
 			"rules": {
 				"reminderTargets": {
@@ -6623,7 +6623,7 @@
 			"id": "hiredhand",
 			"name": "Hired Hand",
 			"team": "outsider",
-			"ability": "Every night: Pick 1 other player. Tomorrow, you may vote only when they vote too.",
+			"ability": "Every night: Select 1 other player. Tomorrow, you may vote only when they vote too.",
 			"firstNightReminder": "They pick the player they will follow when voting tomorrow. :reminder:",
 			"otherNightReminder": "They pick the player they will follow when voting tomorrow. :reminder:",
 			"reminders": ["Master"],
@@ -6919,7 +6919,7 @@
 			"id": "impostor",
 			"name": "Impostor",
 			"team": "outsider",
-			"ability": "Setup: You are shown a Citizen character instead. You do not know you are not it.",
+			"ability": "Setup: You believe you are a Citizen, but you are not.",
 			"remindersGlobal": ["Is The Impostor"],
 			"setup": true,
 			"special": [
@@ -7046,7 +7046,7 @@
 			"id": "loner",
 			"name": "Loner",
 			"team": "outsider",
-			"ability": "Always: You may read as evil, and as a Henchman or Beast, even when dead.",
+			"ability": "Always: You might read as evil, and as a Henchman or Beast, even when dead.",
 			"rules": {
 				"actsWhenDead": true,
 				"registersAs": {
@@ -7513,13 +7513,14 @@
 			"id": "folkhero",
 			"name": "Folk Hero",
 			"team": "outsider",
-			"ability": "If executed: If you die, your team loses.",
+			"ability": "When you are executed: Your team loses.",
 			"rules": {
 				"actsWhenDead": true,
 				"gameEnd": {
 					"ends": [
 						{
-							"kind": "executed-loses"
+							"kind": "executed-loses",
+							"evenIfSaved": true
 						}
 					]
 				},
@@ -8889,7 +8890,7 @@
 			"id": "apothecary",
 			"name": "Apothecary",
 			"team": "minion",
-			"ability": "Every night: Pick 1 player. They are poisoned tonight and tomorrow.",
+			"ability": "Every night: Select 1 player. They are poisoned until dusk tomorrow.",
 			"firstNightReminder": "They pick a player to poison. :reminder:",
 			"otherNightReminder": "They pick a player to poison. :reminder:",
 			"reminders": ["Poisoned"],
@@ -9061,7 +9062,7 @@
 			"id": "peepingtom",
 			"name": "Peeping Tom",
 			"team": "minion",
-			"ability": "Every night: See the binder. Always: You may read as good, and as a Citizen or Outcast, even when dead.",
+			"ability": "Every night: See the binder. Always: You might read as good, and as a Citizen or Outcast, even when dead.",
 			"firstNightReminder": "Let them look at the whole binder until they're done.",
 			"otherNightReminder": "Let them look at the whole binder until they're done.",
 			"special": [
@@ -12519,7 +12520,7 @@
 			"id": "outlaw",
 			"name": "Outlaw",
 			"team": "demon",
-			"ability": "Nights 2+: Pick 1 player. They die. If you pick yourself, a Henchman becomes the Outlaw.",
+			"ability": "Nights 2+: Select 1 player. They die. If you select yourself, a Henchman becomes the Outlaw.",
 			"otherNightReminder": "They pick a player to die. :reminder: If they picked themselves: Give one living Henchman the spare Outlaw token. Let the old Outlaw sleep. Wake the new one and show *YOU ARE* and that token.",
 			"reminders": ["Dead"],
 			"otherNight": 47,
@@ -15122,7 +15123,7 @@
 			"id": "votesnatcher",
 			"name": "Vote Snatcher",
 			"team": "traveller",
-			"ability": "Every night: Pick 1 other player. Tomorrow, their vote counts against.",
+			"ability": "Every night: Select 1 other player. Tomorrow, their vote counts as negative.",
 			"firstNightReminder": "They pick a player, whose vote counts against tomorrow. :reminder:",
 			"otherNightReminder": "They pick a player, whose vote counts against tomorrow. :reminder:",
 			"reminders": ["Negative Vote"],
@@ -15221,7 +15222,7 @@
 			"id": "electionofficial",
 			"name": "Election Official",
 			"team": "traveller",
-			"ability": "Every night: Pick 1 other player. Tomorrow, their vote counts 3 times.",
+			"ability": "Every night: Select 1 other player. Tomorrow, their vote counts 3 times.",
 			"firstNightReminder": "They pick a player, whose vote counts three times tomorrow. :reminder:",
 			"otherNightReminder": "They pick a player, whose vote counts three times tomorrow. :reminder:",
 			"reminders": ["3 Votes"],
@@ -15607,7 +15608,7 @@
 			"id": "quickdraw",
 			"name": "Quick Draw",
 			"team": "traveller",
-			"ability": "Every day: After the first vote is counted, you may pick 1 player who voted. They die.",
+			"ability": "Every day: After the first vote is counted, you may select 1 player who voted. They die.",
 			"rules": {
 				"dayReminders": {
 					"impairable": true,
@@ -15909,7 +15910,7 @@
 			"id": "panhandler",
 			"name": "Panhandler",
 			"team": "traveller",
-			"ability": "Always: You need a vote token to vote, and can't be drunk or poisoned. When given a token: Learn the dead giver's alignment.",
+			"ability": "Always: You need a vote token to vote, and cannot be drunk or poisoned. When given a token: Learn the dead giver's alignment.",
 			"rules": {
 				"voter": {
 					"needsToken": true,
@@ -15975,7 +15976,7 @@
 			"id": "fallguy",
 			"name": "Fall Guy",
 			"team": "traveller",
-			"ability": "If a teammate is executed: You may be executed instead.",
+			"ability": "If a player of your alignment is executed: You might be executed instead.",
 			"rules": {
 				"dayReminders": {
 					"impairable": true,

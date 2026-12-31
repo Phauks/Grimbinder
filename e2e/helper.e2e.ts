@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { HelperAnswer, HelperAsk } from '../src/lib/core/helper/helper.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { sayAdult } from './friends.ts';
+import { pageAction, pageMore, titleLines } from './page-actions.ts';
 
 // The Helper beside the Character builder and the Game designer (Trevor, 2026-12-23, "A: Helper
 // beside the form"), for Pro. Admins only until Pro is sold. What a real model answers is not
@@ -74,6 +75,9 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await page.goto('/character-builder');
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
+	await pageMore(page).tap();
+	await expect(page.getByRole('menuitem', { name: 'Clear' })).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: 'Helper' })).toHaveCount(0);
 
 	await signIn(page, listedAdmin(testInfo, 13));
 	// A server kept from an earlier run has the answer already.
@@ -94,30 +98,20 @@ test('an admin has a character and a game written, changed and undone', async ({
 	const name = page.getByTestId('character-name');
 	const given = await name.inputValue();
 
-	// The Helper's button beside the title leaves it on one line, a narrow phone included.
+	// The Helper leaves the title on one line, a narrow phone included.
 	const size = page.viewportSize()!;
-	await expect(page.getByRole('button', { name: 'Helper' })).toBeVisible();
+	await pageAction(page, 'Helper');
+	await page.keyboard.press('Escape');
 	for (const width of [size.width, Math.min(size.width, 360)]) {
 		await page.setViewportSize({ ...size, width });
 		await expect
-			.poll(
-				() =>
-					page
-						.getByRole('heading', { level: 1, name: 'Character builder' })
-						.locator('.title-text')
-						.evaluate((el) => {
-							const words = document.createRange();
-							words.selectNodeContents(el);
-							return new Set([...words.getClientRects()].map((line) => line.top)).size;
-						}),
-				{ message: `lines of the title at ${width}` }
-			)
+			.poll(() => titleLines(page), { message: `lines of the title at ${width}` })
 			.toBe(1);
 	}
 	await page.setViewportSize(size);
 
 	// Phones and tablets: a sheet over the form.
-	await page.getByRole('button', { name: 'Helper' }).tap();
+	await (await pageAction(page, 'Helper')).tap();
 	const helper = page.getByTestId('helper');
 	await expect(helper).toContainText('74 of 100 left');
 	const field = page.getByTestId('helper-field');
@@ -151,7 +145,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 
 	// What is in the form, changed by hand or not, is what the next ask is about.
 	await page.getByTestId('character-ability').fill('Changed by hand.');
-	await page.getByRole('button', { name: 'Helper' }).tap();
+	await (await pageAction(page, 'Helper')).tap();
 	await expect(draft.getByRole('button', { name: 'Undo' })).toBeDisabled();
 	// Who writes it is the person's to choose, and an answer from the backup says so.
 	await expect(helper).not.toContainText('our backup wrote this');
@@ -176,7 +170,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 	expect(asked.at(-1)!.turns.map((turn) => turn.by)).toEqual(['person', 'helper', 'person']);
 	await draft.nth(1).getByRole('button', { name: 'Use this draft' }).tap();
 	await expect(name).toHaveValue('Warden');
-	await page.getByRole('button', { name: 'Helper' }).tap();
+	await (await pageAction(page, 'Helper')).tap();
 	await draft.nth(1).getByRole('button', { name: 'Undo' }).tap();
 	await page.keyboard.press('Escape');
 	await expect(name).toHaveValue('Guardian');

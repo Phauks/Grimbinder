@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { signedIn } from './friends.ts';
 import { itemAction } from './library-actions.ts';
 import { sayNoAi } from './publish-dialog.ts';
+import { searchWorkshop } from './page-actions.ts';
 
 // A Workshop item's logo and its pictures, apart from each other (Trevor, 2026-12-24, mockups-15 B).
 
@@ -101,7 +102,7 @@ test('a script publishes with its own logo and pictures, which its page and Sear
 	await page.setViewportSize(phone);
 
 	await page.goto('/workshop/search');
-	await page.getByRole('searchbox').fill(name);
+	await searchWorkshop(page, name);
 	const row = page
 		.getByTestId('workshop-table')
 		.getByRole('link', { name: new RegExp(`^${name}`) });

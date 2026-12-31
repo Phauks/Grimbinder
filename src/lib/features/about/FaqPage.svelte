@@ -6,7 +6,7 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import { faqGroups } from './faq.ts';
+	import { faqAnchor, faqGroups } from './faq.ts';
 
 	const groups = $derived(faqGroups());
 	/** Where the second column starts; the last word on asking us goes under it. */
@@ -18,7 +18,7 @@
 		<PageSection title={group.title} card>
 			<dl>
 				{#each group.questions as { question, answer, more } (question)}
-					<div>
+					<div id={decodeURIComponent(faqAnchor(question))}>
 						<dt>{question}</dt>
 						<dd>
 							{answer}
@@ -65,6 +65,10 @@
 		display: grid;
 		gap: var(--space-4);
 		margin: 0;
+	}
+	/* A question opened from a link stops a little under the top of the screen. */
+	dl > div {
+		scroll-margin-top: var(--space-6);
 	}
 	dt {
 		margin-bottom: var(--space-1);

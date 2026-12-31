@@ -4,13 +4,13 @@
  * that)").
  *
  * An ability is one piece of text. This reads it as:
- * - its opening: when it acts ("Every night", "Once, by day"), from `SORT_ORDER_PHRASES`;
+ * - its opening: when it acts ("Every night", "Once, during the day"), from `SORT_ORDER_PHRASES`;
  * - the rest of the sentence, the user's own;
  * - its setup changes: the [bracketed] clauses ("+2 Outcasts", "-1 or +1 Outcast", "No Beast",
  *   "+the Cattle Baron"), so `modifierFromText` reads them back for setup and the bag.
  * Changing a part rewrites only that part of the text; anything typed by hand stays.
  *
- * It writes as the main game does, "Every night: Pick 1 player. They are poisoned.", and also
+ * It writes as the main game does, "Every night: Select 1 player. They are poisoned.", and also
  * reads and keeps the other common way, "Each night, choose a player: they are poisoned.",
  * which scripts from elsewhere use (`Wording`).
  */
@@ -139,17 +139,17 @@ export const OPENINGS: readonly string[] = [
 	'Every day',
 	'Once, at night',
 	'Once, nights 2+',
-	'Once, by day',
+	'Once, during the day',
 	'Once',
 	'Your first day',
 	'When you die',
 	'If you die at night',
-	'If executed',
+	'When you are executed',
 	'Always'
 ];
 
 /**
- * How an ability is worded: `short`, "Every night: Pick 1 player. They die.", as the main game
+ * How an ability is worded: `short`, "Every night: Select 1 player. They die.", as the main game
  * writes; or `long`, "Each night, choose a player: they die.".
  */
 type Wording = 'short' | 'long';
@@ -256,15 +256,15 @@ const SHARE_WORDS: Readonly<Record<Exclude<Chooses['count'], number>, string>> =
 
 const SHARES = Object.keys(SHARE_WORDS) as (keyof typeof SHARE_WORDS)[];
 
-/** "pick 1 player", "pick 2 other living players", "choose half the alive players (rounded up)". */
+/** "select 1 player", "pick 2 other living players", "choose half the alive players (rounded up)". */
 const CHOICE = new RegExp(
-	`^(?:pick|choose) (an?|[1-9]\\d?|${SHARES.map((share) => SHARE_WORDS[share]).join('|')}) ` +
+	`^(?:select|pick|choose) (an?|[1-9]\\d?|${SHARES.map((share) => SHARE_WORDS[share]).join('|')}) ` +
 		'(other )?(?:(alive|living|dead) )?(player|character)s?' +
 		'(?: \\((?:rounded (up|down)(, not yourself)?|(not yourself))\\))?(?![A-Za-z0-9])',
 	'i'
 );
 
-/** Reads "pick 2 living players" at the start of `text`; undefined when it says no such thing. */
+/** Reads "select 2 living players" at the start of `text`; undefined when it says no such thing. */
 export function readChoice(text: string): (Choice & { text: string }) | undefined {
 	const m = CHOICE.exec(text);
 	if (!m) return undefined;
@@ -289,7 +289,7 @@ export function readChoice(text: string): (Choice & { text: string }) | undefine
 export const isShare = (count: Chooses['count']): boolean =>
 	typeof count === 'string' && count !== 'any';
 
-/** The choice as an ability says it: "Pick 2 other living players", "choose a player". */
+/** The choice as an ability says it: "Select 2 other living players", "choose a player". */
 export function choiceText(
 	{ who, count, rounded, notSelf }: Choice,
 	wording: Wording = 'short'
@@ -309,7 +309,7 @@ export function choiceText(
 		...(isShare(count) ? [`rounded ${rounded}`] : []),
 		...(notSelf && !short ? ['not yourself'] : [])
 	];
-	return `${short ? 'Pick' : 'choose'} ${many}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+	return `${short ? 'Select' : 'choose'} ${many}${notes.length ? ` (${notes.join(', ')})` : ''}`;
 }
 
 /**
@@ -368,7 +368,7 @@ function longestPhrase(text: string, phrases: readonly string[]): string {
 }
 
 /**
- * Reads the text after the opening (`: Pick 1 player. They are poisoned.`). After an opening
+ * Reads the text after the opening (`: Select 1 player. They are poisoned.`). After an opening
  * the action follows its colon or comma; with no opening it starts the ability.
  */
 export function readAction(rest: string, hasOpening: boolean): AbilityAction {

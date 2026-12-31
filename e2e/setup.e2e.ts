@@ -283,7 +283,7 @@ test(
 test('characters can be searched by name or ability', async ({ page }) => {
 	await selectionFor(page, 5);
 	const search = page.getByRole('searchbox', { name: 'Search characters' });
-	await search.fill('pairs of EVIL');
+	await search.fill('pairs of NEIGHBOURS');
 	await expect(choice(page, 'Card Counter')).toBeVisible();
 	await expect(choice(page, 'Outlaw')).toHaveCount(0);
 	await search.press('Enter');
@@ -508,7 +508,7 @@ test('Show only selected lists just the chosen characters and still searches', a
 	await expect(choice(page, 'Barkeep')).toHaveCount(0);
 	await expect(choice(page, 'Card Counter')).toBeVisible();
 	const search = page.getByRole('searchbox', { name: 'Search characters' });
-	await search.fill('pairs of EVIL');
+	await search.fill('pairs of NEIGHBOURS');
 	await expect(choice(page, 'Card Counter')).toBeVisible();
 	await expect(choice(page, 'Piano Player')).toHaveCount(0);
 	await search.fill('');

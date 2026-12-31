@@ -25,6 +25,13 @@
 		oninput?: (value: string) => void;
 		/** Enter; the field blurs afterwards unless this returns false. */
 		oncommit?: () => boolean | void;
+		/** The X and Esc close what the box opened, instead of clearing it. */
+		onclose?: () => void;
+		/** Each key first, before the box's own Enter. One it handles is its own (`preventDefault`). */
+		onkey?: (event: KeyboardEvent) => void;
+		/** The list the box controls, and the row of it that the arrow keys are on, by id. */
+		controls?: string;
+		active?: string;
 		testid?: string;
 		class?: string;
 	}
@@ -37,6 +44,10 @@
 		shortcut = false,
 		oninput,
 		oncommit,
+		onclose,
+		onkey,
+		controls,
+		active,
 		testid,
 		class: className
 	}: Props = $props();
@@ -52,7 +63,13 @@
 		input?.focus();
 	}
 
+	export function focus(): void {
+		input?.focus();
+	}
+
 	function onkeydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+		onkey?.(event);
+		if (event.defaultPrevented) return;
 		if (event.key !== 'Enter' || event.isComposing) return;
 		event.preventDefault();
 		if (oncommit?.() !== false) event.currentTarget.blur();
@@ -66,7 +83,7 @@
 		<span class="visually-hidden">{label}</span>
 		<Icon name="search" />
 	</label>
-	<ClearableField bind:value label={clearLabel} onclear={() => oninput?.('')}>
+	<ClearableField bind:value label={clearLabel} onclear={() => oninput?.('')} {onclose}>
 		<input
 			{id}
 			bind:this={input}
@@ -79,6 +96,8 @@
 			autocapitalize="off"
 			spellcheck="false"
 			enterkeyhint="search"
+			aria-controls={controls}
+			aria-activedescendant={active}
 			data-testid={testid}
 			{onkeydown}
 			oninput={(e) => oninput?.(e.currentTarget.value)}
