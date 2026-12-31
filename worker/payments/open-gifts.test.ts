@@ -176,6 +176,21 @@ describe('Pro as a gift by email', () => {
 		expect((await givenBy(giver))[0].open).toMatchObject({ used: true, for: '' });
 	});
 
+	it('says neither who nor what to someone after a block, and doesn’t tell the buyer', async () => {
+		const sent = emails();
+		const [giver, other] = [await person('Zed'), await person('Abe')];
+		const { username } = (await giver.session()).user!;
+		const { email: to } = (await other.session()).user!;
+		await friendBook(testEnv, giver.id).blockedBy(other.id, true);
+		const gift = await give(giver, { way: 'email', to: to.toUpperCase(), message: 'Hello again' });
+		const [email] = sent(to.toUpperCase());
+		expect(email).toContain('A friend gave you');
+		expect(email).not.toContain(username);
+		expect(email).not.toContain('Hello again');
+		expect(gift.open).toMatchObject({ used: false, canSend: true });
+		expect(gift.open).not.toHaveProperty('unsent');
+	});
+
 	it('checks the address and the words', async () => {
 		const giver = await person('Rue');
 		const { email } = (await giver.session()).user!;
@@ -185,6 +200,7 @@ describe('Pro as a gift by email', () => {
 		expect(await ask({ to: 'nobody' })).toBe(400);
 		expect(await ask({ to: email.toUpperCase() })).toBe(400);
 		expect(await ask({ message: 'See evil.example/now' })).toBe(400);
+		expect(await ask({ message: 'send nudes' })).toBe(422);
 		expect(await ask({ message: 'x'.repeat(201) })).toBe(400);
 		expect(await ask({ message: 5 })).toBe(400);
 		expect(await ask({ way: 'post' })).toBe(400);

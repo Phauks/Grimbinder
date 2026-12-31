@@ -84,7 +84,10 @@
 				<Button variant="accent" onclick={start} disabled={busy}
 					>{t(signedIn ? 'plans.open.start' : 'plans.open.signIn')}</Button
 				>
-				<p>{t('plans.open.small')}</p>
+				<p>
+					{t('plans.open.seen', { name: from || t('plans.gifts.unnamed') })}
+					{t('plans.open.small')}
+				</p>
 			{:else}
 				<Button href={resolve('/account')}>{t('plans.open.account')}</Button>
 				<p role="status">

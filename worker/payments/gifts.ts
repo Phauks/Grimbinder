@@ -45,11 +45,12 @@ import {
 import { randomToken } from '../account/crypto.ts';
 import { emailSender } from '../account/email.ts';
 import { giftNames } from '../account/gift-names.ts';
-import { userStub } from '../account/objects.ts';
+import { emailStub, userStub } from '../account/objects.ts';
 import { readBody } from '../account/routes.ts';
 import { friendBook } from '../friends/routes.ts';
 import { noStore, text } from '../http.ts';
 import { reportBox } from '../report-box.ts';
+import { refuseWords } from '../stopped-words.ts';
 import { creditAfterRefund } from './credits.ts';
 import { giftEmail } from './gift-email.ts';
 import { openGiftsIn, shownOpenGift, type OpenGift } from './open-gifts.ts';
@@ -75,6 +76,16 @@ const storesOf = (env: PaymentRoutesEnv): GiftStores => ({
 	leftOver: (order) => reportBox(env).giftLeftOver(order)
 });
 
+/** Whether the address is that of an account which blocked the buyer, or which they blocked. */
+async function blockedFrom(
+	env: PaymentRoutesEnv,
+	{ giverId, forWhom }: OpenGift
+): Promise<boolean> {
+	const email = normaliseEmail(forWhom);
+	const owner = email && (await emailStub(env, email).ownerId());
+	return !!owner && (await friendBook(env, giverId).apart()).includes(owner);
+}
+
 /** Emails a gift by its order. False when it may not go, or couldn't: its buyer sees that. */
 async function sendGift(
 	env: PaymentRoutesEnv,
@@ -85,11 +96,16 @@ async function sendGift(
 	const box = reportBox(env);
 	const gift = await box.takeGiftEmail(order, first);
 	if (!gift) return false;
-	const from = (await userStub(env, gift.giverId).profile())?.username ?? '';
+	// Blocked either way, it says neither who nor what they wrote, as its page does. The buyer isn't
+	// told, or they would learn whose address it is.
+	const known = !(await blockedFrom(env, gift));
+	const from = (known && (await userStub(env, gift.giverId).profile())?.username) || '';
+	const shown = known ? gift : { ...gift, message: '' };
 	try {
-		await emailSender(env, url).send(giftEmail(gift, from, url.origin));
-	} catch (error) {
-		console.error('gifts: an email', error);
+		await emailSender(env, url).send(giftEmail(shown, from, url.origin));
+	} catch {
+		// The error itself may name the address.
+		console.error('gifts: an email could not be sent, order', order);
 		return false;
 	}
 	await box.giftEmailSent(order);
@@ -250,6 +266,8 @@ export async function handleGifts(
 	const label = readGiftText(body?.for, GIFT_FOR_MAX);
 	if (message === undefined || label === undefined) return text('That’s too long.', 400);
 	if (hasLink(message)) return text('Leave links out of your message.', 400);
+	const refused = refuseWords(message);
+	if (refused) return refused;
 	const to = body?.to;
 	const email = way === 'email' ? cleanEmail(to) : undefined;
 	if (way === 'friend') {

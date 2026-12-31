@@ -169,6 +169,7 @@ export const plans = {
 	'plans.open.signInReason': 'Sign in to start your gift.',
 	'plans.open.start': 'Start my Pro',
 	'plans.open.small': 'It’s paid for and won’t renew. Accounts are free.',
+	'plans.open.seen': '{name} will see your username.',
 	'plans.open.failed': 'Couldn’t start your gift',
 	'plans.open.lookFailed': 'Couldn’t open the gift',
 	'plans.open.until': 'You have Pro until {date}',
