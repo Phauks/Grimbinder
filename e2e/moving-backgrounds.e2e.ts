@@ -87,6 +87,8 @@ test("a Last Orders board has the game's own wallpaper, blue at night, until ano
 	await firstNight(page);
 	await closePane(page);
 	const wall = page.getByTestId('board-background');
+	// The day's wall fades out behind the night's.
+	await expect(wall).toHaveCount(1);
 	await expect(wall).toHaveAttribute('data-layers', '4');
 	await expect(wall).toHaveCSS('background-image', /rgb\(48, 80, 138\)/);
 	// Nothing in it moves, so it is drawn once and then costs nothing.

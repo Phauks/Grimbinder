@@ -6,6 +6,7 @@ import {
 	LAYERS,
 	layersAt,
 	layersMove,
+	layersPlain,
 	MAX_LAYERS,
 	MAX_PARTICLES,
 	readLayers
@@ -108,6 +109,20 @@ describe('layersMove', () => {
 		expect(moves(layer('colour'), layer('clouds', { churn: 0.1 }))).toBe(true);
 		expect(moves(layer('clouds', { churn: 0, spin: 1 }))).toBe(false);
 		expect(moves(layer('clouds', { churn: 0, spin: 1, spiral: true }))).toBe(true);
+	});
+});
+
+describe('layersPlain', () => {
+	const plain = (...layers: object[]) => {
+		const read = readLayers(layers);
+		return read.ok && layersPlain(read.layers);
+	};
+	it('is only still colours, glows and pictures', () => {
+		const picture = layer('picture', { repeat: true }, { picture: DOT });
+		expect(plain(layer('colour'), layer('glow'), picture)).toBe(true);
+		expect(plain(layer('colour'), layer('glow', { pulse: 0.5 }))).toBe(false);
+		expect(plain(layer('colour'), layer('grain'))).toBe(false);
+		expect(plain(layer('colour'), layer('clouds', { churn: 0 }))).toBe(false);
 	});
 });
 

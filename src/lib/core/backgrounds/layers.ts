@@ -373,6 +373,15 @@ export const layersMove = (layers: readonly Layer[]): boolean =>
 			(kind === 'clouds' && params.spiral === true && num(params, 'spin') !== 0)
 	);
 
+const PLAIN: readonly LayerKind[] = ['colour', 'glow', 'picture'];
+
+/**
+ * Whether it is only still colours, glows and pictures, which are drawn once on a plain canvas:
+ * it looks the same, and a device without a graphics card doesn't wait for three.js to draw it.
+ */
+export const layersPlain = (layers: readonly Layer[]): boolean =>
+	!layersMove(layers) && layers.every(({ kind }) => PLAIN.includes(kind));
+
 /** Two colours to stand in for a background until it is drawn, top then bottom. */
 export function layersFallback(layers: readonly Layer[]): [string, string] {
 	const base = layers.findLast((l) => l.kind === 'colour');
