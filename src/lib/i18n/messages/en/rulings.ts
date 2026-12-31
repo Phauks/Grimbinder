@@ -29,7 +29,8 @@ export const rulings = {
 	},
 	'rulings.people.publicFull':
 		'This question has gone to {count} people you don’t know, the most it can.',
-	'rulings.people.publicNone': 'Nobody you don’t know is taking questions about this game.',
+	'rulings.people.publicNone':
+		'Nobody from the general public is taking questions about {game} yet.',
 	'rulings.people.publicNoGame': 'You can only ask the general public about Workshop games.',
 	'rulings.people.game': 'Only people who know {game} are listed.',
 	'rulings.people.anyGame':

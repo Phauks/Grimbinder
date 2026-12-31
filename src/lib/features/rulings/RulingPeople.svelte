@@ -160,7 +160,9 @@
 						{reach
 							? t('rulings.people.publicLine', { count: reach, age: AGES['public-rulings'] })
 							: left > 0
-								? t(gameId ? 'rulings.people.publicNone' : 'rulings.people.publicNoGame')
+								? gameId
+									? t('rulings.people.publicNone', { game: gameName(gameId, workshopList.games) })
+									: t('rulings.people.publicNoGame')
 								: t('rulings.people.publicFull', { count: strangersAsked })}
 					</p>
 				</section>
