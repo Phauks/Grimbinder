@@ -100,6 +100,14 @@
 		disabled={off}
 		onChange={setChat}
 	/>
+	<!-- Quick emoji on people's faces (Trevor, 2026-12-28): on until turned off. -->
+	<Toggle
+		fromRoom
+		label={t('voice.react.switch')}
+		checked={!!call?.on && call.reactions.on}
+		disabled={off || !call?.on}
+		onChange={(on) => call?.control({ type: 'voice-reactions', on })}
+	/>
 	<!-- Off until chosen: it is more to send, and a screen can show more than its owner meant. -->
 	<Toggle
 		fromRoom

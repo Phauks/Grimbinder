@@ -150,6 +150,60 @@ test('your microphone and camera are on every tab, and your face on your own sea
 	await context.close();
 });
 
+// Trevor (2026-12-28): "Don't show the icons for video if video is off, same for voice, allow a
+// toggle for reactions as well".
+test('the call has a button only for what the room has on, and the tabs stay put', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const { code } = await gameWithCall(page);
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const player = await context.newPage();
+	await player.goto(`/join/${code}`);
+	const devices = [page, player];
+	const buttons = (device: Page) => device.getByTestId('call-controls').getByRole('button');
+	const theirs = player.getByTestId('call-switch');
+	const has = async (count: number) => {
+		for (const device of devices) await expect(buttons(device)).toHaveCount(count);
+	};
+	const flip = (name: string) =>
+		page.getByTestId('call-switch').getByText(name, { exact: true }).tap();
+	const tabs = async () =>
+		testInfo.project.name === 'phone'
+			? await player
+					.getByTestId('player-screen-bar')
+					.getByRole('tab')
+					.evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().left)))
+			: [];
+
+	await has(3);
+	await openTab(player, 'Call');
+	await expect(theirs.getByRole('checkbox', { name: 'Reactions', exact: true })).toBeDisabled();
+	const before = await tabs();
+	await flip('Video');
+	await has(2);
+	for (const device of devices) await expect(device.getByTestId('call-camera')).toHaveCount(0);
+	await flip('Reactions');
+	await has(1);
+	for (const device of devices) await expect(device.getByTestId('call-mic')).toBeVisible();
+	await expect(theirs.getByRole('checkbox', { name: 'Reactions', exact: true })).not.toBeChecked();
+	expect(await tabs()).toEqual(before);
+	if (process.env.SHOTS)
+		for (const [i, device] of devices.entries())
+			await device.screenshot({
+				path: `${process.env.SHOTS}/${testInfo.project.name}-one-${i}.png`
+			});
+	await flip('Video');
+	await flip('Voice');
+	await has(1);
+	for (const device of devices) await expect(device.getByTestId('call-camera')).toBeVisible();
+	await flip('Voice');
+	await flip('Reactions');
+	await has(3);
+	await context.close();
+});
+
 /** Lets the test say, in the room's place, whose connection is slow: whoever sits in seat one, and the Storyteller. */
 async function slowSeatOne(page: Page): Promise<(slow: boolean) => void> {
 	let tell: ((slow: boolean) => void) | undefined;
