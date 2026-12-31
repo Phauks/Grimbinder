@@ -153,8 +153,8 @@
 		}
 	}
 	/* Beside the pane there is one more button, which moves the panels (PanelMoveButton): the
-	   words wait for its 52px too in each of the rows above, and what the pane also opens gives
-	   way that much sooner. */
+	   words wait for its 52px too, and in a call what the pane also opens gives way and the gaps
+	   close that much sooner. */
 	@container beside (max-width: 771.98px) {
 		.toolbar:not(.seating):has(> :global([data-move-panels])) {
 			& :global(.button:has(.tool-label)) {
@@ -179,22 +179,9 @@
 			}
 		}
 	}
-	@container beside (max-width: 895.98px) {
-		.toolbar:not(.seating):has(> :global([data-move-panels])):has(> :global([data-in-toolbar])) {
-			& :global(.button:has(.tool-label)) {
-				min-width: var(--tap-target);
-				padding: 0;
-				gap: 0;
-			}
-			& :global(.tool-label) {
-				display: none;
-			}
-		}
-	}
 	@container beside (max-width: 1003.98px) {
-		.toolbar:not(.seating):has(> :global([data-move-panels])):is(
-				:has(> :global([data-pane-window='out'])),
-				:has(> :global([data-pane-window])):has(> :global([data-in-toolbar]))
+		.toolbar:not(.seating):has(> :global([data-move-panels])):has(
+				> :global([data-pane-window='out'])
 			) {
 			& :global(.button:has(.tool-label)) {
 				min-width: var(--tap-target);
@@ -220,9 +207,9 @@
 			}
 		}
 	}
-	/* With the words back, their buttons are a little tighter, which leaves the whole logo its
-	   room on a 1280px screen. */
-	@container beside (min-width: 772px) and (max-width: 959.98px) {
+	/* With the words back, their buttons are a little tighter, which makes up for the button in a
+	   call and leaves the whole logo its room on a 1280px screen. */
+	@container beside (min-width: 772px) and (max-width: 1019.98px) {
 		.toolbar:not(.seating):has(> :global([data-move-panels])) :global(.button:has(.tool-label)) {
 			padding-inline: var(--space-2);
 		}
@@ -239,6 +226,11 @@
 			& > :global([data-pane-window='beside']) {
 				display: none;
 			}
+		}
+	}
+	@container beside (max-width: 587.98px) {
+		.toolbar:has(> :global([data-move-panels])):has(> :global([data-in-toolbar])) {
+			gap: calc(0.25 * var(--menu-gap));
 		}
 	}
 	/* No room for it at all beside the pane, in a browser window made very narrow. */
