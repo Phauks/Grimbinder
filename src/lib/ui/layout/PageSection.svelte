@@ -52,7 +52,12 @@
 {#snippet section()}
 	<section class="page-section" class:card class:scroll aria-labelledby="{id}-title">
 		<div class="head">
-			<svelte:element this={`h${level}`} id="{id}-title" class="title">{title}</svelte:element>
+			<svelte:element
+				this={`h${level}`}
+				id="{id}-title"
+				class="title"
+				class:sign-title={level === 2}>{title}</svelte:element
+			>
 			{#if aside}<div class="aside">{@render aside()}</div>{/if}
 		</div>
 		{#if children}<div class="body" data-column-scroll={scroll ? '' : undefined} {@attach moreGlow}>
@@ -63,7 +68,16 @@
 
 <!-- One section of a Page: a heading at the one section size, its optional aside, its content. -->
 {#if collapsible}
-	<Collapsible {title} {level} {storageKey} {forceOpen} {aside} {count} {defaultOpen}>
+	<Collapsible
+		{title}
+		{level}
+		ofPage={level === 2}
+		{storageKey}
+		{forceOpen}
+		{aside}
+		{count}
+		{defaultOpen}
+	>
 		{#if children}<div class="body">{@render children()}</div>{/if}
 	</Collapsible>
 {:else if card && !joined}
@@ -91,6 +105,9 @@
 		min-width: min-content;
 		margin: 0;
 		font-size: var(--section-title-size);
+	}
+	.title.sign-title {
+		font-size: var(--section-sign-size);
 	}
 	.aside {
 		flex: none;

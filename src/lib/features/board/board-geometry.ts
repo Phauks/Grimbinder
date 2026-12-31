@@ -103,12 +103,8 @@ export function cornerObstacles(
 	return seats.flatMap((p, i) => {
 		const c = toPx(p, board);
 		const name = names[i]?.box;
-		const token = {
-			x: c.x,
-			y: c.y + (0.05 + nameOffset / 2) * size,
-			w: size,
-			h: (1.1 + nameOffset) * size
-		};
+		const reach = (stats?.pronouns?.[i] ? 0.2 : 0.1) + nameOffset;
+		const token = { x: c.x, y: c.y + (reach / 2) * size, w: size, h: (1 + reach) * size };
 		const under = stats && statsBox(c, size, stats);
 		return [token, ...(name ? [name] : []), ...(under ? [under] : [])];
 	});
@@ -132,6 +128,8 @@ export interface AvoidInput {
 	name: Box | undefined;
 	/** The badge offset (Board and tokens). */
 	nameOffset: number;
+	/** The seat has pronouns under its name, in the same pill. */
+	pronouns?: boolean;
 	/** The player's stats under the name (statsBox), in a game that keeps some. */
 	stats?: Box;
 }
@@ -149,7 +147,9 @@ export function avoidBoxes(input: AvoidInput): Box[] {
 		if (input.name) out.push(input.name);
 	} else {
 		// The badge pill straddles the token's lower rim (PlayerNameMark).
-		out.push({ x: c.x, y: c.y + (0.5 + input.nameOffset) * size, w: 0.9 * size, h: 0.18 * size });
+		const h = input.pronouns ? 0.285 : 0.18;
+		const top = 0.41 + input.nameOffset;
+		out.push({ x: c.x, y: c.y + (top + h / 2) * size, w: 0.9 * size, h: h * size });
 	}
 	if (input.stats) out.push(input.stats);
 	// The dead skull, lower left.

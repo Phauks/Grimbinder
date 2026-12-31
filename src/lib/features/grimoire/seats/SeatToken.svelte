@@ -148,7 +148,7 @@
 	 * and the band that says they support the app or have Pro.
 	 */
 	const shownOf = seatShownOf();
-	const { flags, mark } = $derived(shownOf(seat.seatId));
+	const { flags, mark, pronouns } = $derived(shownOf(seat.seatId));
 	/** The call's faces on the seats (online play, the On the seats view). */
 	const gameCall = gameCallOf();
 	const slow = $derived(!!gameCall?.slowSeats.includes(seat.seatId));
@@ -164,6 +164,7 @@
 		[
 			// eslint-disable-next-line grim/names-as-badges -- an accessible name, see above
 			`Seat ${number}: ${seat.playerName ?? 'no name'}`,
+			pronouns ?? '',
 			character?.name ?? 'no character',
 			seat.dead
 				? tokenFreeVotes !== undefined
@@ -376,6 +377,7 @@
 		{picture}
 		{flags}
 		{mark}
+		{pronouns}
 		{slow}
 		{stats}
 		pressStats={!!onStats}

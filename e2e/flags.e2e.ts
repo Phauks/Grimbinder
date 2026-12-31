@@ -116,6 +116,45 @@ test('a player picks flags for their name or picture, and only the people playin
 	await expect(seat.locator('[data-flag]')).toHaveCount(0);
 });
 
+// Trevor, 2026-12-31: "Under the name", and "Should be on public town as well for pronouns".
+test("a player's pronouns sit under their name on the board, on players' grims and on Public Town", async ({
+	page,
+	browser
+}, { project }) => {
+	test.slow();
+	const code = await demoRoom(page);
+	const ana = await join(browser, project.use, code, 'Ana');
+	const ben = await join(browser, project.use, code, 'Ben');
+	const watcher = await join(browser, project.use, code, 'Zoe');
+	const town = await (await browser.newContext(project.use)).newPage();
+	await town.goto(`/town/${code}`);
+	await openProfile(ana);
+	await ana.getByRole('button', { name: 'Edit pronouns' }).tap();
+	const dialog = ana.getByRole('dialog', { name: 'Pronouns', exact: true });
+	await dialog.getByRole('button', { name: 'she/her', exact: true }).tap();
+	await dialog.getByRole('button', { name: 'Save', exact: true }).tap();
+
+	const seat = page.locator('[data-testid="seat"][aria-label*=": Ana,"]');
+	await expect(seat).toHaveAttribute('aria-label', /: Ana, she\/her,/);
+	const under = (on: Page) => on.getByTestId('seat-pronouns');
+	await expect(seat.getByTestId('seat-pronouns')).toHaveText('she/her');
+	await openTab(ben, 'Grim');
+	await openTab(watcher, 'Grim');
+	for (const board of [ben, town]) await expect(under(board)).toHaveText('she/her');
+	await expect(watcher.getByTestId('grim-seat').filter({ hasText: 'Ana' })).toBeVisible();
+	await expect(under(watcher)).toHaveCount(0);
+
+	// The longest anyone can write stays within the token.
+	await ana.getByRole('button', { name: 'Edit pronouns' }).tap();
+	await dialog
+		.getByRole('textbox', { name: 'Your pronouns' })
+		.fill('she/they, any will do for me!!');
+	await dialog.getByRole('button', { name: 'Save', exact: true }).tap();
+	await expect(under(page)).toContainText('any will do');
+	const [line, token] = [await under(page).boundingBox(), await seat.boundingBox()];
+	expect(line!.width).toBeLessThanOrEqual(token!.width);
+});
+
 /** How many pixels of a PNG are the Transgender flag's blue, which nothing else on a board is. */
 function flagBlue(page: Page, png: Buffer): Promise<number> {
 	return page.evaluate(async (b64) => {

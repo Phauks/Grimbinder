@@ -129,7 +129,8 @@ export const player = {
 	'player.pronouns': 'Pronouns',
 	'player.pronouns.edit': 'Edit pronouns',
 	'player.pronouns.own': 'Your pronouns',
-	'player.pronouns.who': 'People in your games can see this, public games included.',
+	'player.pronouns.who':
+		'People in your games can see this, public games and the shared town screen included.',
 	'player.pronouns.share': 'Also show to friends and on my profile page',
 	'player.nameColour': 'Name colour',
 	'player.nameColour.custom': 'Any other colour',

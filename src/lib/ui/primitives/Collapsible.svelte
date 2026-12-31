@@ -48,6 +48,8 @@
 		storageKey?: string;
 		/** Heading level of the title. */
 		level?: 2 | 3 | 4;
+		/** A section of a page (PageSection), its title in sign capitals like the others. */
+		ofPage?: boolean;
 		/** A character type's colour family (`typeTone`). */
 		tone?: TypeTone;
 		/**
@@ -124,6 +126,7 @@
 		title,
 		storageKey,
 		level = 2,
+		ofPage = false,
 		tone,
 		band,
 		forceOpen = false,
@@ -222,8 +225,9 @@
 				onclick={toggle}
 			>
 				<span class="caret" aria-hidden="true" data-caret><Icon name="expand" /></span>
-				{#if label}<span class="label custom">{@render label()}</span>{:else}<span class="label"
-						>{title}</span
+				{#if label}<span class="label custom">{@render label()}</span>{:else}<span
+						class="label"
+						class:sign-title={ofPage}>{title}</span
 					>{/if}
 				{#if count !== undefined && (countOpen || !shown)}<span
 						class="count"
@@ -309,6 +313,9 @@
 		text-align: start;
 		cursor: pointer;
 		touch-action: manipulation;
+	}
+	.label.sign-title {
+		font-size: var(--section-sign-size);
 	}
 	/* A character type's heading is a band in its tokens' colour, like the name band on its
 	   characters' rows (Trevor, 2026-10-31, picked "B · Band"; colours in base.css). The band

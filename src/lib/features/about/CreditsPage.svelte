@@ -53,6 +53,7 @@
      notice or Community Created Content logo (Trevor, 2026-12-17: the app is not a Blood on the
      Clocktower product). -->
 <Page>
+	<p class="maker">{t('about.madeBy')}</p>
 	<!-- The pages come with the names above them, so nothing moves when those arrive. -->
 	{#if !supporters || shown}
 		{#if shown}
@@ -70,6 +71,10 @@
 </Page>
 
 <style>
+	.maker {
+		margin: 0;
+		font-size: 1.1rem;
+	}
 	ul {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));

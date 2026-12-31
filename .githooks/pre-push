@@ -2,4 +2,12 @@
 # Runs the fast checks before every push (typecheck, lint, unit tests), so a push can't break
 # main's CI on something a contributor could have caught in two minutes. Installed by
 # `npm install` (the `prepare` script sets core.hooksPath). Skip once with `git push --no-verify`.
-npm run verify
+npm run verify || exit 1
+
+# What each screen downloads before it opens has a limit, which only a build can check (about a
+# minute): built when the push changes what the app is built from. It was behind 8 of the 24
+# failures of CI's first job on PRs from 2026-12-26 to 28.
+base=$(git merge-base origin/main HEAD 2>/dev/null) || base=
+if [ -z "$base" ] || ! git diff --quiet "$base" HEAD -- src static package-lock.json vite.config.ts svelte.config.js ':!*.test.ts' ':!*.tests.json'; then
+	npx vite build --logLevel error && npm run check:load-size
+fi

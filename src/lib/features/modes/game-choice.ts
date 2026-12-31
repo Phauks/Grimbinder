@@ -38,6 +38,9 @@ interface ListedGame {
 /** The Game drop-down's value for the game New game opens on. */
 export const FIRST_CHOICE = `${OWN_GAME}${FIRST_GAME.id}`;
 
+/** Who made it, as its Workshop page says; its file names nobody, and has no page to link. */
+export const FIRST_AUTHORS = [{ title: FIRST_GAME.author, url: '' }];
+
 /** Whether the game is on the Workshop, as far as this device knows. */
 const fromWorkshop = (id: string): boolean => itemOfGame(id) !== undefined;
 
