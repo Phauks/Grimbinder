@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { MAX_RATING } from '#lib/core/feedback/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import NoticeCard from '#lib/ui/layout/NoticeCard.svelte';
 	import type { RoomPlayer } from './player.svelte.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 
@@ -26,15 +26,11 @@
 </script>
 
 {#if shown && gameId}
-	<section class="card" aria-labelledby="rate-card-title" data-testid="rate-card">
-		<div class="head">
-			<h2 id="rate-card-title">{t('room.feedback.ask')}</h2>
-			<IconButton
-				icon="close"
-				label={t('common.close')}
-				onclick={() => rateGame.doneAsking(gameId)}
-			/>
-		</div>
+	<NoticeCard
+		title={t('room.feedback.ask')}
+		testid="rate-card"
+		onClose={() => rateGame.doneAsking(gameId)}
+	>
 		<div class="stars">
 			{#each stars as star (star)}
 				<button
@@ -45,31 +41,10 @@
 				>
 			{/each}
 		</div>
-	</section>
+	</NoticeCard>
 {/if}
 
 <style>
-	.card {
-		box-sizing: border-box;
-		inline-size: min(100%, calc(26 * var(--u)));
-		padding: var(--space-2) var(--space-3) var(--space-3);
-		border: 0.0625rem solid var(--accent);
-		border-radius: var(--card-radius);
-		background: var(--surface-raised);
-		color: var(--on-surface);
-		box-shadow: var(--shadow);
-	}
-	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	h2 {
-		margin: 0;
-		color: var(--heading);
-		font-family: var(--font-heading);
-		font-size: 1.15rem;
-	}
 	.stars {
 		display: flex;
 	}

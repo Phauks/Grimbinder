@@ -65,12 +65,12 @@ describe('night placement from ability text', () => {
 			expect(result.within5).toBeGreaterThanOrEqual(EXPECT[night].within5);
 		});
 
-	// An author may write "Pick 1 player" where another says "choose a player".
+	// An author may write "Pick 1 player" or "Select 1 player" where another says "choose a player".
 	it.each([
 		['Each night*, choose a player: they die.', 'Nights 2+: Pick 1 player: they die.'],
 		[
 			'Each night, choose a player: they are poisoned.',
-			'Every night: Pick 1 player. They are poisoned.'
+			'Every night: Select 1 player. They are poisoned.'
 		],
 		['Each night, choose 2 players.', 'Every night: Pick 2 other players.'],
 		['On your 1st night, choose a character.', 'Night 1: Pick a character.']
