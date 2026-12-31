@@ -9,6 +9,13 @@
  * spectator, Public Town or admin is told that anything was sent. The Storyteller hears what the
  * player answered and that they have seen it, never less than what a table shows.
  *
+ * With Keep everyone busy on (plan M236; Trevor, 2026-12-31), for a game round one table, every
+ * other player gets a card at the same moment (`night-busy`): a harmless question with as many
+ * choices, or a card to close, so nobody can tell who is really acting. Those are marked `filler`
+ * here and for the Storyteller, never on a player's device, where all are drawn alike (`busy`).
+ * A filler card tells how the table voted on the question before it, never who voted or how many
+ * were asked something real.
+ *
  * An item lasts for the phase it was given in: at dawn, in another game or once the game is over,
  * nothing of it is sent any more (`live`).
  */
@@ -33,12 +40,20 @@ export interface NightInfoCard {
 	characters?: { id: CharacterId; alignment?: Alignment }[];
 	/** The players it is about, whom a Storyteller at a table would point at. */
 	seats?: SeatId[];
+	/** How the table voted on the question in `title`, most chosen first (`votesOn`). */
+	votes?: NightVotes[];
+}
+
+export interface NightVotes {
+	seatId: SeatId;
+	count: number;
 }
 
 /** What the Storyteller gives: `from` is the character it comes from, when the player may know. */
 export type NightInfoGiven =
-	| { kind: 'ask'; count: number; orNoOne?: true; from?: CharacterId }
-	| { kind: 'cards'; cards: NightInfoCard[]; from?: CharacterId }
+	/** `title` is the question, in place of "Choose 2 players". */
+	| { kind: 'ask'; count: number; orNoOne?: true; title?: string; from?: CharacterId; busy?: true }
+	| { kind: 'cards'; cards: NightInfoCard[]; from?: CharacterId; busy?: true }
 	| { kind: 'grimoire'; from?: CharacterId };
 
 export type NightInfo = NightInfoGiven & {
@@ -48,6 +63,8 @@ export type NightInfo = NightInfoGiven & {
 	phase: string;
 	seatId: SeatId;
 	memberId: string;
+	/** Given to keep this player busy while another acts. */
+	filler?: true;
 	/** It showed on the player's device. */
 	seen?: true;
 	/** The player closed it; what it said is kept no longer. */
@@ -61,6 +78,8 @@ export interface NightInfoStatus {
 	id: string;
 	seatId: SeatId;
 	kind: NightInfoGiven['kind'];
+	/** Given to keep this player busy: `closed` once they are done, and never what they chose. */
+	filler?: true;
 	seen?: true;
 	closed?: true;
 	answer?: SeatId[];
@@ -85,6 +104,11 @@ export type NightInfoHostMessage =
 			info: NightInfoGiven;
 			grimoire?: SharedGrimoire;
 	  }
+	/**
+	 * Gives every player with nothing of their own to do one of these, by their place at the table,
+	 * so that neighbours have different ones and comparing them afterwards shows no gap.
+	 */
+	| { type: 'night-busy'; id: string; given: NightInfoGiven[] }
 	| { type: 'take-night-info'; id: string };
 
 export type NightInfoPlayerMessage =
@@ -97,6 +121,8 @@ const MAX_TEXT = 600;
 const MAX_CARDS = 6;
 const MAX_CHARACTERS = 30;
 const MAX_SEATS = 40;
+/** The players a card of votes names. */
+const MOST_VOTES = 3;
 
 const isId = (value: unknown): value is string =>
 	typeof value === 'string' && value.length > 0 && value.length <= MAX_ID;
@@ -163,18 +189,27 @@ function parseCard(room: RoomState, raw: unknown): NightInfoCard | undefined {
 
 function parseGiven(room: RoomState, raw: unknown): NightInfoGiven | undefined {
 	if (typeof raw !== 'object' || raw === null) return undefined;
-	const { kind, count, orNoOne, cards, from } = raw as Record<string, unknown>;
+	const { kind, count, orNoOne, title, cards, from, busy } = raw as Record<string, unknown>;
 	const source = isId(from) ? { from } : {};
 	if (kind === 'grimoire') return { kind, ...source };
+	const alike = busy === true ? { busy: true as const } : {};
 	if (kind === 'ask') {
 		const most = room.public?.seats.length ?? 0;
 		if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > most)
 			return undefined;
-		return { kind, count, ...(orNoOne === true ? { orNoOne } : {}), ...source };
+		const words = text(title);
+		return {
+			kind,
+			count,
+			...(orNoOne === true ? { orNoOne } : {}),
+			...(words ? { title: words } : {}),
+			...source,
+			...alike
+		};
 	}
 	if (kind !== 'cards' || !Array.isArray(cards)) return undefined;
 	const parsed = cards.slice(0, MAX_CARDS).flatMap((c) => parseCard(room, c) ?? []);
-	return parsed.length ? { kind, cards: parsed, ...source } : undefined;
+	return parsed.length ? { kind, cards: parsed, ...source, ...alike } : undefined;
 }
 
 function give(
@@ -202,6 +237,82 @@ function give(
 		: withItems(room, [...items, item]);
 }
 
+const isOpen = (item: NightInfo): boolean => !item.closed && !item.answer;
+
+/** The players chosen most for the filler question `title`; none when nobody chose anyone. */
+function votesOn(items: readonly NightInfo[], title: string): NightVotes[] {
+	const counts = new Map<SeatId, number>();
+	for (const item of items)
+		if (item.filler && item.kind === 'ask' && item.title === title)
+			for (const seatId of item.answer ?? []) counts.set(seatId, (counts.get(seatId) ?? 0) + 1);
+	return [...counts]
+		.map(([seatId, count]) => ({ seatId, count }))
+		.sort((a, b) => b.count - a.count)
+		.slice(0, MOST_VOTES);
+}
+
+/** The last question's votes as a card: the one `mine` answered, else the one most answered. */
+function votesCard(items: readonly NightInfo[], mine: NightInfo | undefined) {
+	const asked = (item: NightInfo | undefined) =>
+		item?.filler && item.kind === 'ask' ? item.title : undefined;
+	const answered = items.flatMap((item) => (item.answer?.length ? (asked(item) ?? []) : []));
+	const times = (title: string) => answered.filter((t) => t === title).length;
+	const most = [...new Set(answered)].sort((a, b) => times(b) - times(a))[0];
+	const own = asked(mine);
+	const title = own && answered.includes(own) ? own : most;
+	return title ? { title, votes: votesOn(items, title) } : undefined;
+}
+
+function keepBusy(
+	room: RoomState,
+	{ id, given }: Extract<NightInfoHostMessage, { type: 'night-busy' }>
+): RoomState {
+	const { gameId } = room;
+	if (!isId(id) || !Array.isArray(given) || !gameId || room.ended?.gameId === gameId) return room;
+	const infos = given.slice(0, MAX_SEATS).flatMap((raw) => {
+		const info = parseGiven(room, raw);
+		return info && info.kind !== 'grimoire' ? [info] : [];
+	});
+	if (infos.length === 0) return room;
+	const items = liveItems(room);
+	const fillers = (room.public?.seats ?? []).flatMap(({ seatId }, place): NightInfo[] => {
+		const member = room.members.find((m) => m.seatId === seatId);
+		const mine = items.find((i) => i.seatId === seatId);
+		const info = infos[place % infos.length];
+		if (!member || (mine && isOpen(mine) && !mine.filler)) return [];
+		// Asked the same way already: the question in front of them stays as it is.
+		const same = mine?.kind === 'ask' && info.kind === 'ask' && mine.count === info.count;
+		if (mine && isOpen(mine) && same && mine.orNoOne === info.orNoOne) return [];
+		const votes = info.kind === 'cards' ? votesCard(items, mine) : undefined;
+		return [
+			{
+				...info,
+				...(votes ? { cards: [votes] } : {}),
+				id: `${id}:${place}`,
+				gameId,
+				phase: phaseOf(room),
+				seatId,
+				memberId: member.memberId,
+				filler: true
+			}
+		];
+	});
+	const replaced = new Set(fillers.map((f) => f.seatId));
+	return fillers.length
+		? withItems(room, [...items.filter((i) => !replaced.has(i.seatId)), ...fillers])
+		: room;
+}
+
+/** Takes `id` back; with the last real one gone, nobody else has anything left to do either. */
+function takeBack(room: RoomState, id: string): RoomState {
+	const items = room.nightInfo ?? [];
+	const taken = items.find((i) => i.id === id);
+	if (!taken) return room;
+	const rest = items.filter((i) => i !== taken);
+	const done = !taken.filler && !rest.some((i) => !i.filler && isOpen(i));
+	return withItems(room, done ? rest.filter((i) => !i.filler || !isOpen(i)) : rest);
+}
+
 /** `by`'s own open item `id` as `step` leaves it; the room itself when there is none. */
 function changed(
 	room: RoomState,
@@ -220,7 +331,7 @@ function changed(
 
 /** What `memberId`'s device shows now: not a question it answered, nor what it closed. */
 function openItem(room: RoomState, memberId: string): NightInfo | undefined {
-	return liveItems(room).find((i) => i.memberId === memberId && !i.closed && !i.answer);
+	return liveItems(room).find((i) => i.memberId === memberId && isOpen(i));
 }
 
 /**
@@ -235,12 +346,10 @@ export function nightInfoMessage(
 	switch (message.type) {
 		case 'night-info':
 			return by === STORYTELLER ? give(room, message) : room;
+		case 'night-busy':
+			return by === STORYTELLER ? keepBusy(room, message) : room;
 		case 'take-night-info':
-			if (by !== STORYTELLER || !room.nightInfo?.some((i) => i.id === message.id)) return room;
-			return withItems(
-				room,
-				room.nightInfo.filter((i) => i.id !== message.id)
-			);
+			return by === STORYTELLER ? takeBack(room, message.id) : room;
 		case 'night-seen':
 			return changed(room, by, message.id, (item) =>
 				item.seen ? undefined : { ...item, seen: true }
@@ -267,14 +376,20 @@ export function nightInfoMessage(
 
 /** Every item and how it stands, for the Storyteller's device. */
 export function nightInfoHostView(room: RoomState): NightInfoStatus[] {
-	return liveItems(room).map(({ id, seatId, kind, seen, closed, answer }) => ({
-		id,
-		seatId,
-		kind,
-		...(seen ? { seen } : {}),
-		...(closed ? { closed } : {}),
-		...(answer ? { answer } : {})
-	}));
+	return liveItems(room).map((item) => {
+		const { id, seatId, kind, filler, seen, closed, answer } = item;
+		const read = seen ? { seen } : {};
+		if (filler)
+			return { id, seatId, kind, filler, ...read, ...(isOpen(item) ? {} : { closed: true }) };
+		return {
+			id,
+			seatId,
+			kind,
+			...read,
+			...(closed ? { closed } : {}),
+			...(answer ? { answer } : {})
+		};
+	});
 }
 
 /** What `memberId`'s own device shows, if the Storyteller gave them something. */
@@ -282,11 +397,14 @@ export function nightInfoPlayerView(room: RoomState, memberId: string): NightInf
 	const item = openItem(room, memberId);
 	if (!item) return undefined;
 	const from = item.from ? { from: item.from } : {};
+	const busy = item.kind !== 'grimoire' && item.busy ? { busy: item.busy } : {};
 	if (item.kind === 'ask') {
 		const orNoOne = item.orNoOne ? { orNoOne: item.orNoOne } : {};
-		return { id: item.id, kind: 'ask', count: item.count, ...orNoOne, ...from };
+		const title = item.title ? { title: item.title } : {};
+		return { id: item.id, kind: 'ask', count: item.count, ...orNoOne, ...title, ...from, ...busy };
 	}
-	if (item.kind === 'cards') return { id: item.id, kind: 'cards', cards: item.cards, ...from };
+	if (item.kind === 'cards')
+		return { id: item.id, kind: 'cards', cards: item.cards, ...from, ...busy };
 	return { id: item.id, kind: 'grimoire', ...from };
 }
 

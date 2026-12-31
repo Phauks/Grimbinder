@@ -28,7 +28,8 @@ async function onlineNight(
 	page: Page,
 	browser: Browser,
 	testInfo: TestInfo,
-	cast: readonly string[] = CAST
+	cast: readonly string[] = CAST,
+	inPerson = false
 ) {
 	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
@@ -60,10 +61,12 @@ async function onlineNight(
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await page.goto(board);
-	const session = await openPane(page, 'Call');
-	await session.getByText('Voice', { exact: true }).tap();
-	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
-	await closePane(page);
+	if (!inPerson) {
+		const session = await openPane(page, 'Call');
+		await session.getByText('Voice', { exact: true }).tap();
+		await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
+		await closePane(page);
+	}
 	const join = async (name: string) => {
 		const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 		await phone.goto(`/join/${code}`);
@@ -211,4 +214,51 @@ test('a player’s choice goes on the board with one tap', async ({ page, browse
 	await asks.getByTestId('ask-player').tap();
 	await expect(card).toContainText('Choose 1 player');
 	await expect(asks.getByTestId('ask-player')).toHaveText(/Asked/);
+});
+
+// Round one table (plan M236): whatever one player is given, everyone else gets a card like it.
+test('everyone is kept busy while one player acts', async ({ page, browser }, testInfo) => {
+	test.setTimeout(150_000);
+	const { ann, ben, open } = await onlineNight(page, browser, testInfo, CAST, true);
+	const busy = page.getByTestId('busy-night');
+	const status = page.getByTestId('busy-status');
+	await expect(status).toContainText('2 of 7 have a device');
+	const place = await page.getByTestId('night-checklist').getByRole('list').boundingBox();
+	await busy.getByText('Keep everyone busy').tap();
+	await expect(busy.getByRole('checkbox')).toBeChecked();
+	expect(await page.getByTestId('night-checklist').getByRole('list').boundingBox()).toEqual(place);
+
+	const step = await open('Card Reader');
+	const mine = ann.getByTestId('night-info');
+	const theirs = ben.getByTestId('night-info');
+	await step.getByTestId('ask-player').tap();
+	await expect(mine).toContainText('Which 2 players do you choose?');
+	await expect(theirs).toContainText("Who'd");
+	// Alike: the same head, places and size, and nothing that names a character.
+	await expect(mine).not.toContainText('Card Reader');
+	expect((await theirs.boundingBox())!).toEqual((await mine.boundingBox())!);
+	await expect(status).toContainText('0 of 2 answered');
+
+	for (const phone of [ben, ann]) {
+		await phone.getByTestId('grim-seat').nth(2).tap();
+		await phone.getByTestId('grim-seat').nth(3).tap();
+		await phone.getByTestId('night-info').getByRole('button', { name: 'Confirm' }).tap();
+		await expect(phone.getByTestId('night-info')).toHaveCount(0);
+		if (phone === ben) await expect(status).toContainText('Waiting for Ann');
+	}
+	await expect(status).toContainText('2 of 2 answered');
+
+	// Ann's answer comes as Ben sees how the table voted.
+	const yes = step
+		.getByTestId('night-yes-no')
+		.getByRole('listitem')
+		.filter({ hasText: /^\s*Yes/ });
+	await yes.getByTestId('send-to-player').getByRole('button').last().tap();
+	await expect(mine).toContainText('Yes');
+	await expect(theirs).toContainText("Who'd");
+	await expect(theirs.getByRole('listitem')).toHaveCount(2);
+	expect((await theirs.boundingBox())!).toEqual((await mine.boundingBox())!);
+	for (const phone of [ann, ben])
+		await phone.getByTestId('night-info').getByRole('button', { name: 'Close' }).tap();
+	await expect(status).toContainText('2 of 2 closed');
 });

@@ -239,6 +239,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(3)'
 			},
 			{
+				id: 'busy-night',
+				icon: 'night',
+				title: 'showcase.busyNight',
+				line: 'showcase.busyNightLine',
+				target: { demo: 'day', view: 'night' },
+				spot: '[data-testid="busy-night"]'
+			},
+			{
 				id: 'screens',
 				icon: 'shareScreen',
 				title: 'showcase.screens',

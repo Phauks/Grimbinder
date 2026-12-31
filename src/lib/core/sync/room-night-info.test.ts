@@ -192,3 +192,98 @@ describe('what the Storyteller gives one player', () => {
 		expect(openNightGrimoires(send(r, 'bo', { type: 'night-close', id: 'i1' }))).toEqual([]);
 	});
 });
+
+describe('keeping everyone else busy', () => {
+	const real: NightInfoGiven = { kind: 'ask', count: 2, title: 'Which 2?', busy: true };
+	const questions: NightInfoGiven[] = ['Horse?', 'Owl?'].map((title) => ({
+		kind: 'ask',
+		count: 2,
+		title,
+		busy: true
+	}));
+	const lines: NightInfoGiven[] = [
+		{ kind: 'cards', cards: [{ title: 'Nothing', detail: 'Rain.' }], busy: true }
+	];
+	const busy = (r: RoomState, given = questions, id = 'b1', by: string = STORYTELLER) =>
+		send(r, by, { type: 'night-busy', id, given });
+	const answer = (r: RoomState, by: string, ...seats: SeatId[]) =>
+		send(r, by, { type: 'night-answer', id: shown(r, by)!.id, seats });
+
+	it('gives every other player a card of the same shape, unlike their neighbour’s', () => {
+		const r = busy(give(room(), real));
+		expect(shown(r, 'ana')).toEqual({ id: 'i1', ...real });
+		expect(shown(r, 'bo')).toEqual({ id: 'b1:1', ...questions[1] });
+		expect(shown(r, 'cy')).toEqual({ id: 'b1:2', ...questions[0] });
+		expect(shown(r, 'watcher')).toBeUndefined();
+		// By place at the table, whoever acts: comparing questions afterwards shows no gap.
+		const other = busy(give(room(), real, SEATS[1]));
+		expect(shown(other, 'ana')).toMatchObject({ title: 'Horse?' });
+		expect(shown(other, 'cy')).toMatchObject({ title: 'Horse?' });
+	});
+
+	it('never tells a player’s device which cards only keep people busy', () => {
+		const r = busy(give(room(), real));
+		for (const id of ['ana', 'bo', 'cy', 'watcher'])
+			expect(JSON.stringify(playerView(r, id))).not.toContain('filler');
+		expect(JSON.stringify(townView(r))).not.toMatch(/Horse|Which 2/);
+	});
+
+	it('is only the Storyteller’s to give', () => {
+		const r = give(room(), real);
+		expect(busy(r, questions, 'b1', 'bo')).toBe(r);
+		expect(busy(r, [{ kind: 'grimoire' }])).toBe(r);
+	});
+
+	it('tells the Storyteller who is done, never what they chose', () => {
+		const r = answer(busy(give(room(), real)), 'bo', SEATS[0], SEATS[2]);
+		expect(status(r)).toEqual([
+			{ id: 'i1', seatId: SEATS[0], kind: 'ask' },
+			{ id: 'b1:1', seatId: SEATS[1], kind: 'ask', filler: true, seen: true, closed: true },
+			{ id: 'b1:2', seatId: SEATS[2], kind: 'ask', filler: true }
+		]);
+	});
+
+	it('shows the last question’s votes once the real answer comes, naming no voter', () => {
+		let r = busy(give(room(), real), [questions[0]]);
+		r = answer(r, 'ana', SEATS[3], SEATS[2]);
+		r = answer(r, 'bo', SEATS[0], SEATS[2]);
+		r = answer(r, 'cy', SEATS[0], SEATS[1]);
+		r = busy(give(r, { ...CARD, busy: true } as NightInfoGiven, SEATS[0], 'i2'), lines, 'b2');
+		expect(shown(r, 'ana')).toMatchObject({ cards: [{ detail: '2' }] });
+		for (const by of ['bo', 'cy']) {
+			// The real choice is no vote: seat 4 was chosen by Ana alone.
+			expect(shown(r, by)).toMatchObject({
+				kind: 'cards',
+				cards: [
+					{
+						title: 'Horse?',
+						votes: [
+							{ seatId: SEATS[0], count: 2 },
+							{ seatId: SEATS[2], count: 1 },
+							{ seatId: SEATS[1], count: 1 }
+						]
+					}
+				]
+			});
+		}
+		// With no question since, there is nothing to show but a line.
+		const next = busy(give(r, CARD, SEATS[0], 'i3'), lines, 'b3');
+		expect(shown(next, 'bo')).toMatchObject({ cards: [{ title: 'Nothing', detail: 'Rain.' }] });
+	});
+
+	it('leaves a real card alone, and a question of the same shape already open', () => {
+		let r = busy(give(room(), real));
+		r = busy(give(r, real, SEATS[1], 'i2'), questions, 'b2');
+		expect(shown(r, 'ana')?.id).toBe('i1');
+		expect(shown(r, 'bo')?.id).toBe('i2');
+		expect(shown(r, 'cy')?.id).toBe('b1:2');
+	});
+
+	it('ends with the real one taken back, and at dawn', () => {
+		const r = busy(give(room(), real));
+		expect(status(send(r, STORYTELLER, { type: 'take-night-info', id: 'i1' }))).toBeUndefined();
+		const one = send(r, STORYTELLER, { type: 'take-night-info', id: 'b1:1' });
+		expect(status(one)).toHaveLength(2);
+		expect(status(publish(r, 'g1', table({ kind: 'day', number: 1 })))).toBeUndefined();
+	});
+});

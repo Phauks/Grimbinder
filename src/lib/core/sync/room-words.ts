@@ -26,6 +26,7 @@ const WRITTEN: Record<string, Field> = {
 	listing: (m) => m.listing,
 	feedback: (m) => m.feedback,
 	'night-info': (m) => m.info,
+	'night-busy': (m) => m.given,
 	'party-act': (m) => m.action,
 	'table-act': (m) => m.act,
 	'table-press': text,

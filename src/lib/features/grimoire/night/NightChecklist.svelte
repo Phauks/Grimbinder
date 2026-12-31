@@ -24,6 +24,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import TickButton from '#lib/ui/primitives/TickButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import BusyNightSwitch from './BusyNightSwitch.svelte';
 	import NightProgress from './NightProgress.svelte';
 	import { nightList } from './night-list.svelte.ts';
 	import NightListButton from './NightListButton.svelte';
@@ -105,6 +106,7 @@
 	<StepHead {night} tonight={gameNightNumber(game)}>
 		{#snippet list()}<NightListButton {box} />{/snippet}
 	</StepHead>
+	<BusyNightSwitch {game} disabled={grimoire.open.viewOnly} />
 	<ol {@attach moreGlow} bind:this={box} bind:clientWidth={width}>
 		{#each rows as { step, state } (step.id)}
 			{@const out = outOfNight(state)}

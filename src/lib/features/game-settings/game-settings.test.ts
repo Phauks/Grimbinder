@@ -26,6 +26,7 @@ describe('settings for one game', () => {
 			timerMinutes: 5,
 			timerShowTime: true,
 			nominationsWithTown: true,
+			busyNight: true as const,
 			atNight: { chat: true, voice: false },
 			privateWith: 'neighbours' as const
 		};

@@ -13,6 +13,7 @@ import { reports } from '#lib/i18n/messages/en/reports.ts';
 import { player } from '#lib/i18n/messages/en/player.ts';
 import { room } from '#lib/i18n/messages/en/room.ts';
 import { share } from '#lib/i18n/messages/en/share.ts';
+import { busy } from '#lib/i18n/messages/en/busy.ts';
 import { day } from '#lib/i18n/messages/en/day.ts';
 import { slow } from '#lib/i18n/messages/en/slow.ts';
 import { scripts } from '#lib/i18n/messages/en/scripts.ts';
@@ -125,6 +126,7 @@ export const en = {
 	...show,
 	...infoTokens,
 	...bluffs,
+	...busy,
 	...day,
 	...slow,
 	...account,

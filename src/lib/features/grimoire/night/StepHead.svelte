@@ -5,6 +5,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
+	import { useNightSend } from '#lib/features/show/night-send.svelte.ts';
+	import BusyStatus from '#lib/features/show/BusyStatus.svelte';
 	import StepFocusSetting from './StepFocusSetting.svelte';
 
 	/**
@@ -28,6 +30,8 @@
 	}
 
 	let { night, noShow = false, onShow, list, tonight, onList }: Props = $props();
+	/** An open step's sender; the checklist has none, and its switch counts there (BusyNightSwitch). */
+	const send = useNightSend();
 	let focusOpen = $state(false);
 	let focusButton = $state<HTMLElement>();
 </script>
@@ -57,6 +61,9 @@
 			/>{/if}
 	</span>
 </header>
+{#if send?.on && send.busy.on}<div class="busy">
+		<BusyStatus busy={send.busy} game={send.game} />
+	</div>{/if}
 
 <Popover bind:open={focusOpen} title="Character reminders" anchor={focusButton}>
 	<StepFocusSetting />
@@ -71,6 +78,9 @@
 		margin-inline: var(--pane-gutter, 0rem);
 		/* The drop-down's box stays clear of the band under it. */
 		margin-bottom: var(--space-2);
+	}
+	.busy {
+		margin: 0 var(--pane-gutter, 0rem) var(--space-2);
 	}
 	h2 {
 		margin: 0;

@@ -58,6 +58,9 @@ export const showcase = {
 	'showcase.stepTalkLine': 'Message a player or start a private talk from their night step.',
 	'showcase.nightInfo': "Night info on a player's own screen",
 	'showcase.nightInfoLine': 'Ask a player to choose, or send a card to the middle of their board.',
+	'showcase.busyNight': 'Everyone busy at night',
+	'showcase.busyNightLine':
+		'Round one table, every device gets a card when one player acts, so nobody closes their eyes.',
 	'showcase.narrator': 'The app reads the night',
 	'showcase.narratorLine':
 		'Pick The app as Host, and it reads the night aloud while everyone plays.',

@@ -27,6 +27,8 @@
 		onClose?: () => void;
 		/** Nearly the screen's width on a phone, for content that is read. */
 		wide?: boolean;
+		/** One size whatever is on a card to close, so nobody sees whose says something (plan M236). */
+		even?: boolean;
 		/** Where it is on the board, in px, for what keeps clear of it. */
 		box?: { x: number; y: number; w: number; h: number };
 	}
@@ -41,6 +43,7 @@
 		children,
 		onClose,
 		wide = false,
+		even = false,
 		// eslint-disable-next-line no-useless-assignment -- bindable: the grim's reminders keep clear of it
 		box = $bindable()
 	}: Props = $props();
@@ -59,6 +62,7 @@
 	class:reads={corner && preferences.current.readAloud}
 	class:shows={onClose}
 	class:wide
+	class:even={even && onClose}
 	style:left="{centre.x}%"
 	style:top="{centre.y}%"
 	style:--board-card-room="{board.height * 0.92}px"
@@ -94,6 +98,9 @@
 		background: var(--surface-raised);
 		box-shadow: var(--shadow);
 		color: var(--on-surface);
+	}
+	.even {
+		height: 15rem;
 	}
 	header {
 		display: flex;

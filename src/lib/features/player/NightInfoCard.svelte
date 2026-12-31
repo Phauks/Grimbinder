@@ -66,7 +66,7 @@
 			.join('; ');
 	};
 	/** A number, Yes or No fills the card; longer words read as text. */
-	const short = (detail: string) => detail.length <= 5;
+	const short = (detail: string) => detail.length <= 5 && !info.busy;
 </script>
 
 <BoardCard
@@ -74,7 +74,8 @@
 	testid="night-info"
 	{points}
 	{board}
-	wide={info.kind === 'cards' && info.cards.some((c) => c.characters)}
+	even={info.busy}
+	wide={!info.busy && info.kind === 'cards' && info.cards.some((c) => c.characters)}
 	onClose={info.kind === 'cards' ? onClose : undefined}
 	bind:box
 >
@@ -91,8 +92,10 @@
 			secret
 		/>{/snippet}
 	{#if info.kind === 'ask'}
-		<div class="card" bind:this={cardEl}>
-			<strong class="title">{t('show.send.choosePlayers', { count: info.count })}</strong>
+		<div class="card" class:even={info.busy} bind:this={cardEl}>
+			<strong class="title"
+				>{info.title ?? t('show.send.choosePlayers', { count: info.count })}</strong
+			>
 			<span class="players">
 				{#each Array.from({ length: info.count }, (_, i) => picked[i]) as seatId, i (i)}
 					{@const name = seatId && nameOf(seatId)}
@@ -112,11 +115,15 @@
 			>
 		</div>
 	{:else}
-		<div class="cards" bind:this={cardEl}>
+		<div class="cards" class:even={info.busy} bind:this={cardEl}>
 			{#each info.cards as card, i (i)}
 				<div class="card" data-nowrap={card.nowrap} style={fontStyle(card.font)}>
 					{#if card.title}<strong class="title"><InfoTokenText text={card.title} /></strong>{/if}
-					{#if card.detail}<p class="detail" data-short={short(card.detail) || undefined}>
+					{#if card.detail}<p
+							class="detail"
+							class:pill={info.busy && card.detail.length <= 5}
+							data-short={short(card.detail) || undefined}
+						>
 							{card.detail}
 						</p>{/if}
 					{#if card.seats}
@@ -126,19 +133,33 @@
 								/>{/each}</span
 						>
 					{/if}
+					{#if card.votes}
+						<ol class="votes">
+							{#each card.votes as { seatId, count } (seatId)}<li>
+									<PlayerBadge name={(nameOf(seatId) ?? '') as PlayerName} />
+									{count}
+								</li>{/each}
+						</ol>
+					{/if}
 					{#each card.characters ?? [] as { id, alignment }, n (n)}
 						{@const character = characterOf(id)}
 						{#if character}
-							{#if card.characters?.length === 1 && info.cards.length === 1}<span class="token"
+							{#if !info.busy && card.characters?.length === 1 && info.cards.length === 1}<span
+									class="token"
 									><CharacterToken
 										{character}
 										alignment={alignment ?? startsOn(character)}
 										size={112}
 									/></span
 								>{/if}
-							<div class="ability">
-								<CharacterPiece template="row" characterId={id} {character} {alignment} />
-							</div>
+							{#if info.busy}<CharacterPiece
+									template="badge"
+									characterId={id}
+									{character}
+									{alignment}
+								/>{:else}<div class="ability">
+									<CharacterPiece template="row" characterId={id} {character} {alignment} />
+								</div>{/if}
 						{/if}
 					{/each}
 				</div>
@@ -203,6 +224,34 @@
 		border: 1px dashed var(--border);
 		border-radius: var(--radius-full);
 		color: var(--on-surface-muted);
+	}
+	/* A question's words take the same room, short or long, so everyone's card is one size. */
+	.even .title {
+		display: grid;
+		align-content: center;
+		min-height: 3lh;
+	}
+	.even .detail {
+		font-size: 1.1rem;
+	}
+	/* A short answer looks like a player's name in the others' votes. */
+	.even .pill {
+		padding: var(--space-1) var(--space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-full);
+	}
+	.votes {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.votes li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
 	}
 	.ability {
 		width: 100%;

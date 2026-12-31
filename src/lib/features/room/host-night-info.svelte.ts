@@ -51,6 +51,27 @@ export class HostNightInfo {
 		return true;
 	}
 
+	/** Gives everyone else one of `given`, so nobody can tell who was given something real. */
+	keepBusy(given: NightInfoGiven[]): void {
+		this.#send({ type: 'night-busy', id: crypto.randomUUID(), given });
+	}
+
+	/** Takes back every card that only kept its player busy. */
+	stopBusy(): void {
+		for (const { id, filler, closed } of this.#items)
+			if (filler && !closed) this.#send({ type: 'take-night-info', id });
+	}
+
+	/** How many players were last given something, whom the table waits for, and whether to answer. */
+	get round(): { total: number; waiting: readonly SeatId[]; asked: boolean } {
+		const waiting = this.#items.filter((i) => !i.closed && !i.answer);
+		return {
+			total: this.#items.length,
+			waiting: waiting.map((i) => i.seatId),
+			asked: this.#items.at(-1)?.kind === 'ask'
+		};
+	}
+
 	/** What was sent with the button `key`, while it stands. */
 	of(key: string): readonly NightInfoStatus[] {
 		return this.#items.filter((item) => this.#keys.get(item.id) === key);

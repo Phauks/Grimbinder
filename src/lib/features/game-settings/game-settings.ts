@@ -40,6 +40,11 @@ export interface GameSettings extends TalkChoices {
 	 * follows the game's call, so it has no default in Settings.
 	 */
 	phoneVotes?: boolean;
+	/**
+	 * At night, every device gets a card when one player does (plan M236, features/show/busy-night).
+	 * The Night view's own switch, so it has no default in Settings.
+	 */
+	busyNight?: true;
 	/** Calling the town opens the day's nominations on players' devices too. */
 	nominationsWithTown: boolean;
 	/** The day timer's starting seconds per living player. */
@@ -91,7 +96,8 @@ export function asPreferences(
 	prefs: Preferences
 ): Partial<Preferences> {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- one game's own, never Settings'
-	const { trackNominations, narrated, slow, phoneVotes, atNight, privateWith, ...rest } = change;
+	const { trackNominations, narrated, slow, phoneVotes, busyNight, atNight, privateWith, ...rest } =
+		change;
 	return {
 		...rest,
 		...(trackNominations === undefined
@@ -116,6 +122,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 			: fallback.setupForPlayers,
 		dayForPlayers: bool(r.dayForPlayers, fallback.dayForPlayers),
 		...(typeof r.phoneVotes === 'boolean' ? { phoneVotes: r.phoneVotes } : {}),
+		...(r.busyNight === true ? { busyNight: true as const } : {}),
 		...(atNight ? { atNight } : {}),
 		...(privateWith ? { privateWith } : {}),
 		nominationsWithTown: bool(r.nominationsWithTown, fallback.nominationsWithTown),
