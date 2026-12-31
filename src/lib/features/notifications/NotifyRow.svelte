@@ -97,6 +97,9 @@
 		color: var(--heading);
 		letter-spacing: 0.03em;
 	}
+	:global(:where(:root[data-quiet-headings])) .name {
+		color: var(--on-surface);
+	}
 	.sub,
 	.tally {
 		font-size: 0.9rem;
