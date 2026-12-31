@@ -5,6 +5,7 @@
  * from the script, which carries it whole (Trevor, 2026-12-23: games are Workshop items, and play
  * as they did built in).
  */
+import { MAIN_GAME } from './ruleset/main-game.ts';
 import { libraryGame, type LibraryGame } from './ruleset/moved-games.ts';
 import { canonical } from './canonical.ts';
 import type { Character, CharacterId, ScriptMeta } from './types.ts';
@@ -19,10 +20,11 @@ interface Reader {
 /** Sets `game` on each of the game's own among `raws`: a script's characters and their entries. */
 export function markOwnCharacters(
 	raws: ReadonlyMap<Character, Json>,
-	meta: Pick<ScriptMeta, 'game'>,
+	meta: Pick<ScriptMeta, 'game' | 'ruleset'>,
 	reader: Reader
 ): void {
-	const { game: carried } = meta;
+	// A script of the game that comes with the app only names it (`readScriptGame`).
+	const carried = meta.game ?? libraryGame(meta.ruleset ?? MAIN_GAME.id)?.ruleset;
 	if (!carried) return;
 	const library = libraryGame(carried.id);
 	// Another version's characters may differ from the Library's, so there is no telling.

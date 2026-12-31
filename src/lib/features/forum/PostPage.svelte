@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
 		FORUM_CHAT,
@@ -38,7 +37,9 @@
 	import ReplyForm from './ReplyForm.svelte';
 	import { forumAccess } from './forum-access.svelte.ts';
 	import { changeThread, fetchThread } from './forum-api.ts';
+	import { forumList } from './forum-list.svelte.ts';
 	import { forumRules } from './forum-rules.svelte.ts';
+	import { keepSeen } from './forum-seen.ts';
 	import { agoText, boardName, gameOf, postTitle, requestTag, writerName } from './forum-text.ts';
 	import { copyRequest, downloadRequest } from './request-export.ts';
 	import RequestSentPanel from './RequestSentPanel.svelte';
@@ -73,6 +74,7 @@
 
 	function show(next: ForumThread | undefined) {
 		thread = next ?? null;
+		if (next) keepSeen({ n, replies: next.post.replies, private: kept });
 		if (next && !kept) forumRules.accepted = next.accepted;
 	}
 
@@ -117,7 +119,7 @@
 		const { kind, reply: about } = choice;
 		// With the post itself gone from view, the list is where to be.
 		if ((await change(kind, about ? { reply: about.id } : {})) && !thread) {
-			await goto(resolve('/forum'));
+			await forumList.back();
 		}
 	}
 
@@ -136,7 +138,7 @@
 	async function acted() {
 		void adminStatus.refresh().catch(() => undefined);
 		await load();
-		if (thread === null) await goto(resolve('/forum'));
+		if (thread === null) await forumList.back();
 	}
 
 	/** What the menu beside someone's words offers; `about` is a reply, none for the post. */
@@ -314,7 +316,7 @@
 </svelte:head>
 
 <Page
-	crumbs={[{ label: t('forum.title'), href: resolve('/forum') }]}
+	crumbs={[{ label: t('forum.title'), href: forumList.href }]}
 	title={thread ? postTitle(thread.post) : t('forum.title')}
 	subtitle={mayRead ? subtitle : undefined}
 	actions={mayRead && !kept ? actions : undefined}
@@ -328,7 +330,7 @@
 		{:else if thread === null}
 			<div class="missing">
 				<p class="muted">{t('forum.gone')}</p>
-				<Button href={resolve('/forum')}>{t('forum.toForum')}</Button>
+				<Button href={forumList.href}>{t('forum.toForum')}</Button>
 			</div>
 		{:else if !thread}
 			<p class="muted">{t('forum.loading')}</p>

@@ -20,11 +20,13 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 	await expect(save).toBeDisabled();
 	// A new character starts with a name of its own, so new ones never share a name or an id.
 	await expect(page.getByTestId('character-name')).toHaveValue(GIVEN_NAME);
+	// A blank form has done nothing wrong yet (Trevor, 2026-12-31).
+	await expect(page.getByRole('status', { name: 'Before you can save' })).toHaveText('');
+
+	await page.getByTestId('character-name').fill('Lamp Polisher');
 	await expect(page.getByRole('status', { name: 'Before you can save' })).toHaveText(
 		'Give it an ability.'
 	);
-
-	await page.getByTestId('character-name').fill('Lamp Polisher');
 	// Setup text the app can't apply can't be saved: a setup change does what it says.
 	await page
 		.getByTestId('character-ability')

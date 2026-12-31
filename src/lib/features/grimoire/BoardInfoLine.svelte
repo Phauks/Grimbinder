@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { shownMeta } from '#lib/features/scripts/shown-script.ts';
 	import type { Game } from '#lib/core/model/index.ts';
 	import type { PublicCorner } from '#lib/core/sync/public-projection.ts';
@@ -103,7 +104,9 @@
 			<!-- Read only: Share is the toolbar's Share button (Trevor, 2026-10-24). -->
 			{#if text.joinCode}<span data-testid="board-room-code"
 					><span class="join-label">{t('room.joinCode')}</span>
-					<span class="join code">{text.joinCode}</span></span
+					{#if text.inRoom}<span class="join code">{text.joinCode}</span>{:else}<NoneState
+							inline
+						/>{/if}</span
 				>{/if}
 			{#if text.phase}<span class="phase" data-testid="board-phase">{text.phase}</span>{/if}
 			{#if text.gameTime}<span class="clock" data-testid="board-game-clock"

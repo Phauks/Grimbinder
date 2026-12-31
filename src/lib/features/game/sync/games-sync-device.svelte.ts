@@ -8,7 +8,9 @@ import { lastGame } from '#lib/features/game/last-game.svelte.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';
 import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import type { GameId } from '#lib/core/model/types.ts';
 import { arrivedGames } from './arrived-games.svelte.ts';
+import { GamePace } from './game-pace.ts';
 import { gamesOnDevice as onDevice } from './games-on-device.ts';
 import { gamesToOffer, syncGames, type GameBook, type GamesInAccount } from './sync-games.ts';
 
@@ -24,8 +26,22 @@ const inAccount: GamesInAccount = {
 	docs: () => accountSync.docs(KIND).filter((doc) => !isSideGame(doc.id)),
 	waiting: (id) => accountSync.waiting(KIND, id),
 	deletedRev: (id) => accountSync.deletedRev(KIND, id),
-	save: (id, body, baseRev) => accountSync.save(KIND, id, body, baseRev)
+	save(id, body, baseRev) {
+		pace.sent(id, JSON.stringify(body).length, Date.now());
+		return accountSync.save(KIND, id, body, baseRev);
+	}
 };
+
+const pace = new GamePace();
+let paceTimer: ReturnType<typeof setTimeout> | undefined;
+/** Whether a large game waits, with a pass once it may go; none does as the app is left. */
+function waits(gameId: GameId): boolean {
+	const wait = document.visibilityState === 'hidden' ? 0 : pace.wait(gameId, Date.now());
+	if (wait === 0) return false;
+	clearTimeout(paceTimer);
+	paceTimer = setTimeout(() => void run(), wait);
+	return true;
+}
 
 /** Each account's book on this device, by account id. */
 let books: Record<string, GameBook> | undefined;
@@ -61,7 +77,8 @@ async function pass(): Promise<void> {
 		const moved = await syncGames(onDevice, inAccount, book, {
 			has: (id) => savedGameChanges.list.has(id),
 			settled: (id) => savedGameChanges.settled(id),
-			changed: (id) => savedGameChanges.changed(id)
+			changed: (id) => savedGameChanges.changed(id),
+			waits
 		});
 		if (moved.length > 0) {
 			arrivedGames.add(moved);

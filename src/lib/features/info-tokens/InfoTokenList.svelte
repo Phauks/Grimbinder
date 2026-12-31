@@ -120,11 +120,12 @@
 		...madeCards.filter((card) => !card.characterIds?.length)
 	]);
 	// Questions, Actions and Info, by what each card does (Trevor, 2026-12-16).
+	// Only those with a card: which there are is the game's and its sets' to say.
 	const groups = $derived(
 		INFO_TOKEN_GROUPS.map((group) => ({
 			group,
 			tokens: alphabetical(shared.filter((token) => token.group === group))
-		}))
+		})).filter(({ tokens }) => tokens.length)
 	);
 
 	/**
@@ -362,8 +363,6 @@
 								onchoose={() => ask(token)}
 								onadd={onadd && (() => ask(token, true))}
 							/>
-						{:else}
-							<NoneState as="li" icon="info" text={t('none.infoTokens')} />
 						{/each}
 					</ul>
 				</Collapsible>

@@ -27,7 +27,7 @@ export const nominationClock = {
 	'nomination-clock.stage.twoThirds': 'Two thirds',
 	'nomination-clock.stage.enough': 'Enough votes',
 	'nomination-clock.part.clock': 'Clock',
-	'nomination-clock.part.colors': 'Colors',
+	'nomination-clock.part.colors': 'Colours',
 	'nomination-clock.part.seats': 'Seats',
 	'nomination-clock.part.sounds': 'Sounds',
 	'nomination-clock.behind': 'Behind the clock',
@@ -73,5 +73,5 @@ export const nominationClock = {
 	'nomination-clock.problem.bad-sound':
 		'A sound is too long (15 seconds of MP3 at most), or the app can’t play it: {where}',
 	'nomination-clock.problem.bad-color':
-		'A color is missing, or isn’t a six-digit hex color: {where}'
+		'A colour is missing, or isn’t a six-digit hex colour: {where}'
 } as const;

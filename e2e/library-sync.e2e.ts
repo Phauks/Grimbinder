@@ -143,6 +143,45 @@ test('a script removed from the Library on one device leaves the other too', asy
 	await other.close();
 });
 
+// Whatever Import takes reaches the account too (Trevor, 2026-12-31: "Sync needs to match limit
+// for mb").
+test('a script as large as Import takes reaches the other device whole', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const email = `large-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+	const other = await browser.newContext({ ...testInfo.project.use });
+	const second = await other.newPage();
+	await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
+
+	const image = `data:image/png;base64,${'iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB'.repeat(400)}`;
+	const characters = Array.from({ length: 150 }, (_, at) => ({
+		id: `painted${at}`,
+		name: `Painted ${at}`,
+		team: at === 0 ? 'demon' : 'townsfolk',
+		ability: 'Each night, learn something.',
+		image
+	}));
+	await signIn(page, email, true);
+	await page.goto('/library');
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'gallery.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: 'Gallery' }, ...characters]))
+	});
+	await expect(libraryItem(page, 'Gallery')).toBeVisible();
+
+	await signIn(second, email, false);
+	await eventually(second, () => expect(row(second, 'Gallery')).toBeVisible({ timeout: 2000 }));
+	const kept = await (await second.request.get('/api/account/docs/script')).json();
+	const pictures = kept.docs[0].body.json.filter((entry: { image?: unknown }) =>
+		JSON.stringify(entry.image ?? '').includes(image)
+	);
+	expect(pictures).toHaveLength(characters.length);
+	await other.close();
+});
+
 /** Adds a game mode file on New game (Modes and rules, Import), as someone pasting one they wrote. */
 async function addMode(page: Page, id: string, name: string) {
 	await page.goto('/new-game');

@@ -33,6 +33,7 @@
 		type NavSection
 	} from './nav.ts';
 	import { navGroups } from './nav-groups.ts';
+	import { hasRow } from './nav-rows.ts';
 
 	interface Props {
 		/** Called after a choice, e.g. to close the drawer. */
@@ -115,7 +116,7 @@
 			{#if shown}
 				<div class="places" data-own-scroll {@attach moreGlow}>
 					<ul aria-label={label(shown.label)}>
-						{#each shown.items as item (item.id)}
+						{#each shown.items.filter(hasRow) as item (item.id)}
 							{@const here = waiting[item.id]}
 							<li>
 								<a

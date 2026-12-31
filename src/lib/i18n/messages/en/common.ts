@@ -58,6 +58,12 @@ export const common = {
 	'common.gameMissingGameShort': 'Needs {game} from the Workshop',
 	'common.gameTooNew': `A newer version of ${APP_NAME} saved this game. Refresh to update, then open it again.`,
 	'common.players': { one: '{count} player', other: '{count} players' },
+	'common.pages': 'Pages',
+	'common.page': 'Page {page}',
+	'common.pageOf': 'Page {page} of {pages}',
+	'common.previousPage': 'Previous page',
+	'common.nextPage': 'Next page',
+	'common.rangeOf': '{from} to {to} of {count}',
 	'common.back': 'Back',
 	'common.notSaved': 'Couldn’t save {file}',
 	'common.undo': 'Undo'
