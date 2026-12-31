@@ -1797,6 +1797,35 @@ test("the board's info names the Storyteller, when named", async ({ page }) => {
 	await expect(page.getByTestId('board-storyteller')).toHaveText('Storyteller: Sam');
 });
 
+// Trevor, 2026-12-29: "we shouldn't blur the background, since we should allow storytellers to
+// see the final setup before they do so, otherwise it is a blind confirmation".
+test('End night asks over a clear board', async ({ page }) => {
+	await startGame(page);
+	const sheet = await openSeat(page, 1);
+	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+	await page
+		.getByRole('dialog', { name: 'Character for Seat 1' })
+		.getByRole('button', { name: 'Piano Player', exact: true })
+		.tap();
+	await closeSheet(page);
+	await tapStartGame(page, bankNight(page, 'Start game'));
+	await leaveChecklist(page);
+	await bankNight(page, 'End night').tap();
+	const ask = page.getByRole('alertdialog', { name: 'End the night?' });
+	await expect(ask).toBeVisible();
+	const behind = page.locator('[data-scope="dialog"][data-part="backdrop"][data-board-in-view]');
+	const look = await behind.evaluate((el) => {
+		const { backdropFilter, backgroundColor } = getComputedStyle(el);
+		return [backdropFilter, backgroundColor];
+	});
+	expect(look).toEqual(['none', 'rgba(0, 0, 0, 0)']);
+	// It asks from the foot of the screen, off the middle of the board.
+	const board = (await page.locator('.board').first().boundingBox())!;
+	expect((await ask.boundingBox())!.y).toBeGreaterThan(board.y + board.height / 2);
+	await ask.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(ask).toBeHidden();
+});
+
 // Trevor (2026-10-23): "when grim is not main screen, we should blur out for game integrity".
 test('the board is blurred behind every sheet and dialog over it', async ({ page }) => {
 	await startGame(page);
@@ -6029,14 +6058,21 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 		...((await paneIsSheet(page)) ? ['Move seats on the board'] : []),
 		'Distribute',
 		'Add seat',
-		'Count off'
+		'Count off',
+		// It opens by itself for a game round a table (Trevor, 2026-12-23), here since 2026-12-28.
+		'Room map',
+		'Set up your room'
 	]);
+	// Turning the seats is only where they show: a phone's is in the board's bar (Trevor,
+	// 2026-12-28: "users cannot see what they are rotating").
+	await expect(pane.getByTestId('pane-seats').getByRole('button', { name: /^Rotate/ })).toHaveCount(
+		(await paneIsSheet(page)) ? 0 : 2
+	);
 	await openPane(page, 'Session');
 	// Game info only while the board hides the corner's script name.
 	const session = await pane.getByTestId('pane-session').getByRole('button').allTextContents();
-	// The room map opens by itself for a game round a table (Trevor, 2026-12-23).
 	expect(session.map((name) => name.trim()).join(' ')).toMatch(
-		/^(Character selection )?Add rule (Game info )?Room map Set up your room Day Players’ devices Bag draw End game$/
+		/^(Character selection )?Add rule (Game info )?Day Players’ devices Bag draw End game$/
 	);
 	await closePane(page);
 	// Submit feedback opens its window over the board (Trevor, 2026-10-20).

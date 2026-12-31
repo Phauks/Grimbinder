@@ -85,6 +85,12 @@
 		 */
 		shownToPlayers?: boolean;
 		/**
+		 * Asks about what is on the board, so the board stays sharp and undimmed to check first,
+		 * and the dialog sits at the foot of the screen, off the seats (End night; Trevor,
+		 * 2026-12-29: "otherwise it is a blind confirmation").
+		 */
+		boardInView?: boolean;
+		/**
 		 * The element focused on opening, instead of the first one that can be (a new ∞
 		 * token's Text, so typing starts at once).
 		 */
@@ -113,6 +119,7 @@
 		asideColumn,
 		beforeClose,
 		shownToPlayers = false,
+		boardInView = false,
 		initialFocus
 	}: Props = $props();
 	let head = $state<HTMLElement>();
@@ -164,8 +171,12 @@
 		<Dialog.Backdrop
 			style={layerStyle(layer, 'backdrop')}
 			data-players={shownToPlayers ? '' : undefined}
+			data-board-in-view={boardInView ? '' : undefined}
 		/>
-		<Dialog.Positioner style={layerStyle(layer, 'content')}>
+		<Dialog.Positioner
+			style={layerStyle(layer, 'content')}
+			data-board-in-view={boardInView ? '' : undefined}
+		>
 			<Dialog.Content {@attach moreGlow} data-size={size} data-panes={aside ? '' : undefined}>
 				<div
 					class="head"
@@ -253,6 +264,11 @@
 		z-index: calc(var(--z-overlay) + var(--layer, 0));
 		background: var(--backdrop);
 	}
+	:global(:root [data-scope='dialog'][data-part='backdrop'][data-board-in-view]) {
+		background: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 	/* Above the on-screen keyboard, so the field being typed in and Confirm stay in view
 	   (keyboard-inset.ts; Trevor, 2026-10-25), and from the top of what is shown, so the header
 	   stays put when the browser scrolls to the field (Trevor, 2026-10-30). */
@@ -263,6 +279,16 @@
 		display: grid;
 		place-items: center;
 		padding: var(--space-4);
+	}
+	:global([data-scope='dialog'][data-part='positioner'][data-board-in-view]) {
+		place-items: end center;
+		padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+	}
+	/* A wide screen's pane is at the right of its board, so there the dialog is over the pane. */
+	@media (orientation: landscape) {
+		:global([data-scope='dialog'][data-part='positioner'][data-board-in-view]) {
+			place-items: end;
+		}
 	}
 	:global([data-scope='dialog'][data-part='content']) {
 		width: min(100%, calc(28 * var(--u)));

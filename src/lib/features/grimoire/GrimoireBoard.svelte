@@ -193,8 +193,6 @@
 	const characters = $derived(grimoire.open.characters);
 
 	let board = $state<HTMLElement>();
-	/** The pane's Seats is open: a seat drags on the board at once (Trevor, 2026-12-23). */
-	const loose = $derived(!watching && seatsBeside());
 	/** What was dragged about the room during this game, until Done. */
 	const roomMoves = new RoomMoves(() => grimoire);
 	const seatArr: SeatArranging = new SeatArranging(() => ({
@@ -207,6 +205,8 @@
 		element: board,
 		loose
 	}));
+	/** The pane's Seats is open: a seat drags on the board at once (Trevor, 2026-12-23). */
+	const loose = $derived(!watching && seatsBeside(seatArr));
 	// ── Where everything sits on the board (board-sizing.svelte.ts) ──
 	const root = watchRootFont();
 	const rootFont = $derived(root.current);
@@ -958,8 +958,6 @@
 		gameInfo={infoHidden}
 		ended={!!ended}
 		onGameInfo={() => (modeMenuOpen = true)}
-		{grimoire}
-		{seatArr}
 		onAddRule={() => rules?.add()}
 		onCharacterSelection={startedAt === undefined && !setUp && !ended
 			? () => goto(resolve('/game/[gameId]/setup', { gameId: game.gameId }))
@@ -1092,6 +1090,7 @@
 <ConfirmDialog
 	bind:open={startDayOpen}
 	title={t('day.startDay')}
+	boardInView
 	onConfirm={() => flow.endNight(() => startTimer?.())}
 />
 <AlignmentDraw bind:open={drawOpen} {grimoire} seatId={drawFor} />

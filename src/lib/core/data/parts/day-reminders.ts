@@ -30,7 +30,7 @@ export const DAY_GROUPS = [
 export type DayGroup = (typeof DAY_GROUPS)[number];
 
 export const DAY_GROUP_TITLES: Record<DayGroup, string> = {
-	'day-ability': 'Day abilities',
+	'day-ability': 'Day Abilities',
 	nomination: 'Nominations',
 	vote: 'Voting',
 	'execution-death': 'Executions and deaths',

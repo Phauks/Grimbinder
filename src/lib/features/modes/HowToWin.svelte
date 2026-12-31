@@ -17,7 +17,6 @@
 	import { colouredIcon } from '#lib/features/characters/coloured-icon.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
-	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { teamWins } from './win-words.ts';
 
 	interface Props {
@@ -69,7 +68,10 @@
 				</li>
 			{/each}
 		</ul>
-		<h3 class="sub">{t('modes.howToWin.special')}</h3>
+		<!-- Only when something changes how the game is won (Trevor, 2026-12-28). -->
+		{#if modeWins.length || changers.length}<h3 class="sub">
+				{t('modes.howToWin.special')}
+			</h3>{/if}
 		{#if modeWins.length}
 			<dl class="lines">
 				{#each modeWins as win (win.name)}
@@ -90,8 +92,6 @@
 					</li>
 				{/each}
 			</ul>
-		{:else if !modeWins.length}
-			<NoneState icon="yourCharacter" text={t('none.characters')} />
 		{/if}
 	</Collapsible>
 </div>

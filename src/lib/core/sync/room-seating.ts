@@ -3,6 +3,7 @@
  * in the seat whose player name is the name it gave, so naming a seat on the board seats it.
  */
 import type { SeatId } from '#lib/core/model/index.ts';
+import { nameKey } from './room-names.ts';
 import type { RoomMember } from './room.ts';
 
 export interface SeatChange {
@@ -10,8 +11,6 @@ export interface SeatChange {
 	/** Missing: the member leaves their seat. */
 	seatId?: SeatId;
 }
-
-const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLocaleLowerCase();
 
 /**
  * The seat changes that make each phone sit where its name is. A seat goes to the phone already
@@ -31,8 +30,8 @@ export function seatChanges(
 	const named = members.filter((m) => m.name);
 	for (const seat of seats) {
 		if (!seat.playerName) continue;
-		const name = key(seat.playerName);
-		const free = named.filter((m) => key(m.name!) === name && !(m.memberId in want));
+		const name = nameKey(seat.playerName);
+		const free = named.filter((m) => nameKey(m.name!) === name && !(m.memberId in want));
 		const seated = free.find((m) => m.seatId === seat.seatId);
 		const pick =
 			seated && atGame(seated.memberId)
@@ -62,14 +61,14 @@ export function seatsToName(
 	members: readonly RoomMember[],
 	seats: readonly { seatId: SeatId; playerName?: string }[]
 ): SeatName[] {
-	const taken = new Set(seats.flatMap((s) => (s.playerName ? [key(s.playerName)] : [])));
+	const taken = new Set(seats.flatMap((s) => (s.playerName ? [nameKey(s.playerName)] : [])));
 	const free = seats.filter((s) => !s.playerName);
 	const out: SeatName[] = [];
 	for (const m of members) {
-		if (!m.name || taken.has(key(m.name))) continue;
+		if (!m.name || taken.has(nameKey(m.name))) continue;
 		const seat = free.shift();
 		if (!seat) break;
-		taken.add(key(m.name));
+		taken.add(nameKey(m.name));
 		out.push({ memberId: m.memberId, seatId: seat.seatId, playerName: m.name });
 	}
 	return out;

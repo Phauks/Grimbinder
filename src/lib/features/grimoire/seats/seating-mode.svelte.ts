@@ -3,8 +3,8 @@
  * very similar toolings", so one tool). Its tools are always in the pane's Seats, where a seat
  * is dragged on the board beside it with no mode (Trevor, 2026-12-23: "we can always show the
  * functionality under seating"). The mode, with a Done, is for what needs the board to itself:
- * moving seats on a phone, with the tools in the top bar (BoardToolbar); arranging the room map
- * from Session; and Seating opened from Character selection or the bag draw, which lets the
+ * moving seats on a phone, with the tools in the top bar (BoardToolbar); arranging the room map;
+ * and Seating opened from Character selection or the bag draw, which lets the
  * room's phones move their seats ("switch starts on", Trevor, 2026-11-01) and whose Done goes
  * back there.
  * Letting phones move and Count off work before anyone has joined: they open the room first (Trevor,
@@ -27,8 +27,8 @@ export type SeatingFrom = 'setup' | 'draw';
 /** A game whose board should open in Seating, and the setup screen it was opened from. */
 let requested = $state<{ gameId: GameId; from: SeatingFrom }>();
 let backTo: { gameId: GameId; from: SeatingFrom } | undefined;
-/** The pane's view that holds the mode's tools beside the board: Seats, or Session for the map. */
-let tools = $state<'seats' | 'session'>('seats');
+/** What the mode arranges, whose tools the pane's Seats holds beside the board. */
+let tools = $state<'seats' | 'map'>('seats');
 /** The room map's tools in a sheet over the board, from the mode's top bar. */
 export const roomMapSheet = $state({ open: false });
 /** The mode let the phones move their seats itself, so its Done locks seating again. */
@@ -84,26 +84,26 @@ export function countOff(): void {
  * A phone, or a pane turned to another view, keeps them in the bar.
  */
 export function seatingInPane(): boolean {
-	return !!sidePane.beside && sidePane.view === tools;
-}
-
-/** Whether the pane's Seats is open beside the board, so its seats drag with no hold first. */
-export function seatsBeside(): boolean {
 	return !!sidePane.beside && sidePane.view === 'seats';
 }
 
-/** Whether the room map is being arranged with its tools in the pane's Session. */
-export function mapInPane(seatArr: SeatArranging): boolean {
-	return seatArr.arranging && tools === 'session' && seatingInPane();
+/** Whether the pane's Seats is open beside the board, so its seats drag with no hold first. */
+export function seatsBeside(seatArr: SeatArranging): boolean {
+	return seatingInPane() && !mapInPane(seatArr);
 }
 
-/** Enters the mode, with its tools in the pane's `view` where the pane is beside the board. */
-export function enterSeating(seatArr: SeatArranging, view: 'seats' | 'session' = 'seats'): void {
-	tools = view;
-	seatArr.start(view === 'seats');
-	if (sidePane.beside) sidePane.turnTo(view);
+/** Whether the room map is being arranged with its tools in the pane's Seats. */
+export function mapInPane(seatArr: SeatArranging): boolean {
+	return seatArr.arranging && tools === 'map' && seatingInPane();
+}
+
+/** Enters the mode, for the seats or the room map, with its tools in the pane's Seats beside the board. */
+export function enterSeating(seatArr: SeatArranging, what: 'seats' | 'map' = 'seats'): void {
+	tools = what;
+	seatArr.start(what === 'seats');
+	if (sidePane.beside) sidePane.turnTo('seats');
 	// A phone came for the map: its tools are open over the board already.
-	else roomMapSheet.open = view === 'session';
+	else roomMapSheet.open = what === 'map';
 }
 
 /** The mode, opened from a setup screen: with a room open, phones may move their seats too. */

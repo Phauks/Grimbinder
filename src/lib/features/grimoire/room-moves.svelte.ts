@@ -3,7 +3,7 @@
  * editing rooms on the spot (for example, a chair of couch is moved for some purpose
  * mid-game)", option A): held and dragged, it moves in this game only. Until Done, a bar over
  * the bank offers to undo each move, or to save the room as it now is (RoomMovedBar).
- * Changes made in Session's Edit map are the room's, and are kept there as they are made.
+ * Changes made in Seats' Edit map are the room's, and are kept there as they are made.
  */
 import type { MapGrip } from '#lib/features/board/map-arranging.svelte.ts';
 import type { SeatTable } from '#lib/features/board/seat-arranging.svelte.ts';
