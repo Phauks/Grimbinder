@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { Character } from '#lib/core/data/index.ts';
+	import { KIND_ICONS } from './kind-icons.ts';
 	import type { ItemKind } from './library-items.ts';
 
 	export type RowKind = 'folder' | ItemKind;
@@ -21,7 +22,6 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { dragToFolder, type DragSource } from './drag-to-folder.ts';
 
 	/** One cell of the Library's table; the name cell opens, ticks and drags its row. */
@@ -75,29 +75,6 @@
 			return t('library.byAuthor', { kind: kindName, author: row.sub });
 		return `${kindName} · ${row.sub}`;
 	});
-
-	const KIND_ICONS: Record<RowKind, IconSlot> = {
-		folder: 'folder',
-		script: 'script',
-		character: 'buildCharacter',
-		collection: 'players',
-		bundle: 'bundle',
-		game: 'grimoire',
-		mode: 'buildMode',
-		rule: 'specialRule',
-		art: 'appearance',
-		achievements: 'achievement',
-		laurel: 'laurel',
-		motion: 'motion',
-		'info-tokens': 'info',
-		theme: 'appearance',
-		clock: 'timer',
-		sound: 'sound',
-		data: 'hide',
-		background: 'boardSettings',
-		connector: 'connector',
-		converter: 'convert'
-	};
 </script>
 
 {#if column === 'name'}

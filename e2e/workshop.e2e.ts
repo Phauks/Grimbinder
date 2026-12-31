@@ -26,7 +26,7 @@ import { chooseGame, pickOption } from './new-game.ts';
 import { goTo, mainGame, menuButton, openSettingsDialog, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer, sitesInWorkshop } from './script-sites.ts';
-import { closeMoreFilters, moreFilters } from './page-actions.ts';
+import { closeMoreFilters, moreFilters, searchWorkshop } from './page-actions.ts';
 
 /** Version n.0's number: each publish here is for everyone unless it says otherwise. */
 const V = (n: number) => n * FIRST_VERSION;
@@ -438,7 +438,7 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	const { page } = await signedIn(browser, 'browser');
 	await page.goto('/workshop/search');
 	const table = page.getByTestId('workshop-table');
-	await page.getByRole('searchbox').fill(mark);
+	await searchWorkshop(page, mark);
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Wolves`) })).toBeVisible();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toBeVisible();
 	// Sources is the Scripts kind's filter; the Workshop's own filters take its place.
@@ -467,7 +467,7 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	// The Kind is remembered, and Scripts brings back the script search with its sources.
 	await page.reload();
 	await expect(page.getByRole('combobox', { name: 'Kind' })).toContainText('Special rules');
-	await page.getByRole('searchbox').fill(mark);
+	await searchWorkshop(page, mark);
 	await table
 		.getByRole('link', { name: new RegExp(`^${mark} Hush`) })
 		.first()
@@ -529,7 +529,7 @@ test('Characters filter by type, and a collection downloads with its characters'
 	const { page } = await signedIn(browser, 'sorter');
 	await page.goto('/workshop/search');
 	const table = page.getByTestId('workshop-table');
-	await page.getByRole('searchbox').fill(mark);
+	await searchWorkshop(page, mark);
 	await expect(
 		table.getByRole('link', { name: new RegExp(`^${mark} Pack.*2 characters`) })
 	).toBeVisible();
@@ -579,7 +579,7 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['workshop']));
 	});
 	await page.goto('/workshop/search#kind=script');
-	await page.getByRole('searchbox').fill(mark);
+	await searchWorkshop(page, mark);
 	await page
 		.getByRole('table', { name: 'Scripts' })
 		.getByRole('button', { name: new RegExp(`^${mark} Harvest`) })
@@ -626,7 +626,7 @@ test('an art pack is published from the Library and downloaded into another Libr
 	await page.goto('/workshop/search');
 	// Kind first: the table redraws as the search fills, and a tap meanwhile can miss the drop-down.
 	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Art packs');
-	await page.getByRole('searchbox').fill(name);
+	await searchWorkshop(page, name);
 	await expect(
 		page
 			.getByTestId('workshop-table')
@@ -1230,7 +1230,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	).toBeChecked();
 	await page.keyboard.press('Escape');
 
-	await page.getByRole('searchbox').fill(mark);
+	await searchWorkshop(page, mark);
 	const table = page.getByRole('table', { name: 'Scripts' });
 	await expect(
 		table.getByRole('button', { name: new RegExp(`^${mark} Harvest Moon`) })
@@ -1312,7 +1312,7 @@ test('a connector that searches asks its site for the words and the next page', 
 	await expect(table.getByRole('button', { name: /^Script 80 / })).toBeAttached();
 	expect(asked).toEqual(['page=1', 'page=2']);
 
-	await page.getByRole('searchbox').fill('harvest');
+	await searchWorkshop(page, 'harvest');
 	await table.getByRole('button', { name: /^Found harvest/ }).tap();
 	expect(asked.at(-1)).toBe('page=1&q=harvest');
 	await expect(page.getByTestId('script-pane')).toContainText('Barkeep');
@@ -1412,7 +1412,7 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 
 	// A link without a version opens the latest.
 	await page.reload();
-	await page.getByRole('searchbox').fill('https://example.org/script/19');
+	await searchWorkshop(page, 'https://example.org/script/19');
 	await row.tap();
 	await expect(pane).toContainText('Saloon Owner');
 });
@@ -3047,7 +3047,7 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	// Search finds it under AI helped create it, and not under No AI used.
 	const reader = (await signedIn(browser, 'chooser')).page;
 	await reader.goto('/workshop/search');
-	await reader.getByRole('searchbox').fill(name);
+	await searchWorkshop(reader, name);
 	const row = reader.getByTestId('workshop-table').getByRole('link', { name: new RegExp(name) });
 	const filter = (await moreFilters(reader)).getByRole('combobox', { name: 'AI use' });
 	await pickOption(reader, filter, 'No AI used');
@@ -3074,7 +3074,7 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await (await change(page, added)).getByRole('button', { name: 'Confirm' }).tap();
 	await expect(said).toContainText(added);
 	await reader.goto('/workshop/search');
-	await reader.getByRole('searchbox').fill(name);
+	await searchWorkshop(reader, name);
 	await moreFilters(reader);
 	await pickOption(reader, filter, 'AI helped create it');
 	await expect(row).toHaveCount(0);
@@ -3119,7 +3119,7 @@ test('a link to one kind sets Search for that visit; Back keeps it and the menu 
 	await expect(kind).toHaveText('Achievements');
 
 	await pickOption(page, kind, 'Special rules');
-	await page.getByRole('searchbox').fill(name);
+	await searchWorkshop(page, name);
 	await page.getByTestId('workshop-table').getByText(name, { exact: true }).tap();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 	await page.goBack();
@@ -3156,7 +3156,7 @@ test('the + in Search adds an item with what it depends on, shows it has it, and
 	const context = await browser.newContext(testInfo.project.use);
 	const page = await context.newPage();
 	await page.goto('/workshop/search');
-	await page.getByRole('searchbox').fill(base.replace('Plus Base', '').trim());
+	await searchWorkshop(page, base.replace('Plus Base', '').trim());
 	const has = (name: string) =>
 		page.getByRole('button', { name: `${name} in your Library`, exact: true });
 	await expect(has(top)).toHaveAttribute('aria-pressed', 'false');
@@ -3188,7 +3188,7 @@ test('the + in Search adds an item with what it depends on, shows it has it, and
 
 	// Left without Undo it is gone for good; what came with it stays.
 	await page.goto('/workshop/search');
-	await page.getByRole('searchbox').fill(top);
+	await searchWorkshop(page, top);
 	await has(top).tap();
 	await expect(page.getByText(`${top} removed from your Library`)).toBeVisible();
 	await goTo(page, 'Workshop', 'Library');

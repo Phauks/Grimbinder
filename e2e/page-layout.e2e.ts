@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
+import { titleLines } from './page-actions.ts';
 
 // Trevor (2026-10-17): every page reached from the sidebar uses the same page structure
 // (src/lib/ui/layout/Page.svelte). The preview route renders every slot.
@@ -48,7 +49,8 @@ const ADMIN_PAGES: [string, string][] = [
 	['/admin-log', 'Admin Log'],
 	['/team', 'Team'],
 	['/live-games', 'Live Games'],
-	['/game-history', 'Game History']
+	['/game-history', 'Game History'],
+	['/forum', 'Forum']
 ];
 /** Pages whose drop-downs or search take a row of their own where the bar is too narrow. */
 const SECOND_ROW = [
@@ -56,8 +58,12 @@ const SECOND_ROW = [
 	'/workshop/discover',
 	'/workshop/search',
 	'/workshop/charts',
-	'/game-history'
+	'/game-history',
+	'/forum'
 ];
+
+/** Laptop pages with a search and drop-downs too long for names: their buttons are icons there. */
+const ICONS_ONLY = ['/forum'];
 
 /** Opens each page and checks its bar: its height, its title, and nothing past its edges. */
 async function checkBars(page: Page, pages: [string, string][], height: number, laptop: boolean) {
@@ -86,7 +92,15 @@ async function checkBars(page: Page, pages: [string, string][], height: number, 
 			};
 		}, laptop);
 		expect(found.outside, `${path}: controls past the bar's edge`).toEqual([]);
-		expect(found.nameless, `${path}: buttons with no name`).toBe(0);
+		if (!ICONS_ONLY.includes(path)) expect(found.nameless, `${path}: buttons with no name`).toBe(0);
+		// The controls give way, never a word of the title.
+		await expect.poll(() => titleLines(page), `${path}: lines of the title`).toBe(1);
+		if (laptop) continue;
+		// The search and the page's own icons leave a narrow phone's title on one line.
+		const size = page.viewportSize()!;
+		await page.setViewportSize({ ...size, width: 360 });
+		await expect.poll(() => titleLines(page), `${path}: lines of the title at 360`).toBe(1);
+		await page.setViewportSize(size);
 	}
 }
 
@@ -102,6 +116,10 @@ for (const laptop of [true, false])
 		const height = (await page.getByTestId('page-bar').boundingBox())!.height;
 		await checkBars(page, PAGES, height, laptop);
 		await signIn(page, listedAdmin(testInfo, laptop ? 35 : 36));
+		// The forum, and so its controls, is for people 18 or over.
+		const headers = { Origin: new URL(page.url()).origin };
+		const said = await page.request.put('/api/account/adult', { headers, data: { adult: true } });
+		expect(said.ok()).toBe(true);
 		await checkBars(page, ADMIN_PAGES, height, laptop);
 	});
 

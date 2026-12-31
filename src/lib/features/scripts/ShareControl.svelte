@@ -51,7 +51,7 @@
 	 * (its offline code).
 	 */
 	let made: { for: () => Promise<ShareTarget>; link: Promise<ShareTarget> } | undefined;
-	function warm(): void {
+	export function warm(): void {
 		void loadDialog().catch(() => {});
 		if (!room) void make();
 	}

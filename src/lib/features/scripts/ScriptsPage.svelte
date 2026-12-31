@@ -24,7 +24,7 @@
 	import WorkshopTable from '#lib/features/workshop/WorkshopTable.svelte';
 	import MoreFilters from '#lib/ui/layout/MoreFilters.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import SearchField from '#lib/ui/primitives/SearchField.svelte';
+	import SearchBox from '#lib/features/search/SearchBox.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import ImportBox from './ImportBox.svelte';
@@ -128,14 +128,14 @@
 
 <svelte:window onhashchange={() => void openSharedLink()} />
 
-<Page>
+<Page searchOpen>
 	{#snippet toolbar()}
-		<SearchField
+		<!-- The app's own search, open here from the start (Trevor, 2026-12-28); the list below
+		     follows its words. -->
+		<SearchBox
 			bind:value={term}
-			label={t('scripts.picker.search')}
-			placeholder={scripts
-				? t('scripts.picker.searchPlaceholder')
-				: t('workshop.searchPlaceholder')}
+			placeholder={scripts ? t('scripts.picker.searchPlaceholder') : undefined}
+			onlist={() => {}}
 		/>
 		<WorkshopKindSelect value={kind} onChange={chooseKind} />
 		<!-- Game and the filters narrow the Workshop's items; scripts have their sources. -->
