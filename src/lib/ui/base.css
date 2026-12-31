@@ -138,11 +138,12 @@ h3 {
 	letter-spacing: 0.01em;
 	line-height: calc(1.2 * var(--line-spacing));
 }
-/* `quietHeadings`: any colour of a heading's own still wins. What stands as a heading without
+/* `quietHeadings`: any colour of a heading's own still wins, and a surface with colours of its own
+   (the ledger, a theme's preview) keeps its headings' colour. What stands as a heading without
    being one (a setting's name) has the same rule beside its own. */
-:where(:root[data-quiet-headings]) h2,
-:where(:root[data-quiet-headings]) h3,
-:where(:root[data-quiet-headings]) .like-heading {
+:where(:root[data-quiet-headings]) h2:where(:not([data-board-colours] *)),
+:where(:root[data-quiet-headings]) h3:where(:not([data-board-colours] *)),
+:where(:root[data-quiet-headings]) .like-heading:where(:not([data-board-colours] *)) {
 	color: var(--on-surface);
 }
 

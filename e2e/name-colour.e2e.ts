@@ -12,7 +12,7 @@ import { openTab } from './tabs.ts';
 /** How a name is drawn: the colour on screen, which the theme keeps readable. */
 const inkOf = (name: Locator) => name.evaluate((el) => getComputedStyle(el).color);
 
-/** What a picked colour is drawn as on a dark or a light theme, as the browser names it. */
+/** What a picked colour is drawn as on a dark or a light page, as the browser names it. */
 const inkFor = (page: Page, picked: string, scheme: 'dark' | 'light') =>
 	page.evaluate(
 		([picked, scheme]) => {
@@ -80,7 +80,8 @@ test('a player and the Storyteller each read the other’s name in the colour th
 	const onLine = theirs.getByTestId('chat-line').getByTestId('name-text').first();
 	await expect(onLine).toHaveText('Ann');
 	await expect(onLine).toHaveClass('name-ink');
-	const rose = await inkFor(page, '#ff8fa3', 'dark');
+	// The sidebar is a light page in every theme, so the hue is dark enough to read there.
+	const rose = await inkFor(page, '#ff8fa3', 'light');
 	await expect.poll(() => inkOf(onLine)).toBe(rose);
 	if (await inList.isVisible()) await expect(inList).toHaveClass('name-ink');
 
@@ -88,10 +89,14 @@ test('a player and the Storyteller each read the other’s name in the colour th
 	await theirs.getByRole('button', { name: 'Send', exact: true }).tap();
 	const storyteller = mine.getByTestId('chat-line').getByTestId('name-text').first();
 	await expect(storyteller).toHaveText('Storyteller');
-	const violet = await inkFor(phone, '#b9a3ff', 'dark');
+	const violet = await inkFor(phone, '#b9a3ff', 'light');
 	await expect.poll(() => inkOf(storyteller)).toBe(violet);
-	// A light theme draws the same hue dark enough to read.
-	await phone.evaluate(() => (document.documentElement.dataset.colorScheme = 'light'));
-	await expect.poll(() => inkOf(storyteller)).toBe(await inkFor(phone, '#b9a3ff', 'light'));
+	// On a dark page the same hue is light enough.
+	await phone
+		.locator('.subject-pane')
+		.evaluateAll((panes) =>
+			panes.forEach((pane) => pane.setAttribute('data-color-scheme', 'dark'))
+		);
+	await expect.poll(() => inkOf(storyteller)).toBe(await inkFor(phone, '#b9a3ff', 'dark'));
 	await context.close();
 });

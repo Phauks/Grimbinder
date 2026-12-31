@@ -39,7 +39,7 @@
 	}
 	:global(:where(:root[data-quiet-headings]))
 		.row
-		:global([data-scope='switch'][data-part='label']) {
+		:global([data-scope='switch'][data-part='label']:where(:not([data-board-colours] *))) {
 		color: var(--on-surface);
 	}
 	.description {
