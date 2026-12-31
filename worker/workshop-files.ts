@@ -140,7 +140,7 @@ export async function dropItem(
 		now
 	);
 	sql.exec('DELETE FROM item WHERE id = ?', id);
-	for (const table of ['version', 'picture', 'favourite', 'daily', 'review']) {
+	for (const table of ['version', 'picture', 'favourite', 'daily', 'review', 'close_up']) {
 		sql.exec(`DELETE FROM ${table} WHERE item = ?`, id);
 	}
 }

@@ -15,7 +15,8 @@ export function routes(dir = 'src/routes'): string[] {
 
 /** Pages that are not screens: each opens another and is gone. */
 export const NOT_SCREENS: Record<string, string> = {
-	'/settings': 'opens the Settings dialog over Home, which ✕ closes'
+	'/settings': 'opens the Settings dialog over Home, which ✕ closes',
+	'/settings/notifications': 'opens Settings at Notifications over Home, which ✕ closes'
 };
 
 /** Routes with no parameters, each opened as it is. */

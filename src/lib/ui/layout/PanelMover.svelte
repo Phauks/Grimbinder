@@ -6,8 +6,9 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import { SIDEBAR, type PanelId, type Spot } from './arrangement.ts';
+	import { SIDEBAR, type Column, type PanelId, type Side, type Spot } from './arrangement.ts';
 	import { dragPanel } from './drag-panel.ts';
+	import PanelEdge from './PanelEdge.svelte';
 	import type { PanelLayout } from './panel-layout.svelte.ts';
 	import { zonesFor, type Rect, type Zone } from './panel-zones.ts';
 
@@ -42,10 +43,11 @@
 			const panes = [...at.querySelectorAll<HTMLElement>('[data-panel]')];
 			rects = new Map(panes.map((pane) => [pane.dataset.panel as PanelId<V>, rect(pane)]));
 			const main = panes[0]?.parentElement?.firstElementChild;
+			if (main) resized.observe(main);
 			if (main) board = { ...rect(main), top: 0, height: from.height };
 		};
-		measure();
 		const resized = new ResizeObserver(measure);
+		measure();
 		resized.observe(layer);
 		for (const pane of at.querySelectorAll('[data-panel]')) resized.observe(pane);
 		return () => resized.disconnect();
@@ -116,6 +118,28 @@
 	/** The keyboard starts on Done, as in a dialog. */
 	const focusDone = (node: HTMLElement) =>
 		node.querySelector<HTMLElement>('button:last-of-type')?.focus({ preventScroll: true });
+	/** Every column's grip, on the board's side of it, and the one between two panels. */
+	const grips = $derived(
+		(['left', 'right'] as const).flatMap((side) =>
+			layout.shown[side].flatMap((column, at) => {
+				const [top, under] = column.map((panel) => rects.get(panel));
+				if (!top) return [];
+				const x = side === 'left' ? top.left + top.width : top.left;
+				const width = { side, at, column, x, y: board.height / 2, split: undefined };
+				if (!under) return [width];
+				const split = () => top.height + under.height;
+				return [width, { ...width, x: top.left + top.width / 2, y: under.top, split }];
+			})
+		)
+	);
+	interface Grip {
+		side: Side;
+		at: number;
+		column: Column<V>;
+		x: number;
+		y: number;
+		split: (() => number) | undefined;
+	}
 	const place = ({ left, top, width, height }: Rect) =>
 		`left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
 </script>
@@ -176,6 +200,11 @@
 			data-testid="mover-zone"
 			data-spot={zone.spot.kind === 'side' ? zone.spot.side : zone.spot.kind}
 		></div>
+	{/each}
+	{#each held ? [] : (grips as Grip[]) as { x, y, split, ...of } (`${of.column.join()}${!!split}`)}
+		<div class="grip" data-side={split ? undefined : of.side} style:left="{x}px" style:top="{y}px">
+			<PanelEdge {layout} {split} {...of} />
+		</div>
 	{/each}
 	<div class="bar" style:left="{board.left}px" style:width="{board.width}px">
 		<div class="card" {@attach focusDone}>
@@ -242,6 +271,21 @@
 		color: var(--on-surface);
 		font: var(--button-font);
 		white-space: nowrap;
+	}
+	/* As big as a finger needs, over the board rather than the names on the panel. */
+	.grip {
+		position: absolute;
+		width: var(--tap-target);
+		height: calc(2 * var(--tap-target));
+		translate: -100% -50%;
+	}
+	.grip[data-side='left'] {
+		translate: 0 -50%;
+	}
+	.grip:not([data-side]) {
+		width: calc(2 * var(--tap-target));
+		height: var(--tap-target);
+		translate: -50% -50%;
 	}
 	.zone {
 		position: absolute;

@@ -1,80 +1,76 @@
 /**
- * What a Workshop item looks like on a card (Discover, plan M206): its logo, else a background's
- * own scene, a laurel's wreath, a game's characters, or what a collection of them holds first.
- * Only a background's or a laurel's file is fetched for this, uncounted and once while the app is
- * open: a game's can be half a megabyte, and a sound pack's more.
+ * What a Workshop item looks like on a card: its own logo, else a close-up of it in use (core
+ * `close-up.ts`; Trevor, 2026-12-31), else its kind's icon. The server picks the close-up out of
+ * the item's file, so a card never fetches a whole sound pack; each is asked for once while the
+ * app is open.
  */
-import { readBackgroundFile, type BackgroundScene } from '#lib/core/backgrounds/background-file.ts';
+import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import type { Layer } from '#lib/core/backgrounds/layers.ts';
-import { frameById, readLaurelFile, type Frame } from '#lib/core/frames/index.ts';
+import { hasCloseUp, type CloseUp } from '#lib/core/workshop/close-up-kinds.ts';
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 import { picturePath } from '#lib/core/workshop/workshop-pictures.ts';
-import { laurelFrame } from '#lib/features/laurels/laurel-frame.ts';
-import { workshopGameArt } from '#lib/features/shell/home/home-games.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import { SvelteMap } from 'svelte/reactivity';
-import { fetchItemFile } from './workshop-api.ts';
+import { fetchCloseUp } from './workshop-api.ts';
 import { workshopList } from './workshop-list.svelte.ts';
 import { kindIcon } from './workshop-text.ts';
 
 export type Cover =
 	| { kind: 'logo'; src: string }
-	| { kind: 'scene'; scene: BackgroundScene }
-	| { kind: 'laurel'; frame: Frame }
-	| { kind: 'art'; pictures?: readonly string[]; icon?: IconSlot };
+	| { kind: 'close-up'; shown: CloseUp; id: string }
+	/** Its kind's icon; the bare stage while its close-up is on its way. */
+	| { kind: 'icon'; icon?: IconSlot };
 
-/** What a file drew, by item and version; undefined while it is on its way, null when it can't be drawn. */
-const read = new SvelteMap<string, Cover | null | undefined>();
-const keyOf = ({ id, version }: WorkshopItem) => `${id}/${version}`;
+/** What a cover needs of an item; without its version it is the newest's. */
+export type CoverItem = Pick<WorkshopItem, 'id' | 'kind' | 'logo' | 'needs'> &
+	Partial<Pick<WorkshopItem, 'version'>>;
 
-const drawnFromFile = ({ kind }: WorkshopItem) => kind === 'background' || kind === 'laurel';
+/** Each close-up, by item and version; undefined while it is on its way, null for none. */
+const read = new SvelteMap<string, CloseUp | null | undefined>();
+const keyOf = ({ id, version }: CoverItem) => `${id}/${version ?? 'newest'}`;
 
 /** The item whose picture stands for this one: a collection's first that has one. */
-function standIn(item: WorkshopItem): WorkshopItem {
+function standIn(item: CoverItem): CoverItem {
 	if (item.kind !== 'bundle' || item.logo) return item;
 	const held = item.needs.flatMap((id) => workshopList.items.find((i) => i.id === id) ?? []);
-	return held.find((i) => i.logo || drawnFromFile(i)) ?? item;
+	return held.find((i) => i.logo || hasCloseUp(i.kind)) ?? item;
 }
 
-function fromFile(item: WorkshopItem, file: unknown): Cover | null {
-	if (item.kind === 'background') {
-		const background = readBackgroundFile(file);
-		return background.ok ? { kind: 'scene', scene: background.file.scene } : null;
-	}
-	const laurel = readLaurelFile(file);
-	const frame = laurel.ok ? frameById(laurelFrame(laurel.laurel, undefined)) : undefined;
-	return frame ? { kind: 'laurel', frame } : null;
+/** Whether its page opens on a close-up: its maker's own pictures take that place. */
+export function opensOnCloseUp(item: CoverItem & Pick<WorkshopItem, 'pictures'>): boolean {
+	if (item.pictures?.length) return false;
+	const shown = standIn(item);
+	return !!shown.logo || hasCloseUp(shown.kind);
 }
 
-/** Fetches what `item`'s cover is drawn from, unless it is here or on its way. */
-export async function loadCover(item: WorkshopItem): Promise<void> {
+/** Fetches `item`'s close-up, unless it is here or on its way. */
+export async function loadCover(item: CoverItem): Promise<void> {
 	const shown = standIn(item);
 	const key = keyOf(shown);
-	if (shown.logo || !drawnFromFile(shown) || read.has(key)) return;
+	if (shown.logo || !hasCloseUp(shown.kind) || read.has(key)) return;
 	read.set(key, undefined);
 	try {
-		read.set(key, fromFile(shown, (await fetchItemFile(shown.id)).file));
+		read.set(key, await fetchCloseUp(shown.id, shown.version));
 	} catch {
-		// Its icon stands in; the next page asks again.
+		// Its icon stands in until the app is opened again.
 		read.set(key, null);
 	}
 }
 
-/** What to draw now; the bare stage while its file is on its way. */
-export function coverOf(item: WorkshopItem): Cover {
+/** What to draw now; `icon` where there is nothing else. */
+export function coverOf(item: CoverItem, icon = kindIcon(item.kind)): Cover {
 	const shown = standIn(item);
 	if (shown.logo) return { kind: 'logo', src: picturePath(shown.id, shown.logo) };
-	if (drawnFromFile(shown)) {
-		const cover = read.get(keyOf(shown));
-		return cover === undefined
-			? { kind: 'art' }
-			: (cover ?? { kind: 'art', icon: kindIcon(item.kind) });
-	}
-	return item.kind === 'game'
-		? { kind: 'art', ...workshopGameArt(item.id) }
-		: { kind: 'art', icon: kindIcon(item.kind) };
+	if (!hasCloseUp(shown.kind)) return { kind: 'icon', icon };
+	const found = read.get(keyOf(shown));
+	if (found === undefined) return { kind: 'icon' };
+	return found ? { kind: 'close-up', shown: found, id: shown.id } : { kind: 'icon', icon };
 }
 
 /** The layered backgrounds among the covers, for the page's one `LayerThumbs` to draw. */
 export const coverLayers = (): (readonly Layer[])[] =>
-	[...read.values()].flatMap((cover) => (cover?.kind === 'scene' ? [cover.scene.layers] : []));
+	[...read.values()].flatMap((shown) => {
+		if (shown?.show !== 'background') return [];
+		const background = readBackgroundFile(shown.file);
+		return background.ok ? [background.file.scene.layers] : [];
+	});

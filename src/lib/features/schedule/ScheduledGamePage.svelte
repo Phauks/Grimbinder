@@ -4,12 +4,11 @@
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
 	import {
-		reminderAhead,
 		SCHEDULE_HERE_FROM_MS,
-		SCHEDULE_REMINDERS,
 		type ScheduleAccount,
 		type ScheduleChange,
 		type SchedulePerson,
+		type ScheduleReminder,
 		type ScheduleView
 	} from '#lib/core/schedule/schedule.ts';
 	import { calendarFile, googleCalendarUrl } from '#lib/core/schedule/calendar.ts';
@@ -31,10 +30,10 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
+	import ReminderSelect from './ReminderSelect.svelte';
 	import ScheduleDialog from './ScheduleDialog.svelte';
 	import { hearOfGames, loadScheduled, scheduleApi, setReminder } from './schedule-api.ts';
 	import { scheduledNewGameHref } from './scheduled-open.ts';
@@ -125,8 +124,7 @@
 		);
 	}
 
-	function remind(value: string) {
-		const minutes = SCHEDULE_REMINDERS.find((m) => String(m) === value) ?? 0;
+	function remind(minutes: ScheduleReminder) {
 		return change(async () => {
 			const answer = await setReminder(id, minutes);
 			if (answer) return answer;
@@ -284,15 +282,12 @@
 						>
 					{/if}
 				{/if}
-				<Select
+				<ReminderSelect
 					label={t('schedule.remind')}
 					testid="scheduled-remind"
-					value={String(game.remind)}
-					options={SCHEDULE_REMINDERS.map((minutes) => ({
-						value: String(minutes),
-						label: t(`schedule.remind.min${minutes}`),
-						disabled: minutes > 0 && !reminderAhead(minutes, game!.at, now)
-					}))}
+					value={game.remind}
+					at={game.at}
+					{now}
 					disabled={checking ||
 						busy ||
 						cancelled ||

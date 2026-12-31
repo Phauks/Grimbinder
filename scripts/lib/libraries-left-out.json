@@ -89,6 +89,7 @@
 		"locate-character",
 		"long",
 		"magic-string",
+		"minimp3-wasm",
 		"node-fetch",
 		"opencollective-postinstall",
 		"perfect-freehand",
