@@ -201,6 +201,7 @@ export const voice = {
 	'voice.call.shape.video': 'Camera shape',
 	'voice.call.view.seats': 'On the seats',
 	'voice.call.view.beside': 'Beside the board',
+	'voice.call.view.below': 'Under the board',
 	'voice.call.micOff': 'Turn microphone off',
 	'voice.call.micOn': 'Turn microphone on',
 	'voice.call.cameraOff': 'Turn camera off',

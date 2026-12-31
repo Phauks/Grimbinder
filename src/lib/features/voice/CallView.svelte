@@ -127,6 +127,7 @@
 			<OwnRecordSwitches {call} withRecordings />
 			{#if call?.stream}<OwnStreamSwitches {call} />{/if}
 			<ChoiceGroup
+				testid="call-faces-where"
 				label={t('voice.call.where')}
 				layout="joined"
 				value={callSettings.current.view}

@@ -329,6 +329,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'call' }
 			},
 			{
+				// Call > Only for you, with Under the board (Trevor, 2026-12-31).
+				id: 'call-where',
+				icon: 'callOpen',
+				title: 'showcase.callWhere',
+				line: 'showcase.callWhereLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-faces-where"]'
+			},
+			{
 				// Call > Only for you > Voice and video (Trevor, 2026-12-26).
 				id: 'call-blur',
 				icon: 'callOpen',

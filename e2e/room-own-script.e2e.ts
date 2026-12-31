@@ -15,6 +15,9 @@ const PNG = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 	'base64'
 );
+const SVG = `data:image/svg+xml;base64,${Buffer.from(
+	'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><circle cx="200" cy="200" r="150"/></svg>'
+).toString('base64')}`;
 const PICTURE = 'https://images.example.test/lampkeeper.png';
 
 const lampkeeperIcon = (page: Page) =>
@@ -116,7 +119,8 @@ test("a game's own script played for this session only stays out of the Library 
 					id: 'lampkeeper',
 					name: 'Lampkeeper',
 					team: 'townsfolk',
-					ability: 'Each night, learn something.'
+					ability: 'Each night, learn something.',
+					image: SVG
 				},
 				'outlaw'
 			])
@@ -139,7 +143,8 @@ test("a game's own script played for this session only stays out of the Library 
 	await ask.getByRole('button', { name: 'Add for this Session' }).tap();
 	await expect(ask).toBeHidden();
 	await openTab(phone, 'Script');
-	await expect(phone.locator('[data-character="lampkeeper"]').first()).toBeVisible();
+	// Its SVG reaches the player too, as the plain picture the Storyteller's device drew of it.
+	await expect(lampkeeperIcon(phone)).toHaveAttribute('src', /^data:image\/(webp|png);base64,/);
 	await phone.goto('/library');
 	// Nothing in the Library's one folder, Home.
 	await expect(libraryTable(phone)).toContainText('No items');

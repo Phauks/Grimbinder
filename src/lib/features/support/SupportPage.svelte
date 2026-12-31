@@ -171,7 +171,6 @@
 	.support {
 		display: grid;
 		gap: var(--space-4);
-		max-width: 56rem;
 		padding-block: var(--space-3);
 	}
 	p {

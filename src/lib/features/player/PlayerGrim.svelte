@@ -729,8 +729,11 @@
 		width: 100%;
 		/* No taller than the room above the tab bar, so ring and tray (--foot-room) show
 		   unscrolled (fitAboveBar, Trevor 2026-11-16: B), or with Notes beside, the room above
-		   them (--panel-room). Upright, a 60dvh floor (short phones scroll); beside a pane, none. */
-		height: max(var(--floor), min(var(--tall), var(--fit-height, var(--tall))));
+		   them (--panel-room). Upright, a 60dvh floor (short phones scroll); beside a pane, none.
+		   A row of faces under it takes its height from it (CallBeside). */
+		height: calc(
+			max(var(--floor), min(var(--tall), var(--fit-height, var(--tall)))) - var(--under-board, 0rem)
+		);
 		--tall: var(--panel-room, calc(75dvh + var(--foot-room, 0rem)));
 		--floor: var(--board-floor, 40dvh);
 	}
