@@ -1,4 +1,4 @@
-import { setAt, splitIssue } from '#lib/core/modes/builder.ts';
+import { emptyFile, setAt, splitIssue } from '#lib/core/modes/builder.ts';
 import {
 	combineRules,
 	CONTENT_FIELDS,
@@ -225,10 +225,12 @@ export class Designer {
 			: this.wholeParsed.issues.filter((i) => !i.startsWith(`modesAndRules[${this.inside}]`)).length
 	);
 	readonly name = $derived(textOf(this.file.name));
+	/** A file nobody has written in yet, which has done nothing wrong. */
+	private readonly blank = $derived(JSON.stringify(this.file) === JSON.stringify(emptyFile()));
 	/** Ids come from names, so something with neither is only missing its name. */
 	readonly shownIssues = $derived([
 		...this.saveIssues,
-		...this.issues.filter(
+		...(this.blank ? [] : this.issues).filter(
 			(i) => !this.saveIssues.includes(i) && !waitsForName(this.file, splitIssue(i).path)
 		)
 	]);

@@ -20,6 +20,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { keepWords, keptWords } from './feedback-words.ts';
 	import { forumList } from './forum-list.svelte.ts';
+	import { keepSeen } from './forum-seen.ts';
 	import { askOptions, postHref, requestHref } from './forum-text.ts';
 	import { RequestDraft, type SentRequest } from './request-draft.svelte.ts';
 	import RequestParts from './RequestParts.svelte';
@@ -86,6 +87,9 @@
 		try {
 			sent = await draft.send();
 			if (!sent) return;
+			// Its first reply is new, whether or not it is opened from here.
+			if ('post' in sent) keepSeen({ n: sent.post, replies: 0 });
+			if ('request' in sent) keepSeen({ n: sent.request, replies: 0, private: true });
 			if (!about) keepWords(undefined);
 			if (forumList.data) void forumList.load();
 		} catch (e) {

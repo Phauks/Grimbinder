@@ -35,7 +35,7 @@
 </script>
 
 <Button variant="quiet" icon="random" aria-label={t('setup.random')} {disabled} onclick={onRandom}
-	><span class="random-label">{t('setup.randomShort')}</span></Button
+	>{t('setup.randomShort')}</Button
 >
 <IconButton
 	icon="selectedOnly"
@@ -55,12 +55,3 @@
 		{t(clearable < total ? 'setup.clear.bodyLocked' : 'setup.clear.body', { count: clearable })}
 	</p>
 </ConfirmDialog>
-
-<style>
-	/* A small phone keeps the room for the search: the icon alone, as its label says. */
-	@media (max-width: 23.5rem) {
-		.random-label {
-			display: none;
-		}
-	}
-</style>

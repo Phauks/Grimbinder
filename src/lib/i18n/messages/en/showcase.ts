@@ -364,9 +364,9 @@ export const showcase = {
 		'A page for OBS with the table, timer and votes. It only shows people who say yes.',
 	'showcase.streamerMode': 'Streamer mode',
 	'showcase.streamerModeLine':
-		'Hides join codes, links and your email while you stream your screen.',
+		'Hides room codes, links and your email while you stream your screen.',
 	'showcase.sharedThemesLine':
-		'Save your colors and styles as a theme, or use one from the Workshop.',
+		'Save your colours and styles as a theme, or use one from the Workshop.',
 	'showcase.converters': 'Converters',
 	'showcase.convertersLine': 'Turn a script for one game into the same script for another.',
 	'showcase.nominationClocks': 'Nomination clocks',

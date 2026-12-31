@@ -20,6 +20,7 @@
 	import {
 		CHARACTER_DRAFT_VERSION,
 		emptyCharacterDraft,
+		isEmptyCharacterDraft,
 		type CharacterDraft,
 		type CharacterFormTab,
 		type OwnGame
@@ -165,7 +166,11 @@
 	{#snippet aside()}
 		<ErrorBoundary area="character-builder">
 			<aside class="side">
-				<CharacterPreview fields={f} {problems}>
+				<!-- A blank form has done nothing wrong yet. -->
+				<CharacterPreview
+					fields={f}
+					problems={isEmptyCharacterDraft(draft.current) ? [] : problems}
+				>
 					{#if !entry && !onentry}<CollectionField savedId={draft.current.editing} />{/if}
 				</CharacterPreview>
 			</aside>

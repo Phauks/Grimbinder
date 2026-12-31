@@ -88,9 +88,9 @@
 		align-content: start;
 		gap: var(--space-2);
 		padding: var(--space-3);
-		border-inline-start: 0.25rem solid var(--tone);
 		border-radius: var(--radius-sm);
-		background: var(--surface-raised);
+		background: color-mix(in srgb, var(--tone) 18%, var(--surface-raised));
+		/* colour-ok: a wash of the type's own colour, set below */
 		overflow-wrap: anywhere;
 	}
 	.unseen {

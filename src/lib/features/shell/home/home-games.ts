@@ -51,7 +51,7 @@ export const PICTURES: Readonly<Record<string, readonly string[]>> = {
 	'one-night': ['emoji/footprints', 'emoji/cowboy-hat-face', 'emoji/purse'],
 	'cheese-thief': ['emoji/farmer', 'emoji/pie', 'emoji/clown-face'],
 	'ultimate-werewolf': ['emoji/crystal-ball', 'emoji/wolf', 'emoji/house-with-garden'],
-	'last-orders': ['emoji/hotel', 'emoji/people-hugging', 'emoji/abacus']
+	'last-orders': ['emoji/musical-keyboard', 'emoji/beer-mug', 'emoji/bullseye']
 };
 
 /** How many play each game that left the app, as its Workshop file says. */

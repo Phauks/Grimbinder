@@ -311,6 +311,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'this tab has opened the app (so a reload is not a launch), and when it was last left'
 	},
+	'grim-games:news-any': {
+		home: 'device',
+		why: 'whether News has a post, for its row in the menu'
+	},
 	'grim-games:news-seen': { home: 'device', why: 'when News was last opened, for its count' },
 	'grim-games:maintenance-seen': {
 		home: 'device',
@@ -394,6 +398,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:feedback-words': {
 		home: 'device',
 		why: 'feedback being written, kept until it is sent'
+	},
+	'grim-games:forum-seen': {
+		home: 'device',
+		why: 'replies each opened forum post had, for the marks of new ones; no server is told what is read'
 	},
 	'grim-games:report-outbox': { home: 'device', why: 'reports waiting to be sent' },
 	'grim-games:room-recent': { home: 'device', why: 'rooms this device joined' },

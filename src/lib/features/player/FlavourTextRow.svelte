@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -32,7 +33,9 @@
 <SettingRow label={t('player.flavour')}>
 	{#snippet control(labelId)}
 		<span class="value">
-			<span class="text" data-testid="flavour-text">{saved || t('common.none')}</span>
+			<span class="text" data-testid="flavour-text"
+				>{#if saved}{saved}{:else}<NoneState inline />{/if}</span
+			>
 			<IconButton
 				icon="edit"
 				label={t('player.editFlavour')}

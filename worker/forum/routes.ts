@@ -147,8 +147,10 @@ export async function handleForum(
 
 	if (path === FORUM_LIST_API) {
 		const asked = readListRequest(body);
+		// Requests kept private are among someone's own posts, but are about no game.
+		const joined = asked.board === 'requests' || (asked.mine && !asked.board && !asked.game);
 		return json(
-			asked.board === 'requests'
+			joined
 				? await requestList(env, asked, reader, await store.list(asked, reader, true))
 				: await store.list(asked, reader)
 		);

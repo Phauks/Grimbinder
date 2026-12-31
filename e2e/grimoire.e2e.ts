@@ -1755,7 +1755,7 @@ test('Share in the toolbar shows the room code, QR and join link, never the game
 test('the join code shows with the script name, a Board setting, read only', async ({ page }) => {
 	await startGame(page);
 	const corner = page.getByTestId('board-room-code');
-	await expect(corner).toContainText('Join code');
+	await expect(corner).toContainText('Room code');
 	// Script comes before Share in the toolbar (Trevor, 2026-10-23).
 	const toolbar = page.getByRole('button', { name: /^(Script|Share)$/ });
 	await expect(toolbar).toHaveCount(2);
@@ -1766,23 +1766,23 @@ test('the join code shows with the script name, a Board setting, read only', asy
 	await expect(code).toHaveText(/^\d{3} \d{3}$/);
 	const shown = (await code.textContent())!;
 	await share.getByRole('button', { name: 'Close', exact: true }).tap();
-	const codeLine = `Join code ${shown}`;
+	const codeLine = `Room code ${shown}`;
 	await expect(corner).toHaveText(codeLine);
 	// Only read: Share is the toolbar's button, not the corner (Trevor, 2026-10-24).
-	await expect(page.getByRole('button', { name: /Join code/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Room code/ })).toHaveCount(0);
 
 	// The board's corner lines are in the pane's Theme, beside the board (Trevor, 2026-11-18).
 	let settings = await openBoardTheme(page, 'Board');
-	await settings.getByText('Join code', { exact: true }).tap();
+	await settings.getByText('Room code', { exact: true }).tap();
 	await closePane(page);
 	await expect(corner).toHaveCount(0);
 
 	// Not Share's to choose (Trevor, 2026-10-27: "remove setting from share menu").
 	await page.getByRole('button', { name: 'Share', exact: true }).tap();
-	await expect(share.getByRole('checkbox', { name: 'Join code', exact: true })).toHaveCount(0);
+	await expect(share.getByRole('checkbox', { name: 'Room code', exact: true })).toHaveCount(0);
 	await share.getByRole('button', { name: 'Close', exact: true }).tap();
 	settings = await openBoardTheme(page, 'Board');
-	await settings.getByText('Join code', { exact: true }).tap();
+	await settings.getByText('Room code', { exact: true }).tap();
 	await closePane(page);
 	await expect(corner).toHaveText(codeLine);
 });

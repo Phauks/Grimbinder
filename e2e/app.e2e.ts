@@ -65,16 +65,8 @@ test('the menu holds Help, App with the build line, and Legal; there is no foote
 		// Status opens its own site, with a new-tab mark.
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
 		Legal: ['Privacy', 'Terms', 'Age Requirements', 'Security and Rules'],
-		App: [
-			'About',
-			'News',
-			'Contribute',
-			'Downloads',
-			'Developers',
-			'Changelog',
-			'Roadmap',
-			'Credits'
-		]
+		// No News or Roadmap while they are empty.
+		App: ['About', 'Contribute', 'Downloads', 'Developers', 'Changelog', 'Credits']
 	} as const;
 	let menu;
 	for (const [section, names] of Object.entries(places)) {
@@ -253,15 +245,16 @@ test('a wide window shows a day beside the days, and marks what the last update 
 	await expect(days).toContainText('No matches');
 });
 
-test('the menu links the roadmap, which is empty for now and says so', async ({ page }) => {
-	await page.goto('/');
-	await goTo(page, 'App', 'Roadmap');
-	await expect(page).toHaveURL(/\/roadmap$/);
+test('the roadmap is empty for now and says so, with no row in the menu', async ({ page }) => {
+	await page.goto('/roadmap');
 	await expect(page.getByRole('heading', { name: 'Roadmap', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
 	// Trevor, 2026-11-06: the page and how it works stay, with no entries.
 	await expect(main.getByTestId('roadmap-none')).toHaveText('No entries');
 	await expect(main.getByTestId('roadmap-item')).toHaveCount(0);
+	// Trevor, 2026-12-31: a page is in the menu once it has something.
+	await goTo(page, 'App', 'Changelog');
+	await expect(page.getByRole('link', { name: 'Roadmap', exact: true })).toHaveCount(0);
 });
 
 test('the menu links the privacy policy page', async ({ page }) => {
