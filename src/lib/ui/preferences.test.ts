@@ -7,6 +7,7 @@ import {
 	DEFAULT_PREFERENCES,
 	parsePreferences,
 	resolveFonts,
+	resolveNameMarkFont,
 	resolveIcon,
 	preferencesFor,
 	withChange,
@@ -288,6 +289,25 @@ describe('resolution order: user override, then theme, then catalogue', () => {
 		expect(resolveFonts(picked, grimoire, made).heading).toBe(fonts.heading);
 		expect(resolveFonts(picked, grimoire, made).ability).toBe('andika');
 		expect(resolveFonts(prefs({ creatorFonts: false }), grimoire, made)).toEqual(fonts);
+	});
+
+	it("letters a script's name in the saloon font until someone chose another", () => {
+		const mark = (name: string, ...rest: Parameters<typeof resolveFonts>) =>
+			resolveNameMarkFont(name, ...rest);
+		expect(mark('First Round', prefs(), grimoire)).toBe('rye');
+		expect(mark('Café Müller’s “Œuvre”', prefs(), grimoire)).toBe('rye');
+		// Letters the saloon font doesn't have.
+		expect(mark('Łódź', prefs(), grimoire)).toBe(grimoire.fonts.heading);
+		expect(mark('Первый раунд', prefs(), grimoire)).toBe(grimoire.fonts.heading);
+		// The reader's pick, then the creator's, then a theme's own.
+		const made = { heading: 'creepster' } as const;
+		expect(mark('First Round', prefs({ fonts: { heading: 'andika' } }), grimoire, made)).toBe(
+			'andika'
+		);
+		expect(mark('First Round', prefs(), grimoire, made)).toBe('creepster');
+		expect(mark('First Round', prefs({ creatorFonts: false }), grimoire, made)).toBe('rye');
+		const themed = { ...grimoire, fonts: { ...grimoire.fonts, heading: 'lexend' as const } };
+		expect(mark('First Round', prefs(), themed)).toBe('lexend');
 	});
 
 	it('applies the icon weight after the slot override', () => {
