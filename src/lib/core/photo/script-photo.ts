@@ -159,10 +159,19 @@ function distance(a: string, b: string): number {
 	return previous[b.length];
 }
 
+/** Plain text with a reader's usual slips undone on both sides: "rn" for m, and 1 for l or 0 for o within a word. */
+function withoutSlips(plain: string): string {
+	return plain
+		.replace(/rn/g, 'm')
+		.replace(/(?<=[a-z])1|1(?=[a-z])/g, 'l')
+		.replace(/(?<=[a-z])0|0(?=[a-z])/g, 'o')
+		.replace(/ /g, '');
+}
+
 /** How alike two plain strings are, 0 to 1. Spaces don't count: "Raven keeper" is "Ravenkeeper". */
 export function likeness(a: string, b: string): number {
-	const x = a.replace(/ /g, '');
-	const y = b.replace(/ /g, '');
+	const x = withoutSlips(a);
+	const y = withoutSlips(b);
 	const longest = Math.max(x.length, y.length);
 	return longest === 0 ? 0 : 1 - distance(x, y) / longest;
 }
