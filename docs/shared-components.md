@@ -4,8 +4,31 @@ Trevor's rule: the same feature in two places is one shared component. Before bu
 control, layout or helper, look here first. If what you need is close but not quite, extend
 the shared one (a prop, a snippet) instead of copying it.
 
-Each entry is one list line, never a table row: Prettier pads every row of a table to the
-longest cell, so two PRs that each added a row used to conflict over the whole table.
+## Finding a piece
+
+The pieces are listed by area, one file each. Search them all for what the thing does, in two
+or three words of your own (`grep -i "drop-down" docs/shared/*.md`), then for the folder you
+are working in. Read a whole file only when you are changing that area.
+
+- [Controls](shared/controls.md): buttons, menus, dialogs, fields, pickers, tabs, tables, charts, icons, colours.
+- [Page layout](shared/layout.md): pages, panes, rows, columns, scrolling, sticky bars, sizes that fit, motion.
+- [Characters and scripts](shared/characters.md): a character or token drawn anywhere, script pages and pickers, the Character builder, achievements.
+- [The board and a game under way](shared/board.md): seats, reminders, night steps, day, votes, notes, bluffs, setup, the player screen.
+- [Playing online, and people](shared/online.md): rooms, calls, chat, friends, groups, forum, notifications, sharing.
+- [Games and the Workshop](shared/games.md): game designer, modes, special rules, Library, Workshop, games on their own screens.
+- [The app itself](shared/app.md): settings, account, reports, sound, storage, requests, words, Features page, test helpers.
+- [Character rules as data](shared/rules.md): what each part of a rules block does, optional rules, modes and special rules as rule sources.
+
+## Adding a piece
+
+One list line in its area's file, in alphabetical order, never in this one: what it is for, its
+file, and what enforces it. When a change moves or removes a piece, its line changes in the same
+PR. A line is never a table row: Prettier pads every row of a table to the longest cell, so two
+PRs that each added a row used to conflict over the whole table.
+
+Merging `main` in keeps both sides of these files (`merge=union` in `.gitattributes`), so a line
+both sides changed is there twice afterwards. `scripts/shared-components.test.ts` fails on that,
+and on a line naming a component that is gone: keep the newer one.
 
 ## Where things live
 
@@ -588,17 +611,3 @@ purpose for later says why with `@public` in its doc comment.
 
 The open items, with owners, are in the project's component review
 (`component-review/consolidation-plan.md` in the shared project files).
-
-## Characters' optional rules
-
-- A character's optional rule from its wiki page is `optionalRule` in its rules block: the keys that replace its own in a game that turns it on (`rulesIn` in `data/rules-of.ts`; game rules read it through `rulesFor`). The game keeps `optionalRules`; `optionalRuleChoices` (`rules/optional-rules.ts`) lists the characters in play with one. Chosen in Special rules' Optional rules section on Character selection (`SpecialRulesDialog.svelte`, from `GameOptions.svelte`): each character's standard `CharacterRow`, then the rule in our own words (`optionalRuleText` in its rules block, else a plain label) and its switch beneath, shown in Game info (`ModeMenu.svelte`). Never a special rule (Trevor, 2026-10-30).
-- The seven official ones, all data: the Hindu (`reincarnates.demonTo`), the Hatter (`changesCharacter.anyType`), the Poppy Grower (`evilInfo.whileWorking`), the Ogre (`becomes.follows`, offered by `followedAlignmentOffer` when the friend's alignment changes), and the God of Ug, Alsaahir and Wraith (their `dayReminders`; `DayState.optionalRules` carries the game's choices to `dayReminders`).
-
-- The rules a script brings (Trevor, 2026-12-22, M138): its own lines (`_meta.bootlegger`) and whole special rule files (`_meta.specialRules`, read by `core/modes/script-files.ts`). `script-rules.ts` in `features/modes` lists them as From this script, first in `SpecialRulesDialog.svelte`; `RulePicks` (`rule-picks.svelte.ts`) works out what is on in New game: everything the chosen script brings, less what was switched off for that script. In a game the lines switched off wait in `_meta.textOff` (`setScriptText`), and the files are the game's special rules. `ScriptRules.svelte` in the Script builder puts both on a script with the same dialog.
-
-## Modes and special rules as rule sources
-
-- What a game mode or special rule does in play is its `rules` block (M61e): a character's rules block, read by `parseCharacterRules` like a custom character's, so a mode or rule is a rule source like a Fabled or Loric. Count changes are `setupModifier`, whom the Demon attacks `demonAttack.target` (Trained Killer), who keeps an ability when dead `deadKeepAbilities` (The Phantom Detectives), extra night wakes `nightWakes` (Council of the Dead), and what any nomination sets off `onNominated` (The Warrens, The Djinn's Bargain). `ruleSources` (`rules/rule-sources.ts`) lists a game's Fabled and Loric in play, then its mode and rules, and every board reader takes that list (`deadKeepRule`, `scriptOrderSource`, `nominationPrompts`, `ruleNightSteps`), so a homebrew Fabled with the same block does the same. The file's own `setup` keeps only what sets up or shapes the game (pool, counts, draft, towns, text, Travellers, seats, deaths). A section that moved is a load problem naming where it went (`validate.ts`).
-- Each setup section is one field spec in `modes/setup-spec.ts` (`SETUP_SPECS`, refactor review A3): `validate.ts` reads a file with `readSpec`, `types.ts` takes each section's type from its spec (`SectionValue`), and the format guide and Mode builder draw each section, kind and field from it (`setup-guide.ts`). A new section or field goes in the spec, with its `about`, and nowhere else.
-- Signal bars, how good a connection is: `ui/icons/SignalBars.svelte` (`lit` of 3; `slow` for one amber bar before the name of someone on a slow connection, on seats, faces and name badges; inside a drawing with `x` and `y`). The trip to a game's room in ms beside them is `features/public-games/PingBars.svelte` (enforced by `e2e/call-controls.e2e.ts`)
-- Each setup section is one field spec in `modes/setup-spec.ts` (`SETUP_SPECS`, refactor review A3): `validate.ts` reads a file with `readSpec`, `types.ts` takes each section's type from its spec (`SectionValue`), and the format guide and Game designer draw each section, kind and field from it (`setup-guide.ts`). A new section or field goes in the spec, with its `about`, and nowhere else.
