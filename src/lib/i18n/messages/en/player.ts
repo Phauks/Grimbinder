@@ -124,7 +124,7 @@ export const player = {
 	'player.profileLook': 'How you look at the table',
 	'player.profileAbout': 'About you',
 	'player.frame': 'Your laurel',
-	'player.frameColour': 'Color',
+	'player.frameColour': 'Colour',
 	'player.frameFind': 'Find in Workshop',
 	'player.pronouns': 'Pronouns',
 	'player.pronouns.edit': 'Edit pronouns',

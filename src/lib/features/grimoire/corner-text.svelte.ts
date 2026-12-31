@@ -86,6 +86,8 @@ export class CornerText {
 		const code = this.#source().roomCode;
 		return code ? shownRoomCode(code) : t('common.none');
 	});
+	/** Whether that is a code, not the None before a room opens. */
+	readonly inRoom = $derived.by(() => !!this.#source().roomCode);
 	/**
 	 * The night or day in play (Trevor, 2026-10-23), a line of its own (Trevor, 2026-10-26).
 	 * Setup before the first night, so nothing moves then.

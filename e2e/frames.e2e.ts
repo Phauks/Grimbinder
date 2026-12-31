@@ -126,10 +126,10 @@ test('a player picks a laurel form, its colour and its motion, and keeps them', 
 		'false'
 	);
 	await expect(heads).toContainText('None');
-	await dialog.getByRole('button', { name: 'Color', exact: true }).tap();
+	await dialog.getByRole('button', { name: 'Colour', exact: true }).tap();
 	await dialog.getByRole('button', { name: 'Motion', exact: true }).tap();
 	// The colour and motion tiles are always there; None disables them.
-	await expect(tiles(page, 'Color').getByRole('button', { name: 'Orange' })).toBeDisabled();
+	await expect(tiles(page, 'Colour').getByRole('button', { name: 'Orange' })).toBeDisabled();
 	await expect(tiles(page, 'Motion').getByRole('button', { name: 'Pulse' })).toBeDisabled();
 
 	// Every form is a tile drawn round the player's own face.
@@ -140,18 +140,18 @@ test('a player picks a laurel form, its colour and its motion, and keeps them', 
 			.locator('[data-testid="avatar-face"]')
 	).toBeAttached();
 	await expect(preview.locator('svg[data-frame="ring-accent"]')).toBeAttached();
-	await expect(tiles(page, 'Color').getByRole('button', { name: 'Orange' })).toBeEnabled();
+	await expect(tiles(page, 'Colour').getByRole('button', { name: 'Orange' })).toBeEnabled();
 	// Any form takes any colour, the simple ring too (Trevor, 2026-10-28).
-	await choose(page, 'Color', 'Orange');
+	await choose(page, 'Colour', 'Orange');
 	await expect(preview.locator('svg[data-frame="ring-minion"]')).toBeAttached();
 
 	// A new form keeps the colour.
 	await choose(page, 'Your laurel', 'Olive');
 	await expect(preview.locator(`svg[data-frame="${oliveFrame('minion')}"]`)).toBeAttached();
-	await choose(page, 'Color', 'Red');
+	await choose(page, 'Colour', 'Red');
 	// The colour shows as itself, not drawn as a laurel (Trevor, 2026-10-28).
-	await expect(tiles(page, 'Color').locator('.dot').first()).toBeAttached();
-	await expect(tiles(page, 'Color').locator('svg[data-frame]')).toHaveCount(0);
+	await expect(tiles(page, 'Colour').locator('.dot').first()).toBeAttached();
+	await expect(tiles(page, 'Colour').locator('svg[data-frame]')).toHaveCount(0);
 	await choose(page, 'Motion', 'Clockwise shimmer');
 	await expect(
 		preview.locator(`svg[data-frame="${oliveFrame('demon', motionOf('Clockwise shimmer'))}"]`)

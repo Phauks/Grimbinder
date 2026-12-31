@@ -72,9 +72,9 @@ export const publicGames = {
 	// A game's own page.
 	'public-games.starts': 'Starts',
 	'public-games.seats': 'Seats',
-	'public-games.joinCode': 'Join code',
-	'public-games.copyCode': 'Copy join code',
-	'public-games.codeCopied': 'Join code copied',
+	'public-games.joinCode': 'Room code',
+	'public-games.copyCode': 'Copy room code',
+	'public-games.codeCopied': 'Room code copied',
 	'public-games.connection': 'Connection',
 	'public-games.about': 'About',
 	'public-games.open': 'Open',
