@@ -238,12 +238,15 @@ test('a card and an item page show the item in use, or its icon when that can’
 	await page.route(`**/api/workshop/items/${sounds.id}/**/close-up`, (route) => route.abort());
 	const own: WorkshopPage = {
 		item: large,
-		versions: [],
+		versions: [{ version: FIRST_VERSION, at: DAY, notes: '', kept: true }],
 		needs: [],
 		favourite: false,
 		people: [],
 		credited: [],
-		tester: false
+		tester: false,
+		reviews: { count: 0, recommended: 0, list: [] },
+		issues: { open: 0, list: [] },
+		hidden: false
 	};
 	await page.route(`**/api/workshop/items/${large.id}`, (route) => route.fulfill({ json: own }));
 	await page.goto('/workshop/discover');
