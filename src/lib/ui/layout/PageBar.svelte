@@ -211,6 +211,10 @@
 		font-size: 1.2rem;
 		line-height: calc(1.2 * var(--line-spacing));
 	}
+	/* Beside its controls the title fits whole (fit-bar.ts measured it), so they give way, not it. */
+	.bar:not(:global([data-stacked])) h1 {
+		flex: none;
+	}
 	/* Stays on one line by shrinking a little (fitTitle), then wraps between words. */
 	.title-text {
 		min-width: 0;
