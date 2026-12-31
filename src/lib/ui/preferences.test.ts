@@ -118,6 +118,7 @@ describe('parsePreferences', () => {
 			timerMinutes: 5,
 			timerShowTime: true,
 			nominationsWithTown: true,
+			standIn: false,
 			setupForPlayers: 'town',
 			dayForPlayers: false,
 			coverPin: true,

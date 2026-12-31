@@ -20,6 +20,7 @@ import { refusesNewcomer, sendListing } from './room-listing.ts';
 import type { LiveRoom } from './room-live.ts';
 import { movedAway } from './room-move.ts';
 import {
+	closeSocket,
 	hostConnected,
 	presentMembers,
 	refuse,
@@ -72,6 +73,11 @@ async function storytellerHello(
 	hash: string
 ): Promise<void> {
 	const { ctx, env } = live;
+	if (hash === room.formerHost) {
+		// It went to someone else while this device was away.
+		send(ws, { type: 'handed-over' });
+		return closeSocket(ws, 4409, 'Room transferred');
+	}
 	if (hash !== room.hostKeyHash) return refuse(ws, 'not-host', 4403, 'Not the Storyteller');
 	if (await movedAway(ctx, hash, message.place)) return refuseMoved(ws);
 	ws.serializeAttachment({ role: 'host' } satisfies Attachment);

@@ -55,7 +55,7 @@ import {
 } from './room-sockets.ts';
 import { callTown, callTownSound, playTownSound } from './room-town.ts';
 import { hostTownMessage } from './room-towns.ts';
-import { hostTransfer, keepsTransferGame } from './room-transfer.ts';
+import { hostTransfer, keepsStandInGame, keepsTransferGame } from './room-transfer.ts';
 import { keepStandInOff } from '../src/lib/core/sync/room-stand-in.ts';
 
 type Message<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
@@ -102,6 +102,8 @@ export async function storytellerSays(
 		}
 		case 'grimoire':
 			return passGrimoire(live, message, room);
+		case 'stand-in-grimoire':
+			return keepStandInGame(live, message, room);
 		case 'grim-view':
 			return showGrimoire(ctx, message, room);
 		case 'open-transfer':
@@ -235,17 +237,27 @@ async function keepScript(ctx: DurableObjectState, { script }: Message<'script'>
 
 /** The whole grimoire: for a Room transfer that brings the game, and an admin watching. */
 async function passGrimoire(
-	{ ctx, save }: LiveRoom,
+	{ ctx }: LiveRoom,
 	{ grimoire }: Message<'grimoire'>,
 	room: RoomState
 ): Promise<void> {
 	if (!isSharedGrimoire(grimoire)) return;
 	const view: GrimoireView = { type: 'grimoire', grimoire };
 	// A transfer that brings the game keeps the latest for the device taking over.
-	const next = await keepsTransferGame(ctx, room, view);
-	if (next !== room) await save(next);
+	await keepsTransferGame(ctx, room, view);
 	// An admin's copy is passed on and never stored.
 	sendToRoles(ctx, ['admin'], view);
+}
+
+/** The grimoire for whoever the players choose while the Storyteller is away: only kept. */
+async function keepStandInGame(
+	{ ctx, save }: LiveRoom,
+	{ grimoire }: Message<'stand-in-grimoire'>,
+	room: RoomState
+): Promise<void> {
+	if (!isSharedGrimoire(grimoire)) return;
+	const next = await keepsStandInGame(ctx, room, { type: 'grimoire', grimoire });
+	if (next !== room) await save(next);
 }
 
 /** What Grim view shows, to the phones that have it. */

@@ -176,7 +176,7 @@ export type ClientMessage =
 	| { type: 'feedback'; gameId: string; feedback: GameFeedback }
 	/** A spectator's guess at who is evil, for the night or day it is now (room-guesses.ts). */
 	| { type: 'guess'; gameId: string; picks: SeatId[]; lead?: SeatId }
-	/** A slow game's Storyteller is away: this spectator offers to run it, or no longer does. */
+	/** The Storyteller is away: this person offers to run the game, or no longer does. */
 	| { type: 'stand-in'; on: boolean }
 	/** A player agrees to the one of this name running it, or no longer does (room-stand-in.ts). */
 	| { type: 'stand-in-agree'; to: string; on: boolean }
@@ -310,6 +310,11 @@ export type ClientMessage =
 	| { type: 'grim-viewers'; members: string[] }
 	/** The whole grimoire, for admins watching from Live games and a transfer bringing it. */
 	| { type: 'grimoire'; grimoire: SharedGrimoire }
+	/**
+	 * The grimoire for whoever the players choose while the Storyteller is away (room-stand-in.ts):
+	 * kept and shown to nobody. In a game played in an evening, without the Storyteller's notes.
+	 */
+	| { type: 'stand-in-grimoire'; grimoire: SharedGrimoire }
 	/** The grimoire as the members with Grim view get it: what the Storyteller chose to share. */
 	| { type: 'grim-view'; grimoire: SharedGrimoire }
 	/** The game `gameId` is over (protocol 2). */
@@ -497,7 +502,7 @@ export interface PlayerView {
 	feedback?: GameFeedback;
 	guesses?: Guess[]; // This spectator's own guesses, while it may guess (room-guesses.ts).
 	guessed?: GuessResult[]; // Every spectator's, once the game is over.
-	/** A slow game's Storyteller has been away too long (room-stand-in.ts). */
+	/** The Storyteller has been away too long (room-stand-in.ts). */
 	standIn?: StandInView;
 	/**
 	 * The game that ended, for the feedback a phone sends on it. It stays while the Storyteller
@@ -661,6 +666,8 @@ export type ServerMessage =
 	| { type: 'transfer-offer' }
 	/** To the Storyteller's device: that friend can't be handed the room (gone, or not a friend). */
 	| { type: 'transfer-offer-refused' }
+	/** To a device that offered to run a game in Public games: only an adult's account may. */
+	| { type: 'stand-in-refused' }
 	/**
 	 * To the phone that sent a message to the Storyteller: whether the room took it (Trevor,
 	 * 2026-10-28). Says nothing of what was sent; older apps ignore it.

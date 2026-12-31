@@ -64,6 +64,12 @@ export function followHostCall(
 		desk.twoWay = twoWay(ruleset.communication, !!gameCall.main?.view);
 		if (host.status === 'open') host.inbox.setTwoWay(desk.twoWay);
 	});
+	// Someone may run an online game while its Storyteller is away (host.online). Kept while the
+	// call reconnects, as the game is no less online for it.
+	$effect(() => {
+		const call = gameCall.main;
+		if (host.status === 'open' && call && call.status !== 'connecting') host.online = !!call.view;
+	});
 	// The room's call talks as the game says (its communication part), and keeps a game's dead
 	// silent when its death part says they may not speak (Werewolf), and a player a reminder keeps
 	// from speaking today; sent again on reconnect. The Storyteller's choices go over the game's

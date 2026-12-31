@@ -12,6 +12,7 @@
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BagDrawRows from './BagDrawRows.svelte';
 	import { gameSettings } from './game-settings.svelte.ts';
+	import StandInToggle from './StandInToggle.svelte';
 	import type { SettingsGroup } from './settings-groups.ts';
 
 	/**
@@ -57,6 +58,7 @@
 			onChange={(phoneVotes) => gameSettings.set(gameId, { phoneVotes })}
 		/>
 		<OpenWithTown game />
+		<StandInToggle {gameId} />
 		<SettingSelect
 			label={t('day.setupForPlayers')}
 			value={values.setupForPlayers}
