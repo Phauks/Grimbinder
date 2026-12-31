@@ -322,6 +322,7 @@ export const E2E_AREAS: E2eArea[] = [
 		jobs: 1,
 		files: [
 			'animations.e2e.ts',
+			'app-search.e2e.ts',
 			'button-edges.e2e.ts',
 			'caret-dividers.e2e.ts',
 			'clearable-field.e2e.ts',
@@ -358,6 +359,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'type-bands.e2e.ts'
 		],
 		features: [
+			'search',
 			'settings',
 			'game-settings',
 			'shell',

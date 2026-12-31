@@ -96,7 +96,6 @@ export const workshop = {
 	'workshop.types.any': 'Any type',
 	'workshop.games.all': 'All games',
 	'workshop.tags.any': 'Any tag',
-	'workshop.searchPlaceholder': 'Names, authors, games or tags',
 	'workshop.table': 'Workshop',
 	'workshop.column.name': 'Name',
 	'workshop.column.nameFilter': 'The search box above the table searches names.',
@@ -358,8 +357,6 @@ export const workshop = {
 	'workshop.publish.refused.needs-private':
 		'It needs something private. Change who can see that first.',
 	'workshop.discover.title': 'Discover',
-	'workshop.discover.search': 'Search the Workshop',
-	'workshop.discover.searchShort': 'Search',
 	'workshop.discover.pick': 'Our pick',
 	'workshop.discover.new': 'New in the Workshop',
 	'workshop.discover.details': 'Details',

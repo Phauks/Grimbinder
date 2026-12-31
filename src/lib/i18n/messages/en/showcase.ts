@@ -187,6 +187,8 @@ export const showcase = {
 		"Other sites and apps can list public games, without players' names.",
 	'showcase.gameAlerts': 'Game alerts',
 	'showcase.gameAlertsLine': 'Hear when a public game that suits you opens.',
+	'showcase.appSearch': 'Search everything',
+	'showcase.appSearchLine': 'Find a page, setting, script, friend or answer from any page.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, modes, rules, scripts and characters people have published.',
 	'showcase.import': 'Import',
