@@ -98,7 +98,7 @@
 		var(--leather) var(--tab, var(--book-tab-1));
 	background-blend-mode: normal, multiply;
 	box-shadow:
-		inset 0 calc(0.06 * var(--u)) 0 var(--book-shine),
+		inset 0 0 0 calc(0.06 * var(--u)) var(--book-tab-edge),
 		calc(0.1 * var(--u)) calc(0.15 * var(--u)) calc(0.3 * var(--u)) var(--book-shade);
 	color: var(--book-tab-ink);
 	text-shadow: 0 calc(0.06 * var(--u)) calc(0.06 * var(--u)) var(--book-shade);
@@ -394,8 +394,9 @@
 /* A dark red count would sink into the leather without a rim. */
 .subject-pane[data-look='book']:is([data-beside='under'], :not([data-beside], [data-alone]))
 	> .head
+	.counts
 	> * {
-	filter: drop-shadow(0 0 calc(0.06 * var(--u)) var(--book-tab-ink));
+	box-shadow: inset 0 0 0 calc(0.06 * var(--u)) var(--book-tab-ink);
 }
 .subject-pane[data-look='book']
 	> .rail-tabs[data-along='top']

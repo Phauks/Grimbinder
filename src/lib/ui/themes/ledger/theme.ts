@@ -40,6 +40,8 @@ export const ledgerMaterials = {
 	// Solid, so the page never shows through a message.
 	'--chat-bubble': '#fdf7e8',
 	'--chat-bubble-own': '#e2c795',
+	// The ghost votes' cream needs ink around it on cream paper.
+	'--ghost-vote-rim': '#7a5c3c',
 	// More above or below: a line of ink, with no light over the words.
 	'--glow-line': '#a5392a',
 	'--glow-light': 'transparent',
@@ -50,7 +52,8 @@ export const ledgerMaterials = {
 	'--book-tab-2': '#3f5031',
 	'--book-tab-3': '#865524',
 	'--book-tab-ink': '#fbeccb',
-	'--book-shine': 'rgb(255 255 255 / 0.18)',
+	// Brass, so each tab stands out from the leather and the board (3:1).
+	'--book-tab-edge': '#b88434',
 	'--book-shade': 'rgb(0 0 0 / 0.6)',
 	'--book-stitch': 'rgb(240 207 146 / 0.44)',
 	'--book-rule': 'rgb(165 57 42 / 0.7)',

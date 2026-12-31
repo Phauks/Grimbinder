@@ -19,6 +19,13 @@ describe("the ledger's leather tabs", () => {
 	});
 });
 
+describe("the ledger's leather tabs' edge", () => {
+	it('stands out from the cover', () => {
+		const { '--book-tab-edge': edge, '--book-cover': cover } = ledgerMaterials;
+		expect(contrastRatio(edge, cover)).toBeGreaterThanOrEqual(3);
+	});
+});
+
 describe('contrast helpers', () => {
 	it('match the WCAG reference values', () => {
 		expect(contrastRatio('#000', '#fff')).toBeCloseTo(21, 5);
