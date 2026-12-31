@@ -4,7 +4,7 @@
 	import Servers from './Servers.svelte';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
-	/** Servers before a game starts, where the Room has no Call view (RoomSetupRows). */
+	/** Where You Talk before a game starts, where the Room has no Call view (RoomSetupRows). */
 	interface Props {
 		call: VoiceCall;
 		runs: boolean;
@@ -13,4 +13,4 @@
 	let { call, runs, open = $bindable() }: Props = $props();
 </script>
 
-<Dialog bind:open title={t('voice.servers.title')}><Servers {call} {runs} /></Dialog>
+<Dialog bind:open title={t('voice.where.title')}><Servers {call} {runs} /></Dialog>

@@ -35,8 +35,10 @@
 		kept?: boolean;
 		/** Editing an application to help, which stays one: nothing to pick it from. */
 		fixedKind?: boolean;
-		/** Sends it; throws what went wrong. */
-		onSend: (post: ForumPostRequest) => Promise<void>;
+		/** One more thing to know before posting, after who can read it. */
+		note?: string;
+		/** Sends it; throws what went wrong, and `false` keeps the form open. */
+		onSend: (post: ForumPostRequest) => Promise<void | false>;
 		/** A new request was sent. */
 		onRequest?: (sent: SentRequest) => void;
 	}
@@ -46,6 +48,7 @@
 		editing = false,
 		kept = false,
 		fixedKind = false,
+		note = '',
 		onSend,
 		onRequest
 	}: Props = $props();
@@ -91,12 +94,13 @@
 				if (!sent) return;
 				onRequest?.(sent);
 			} else {
-				await onSend({
+				const sent = await onSend({
 					board,
 					title: draft.title.trim(),
 					text: draft.text.trim(),
 					...(asks ? { ask: draft.ask } : game !== ANY && { game })
 				});
+				if (sent === false) return;
 			}
 			open = false;
 		} catch (e) {
@@ -150,7 +154,7 @@
 		{#if asks && !editing}
 			<RequestParts {draft} onLeave={() => (open = false)} />
 		{:else if !kept}
-			<p>{t('forum.public')}</p>
+			<p>{t('forum.public')} {note}</p>
 		{/if}
 	</div>
 	{#snippet actions()}

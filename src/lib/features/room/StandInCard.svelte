@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import NoticeCard from '#lib/ui/layout/NoticeCard.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { RoomPlayer } from './player.svelte.ts';
 
 	/**
@@ -29,13 +29,13 @@
 </script>
 
 {#if shown && view}
-	<section class="card" aria-labelledby="stand-in-title" data-testid="stand-in-card">
-		<div class="head">
-			<h2 id="stand-in-title">{t('room.standIn.title')}</h2>
-			<IconButton icon="close" label={t('common.close')} onclick={() => (closed = about)} />
-		</div>
+	<NoticeCard
+		title={t('room.standIn.title')}
+		testid="stand-in-card"
+		onClose={() => (closed = about)}
+	>
 		<p>{t('room.standIn.since', { date: day.format(view.since) })} {line}</p>
-		<div class="actions">
+		{#snippet actions()}
 			{#if view.take}
 				<Button variant="accent" onclick={() => player.transferOffers++}
 					>{t('room.standIn.take')}</Button
@@ -56,37 +56,6 @@
 					>{t('room.standIn.offer')}</Button
 				>
 			{/if}
-		</div>
-	</section>
+		{/snippet}
+	</NoticeCard>
 {/if}
-
-<style>
-	.card {
-		box-sizing: border-box;
-		inline-size: min(100%, calc(26 * var(--u)));
-		padding: var(--space-2) var(--space-3) var(--space-3);
-		border: 0.0625rem solid var(--accent);
-		border-radius: var(--card-radius);
-		background: var(--surface-raised);
-		color: var(--on-surface);
-		box-shadow: var(--shadow);
-	}
-	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	h2 {
-		margin: 0;
-		color: var(--heading);
-		font-family: var(--font-heading);
-		font-size: 1.15rem;
-	}
-	p {
-		margin: 0 0 var(--space-3);
-	}
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-	}
-</style>
