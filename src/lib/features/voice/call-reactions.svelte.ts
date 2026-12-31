@@ -11,6 +11,8 @@ export interface ShownReaction {
 export class CallReactions {
 	/** This device may send one now, as the room last said. */
 	allowed = $state(false);
+	/** The room has them, whoever may send one now: off, no device has the button. */
+	on = $state(true);
 	#shown = $state.raw<Readonly<Record<string, ShownReaction>>>({});
 	#count = 0;
 

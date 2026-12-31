@@ -156,14 +156,9 @@ test("without a logo, the board shows the script's name in its place", async ({ 
 			)
 		)
 		.toBe(true);
-	// In the headings font, as a page's own title is.
-	const headings = await page.evaluate(() => {
-		const heading = document.body.appendChild(document.createElement('h2'));
-		const font = getComputedStyle(heading).fontFamily;
-		heading.remove();
-		return font;
-	});
-	expect(await text.evaluate((el) => getComputedStyle(el).fontFamily)).toBe(headings);
+	// In saloon lettering (Trevor, 2026-12-31), once its font is in.
+	await expect(text).toHaveCSS('font-family', /^"?Rye"?,/);
+	await expect.poll(() => page.evaluate(() => document.fonts.check('1em Rye'))).toBe(true);
 
 	// The players' grim shows it the same way.
 	// The grim cover too, in the logo's place, written once (Trevor, 2026-10-28: "in all

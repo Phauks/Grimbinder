@@ -6,8 +6,6 @@ class SessionDialogs {
 	transfer = $state(false);
 	closeRoom = $state(false);
 	listing = $state(false);
-	/** The game whose Session has been opened, so its room map opens by itself only once. */
-	mapShownFor: string | undefined;
 }
 
 export const sessionDialogs = new SessionDialogs();

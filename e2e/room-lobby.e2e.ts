@@ -12,6 +12,9 @@ import { addGameFiles } from './game-files.ts';
 import { closesForEveryone, toCall } from './table-rooms.ts';
 import { expectAccessible } from './accessible.ts';
 import { startRoomCall, toRoomCall } from './call-service.ts';
+import { chooseScript, toBoard } from './new-game.ts';
+import { closePane, openPlayers } from './players.ts';
+import { nameSeat } from './seat-name.ts';
 
 /**
  * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
@@ -223,6 +226,43 @@ test('a room with no game says so on Home, where its code joins it', async ({
 	await bob.getByRole('button', { name: 'Join as player' }).tap();
 	await expect(bob).toHaveURL(new RegExp(`/room#${code}$`));
 	await expect(bob.getByTestId('room-game')).toContainText('Ann is choosing');
+});
+
+// Trevor, 2026-12-28: "I was hosting a game but it said wildheart also had a seat. The moon was
+// very large on the icon".
+test('whoever starts a game from New game’s own screen is not one of its players', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openRoom(page, 'Wildheart');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	await expect(page.getByTestId('room-status')).toHaveText('2 people');
+	// Nobody became the Storyteller in the Room.
+	await page.goto('/new-game');
+	await chooseScript(page, 'First Round');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await expect(bob).toHaveURL(new RegExp(`/join/${code}$`));
+	const players = await openPlayers(page);
+	await expect(players).toContainText('Bob');
+	await expect(players).not.toContainText('Wildheart');
+
+	// A name on a seat seats its device; the Storyteller's own never sits.
+	await closePane(page);
+	await nameSeat(page, 1, 'Bob');
+	await nameSeat(page, 2, 'Wildheart');
+	const rows = (await openPlayers(page)).getByTestId('room-player');
+	const phone = (name: string) => rows.filter({ hasText: name }).getByTestId('room-player-phone');
+	await expect(phone('Bob')).toHaveAttribute('data-phone', 'here');
+	await expect(phone('Wildheart')).toHaveAttribute('data-phone', 'none');
+
+	// Away, the moon stays inside its own small disc.
+	await bob.context().close();
+	await expect(phone('Bob')).toHaveAttribute('data-phone', 'away');
+	const moon = phone('Bob').locator('.away');
+	const [disc, icon] = await Promise.all([moon.boundingBox(), moon.locator('svg').boundingBox()]);
+	expect(icon!.width).toBeLessThan(disc!.width);
 });
 
 test('the Storyteller hands over to someone who says yes, and steps down', async ({

@@ -1,7 +1,7 @@
 import { itemAction, libraryItem, openImport } from './library-actions.ts';
 import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard, openCustomSheet } from './new-game.ts';
+import { openCustomSheet, pickScript, toBoard } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import {
@@ -180,6 +180,13 @@ test('hand-edited script JSON with comments and trailing commas is saved', async
 	await expect(added(page, 'Hand Made')).toContainText('Card Counter');
 	await expect(added(page, 'Hand Made')).toContainText('Bell Ringer');
 	await noSidewaysScroll(page);
+	// None of them changes how the game is won (Trevor, 2026-12-28: "If no special win conditions
+	// in a game, do not show special win conditions section").
+	await page.goto('/new-game');
+	await pickScript(page, 'Hand Made');
+	const win = page.getByTestId('script-preview').getByTestId('how-to-win');
+	await expect(win.getByText('Normal Win Conditions')).toBeVisible();
+	await expect(win.getByText('Special Win Conditions')).toHaveCount(0);
 });
 
 test('script checks name setup changes and partners missing from the script', async ({ page }) => {
