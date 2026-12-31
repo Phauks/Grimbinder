@@ -59,7 +59,7 @@ export function scriptFileText(script: Script): string {
 }
 
 /** Every picture a script shows: its custom characters' icons, and its logo and background. */
-function scriptPictures(script: Script): string[] {
+export function scriptPictures(script: Script): string[] {
 	const pictures: string[] = [];
 	const add = (value: unknown) => {
 		if (typeof value === 'string') pictures.push(value);

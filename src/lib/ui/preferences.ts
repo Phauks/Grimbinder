@@ -651,25 +651,25 @@ export function resolveFonts(
 	) as Record<FontRole, FontId>;
 }
 
-/** A script's name where its logo would be is in saloon lettering (Trevor, 2026-12-31). */
-const NAME_MARK_FONT: FontId = 'rye';
+/** The saloon lettering: names drawn as logos, and the draw's chips (Trevor, 2026-12-31). */
+const LETTERING_FONT: FontId = 'rye';
 /** The letters that font has: Western European ones, and the marks a name may hold. */
-const NAME_MARK_LETTERS = /^[ -~\u00a0-\u00ffŒœ‘’“”\u2013\u2014…]*$/;
+const LETTERING_LETTERS = /^[ -~\u00a0-\u00ffŒœ‘’“”\u2013\u2014…]*$/;
 
 /**
- * The font of a script's name drawn as its logo: the headings' font when the user, the creator
- * of what is on screen or the theme chose one, or when the name has letters the saloon lettering
- * lacks; else the saloon lettering.
+ * The font of a script's name drawn as its logo, and of the numbers on the draw's chips: the
+ * headings' font when the user, the creator of what is on screen or the theme chose one, or when
+ * the words have letters the saloon lettering lacks; else the saloon lettering.
  */
-export function resolveNameMarkFont(
-	name: string,
+export function resolveLetteringFont(
+	words: string,
 	prefs: Preferences,
 	theme: Theme,
 	made?: MadeFonts
 ): FontId {
 	const standard = theme.fonts.heading === getTheme(DEFAULT_THEME_ID).fonts.heading;
-	const lettered = standard && NAME_MARK_LETTERS.test(name.normalize('NFC'));
-	const heading = lettered ? NAME_MARK_FONT : theme.fonts.heading;
+	const lettered = standard && LETTERING_LETTERS.test(words.normalize('NFC'));
+	const heading = lettered ? LETTERING_FONT : theme.fonts.heading;
 	return resolveFonts(prefs, { ...theme, fonts: { ...theme.fonts, heading } }, made).heading;
 }
 

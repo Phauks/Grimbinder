@@ -12,9 +12,10 @@ const KEY = 'grim-games:call-settings:v1';
 /**
  * Where the faces show (Trevor, 2026-12-17: "We need options, alternative views ... build it
  * in a way that we can design others in the future"). Each is its own layout fed the same
- * faces (CameraView): on the seats of the board, or in a column beside it.
+ * faces (CameraView): on the seats of the board, in a column beside it, or in a row under it
+ * (Trevor, 2026-12-31: "placement of videos beneath the game in a row").
  */
-export const CAMERA_VIEWS = ['seats', 'beside'] as const;
+export const CAMERA_VIEWS = ['seats', 'beside', 'below'] as const;
 export type CameraView = (typeof CAMERA_VIEWS)[number];
 
 /**

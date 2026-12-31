@@ -9,16 +9,12 @@ import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { libraryConnectors } from './library-connectors.svelte.ts';
 import { outside } from '#lib/features/workshop/outside.svelte.ts';
 import { fetchSiteScript } from '#lib/features/workshop/workshop-api.ts';
+import { MAX_IMPORT_SIZE, tooLargeToImport } from './import-size.ts';
 import type { ScriptSource } from './saved-scripts.ts';
 import { withSiteDetails } from './site-scripts.ts';
 import { resolveLink, type LinkTarget } from './script-links.ts';
 import { ScriptFetchError } from './script-fetch-error.ts';
 import { decodeScriptToolPayload, ScriptToolLinkError } from './script-tool-link.ts';
-
-/** Scripts are a few KB; a 201-character homebrew script is still far below this. */
-const MAX_SCRIPT_BYTES = 1_000_000;
-/** Every piece of a table is in its file, scripts and all: the largest mod tried was 11 MB. */
-const MAX_TABLE_BYTES = 64_000_000;
 
 export interface FetchedScript {
 	text: string;
@@ -34,12 +30,10 @@ export async function readScriptFile(file: File): Promise<FetchedScript> {
 	if (NOT_TEXT.test(file.type)) {
 		throw new ScriptFetchError(t('scripts.error.notScript', { name: file.name }));
 	}
-	const read = { source: { kind: 'file', fileName: file.name } as const };
-	if (file.size <= MAX_SCRIPT_BYTES) return { ...read, text: await file.text() };
-	// Only a Tabletop Simulator table is ever this large.
-	const text = file.size <= MAX_TABLE_BYTES ? await file.text() : '';
-	if (!text.includes('"ObjectStates"')) throw tooLarge();
-	return { ...read, text };
+	if (file.size > MAX_IMPORT_SIZE) throw tooLarge();
+	const text = await file.text();
+	if (tooLargeToImport(text, file.size)) throw tooLarge();
+	return { text, source: { kind: 'file', fileName: file.name } };
 }
 
 async function fetchLink(url: string, shownUrl: string): Promise<FetchedScript> {
@@ -57,7 +51,7 @@ async function fetchLink(url: string, shownUrl: string): Promise<FetchedScript> 
 		throw new ScriptFetchError(t('scripts.error.http', { status: response.status }), shownUrl);
 	}
 	const text = await response.text();
-	if (text.length > MAX_SCRIPT_BYTES) throw tooLarge();
+	if (tooLargeToImport(text)) throw tooLarge();
 	return { text, source: { kind: 'link', url: shownUrl } };
 }
 

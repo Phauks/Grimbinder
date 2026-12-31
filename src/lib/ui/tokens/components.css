@@ -307,6 +307,14 @@
 	--toast-background: var(--sheet);
 	--toast-color: var(--on-sheet);
 
+	/* The draw's saloon chips (BagTiles): evil's red and the token's own cream. */
+	--chip-edge: var(--evil);
+	--chip-stripe: var(--token-face);
+	--chip-side: color-mix(in oklab, var(--evil) 55%, black);
+	--chip-rim: color-mix(in oklab, var(--heading) 80%, black);
+	--chip-shade: color-mix(in srgb, black 35%, transparent);
+	--chip-empty: color-mix(in srgb, var(--heading) 40%, transparent);
+
 	/* Scratch pad papers, each with inks that read on it. */
 	--scratch-leather-paper: var(--surface);
 	--scratch-leather-ink: var(--on-surface);

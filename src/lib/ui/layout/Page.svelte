@@ -293,6 +293,13 @@
 		);
 		padding-bottom: 0;
 	}
+	:global(body:has(.pinned-bottom)) .page.fill {
+		height: calc(
+			var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom) - var(--pinned-room) -
+				var(--space-4)
+		);
+		padding-bottom: 0;
+	}
 	/* Typing in it, only what is shown above the on-screen keyboard (keyboard-inset.ts), so a
 	   chat's name and last lines stay on the screen, as in a game's pane (PaneScreen). */
 	:global(html[data-keyboard]) .page.fill {

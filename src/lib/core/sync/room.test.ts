@@ -24,6 +24,7 @@ import {
 	reopenGame,
 	scriptToSend,
 	MAX_SCRIPT_BYTES,
+	messageFits,
 	seat,
 	ROOM_PROTOCOL,
 	roomPreview,
@@ -638,6 +639,21 @@ describe('Back to town', () => {
 	});
 });
 
+describe('how much a message may hold', () => {
+	const fits = (type: string, length: number, host = true) => messageFits(length, type, host);
+
+	it('is 4 MB for the script and a whole game, and 1 MB for a grimoire sent on every change', () => {
+		for (const type of ['script', 'grimoire']) {
+			expect(fits(type, 4_000_000)).toBe(true);
+			expect(fits(type, 4_000_001)).toBe(false);
+			expect(fits(type, 100_000, false)).toBe(false);
+		}
+		expect(fits('grim-view', 1024 * 1024)).toBe(true);
+		expect(fits('grim-view', 1024 * 1024 + 1)).toBe(false);
+		expect(fits('publish', 256 * 1024 + 1)).toBe(false);
+	});
+});
+
 describe('a script’s languages in a room', () => {
 	const script = {
 		meta: { name: 'Dusk' },
@@ -658,5 +674,15 @@ describe('a script’s languages in a room', () => {
 		const long = { text: 'a'.repeat(MAX_SCRIPT_BYTES), of: word.of };
 		const big = { original: 'en', words: { es: { name: long } } };
 		expect(scriptToSend({ ...script, languages: big })).toEqual(script);
+	});
+
+	it('are followed by its pictures, so the script itself always goes', () => {
+		const character = { id: 'lamp', name: 'Lamp', team: 'townsfolk' as const, ability: 'Shines.' };
+		const custom = (image?: string) => ({
+			...script,
+			entries: [{ kind: 'custom' as const, character: { ...character, ...(image && { image }) } }]
+		});
+		const large = `data:image/png;base64,${'A'.repeat(MAX_SCRIPT_BYTES)}`;
+		expect(scriptToSend(custom(large) as never)).toEqual(custom());
 	});
 });
