@@ -73,6 +73,7 @@ import { stream } from '#lib/i18n/messages/en/stream.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { callHost } from '#lib/i18n/messages/en/call-host.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
+import { extensions } from '#lib/i18n/messages/en/extensions.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
 import { tableExport } from '#lib/i18n/messages/en/table-export.ts';
@@ -140,6 +141,7 @@ export const en = {
 	...messages,
 	...callHost,
 	...rulings,
+	...extensions,
 	...discord,
 	...forum,
 	...joinRules,

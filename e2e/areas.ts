@@ -185,6 +185,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'messages.e2e.ts',
 			'rulings.e2e.ts',
 			'discord-bot.e2e.ts',
+			'extensions.e2e.ts',
 			'app-requests.e2e.ts',
 			'contribute.e2e.ts',
 			'forum.e2e.ts',

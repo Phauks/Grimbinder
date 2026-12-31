@@ -186,10 +186,10 @@ export const USE_CODE_ITEM: NavItem = place('use-code', '/use-a-code', 'gift');
 export const CODES_ITEM: NavItem = place('codes', '/codes', 'gift');
 
 /**
- * Where people add the bot that posts a group's games on Discord (Trevor, 2026-12-24, option A:
- * its own row): in the Alpha group until it opens (core/discord/open.ts), then after Groups.
+ * The other services the app works with, after Groups, where the Discord bot's own row was going
+ * to be (Trevor, 2026-12-31: "added to the discord page and make that a general extensions page").
  */
-export const DISCORD_ITEM: NavItem = place('discord', '/discord-bot', 'siteDiscord');
+export const EXTENSIONS_ITEM: NavItem = place('extensions', '/extensions', 'extensions');
 
 /** Error counts and copies of the server's data; in the Admin group, for admins only. */
 export const SERVER_ITEM: NavItem = place('server', '/server', 'data');
@@ -253,18 +253,17 @@ export const LEGAL_ITEMS: readonly NavItem[] = [
  * people, you, help, the app and the legal pages, then, apart, Admin and Alpha for admins (Trevor,
  * 2026-12-25) or Moderate for moderators (Trevor, 2026-12-27). A page not `open` to everyone yet is
  * under Alpha, apart from the admins' own tools (Trevor, 2026-12-28): once it opens, Plans and
- * Support move to App, and Discord bot (after Groups) and Forum to Social. Alpha leaves the rail
+ * Support move to App, and Forum to Social. Alpha leaves the rail
  * when nothing is waiting to open.
  */
 export function menuGroups(
 	role: 'admin' | 'moderator' | undefined,
-	open: { plans: boolean; support: boolean; forum: boolean; discord: boolean }
+	open: { plans: boolean; support: boolean; forum: boolean }
 ): NavSection[][] {
 	const unopened = [
 		...(open.plans ? [] : [PLANS_ITEM]),
 		...(open.support ? [] : [SUPPORT_ITEM]),
-		...(open.forum ? [] : [FORUM_ITEM]),
-		...(open.discord ? [] : [DISCORD_ITEM])
+		...(open.forum ? [] : [FORUM_ITEM])
 	];
 	const alpha: NavSection[] = unopened.length
 		? [{ id: 'alpha', label: 'shell.navSectionAlpha', icon: 'alpha', items: unopened }]
@@ -282,7 +281,7 @@ export function menuGroups(
 					MESSAGES_ITEM,
 					FRIENDS_ITEM,
 					GROUPS_ITEM,
-					...(open.discord ? [DISCORD_ITEM] : []),
+					EXTENSIONS_ITEM,
 					RULINGS_ITEM,
 					...(open.forum ? [FORUM_ITEM] : [])
 				]

@@ -14,7 +14,7 @@ export interface Question {
 	question: string;
 	answer: string;
 	/** A page with more, as a button under the answer. */
-	more?: { label: string; icon: IconSlot; path: '/set-up-obs' | '/developers' };
+	more?: { label: string; icon: IconSlot; path: '/extensions/obs-studio' | '/developers' };
 }
 
 export interface QuestionGroup {
@@ -87,7 +87,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 						settings: t('voice.call.roomSettings'),
 						stream: t('stream.this')
 					}),
-					more: { label: t('obs.title'), icon: 'stream', path: '/set-up-obs' }
+					more: { label: t('obs.title'), icon: 'stream', path: '/extensions/obs-studio' }
 				}
 			]
 		},
