@@ -347,6 +347,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="call-setup-open"]'
 			},
 			{
+				// Call > Only for you > Voice and video (M234).
+				id: 'call-centre',
+				icon: 'callOpen',
+				title: 'showcase.callCentre',
+				line: 'showcase.callCentreLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
 				id: 'call-float',
 				icon: 'openInNewTab',
 				title: 'showcase.callFloat',

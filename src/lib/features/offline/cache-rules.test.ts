@@ -56,11 +56,13 @@ describe('precached', () => {
 		expect(cachedOnUse(path)).toBe(true);
 	});
 
-	it('stores what background blur needs once a device turns it on', () => {
+	it('stores what blur and Keep my face in the middle need once a device turns one on', () => {
 		for (const path of [
 			'/blur/selfie_segmenter.tflite',
 			'/_app/immutable/assets/vision_wasm_internal.abc.wasm',
-			'/_app/immutable/workers/segment.worker-abc.js'
+			'/_app/immutable/workers/segment.worker-abc.js',
+			'/face/blaze_face_short_range.tflite',
+			'/_app/immutable/workers/face.worker-abc.js'
 		]) {
 			expect(precached(path), path).toBe(false);
 			expect(cachedOnUse(path), path).toBe(true);

@@ -35,6 +35,7 @@ describe('how large its picture can be', () => {
 		expect(lines({ upload: 1 })).toEqual({ lines: 720, held: 'upload' });
 		expect(lines({ upload: 0.1 })).toEqual({ lines: 480, held: 'upload' });
 		expect(lines({}, { blur: true })).toEqual({ lines: 720, held: 'blur' });
+		expect(lines({}, { centre: true })).toEqual({ lines: 720, held: 'centre' });
 		expect(lines({ camera: 720 }, { call: 480 })).toEqual({ lines: 480, held: 'call' });
 	});
 });
