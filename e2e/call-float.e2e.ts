@@ -47,8 +47,10 @@ test('the call goes on in a small window, with your microphone and camera in it'
 	const session = await openPane(page, 'Call');
 	// In its place, off, until there is a call.
 	await expect(session.getByTestId('call-float-open')).toBeDisabled();
-	await session.getByText('Voice', { exact: true }).tap();
-	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
+	for (const name of ['Voice', 'Video']) {
+		await session.getByText(name, { exact: true }).tap();
+		await expect(session.getByRole('checkbox', { name, exact: true })).toBeChecked();
+	}
 
 	const context = await browser.newContext({
 		...testInfo.project.use,
