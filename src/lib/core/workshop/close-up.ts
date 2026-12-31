@@ -10,6 +10,7 @@ import { teamTone } from '#lib/core/data/character-type.ts';
 import { imageColourFor } from '#lib/core/data/image-colour.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { NO_GAME_DATA } from '#lib/core/data/game-data.ts';
+import { ICONS_PATH } from '#lib/core/data/icons.ts';
 import { startingAlignment, typeRole } from '#lib/core/data/ruleset/ports.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { tableKindOf } from '#lib/core/data/ruleset/table-kinds.ts';
@@ -29,6 +30,7 @@ import {
 	type CloseUpReminder,
 	type CloseUpSeat
 } from './close-up-kinds.ts';
+import { pictureHosts } from './picture-hosts.ts';
 import type { WorkshopKind } from './workshop.ts';
 
 /** `raw`'s moment; undefined when its kind has none or the file can't be drawn. */
@@ -83,7 +85,8 @@ function gameCloseUp(raw: unknown): CloseUp | undefined {
 	const read = readAnyGameFile(raw);
 	if (!read.ok) return undefined;
 	const { game } = read;
-	if (tableKindOf(game.game) !== undefined) return { show: 'table', file: game };
+	if (tableKindOf(game.game) !== undefined)
+		return pictureHosts(game).length ? undefined : { show: 'table', file: game };
 	const file = game as Parameters<typeof gameDataOf>[0];
 	const { characters } = gameDataOf(file);
 	// Those of its first script are the ones a table meets first.
@@ -97,11 +100,17 @@ function readCharacters(list: readonly unknown[]): readonly Character[] {
 	return script?.characters ?? [];
 }
 
+/**
+ * A picture the app has, or one held in the file. A link to another site is left out: it would
+ * tell that site about everyone who only looks at a list (security review W2, `picture-hosts.ts`).
+ */
+const held = (src: string) => src.startsWith(`${ICONS_PATH}/`) || src.startsWith('data:image/');
+
 /** Everyone who takes a seat and has a picture of their own, with the side they start on. */
 function seated(characters: readonly Character[], ruleset: Ruleset) {
 	return characters.flatMap((character) => {
 		const src = [character.image].flat()[0];
-		if (!src || typeRole(ruleset, character.type) !== 'dealt') return [];
+		if (!src || !held(src) || typeRole(ruleset, character.type) !== 'dealt') return [];
 		return [{ character, src, team: startingAlignment(ruleset, character.type) }];
 	});
 }
@@ -180,7 +189,7 @@ function artCloseUp(raw: unknown): CloseUp | undefined {
 		.slice(0, 3)
 		.flatMap((id): CloseUpSeat[] => {
 			const src = artFor(read.pack, id, undefined);
-			return src ? [{ picture: { src }, reminders: [] }] : [];
+			return src && held(src) ? [{ picture: { src }, reminders: [] }] : [];
 		});
 	return seats.length ? { show: 'board', seats } : undefined;
 }

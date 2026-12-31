@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FIRST_GAME } from '../src/lib/core/data/games/first-game.ts';
-import type { WorkshopItem } from '../src/lib/core/workshop/workshop.ts';
+import type { WorkshopItem, WorkshopPage } from '../src/lib/core/workshop/workshop.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { listedAdmin, signIn } from './admin.ts';
@@ -236,9 +236,16 @@ test('a card and an item page show the item in use, or its icon when that can’
 		route.fulfill({ json: { closeUp } })
 	);
 	await page.route(`**/api/workshop/items/${sounds.id}/**/close-up`, (route) => route.abort());
-	await page.route(`**/api/workshop/items/${large.id}`, (route) =>
-		route.fulfill({ json: { item: large, versions: [], needs: [] } })
-	);
+	const own: WorkshopPage = {
+		item: large,
+		versions: [],
+		needs: [],
+		favourite: false,
+		people: [],
+		credited: [],
+		tester: false
+	};
+	await page.route(`**/api/workshop/items/${large.id}`, (route) => route.fulfill({ json: own }));
 	await page.goto('/workshop/discover');
 	const drawn = names(page, 'games').filter({ hasText: large.name });
 	await expect(drawn.locator('[data-close-up="board"]')).toContainText('Baker');

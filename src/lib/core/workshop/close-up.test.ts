@@ -48,6 +48,18 @@ describe('a game’s close-up', () => {
 	});
 });
 
+describe('a picture on another site', () => {
+	const away = 'https://pictures.example.com/fox.png';
+	it('is never in a close-up, which would load it for everyone looking at a list', () => {
+		const linked = werewolf.characters.map((character) => ({ ...character, image: away }));
+		expect(closeUpOf('game', { ...werewolf, characters: linked })).toBeUndefined();
+		const [villager, ...rest] = werewolf.characters;
+		const one = { ...werewolf, characters: [{ ...villager, image: away }, ...rest] };
+		expect(JSON.stringify(closeUpOf('game', one))).not.toContain('example.com');
+		expect(closeUpOf('character', { ...villager, team: 'townsfolk', image: away })).toBeUndefined();
+	});
+});
+
 describe('other kinds’ close-ups', () => {
 	const audio = 'data:audio/mpeg;base64,SUQz';
 	it('name a sound pack’s first recordings, without the recordings', () => {
