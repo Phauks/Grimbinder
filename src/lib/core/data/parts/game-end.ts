@@ -26,7 +26,8 @@ import { checkWinsAlone, WINS_ALONE, WINS_ALONE_WORDS, type WinsAlone } from './
 
 /**
  * Ways an ability ends the game, each worked out in `rules/game-end/game-end.ts`:
- * - `executed-loses`: its player dies by execution, so their team loses (the Saint);
+ * - `executed-loses`: its player dies by execution, so their team loses (the Saint); with
+ *   `evenIfSaved`, also when they are executed and something keeps them alive (the Folk Hero);
  * - `marked-executed`: of its player and the player with its `token`, the one not on `winner`'s
  *   team is executed while the other lives, so `winner` wins (the Evil Twin's "Twin": the good
  *   twin is whichever of the pair is good, even a good-aligned Evil Twin);
@@ -65,7 +66,8 @@ import { checkWinsAlone, WINS_ALONE, WINS_ALONE_WORDS, type WinsAlone } from './
  * Every kind above is a preset that expands to one (`END_PRESETS`), keeping its name.
  * - `event`:
  *   - `executed`: its `subject` dies by execution: its own player (`self`), a player with its
- *     `token` (`marked`), or either of the two (`either`, with `otherAlive`: the other one lives);
+ *     `token` (`marked`), or either of the two (`either`, with `otherAlive`: the other one lives).
+ *     With `evenIfSaved`, an execution they live through counts too;
  *   - `day-ends`: a day ends; `dusk`: today ends; `always`: whenever it holds;
  *   - `ability-used`: its ability is first logged as used, naming a player who is `on` (an
  *     alignment or character type); with its own spent token (`dayUse.spentToken`), only the
@@ -131,6 +133,8 @@ export interface EndsGame {
 	subject?: (typeof END_SUBJECTS)[number];
 	carries?: true;
 	nominatedBySelf?: true;
+	/** For an execution of `self` or `marked`: one that something saves them from counts too. */
+	evenIfSaved?: true;
 	/** For `subject: 'either'`: the one not executed lives. */
 	otherAlive?: true;
 	whileAlive?: true;
@@ -249,7 +253,7 @@ export interface GameEndRules {
 /** The parameters each kind needs. */
 const END_NEEDS: Readonly<Record<EndKind, readonly (keyof EndsGame)[]>> = {
 	condition: [],
-	'executed-loses': [],
+	'executed-loses': ['evenIfSaved'],
 	'marked-executed': ['token', 'winner'],
 	'day-without-execution': ['winner'],
 	'alive-at-dusk': ['alive'],
@@ -266,7 +270,7 @@ const END_NEEDS: Readonly<Record<EndKind, readonly (keyof EndsGame)[]>> = {
 	'storyteller-executed': ['winner']
 };
 /** Parameters a kind may leave out. */
-const OPTIONAL: ReadonlySet<string> = new Set(['spentToken', 'night']);
+const OPTIONAL: ReadonlySet<string> = new Set(['spentToken', 'night', 'evenIfSaved']);
 const HOLD_NEEDS: Readonly<Record<HoldKind, readonly (keyof HoldsGame)[]>> = {
 	condition: [],
 	'marked-alive': ['token'],
@@ -277,6 +281,7 @@ const HOLD_NEEDS: Readonly<Record<HoldKind, readonly (keyof HoldsGame)[]>> = {
 const CONDITION_FLAGS = [
 	'carries',
 	'nominatedBySelf',
+	'evenIfSaved',
 	'otherAlive',
 	'whileAlive',
 	'noExecution'
@@ -357,6 +362,8 @@ function checkCondition(c: EndsGame, path: string, issues: Issues) {
 		issues.add(path, '`carries` and `nominatedBySelf` are about who was executed');
 	if ((c.subject === 'marked' || c.subject === 'either' || c.carries) && !c.token)
 		issues.add(`${path}.token`, 'missing');
+	if (c.evenIfSaved && (!executed || c.subject === 'either' || c.nominatedBySelf))
+		issues.add(`${path}.evenIfSaved`, 'only with `subject: "self"` or `"marked"`');
 	if (c.otherAlive && c.subject !== 'either')
 		issues.add(`${path}.otherAlive`, 'only with `subject: "either"`');
 	const counts = c.executions !== undefined || c.aliveAtMost !== undefined;
@@ -387,12 +394,13 @@ const teamOf = (e: EndsGame) => (e.winner ? { winner: e.winner } : {});
 
 /** The official kinds, each the `condition` it is a preset of. */
 const END_PRESETS = presetTable<Exclude<EndKind, 'condition'>, EndsGame, EndsGame>({
-	'executed-loses': {
+	'executed-loses': (e) => ({
 		kind: 'condition',
 		event: 'executed',
 		subject: 'self',
+		...(e.evenIfSaved ? { evenIfSaved: true } : {}),
 		wins: 'opposing'
-	},
+	}),
 	'executed-with-token': (e) => ({
 		kind: 'condition',
 		event: 'executed',
@@ -498,6 +506,7 @@ export const gameEnd = partWords(
 						carries: opt(T),
 						otherAlive: opt(T),
 						nominatedBySelf: opt(T),
+						evenIfSaved: opt(T),
 						whileAlive: opt(T),
 						noExecution: opt(T),
 						aliveTotal: opt(NUM),
@@ -610,6 +619,9 @@ export const gameEnd = partWords(
 		},
 		'ends.*.nominatedBySelf': {
 			label: 'Nominated by its player'
+		},
+		'ends.*.evenIfSaved': {
+			label: 'Even if they survive it'
 		},
 		'ends.*.whileAlive': {
 			label: 'While its player lives'

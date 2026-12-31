@@ -132,9 +132,9 @@ describe('reading an ability into parts', () => {
 
 	it('changing the opening keeps the rest and the setup', () => {
 		expect(
-			withOpening('Every night: Pick 1 player. They die. [+1 Outcast]', 'Nights 2+', 'S')
-		).toBe('Nights 2+: Pick 1 player. They die. [+1 Outcast]');
-		expect(withOpening('Every night: Pick 1 player.', '', 'S')).toBe('Pick 1 player.');
+			withOpening('Every night: Select 1 player. They die. [+1 Outcast]', 'Nights 2+', 'S')
+		).toBe('Nights 2+: Select 1 player. They die. [+1 Outcast]');
+		expect(withOpening('Every night: Select 1 player.', '', 'S')).toBe('Select 1 player.');
 		expect(withOpening('Each night, choose a player. [+1 Outcast]', 'Each night*', 'S')).toBe(
 			'Each night*, choose a player. [+1 Outcast]'
 		);
@@ -146,9 +146,9 @@ describe('reading an ability into parts', () => {
 	it('words the rest to match an opening the main game has', () => {
 		expect(
 			withOpening('Each night, choose an alive player: they are poisoned.', 'Every night', 'S')
-		).toBe('Every night: Pick 1 living player. They are poisoned.');
+		).toBe('Every night: Select 1 living player. They are poisoned.');
 		expect(withOpening('choose a player: they learn something.', 'Nights 2+', 'S')).toBe(
-			'Nights 2+: Pick 1 player. They learn something.'
+			'Nights 2+: Select 1 player. They learn something.'
 		);
 		expect(withOpening('Each night, you learn a number.', 'Every night', 'S')).toBe(
 			'Every night: Learn a number.'
@@ -183,8 +183,8 @@ describe('the action after the opening', () => {
 			tail: '.',
 			wording: 'long'
 		});
-		expect(abilityAction('Nights 2+: Pick 1 other player. They are poisoned.', 'S')).toEqual({
-			choice: 'Pick 1 other player',
+		expect(abilityAction('Nights 2+: Select 1 other player. They are poisoned.', 'S')).toEqual({
+			choice: 'Select 1 other player',
 			result: 'They are poisoned',
 			tail: '.',
 			wording: 'short'
@@ -200,21 +200,21 @@ describe('the action after the opening', () => {
 	const ONE: Choice = { who: 'players', count: 1, rounded: 'up', notSelf: false };
 
 	it('changes one part and keeps the rest', () => {
-		const ability = 'Every night: Pick 1 player. They are drunk.';
+		const ability = 'Every night: Select 1 player. They are drunk.';
 		expect(withChoice(ability, { ...ONE, count: 2 }, 'S')).toBe(
-			'Every night: Pick 2 players. They are drunk.'
+			'Every night: Select 2 players. They are drunk.'
 		);
 		expect(withResult(ability, 'They are poisoned', 'S')).toBe(
-			'Every night: Pick 1 player. They are poisoned.'
+			'Every night: Select 1 player. They are poisoned.'
 		);
 		expect(withChoice('Every night: Learn a number.', ONE, 'S')).toBe(
-			'Every night: Pick 1 player. Learn a number.'
+			'Every night: Select 1 player. Learn a number.'
 		);
-		expect(withChoice('Every night: Pick 1 player. They die.', undefined, 'S')).toBe(
+		expect(withChoice('Every night: Select 1 player. They die.', undefined, 'S')).toBe(
 			'Every night: They die.'
 		);
-		expect(withResult('Every night: Pick 1 player.', 'They are poisoned', 'S')).toBe(
-			'Every night: Pick 1 player. They are poisoned.'
+		expect(withResult('Every night: Select 1 player.', 'They are poisoned', 'S')).toBe(
+			'Every night: Select 1 player. They are poisoned.'
 		);
 	});
 
@@ -267,27 +267,27 @@ describe('the action after the opening', () => {
 describe('who an ability chooses and how many', () => {
 	const plain = { rounded: 'up', notSelf: false } as const;
 	it.each([
-		['Pick 1 player', 'choose a player', { ...plain, who: 'players', count: 1 }],
+		['Select 1 player', 'choose a player', { ...plain, who: 'players', count: 1 }],
 		[
-			'Pick 1 other player',
+			'Select 1 other player',
 			'choose a player (not yourself)',
 			{ ...plain, who: 'players', count: 1, notSelf: true }
 		],
-		['Pick 1 living player', 'choose an alive player', { ...plain, who: 'alive', count: 1 }],
-		['Pick 7 dead players', 'choose 7 dead players', { ...plain, who: 'dead', count: 7 }],
-		['Pick 3 characters', 'choose 3 characters', { ...plain, who: 'characters', count: 3 }],
+		['Select 1 living player', 'choose an alive player', { ...plain, who: 'alive', count: 1 }],
+		['Select 7 dead players', 'choose 7 dead players', { ...plain, who: 'dead', count: 7 }],
+		['Select 3 characters', 'choose 3 characters', { ...plain, who: 'characters', count: 3 }],
 		[
-			'Pick any number of players',
+			'Select any number of players',
 			'choose any number of players',
 			{ ...plain, who: 'players', count: 'any' }
 		],
 		[
-			'Pick half the living players (rounded up)',
+			'Select half the living players (rounded up)',
 			'choose half the alive players (rounded up)',
 			{ ...plain, who: 'alive', count: 'half' }
 		],
 		[
-			'Pick a third of the other players (rounded down)',
+			'Select a third of the other players (rounded down)',
 			'choose a third of the players (rounded down, not yourself)',
 			{ who: 'players', count: 'third', rounded: 'down', notSelf: true }
 		]

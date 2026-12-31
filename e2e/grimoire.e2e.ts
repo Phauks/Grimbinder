@@ -4024,7 +4024,7 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	for (const name of ['Print script', 'Share script'])
 		await expect(toolbar.getByRole('button', { name })).toBeEnabled();
 	await expect(sheet.locator('[data-character="pianoplayer"]')).toContainText(
-		'Learn a number: how many of your two nearest living'
+		'Learn how many of your two nearest living'
 	);
 	// In a game, Strangers start closed while none of theirs is in play (Trevor, 2026-10-18);
 	// the header still opens them. A script without jinxes has no Clashes section (2026-11-03).
@@ -4460,7 +4460,7 @@ for (const desktop of [false, true]) {
 		// The name (as a badge) and the ability are there and on screen, without scrolling.
 		const name = shown.locator('[data-character-id="cardreader"]');
 		await expect(name).toBeInViewport({ ratio: 1 });
-		const ability = shown.getByText(/^Every night: Pick 2 players/);
+		const ability = shown.getByText(/^Every night: Select 2 players/);
 		await expect(ability).toBeInViewport({ ratio: 1 });
 	});
 }
