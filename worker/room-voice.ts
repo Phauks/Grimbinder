@@ -545,8 +545,7 @@ async function voiceStep(
 				if (!hasCall(communicationOf(voice)))
 					return send(ws, { type: 'voice-unavailable', reason: 'off' });
 				const budget = await voiceBudget(host.env);
-				const hidden = callHostId(ctx) !== undefined && message.hidden;
-				const level = callHostId(ctx) && !hidden ? 'ok' : budget.level;
+				const level = callHostId(ctx) ? 'ok' : budget.level;
 				if (level === 'stop') return send(ws, { type: 'voice-unavailable', reason: 'budget' });
 				// Seats and the Storyteller always get in; spectators have a limit of their own.
 				const roster = rosterOf(room);
@@ -581,8 +580,7 @@ async function voiceStep(
 						.filter((t) => !spare.includes(t))
 						.map((t) => (named.includes(t) ? t : { ...t, idle: true as const })),
 					...(off('mic') && { micOff: true as const }),
-					...(off(CAMERA.small) && { cameraOff: true as const }),
-					...(hidden && { hidden })
+					...(off(CAMERA.small) && { cameraOff: true as const })
 				};
 				state.pulls[speaker] = [];
 				if (message.mirrored) state.mirrored = { ...state.mirrored, [speaker]: true };

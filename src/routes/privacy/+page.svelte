@@ -105,8 +105,8 @@
 				needed to move between our app and your browser (localStorage).
 			</li>
 			<li>
-				The last room where you agreed to a call on someone's computer, whose it was, and whether
-				you hid your address (localStorage).
+				The last room where you agreed to a call on someone's computer, and whose it was
+				(localStorage).
 			</li>
 			<li>
 				If you offered your computer for a call, the room and a key for the program there
@@ -342,15 +342,14 @@
 		</p>
 		<p>
 			That computer does see your IP address, which shows roughly where you are, and you can see its
-			address. If you choose Hide my internet address, your call goes through Cloudflare's relay
-			(TURN), and the computer sees only the relay's address. That is off unless you turn it on,
-			also in public games, where you may not know the others. You can change it at any time, but an
-			address that computer has already seen can't be taken back. We can't control what someone
-			else's computer does with it. The program is also told the join code and the game's name, to
-			show in its window, and on the computer of whoever runs the room, the names of the people in
-			the call. It has to know whose voice and camera go to whom, so its owner could work out who is
-			in a private talk and who said yes to a stream, but not what is said. It records and stores
-			nothing. When it stops, the call goes back to Cloudflare.
+			address, also in public games, where you may not know the others. An address it has already
+			seen can't be taken back. We can't control what someone else's computer does with it. When the
+			call goes through Cloudflare, nobody else in it sees your address. The program is also told
+			the join code and the game's name, to show in its window, and on the computer of whoever runs
+			the room, the names of the people in the call. It has to know whose voice and camera go to
+			whom, so its owner could work out who is in a private talk and who said yes to a stream, but
+			not what is said. It records and stores nothing. When it stops, the call goes back to
+			Cloudflare.
 		</p>
 		<p>
 			If you offer your computer, everyone in the room sees your name and how many people it can
