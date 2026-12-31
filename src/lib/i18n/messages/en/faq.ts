@@ -45,6 +45,15 @@ export const faq = {
 	'faq.kept': 'Where are my games kept?',
 	'faq.kept.answer':
 		"On this device, and in your account if you sign in. Clearing your browser's data deletes what's only on the device. After some updates, older games won't open.",
+	// Trevor's words (2026-12-31). Our own games stay out of it: they're a proof of concept, and
+	// their Workshop pages say where AI helped.
+	'faq.made': "How it's made",
+	'faq.ai': 'How do you use AI to make the app?',
+	'faq.ai.answer':
+		"AI coding tools help build the app's internal systems and structures. They don't replace human creativity, or the people who design games.",
+	'faq.aiHelper': 'What does the AI in the app do?',
+	'faq.aiHelper.answer':
+		'It helps people create games, characters and other coding elements, without removing or reducing human ingenuity and creativity.',
 	'faq.else': 'Something else?',
 	'faq.else.answer': "Tell us. You don't need an account, but leave a contact if you want a reply."
 } as const;
