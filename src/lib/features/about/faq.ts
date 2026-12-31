@@ -1,5 +1,6 @@
 import { BRAND, SITE_URL } from '#lib/core/brand.ts';
 import { versioned } from '#lib/core/api-guide/version.ts';
+import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 import { OPEN_GAMES_API } from '#lib/core/sync/open-games-feed.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -100,8 +101,8 @@ export function faqGroups(): readonly QuestionGroup[] {
 			title: t('faq.made'),
 			questions: [
 				{ question: t('faq.ai'), answer: t('faq.ai.answer') },
-				{ question: t('faq.aiCheck'), answer: t('faq.aiCheck.answer') },
-				{ question: t('faq.aiCreators'), answer: t('faq.aiCreators.answer') }
+				// The Helper comes with Pro, so nobody but admins has it until Pro opens.
+				...(PLANS_OPEN ? [{ question: t('faq.aiHelper'), answer: t('faq.aiHelper.answer') }] : [])
 			]
 		}
 	];

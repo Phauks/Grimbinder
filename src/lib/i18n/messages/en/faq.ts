@@ -45,17 +45,14 @@ export const faq = {
 	'faq.kept': 'Where are my games kept?',
 	'faq.kept.answer':
 		"On this device, and in your account if you sign in. Clearing your browser's data deletes what's only on the device. After some updates, older games won't open.",
-	// What these say is what happens (Trevor, 2026-12-31): change them when how we work changes.
+	// Trevor's words (2026-12-31). They match what our own Workshop items say about AI.
 	'faq.made': "How it's made",
-	'faq.ai': 'Is the app made with AI?',
+	'faq.ai': 'How do you use AI to make the app?',
 	'faq.ai.answer':
-		'Yes. Claude, an AI, writes most of the code and helps with words and pictures too. A person decides what to build and how it looks.',
-	'faq.aiCheck': 'Does a person check what AI makes?',
-	'faq.aiCheck.answer':
-		'Yes. A person picks how new screens look, and people try the app in real games. Automated tests also check every change before it goes live.',
-	'faq.aiCreators': 'Does AI replace game designers and artists?',
-	'faq.aiCreators.answer':
-		'No. The Workshop is for the games, art and sounds people make, and each item says whether AI helped. AI never changes yours unless you ask.',
+		"AI coding tools help build the app's internal systems and structures, and helped write our own games. They don't replace human creativity, or the people who design games.",
+	'faq.aiHelper': 'What does the AI in the app do?',
+	'faq.aiHelper.answer':
+		'It helps people create games, characters and other coding elements, without removing or reducing human ingenuity and creativity.',
 	'faq.else': 'Something else?',
 	'faq.else.answer': "Tell us. You don't need an account, but leave a contact if you want a reply."
 } as const;
