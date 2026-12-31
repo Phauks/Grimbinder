@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linesFor, peopleFor, uploadFor } from './call-upload.ts';
+import { hostDownloadFor, linesFor, peopleFor, shownNeed, uploadFor } from './call-upload.ts';
 
 describe('the upload a call on your own computer takes', () => {
 	it('is what the trial measured for 13 people', () => {
@@ -37,5 +37,21 @@ describe('the largest picture a computer has the upload for', () => {
 
 	it('is the largest for people in one house, however slow its internet', () => {
 		expect(linesFor(1, 13, 13)).toBe(1080);
+	});
+});
+
+describe('the download a call on your own computer takes', () => {
+	it('is less than its upload, as each camera comes in once', () => {
+		expect(hostDownloadFor(16, 480)).toBeCloseTo(5, 1);
+		for (const lines of [480, 720, 1080] as const)
+			expect(hostDownloadFor(16, lines)).toBeLessThan(uploadFor(16, lines));
+	});
+});
+
+describe('a need as it is shown', () => {
+	it('is never less than the need', () => {
+		expect([0.1, 0.5, 0.88, 1.12, 3, 3.1, 17.98].map(shownNeed)).toEqual([
+			0.5, 0.5, 1, 1.5, 3, 4, 18
+		]);
 	});
 });
