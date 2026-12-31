@@ -212,6 +212,15 @@ describe('a request kept private', () => {
 		expect((await open(admin, requestPath(id))).post.request?.signedOut).toBe(true);
 	});
 
+	it('is among its writer’s own posts, and not among an admin’s', async () => {
+		await keep(ann, { title: 'Only ours' });
+		const n = await post(ann, { title: 'Everyone’s' });
+		const mine = { board: undefined, mine: true };
+		expect(await list(ann, mine)).toMatchObject({ count: 2, pages: 1 });
+		expect((await list(ann, mine)).posts[0].n).toBe(n);
+		expect(await titles(admin, mine)).not.toContain('Only ours');
+	});
+
 	it('shares the pages of the list with the forum, the latest first', async () => {
 		// Kept straight in the box: sending more than a few a minute is refused.
 		const kept = { kind: 'bug', title: 'Kept', body: 'Words' } as const;

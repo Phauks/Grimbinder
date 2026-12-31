@@ -394,6 +394,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'feedback being written, kept until it is sent'
 	},
+	'grim-games:forum-seen': {
+		home: 'device',
+		why: 'replies each opened forum post had, for the marks of new ones; no server is told what is read'
+	},
 	'grim-games:report-outbox': { home: 'device', why: 'reports waiting to be sent' },
 	'grim-games:room-recent': { home: 'device', why: 'rooms this device joined' },
 	'grim-games:room-blocks:v1': {

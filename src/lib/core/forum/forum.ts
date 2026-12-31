@@ -164,8 +164,15 @@ export interface ForumListRequest {
 	status?: RequestStatus;
 	/** Only posts that reports hid, or with such a reply in them: for admins. */
 	hidden?: boolean;
+	/** Only the reader's own posts, their private requests among them. */
+	mine?: boolean;
 	/** From 1. */
 	page: number;
+	/**
+	 * With a later page: the `asOf` its first page came with, so replies since then move no post
+	 * from one page to another while someone reads on. App requests isn't held.
+	 */
+	asOf?: number;
 }
 
 export interface ForumList {
@@ -173,6 +180,10 @@ export interface ForumList {
 	posts: ForumPost[];
 	page: number;
 	pages: number;
+	/** How many there are on every page together. */
+	count: number;
+	/** The time whose order this is, to ask for the other pages with. */
+	asOf: number;
 	accepted: boolean;
 }
 
@@ -259,13 +270,16 @@ const readGame = (value: unknown) =>
 export function readListRequest(body: unknown): ForumListRequest {
 	const v = isObject(body) ? body : {};
 	const page = typeof v.page === 'number' && Number.isInteger(v.page) ? v.page : 1;
+	const asOf = typeof v.asOf === 'number' && Number.isSafeInteger(v.asOf) ? v.asOf : undefined;
 	return {
 		board: readBoard(v.board),
 		game: readGame(v.game),
 		search: plainText(v.search, MAX_FORUM_SEARCH) || undefined,
 		status: readStatus(v.status),
 		hidden: v.hidden === true || undefined,
-		page: Math.max(1, page)
+		mine: v.mine === true || undefined,
+		page: Math.max(1, page),
+		asOf
 	};
 }
 

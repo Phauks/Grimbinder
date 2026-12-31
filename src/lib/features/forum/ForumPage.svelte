@@ -1,6 +1,14 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { FORUM_BOARDS, readStatus, type ForumPostRequest } from '#lib/core/forum/forum.ts';
+	import { untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { page as route } from '$app/state';
+	import {
+		FORUM_BOARDS,
+		POSTS_A_PAGE,
+		readStatus,
+		type ForumPostRequest
+	} from '#lib/core/forum/forum.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -9,6 +17,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import PageNumbers from '#lib/ui/primitives/PageNumbers.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import ForumGate from './ForumGate.svelte';
@@ -18,6 +27,7 @@
 	import { forumAccess } from './forum-access.svelte.ts';
 	import { startPost } from './forum-api.ts';
 	import { forumList } from './forum-list.svelte.ts';
+	import { HIDDEN, MINE } from './forum-place.ts';
 	import { forumRules } from './forum-rules.svelte.ts';
 	import { boardOptions, gameOptions, postHref, requestHref, statusOptions } from './forum-text.ts';
 	import type { SentRequest } from './request-draft.svelte.ts';
@@ -26,31 +36,41 @@
 	/**
 	 * The forum (Trevor, 2026-12-23: "A: In the app, one list"): every post in one list, pinned
 	 * first and then by latest activity, narrowed by words, board and game (on App requests,
-	 * by status), in numbered pages.
+	 * by status), in numbered pages whose bar is held at the foot of the screen.
 	 */
 	const ALL = 'all';
-	/** In place of a board, for admins: what reports hid, on any board. */
-	const HIDDEN = 'hidden';
 	const mayRead = $derived(forumAccess.mayRead);
 	const boards = $derived([
 		{ value: ALL, label: t('forum.board.all') },
+		{ value: MINE, label: t('forum.board.mine') },
 		...(account.admin ? [{ value: HIDDEN, label: t('forum.board.hidden') }] : []),
 		...boardOptions()
 	]);
 	let writing = $state(false);
+	const place = $derived(forumList.place);
 	const narrowed = $derived(
 		Boolean(
 			forumList.search.trim() ||
-			forumList.board ||
-			forumList.game ||
-			forumList.status ||
-			forumList.hidden
+			place.board ||
+			place.mine ||
+			place.game ||
+			place.status ||
+			place.hidden
 		)
 	);
 
+	const phone = new MediaQuery('max-width: 40rem', false);
+
+	let fresh = true;
 	$effect(() => {
-		if (mayRead) void forumList.load();
-		else forumList.forget();
+		const { hash } = route.url;
+		if (!mayRead) return untrack(() => forumList.forget());
+		untrack(() => forumList.open(hash, fresh));
+		fresh = false;
+	});
+	// On the way to a post, words typed just before mustn't bring the list back.
+	beforeNavigate(({ to }) => {
+		if (to?.route.id !== route.route.id) forumList.leave();
 	});
 
 	async function write() {
@@ -90,11 +110,6 @@
 			onSelect: () => void downloadRequests(requests)
 		}
 	]);
-
-	function turn(page: number) {
-		forumList.turn(page);
-		window.scrollTo({ top: 0 });
-	}
 </script>
 
 {#snippet actions()}
@@ -105,26 +120,27 @@
 {#snippet toolbar()}
 	<SearchField
 		label={t('forum.search')}
-		placeholder={t('forum.search')}
+		placeholder={phone.current ? t('forum.searchShort') : t('forum.search')}
 		value={forumList.search}
 		oninput={(words) => forumList.look(words)}
 	/>
 	<Select
 		label={t('forum.board')}
 		hideLabel
-		value={forumList.hidden ? HIDDEN : (forumList.board ?? ALL)}
+		value={place.mine ? MINE : place.hidden ? HIDDEN : (place.board ?? ALL)}
 		options={boards}
 		onChange={(value) =>
 			forumList.narrow({
 				board: FORUM_BOARDS.find((b) => b === value),
+				mine: value === MINE,
 				hidden: value === HIDDEN
 			})}
 	/>
-	{#if forumList.board === 'requests'}
+	{#if place.board === 'requests'}
 		<Select
 			label={t('reports.status')}
 			hideLabel
-			value={forumList.status ?? ALL}
+			value={place.status ?? ALL}
 			options={[{ value: ALL, label: t('forum.anyStatus') }, ...statusOptions()]}
 			onChange={(value) => forumList.narrow({ status: readStatus(value) })}
 		/>
@@ -132,14 +148,29 @@
 		<Select
 			label={t('forum.game')}
 			hideLabel
-			value={forumList.game ?? ALL}
+			value={place.game ?? ALL}
 			options={[{ value: ALL, label: t('forum.game.all') }, ...gameOptions()]}
 			onChange={(value) => forumList.narrow({ game: value === ALL ? undefined : value })}
 		/>
 	{/if}
 {/snippet}
 
+{#snippet foot()}
+	{#if forumList.data}
+		{@const { page, pages, count } = forumList.data}
+		<PageNumbers
+			{page}
+			{pages}
+			{count}
+			size={POSTS_A_PAGE}
+			all={t('forum.count', { count })}
+			onTurn={(to) => forumList.turn(to)}
+		/>
+	{/if}
+{/snippet}
+
 <Page
+	foot={mayRead && forumList.data ? foot : undefined}
 	actions={mayRead ? actions : undefined}
 	toolbar={mayRead ? toolbar : undefined}
 	more={mayRead && account.admin ? more : undefined}
@@ -153,21 +184,14 @@
 		{:else if !forumList.data}
 			<p>{t('forum.loading')}</p>
 		{:else}
-			{@const { posts, page, pages } = forumList.data}
-			{#if posts.length}<PostRows {posts} />{:else}<NoneState
-					icon={narrowed ? 'search' : 'forum'}
-					text={narrowed ? t('none.matches') : t('none.posts')}
-					fill
-				/>{/if}
-			<nav class="pages" aria-label={t('forum.title')}>
-				<Button icon="back" disabled={page <= 1} onclick={() => turn(page - 1)}
-					>{t('forum.newer')}</Button
-				>
-				<span>{t('forum.page', { page, pages })}</span>
-				<Button icon="forward" disabled={page >= pages} onclick={() => turn(page + 1)}
-					>{t('forum.older')}</Button
-				>
-			</nav>
+			{@const { posts } = forumList.data}
+			<div class="posts" aria-busy={forumList.busy}>
+				{#if posts.length}{#key posts}<PostRows {posts} />{/key}{:else}<NoneState
+						icon={narrowed ? 'search' : 'forum'}
+						text={narrowed ? t('none.matches') : t('none.posts')}
+						fill
+					/>{/if}
+			</div>
 		{/if}
 	</ForumGate>
 	{#if forumAccess.bar === 'age'}<OwnRequests />{/if}
@@ -175,20 +199,18 @@
 
 <PostForm
 	bind:open={writing}
-	start={{ board: forumList.board, game: forumList.game }}
+	start={{ board: place.board, game: place.game }}
 	onSend={send}
 	onRequest={requested}
 />
 
 <style>
-	.pages {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: var(--space-4);
-		padding-top: var(--space-4);
-		color: var(--on-surface-muted);
-		font-variant-numeric: tabular-nums;
+	.posts {
+		transition: opacity var(--duration-fast);
+	}
+	/* Another page is on its way: these posts stay, faint, until it comes. */
+	.posts[aria-busy='true'] {
+		opacity: 0.5;
 	}
 	.failed {
 		display: grid;
