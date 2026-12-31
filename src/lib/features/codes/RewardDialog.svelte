@@ -23,7 +23,12 @@
 	import LengthFields from './LengthFields.svelte';
 	import { gbWords, REWARD_ICONS } from './reward-words.ts';
 
-	/** One thing a code gives, and how: each kind has its own fields. */
+	/** One thing a code or a survey gives, and how: each kind has its own fields. */
+	interface Props {
+		/** Someone with Pro already always gets it afterwards, so nothing asks. */
+		alwaysAfter?: boolean;
+	}
+	let { alwaysAfter = false }: Props = $props();
 	let open = $state(false);
 	let reward = $state<Reward>();
 	let done: ((reward: Reward) => void) | undefined;
@@ -102,15 +107,17 @@
 						label: t(`codes.starts.${value}`)
 					}))}
 				/>
-				<Select
-					label={t('codes.had')}
-					value={reward.had}
-					onChange={(had) => reward?.kind === 'pro' && (reward.had = had)}
-					options={(['after', 'refuse'] as const).map((value) => ({
-						value,
-						label: t(`codes.had.${value}`)
-					}))}
-				/>
+				{#if !alwaysAfter}
+					<Select
+						label={t('codes.had')}
+						value={reward.had}
+						onChange={(had) => reward?.kind === 'pro' && (reward.had = had)}
+						options={(['after', 'refuse'] as const).map((value) => ({
+							value,
+							label: t(`codes.had.${value}`)
+						}))}
+					/>
+				{/if}
 			{:else if reward.kind === 'mark'}
 				<TextField label={t('codes.word')} bind:value={reward.word} maxlength={MAX_MARK_WORD} />
 				<p class="hint" aria-live="polite">

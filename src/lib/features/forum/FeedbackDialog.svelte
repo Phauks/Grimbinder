@@ -2,12 +2,16 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { MAX_POST_TEXT, MAX_POST_TITLE } from '#lib/core/forum/forum.ts';
+	import type { LiveSurvey } from '#lib/core/surveys/survey.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportOutbox } from '#lib/features/reports/outbox.svelte.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ReportOutboxList from '#lib/features/reports/ReportOutboxList.svelte';
+	import { giftWords, offerWords } from '#lib/features/surveys/survey-words.ts';
+	import { surveys } from '#lib/features/surveys/surveys.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -91,6 +95,17 @@
 		}
 	}
 
+	/** A survey they closed before its end waits here, as it was when the window opened. */
+	let survey = $state.raw<LiveSurvey>();
+	$effect.pre(() => {
+		void reportDialog.opened;
+		untrack(() => (survey = surveys.clear && !about ? surveys.waiting : undefined));
+	});
+	function answerSurvey(waiting: LiveSurvey): void {
+		open = false;
+		surveys.open(waiting);
+	}
+
 	/** Enter in a single-line field sends (UI rules). */
 	function sendOnEnter(): false {
 		void send();
@@ -136,6 +151,22 @@
 				rows={4}
 				maxlength={MAX_POST_TEXT}
 			/>
+			{#if survey}
+				{@const waiting = survey}
+				<ul class="survey" data-testid="feedback-survey">
+					<ItemRow
+						icon="feedback"
+						name={survey.questions[0].ask}
+						line={surveys.mine(survey.id)?.gift ? giftWords(survey.gives) : offerWords(survey)}
+					>
+						{#snippet end()}
+							<Button onclick={() => answerSurvey(waiting)}
+								>{t(surveys.mine(waiting.id)?.gift ? 'surveys.collect' : 'surveys.waiting')}</Button
+							>
+						{/snippet}
+					</ItemRow>
+				</ul>
+			{/if}
 			<RequestParts {draft} onLeave={() => (open = false)} />
 			<ReportOutboxList />
 		</div>
@@ -163,6 +194,11 @@
 	.form {
 		display: grid;
 		gap: var(--space-3);
+	}
+	.survey {
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 	.sent {
 		display: grid;

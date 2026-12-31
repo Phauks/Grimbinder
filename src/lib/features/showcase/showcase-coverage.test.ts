@@ -28,7 +28,6 @@ function routes(dir = 'src/routes'): string[] {
 const NOT_FEATURES: Record<string, string> = {
 	'/': 'Home, where every visit starts',
 	'/features': 'the Features page itself',
-	'/faq': 'about the app, not a feature of it',
 	'/credits': 'about the app, not a feature of it',
 	'/credits/pictures-and-fonts': 'about the app, not a feature of it',
 	'/credits/voice-and-video': 'about the app, not a feature of it',
@@ -51,6 +50,9 @@ const NOT_FEATURES: Record<string, string> = {
 	'/accounts': 'admins only',
 	'/codes': 'admins only',
 	'/codes/new-code': 'admins only',
+	'/surveys': 'admins only',
+	'/surveys/new-survey': 'admins only',
+	'/surveys/[id]': 'admins only',
 	'/developers/[call]': 'one call, opened from the API page, which is shown',
 	'/server': 'admins only',
 	'/admin-log': 'admins only',

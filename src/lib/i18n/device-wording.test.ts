@@ -14,6 +14,8 @@ const ABOUT_A_PHONE = [
 	/** Under Your Hat is played with a phone held to the forehead. */
 	/^word-games\.onForehead$/,
 	/^showcase\.headsUpLine$/,
+	/** Which kind of device a survey is for, or an answer came from. */
+	/^surveys\.(device\.hand|from\.phone)$/,
 	/** A phone number. */
 	/^player\.details\.private$/
 ];

@@ -10,6 +10,7 @@
 	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
 	import { startItems } from '#lib/features/about/start-items.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
+	import { updateCheck } from '#lib/features/about/update-check.svelte.ts';
 	import { recordBuild } from '#lib/features/about/seen-builds.ts';
 	import { buildInfo } from '#lib/build-info.ts';
 	import {
@@ -362,6 +363,37 @@
 			window.parent === window
 	);
 
+	// A survey may show in the corner only where nothing else asks for the person: not in a game or
+	// a call, nor on the way to one, and not over an update's card, which has the same corner.
+	const surveysClear = $derived(
+		shell &&
+			!onTheWay &&
+			!channel?.place &&
+			!maintenance.playing &&
+			!closed &&
+			!signIn &&
+			!atSignIn() &&
+			!asksFirst &&
+			!moving.stage &&
+			!launchUpdate.showing &&
+			!updateCheck.ready &&
+			!account.user?.notices?.length &&
+			!firstSignIn.offer &&
+			!policyChanged &&
+			page.route.id !== '/room-vote' &&
+			window.parent === window
+	);
+	let SurveyHere = $state<Component<{ clear: boolean }>>();
+	$effect(() => {
+		const load = () =>
+			void import('#lib/features/surveys/SurveyHere.svelte').then(
+				(module) => (SurveyHere = module.default),
+				// Offline before it was stored: no surveys this visit.
+				() => {}
+			);
+		return whenIdle(load, { within: 8000, fallback: 5000 });
+	});
+
 	// The tab says the page's name, as its heading does (page-names.ts). A page named by what it
 	// shows sets its own.
 	const named = $derived(pageName(page.route.id));
@@ -495,6 +527,7 @@
 		}
 	/>
 	<UpdateBanner gamePage={!showsAppShell(page.data)} />
+	{#if SurveyHere}<SurveyHere clear={surveysClear} />{/if}
 	{#if maintenance.plan}
 		{#await import('#lib/features/maintenance/Maintenance.svelte') then { default: Maintenance }}<Maintenance
 				{closed}

@@ -45,7 +45,8 @@ export type DataKind =
 	| 'schedule'
 	| 'schedule-list'
 	| 'forum'
-	| 'promos';
+	| 'promos'
+	| 'surveys';
 
 /** One method call on one shared object. */
 export interface DataCall {

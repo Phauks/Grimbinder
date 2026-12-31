@@ -157,7 +157,9 @@
 		// one table is up to 241 requests.
 		{ "name": "TABLE_PICTURES", "namespace_id": "1021", "simple": { "limit": 300, "period": 60 } },
 		// Codes an admin handed out, looked up signed in or not (worker/promo/).
-		{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } }
+		{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } },
+		// Survey cards shown and answers sent, by address (worker/surveys/).
+		{ "name": "SURVEY_ANSWERS", "namespace_id": "1024", "simple": { "limit": 40, "period": 60 } }
 	],
 	// The site is served on themidnightsaloon.com (Trevor, 2026-12-19), a Custom Domain in the
 	// Cloudflare dashboard. Its former addresses, grimbinder.com and beta.grimbinder.com (Trevor,
@@ -275,7 +277,8 @@
 				"namespace_id": "1021",
 				"simple": { "limit": 300, "period": 60 }
 			},
-			{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } }
+			{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } },
+			{ "name": "SURVEY_ANSWERS", "namespace_id": "1024", "simple": { "limit": 40, "period": 60 } }
 		]
 	}
 }

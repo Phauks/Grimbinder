@@ -43,7 +43,9 @@ export const AGES = {
 	/** Paying for a plan; anyone at the table may use what it brings. */
 	pro: 18,
 	/** Using a code its maker kept to adults (core/promo). */
-	code: 18
+	code: 18,
+	/** Being shown a survey its maker kept to adults (core/surveys): who already said so. */
+	survey: 18
 } as const;
 
 /** What an account's one yes to "Are you 18 or over?" covers. */

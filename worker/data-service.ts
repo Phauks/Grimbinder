@@ -47,6 +47,7 @@ import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
 import * as voiceChannels from './messages/voice.ts';
 import { PromoBook } from './promo/book.ts';
+import { SurveyBook } from './surveys/book.ts';
 import { RulingDesk } from './rulings/desk.ts';
 import { RulingPool } from './rulings/pool.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
@@ -69,6 +70,7 @@ export {
 	FriendGroup,
 	GameLedger,
 	PromoBook,
+	SurveyBook,
 	ReportBox,
 	RulingDesk,
 	RulingPool,
@@ -95,6 +97,7 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		RULING_QUESTIONS: DurableObjectNamespace<RulingQuestionBox>;
 		FORUMS: DurableObjectNamespace<Forum>;
 		PROMOS: DurableObjectNamespace<PromoBook>;
+		SURVEYS: DurableObjectNamespace<SurveyBook>;
 		WORKSHOP_FILES: R2Bucket;
 		COPIES: R2Bucket;
 	};
@@ -123,7 +126,8 @@ const kinds: Record<DataKind, [{ prototype: object }, (env: DataEnv, key: string
 		(env, key) => env.SCHEDULE_LISTS.get(env.SCHEDULE_LISTS.idFromName(key))
 	],
 	forum: [Forum, (env, key) => env.FORUMS.get(env.FORUMS.idFromName(key))],
-	promos: [PromoBook, (env, key) => env.PROMOS.get(env.PROMOS.idFromName(key))]
+	promos: [PromoBook, (env, key) => env.PROMOS.get(env.PROMOS.idFromName(key))],
+	surveys: [SurveyBook, (env, key) => env.SURVEYS.get(env.SURVEYS.idFromName(key))]
 };
 
 /** The methods the app may call on each kind of object: its own, not the runtime's. */
