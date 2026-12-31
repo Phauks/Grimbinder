@@ -203,7 +203,7 @@ test('people in a voice channel play a game together, and whoever stays goes on 
 	await expect(bar(bob.page)).toHaveCount(0);
 
 	// Out of the game, the channel is one press away.
-	await expect(ann.page.getByTestId('room-call')).toHaveText('In app');
+	await expect(ann.page.getByTestId('room-call')).toHaveText('In the app');
 	await expect(ann.page.getByTestId('call-mic')).toBeVisible();
 	const naming = bob.page.getByRole('dialog', { name: 'Your name' });
 	await naming.getByRole('textbox').fill('Bob');

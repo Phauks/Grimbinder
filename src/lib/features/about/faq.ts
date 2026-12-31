@@ -44,7 +44,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 					answer: t('faq.ownCall.answer', {
 						app: BRAND.shortName,
 						downloads: t('shell.navDownloads'),
-						servers: t('voice.servers.title'),
+						servers: t('voice.where.title'),
 						offer: t('voice.servers.offer')
 					})
 				},

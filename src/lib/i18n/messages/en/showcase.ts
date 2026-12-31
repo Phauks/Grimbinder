@@ -45,7 +45,7 @@ export const showcase = {
 	'showcase.recapLine': 'Look back on a finished game, and share it as a link.',
 	'showcase.pushToTalk': 'Push to talk',
 	'showcase.pushToTalkLine': 'Hold a button or key to talk, and set how loud each person is.',
-	'showcase.discordCall': 'Call on Discord',
+	'showcase.discordCall': 'External call',
 	'showcase.discordCallLine': 'Give everyone in the room a button that opens your Discord call.',
 	'showcase.quality': 'Video quality test',
 	'showcase.qualityLine': 'See if your camera, computer and internet are ready for 1080p.',

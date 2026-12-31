@@ -84,7 +84,7 @@
 		<Button
 			disabled={!online || !call}
 			onclick={() => (placing = true)}
-			data-testid="room-call-change">{t('voice.servers.title')}</Button
+			data-testid="room-call-change">{t('voice.where.title')}</Button
 		>
 	</div>
 	{#if room.runs}

@@ -10,6 +10,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -20,9 +21,11 @@
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
-	 * Servers, the first part of the Call view (Trevor, 2026-12-26, picked as pictured): where the
-	 * room's voice and video go. Our servers, a computer someone in the room offered, or Discord.
-	 * Everyone sees the list; whoever runs the room picks, and a computer's person has to agree.
+	 * Where You Talk, the first part of the Call view: in the app or external, on Discord (Trevor,
+	 * 2026-12-30: "Users are confused that discord is a voice option"). In the app, it lists where
+	 * the room's voice and video go (Trevor, 2026-12-26, picked as pictured): our servers, or a
+	 * computer someone in the room offered. External, it says so and shows the link.
+	 * Everyone sees it; whoever runs the room picks, and a computer's person has to agree.
 	 * Under it is what each person decides for themselves, at any time: offering their computer,
 	 * and hiding their internet address from whoever's computer it is.
 	 */
@@ -37,13 +40,13 @@
 	let { call, offline = false, runs = false }: Props = $props();
 
 	const OURS = 'ours';
-	const DISCORD = 'discord';
 	const servers = $derived(call?.servers);
 	const now = $derived(servers?.now);
 	const app = { app: BRAND.shortName };
 	/** Everyone it has to carry: who is in the room, and the page of a stream. */
 	const people = $derived(Object.keys(call?.names ?? {}).length + (call?.stream?.on ? 1 : 0));
-	const at = $derived(call?.discord ? DISCORD : (now?.at ?? OURS));
+	const external = $derived(!!call?.discord);
+	const fixed = $derived(!call || offline || !runs);
 
 	const nameOf = (one: OfferedComputer) =>
 		(one.by && call?.names[one.by]) || t('voice.servers.someone');
@@ -69,9 +72,12 @@
 
 	const options = $derived([
 		{ value: OURS, label: t('voice.servers.ours', app) },
-		...(now?.computers ?? []).map((one) => ({ value: one.id, label: labelOf(one) })),
-		{ value: DISCORD, label: t('voice.discord.there') }
+		...(now?.computers ?? []).map((one) => ({ value: one.id, label: labelOf(one) }))
 	]);
+	const PLACES = [
+		{ value: 'app', label: t('voice.discord.here') },
+		{ value: 'external', label: t('voice.discord.there') }
+	] as const;
 
 	let linking = $state(false);
 	/** A player's computer the Storyteller picked, before they are told what its owner could learn. */
@@ -83,7 +89,6 @@
 		await servers?.pick(computer);
 	}
 	function pick(value: string): Promise<void> | void {
-		if (value === DISCORD) return void (linking = true);
 		const one = now?.computers.find(({ id }) => id === value);
 		if (one && !isMine(one)) {
 			telling = one;
@@ -123,14 +128,12 @@
 					avatar="initials"
 					name={nameOf(one)}
 					picture={one.by && call?.pictures[one.by]}
-				/>{:else}<Icon name={value === OURS ? 'data' : 'siteDiscord'} />{/if}
+				/>{:else}<Icon name="data" />{/if}
 		</span>
 		<span class="about">
 			<strong>{label}</strong>
 			<span class="what" class:low={said?.low}>
-				{#if said}{said.what}{:else if value === DISCORD}{t(
-						'voice.servers.outside'
-					)}{:else if call?.servers.paid}{t(
+				{#if said}{said.what}{:else if call?.servers.paid}{t(
 						'voice.servers.hdOnly'
 					)}{:else if PLANS_OPEN || account.admin}{t('voice.servers.hdWith')}
 					<PlanMarkPill mark="pro" />{:else}{t('voice.servers.sd')}{/if}
@@ -156,19 +159,57 @@
 {/snippet}
 
 <div class="servers" data-testid="call-servers">
-	<p>{t('voice.servers.what', app)}</p>
-	<div class="list" class:seen={!runs}>
+	<div class:seen={!runs}>
+		<!-- eslint-disable-next-line grim/dropdown-choice -- as in the mockup Trevor answered (2026-12-31): both places show at once -->
 		<ChoiceGroup
-			label={t('voice.servers.title')}
+			label={t('voice.where.title')}
 			hideLabel
-			layout="list"
-			value={at}
-			{options}
-			{item}
-			disabled={!call || offline || !runs}
-			onChange={pick}
-			testid="call-where"
+			layout="joined"
+			value={external ? 'external' : 'app'}
+			options={[...PLACES]}
+			disabled={fixed}
+			onChange={(to) => (to === 'external' ? void (linking = true) : move())}
+			testid="call-place"
 		/>
+	</div>
+	<!-- Both in one place, as tall as the taller, so what is under them stays where it is. -->
+	<div class="place">
+		<div class="part" class:away={external} inert={external}>
+			<p>{t('voice.servers.what', app)}</p>
+			<div class:seen={!runs}>
+				<ChoiceGroup
+					label={t('voice.servers.title')}
+					hideLabel
+					layout="list"
+					value={now?.at ?? OURS}
+					{options}
+					{item}
+					disabled={fixed}
+					onChange={pick}
+					testid="call-where"
+				/>
+			</div>
+		</div>
+		{#if call?.discord}
+			<div class="part" data-testid="call-external">
+				<p>{t('voice.discord.what')}</p>
+				<div class="outside">
+					<span class="server">
+						<span class="face"><Icon name="siteDiscord" /></span>
+						<span class="about">
+							<strong>{t('voice.discord.name')}</strong>
+							<span class="what link">{call.discord.replace('https://', '')}</span>
+						</span>
+					</span>
+					{#if runs}<IconButton
+							icon="edit"
+							label={t('voice.discord.change')}
+							disabled={offline}
+							onclick={() => (linking = true)}
+						/>{/if}
+				</div>
+			</div>
+		{/if}
 	</div>
 	<!-- One place for both, so the list and the switch under it stay where they are. -->
 	<div class="own">
@@ -224,6 +265,33 @@
 	/* Someone who can't pick still reads it as it is. */
 	.seen :global([data-part='item'][data-disabled]) {
 		opacity: 1;
+	}
+	.place {
+		display: grid;
+	}
+	.part {
+		display: grid;
+		grid-area: 1 / 1;
+		align-content: start;
+		gap: var(--space-2);
+		min-inline-size: 0;
+	}
+	/* Its chosen row's tick shows itself again, so unseen as a whole too. */
+	.away {
+		visibility: hidden;
+		opacity: 0;
+	}
+	.outside {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		min-block-size: var(--tap-target);
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+	}
+	.link {
+		overflow-wrap: anywhere;
 	}
 	.server {
 		display: flex;

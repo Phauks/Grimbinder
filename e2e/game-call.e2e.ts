@@ -73,7 +73,11 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(phone.getByRole('tab', { name: 'Call 1' })).toBeVisible();
 	// A player sees what the Storyteller set for the room, and can't change it (Trevor,
 	// 2026-12-23: "Players should be allowed to see this, but not edit").
-	await expect(own.getByRole('heading')).toHaveText(['Servers', 'Room Settings', 'Only for you']);
+	await expect(own.getByRole('heading')).toHaveText([
+		'Where You Talk',
+		'Room Settings',
+		'Only for you'
+	]);
 	const set = own.getByTestId('call-switch');
 	for (const [name, checked] of Object.entries({ Voice: true, Video: true, Chat: false })) {
 		await expect(set.getByRole('checkbox', { name, exact: true })).toBeChecked({ checked });
