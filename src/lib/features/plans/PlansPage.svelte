@@ -11,11 +11,13 @@
 	import { peopleOn } from '#lib/core/payments/shared-plan.ts';
 	import { isSupport, SUPPORT_OPEN } from '#lib/core/payments/support.ts';
 	import { TRIAL_DAYS } from '#lib/core/payments/trials.ts';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import CheckList from '#lib/ui/layout/CheckList.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -25,8 +27,14 @@
 	import SubscribeSheet from './SubscribeSheet.svelte';
 
 	// Plans, at /plans: Free Forever beside Pro as one table (Trevor, 2026-12-22: "make table
-	// matrix instead of cards"). Admins only until core/payments/plans.ts opens it.
+	// matrix instead of cards"), then what both have as ticks (Trevor, 2026-12-31, picked "A:
+	// Everything on one screen"). Admins only until core/payments/plans.ts opens it.
 	const price = (cents: number) => wholeMoney(cents, PRO_MONTH.currency);
+
+	/** Room for Pro's buttons under its price; a phone's column is narrower than one of them. */
+	const roomy = new MediaQuery('min-width: 75rem', true);
+
+	const supports = $derived(SUPPORT_OPEN || account.admin);
 
 	let status = $state.raw<PaymentsStatus>();
 	let buying = $state(false);
@@ -77,9 +85,30 @@
 			t('plans.workshop'),
 			t('plans.groups'),
 			t('plans.devices')
-		].map((label): ComparisonRow => [label, true, true])
+		].map((name) => ({ name }))
 	);
 </script>
+
+<!-- Always in place, and disabled while nothing is on sale. -->
+{#snippet buy()}
+	<span class="buy" class:under={roomy.current}>
+		{#if account.status === 'signed-in'}
+			<Button variant="accent" onclick={() => (trying = true)} disabled={!trialOf}
+				>{status?.trial === 'full'
+					? t('plans.trial.full')
+					: t('plans.trial.title', { count: TRIAL_DAYS })}</Button
+			>
+			<Button onclick={() => (buying = true)} disabled={!offers.length}
+				>{status?.subscribed ? t('plans.have') : t('plans.get')}</Button
+			>
+		{:else}
+			<Button variant="accent" onclick={() => signInFor(true)}
+				>{t('plans.trial.title', { count: TRIAL_DAYS })}</Button
+			>
+			<Button onclick={() => signInFor(false)}>{t('plans.get')}</Button>
+		{/if}
+	</span>
+{/snippet}
 
 {#snippet free()}
 	<span class="name">{t('plans.free')}</span>
@@ -97,47 +126,35 @@
 			count: SHARED_MONTH.people
 		})}</span
 	>
+	{#if roomy.current}{@render buy()}{/if}
 {/snippet}
 
 <Page>
 	{#if PLANS_OPEN || account.admin}
 		<div class="plans">
-			<!-- What differs first; the rest is the same in both. -->
 			<ComparisonTable
 				strong
 				caption={t('plans.compare')}
 				first={free}
 				second={pro}
-				groups={[
-					{ title: t('plans.adds'), rows: adds },
-					{ title: t('plans.both'), rows: both }
-				]}
+				groups={[{ title: t('plans.adds'), rows: adds }]}
 			/>
-			<!-- Always in place, and disabled while nothing is on sale. -->
-			<div class="get">
-				{#if account.status === 'signed-in'}
-					<Button icon="friends" onclick={() => (giving = true)} disabled={!status?.plans.length}
-						>{t('plans.gift.title')}</Button
-					>
-					<Button onclick={() => (buying = true)} disabled={!offers.length}
-						>{status?.subscribed ? t('plans.have') : t('plans.get')}</Button
-					>
-					<Button variant="accent" onclick={() => (trying = true)} disabled={!trialOf}
-						>{status?.trial === 'full'
-							? t('plans.trial.full')
-							: t('plans.trial.title', { count: TRIAL_DAYS })}</Button
-					>
-				{:else}
-					<Button onclick={() => signInFor(false)}>{t('plans.get')}</Button>
-					<Button variant="accent" onclick={() => signInFor(true)}
-						>{t('plans.trial.title', { count: TRIAL_DAYS })}</Button
-					>
-				{/if}
-			</div>
+			{#if !roomy.current}{@render buy()}{/if}
 			<p class="small">{t('plans.small')}</p>
-			{#if SUPPORT_OPEN || account.admin}
-				<div class="get">
-					<Button href={resolve('/support-us')}>{t('support.more')}</Button>
+			<section>
+				<h2>{t('plans.both')}</h2>
+				<CheckList items={both} across />
+			</section>
+			{#if account.status === 'signed-in' || supports}
+				<div class="give">
+					{#if account.status === 'signed-in'}
+						<Button icon="friends" onclick={() => (giving = true)} disabled={!status?.plans.length}
+							>{t('plans.gift.title')}</Button
+						>
+					{/if}
+					{#if supports}
+						<Button icon="sponsor" href={resolve('/support-us')}>{t('support.more')}</Button>
+					{/if}
 				</div>
 			{/if}
 		</div>
@@ -177,18 +194,35 @@
 		font-weight: var(--text-weight);
 		color: var(--on-surface-muted);
 	}
-	.get {
+	.buy,
+	.give {
 		display: grid;
 		gap: var(--space-3);
+	}
+	section,
+	.give {
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--row-line);
+	}
+	h2 {
+		margin: 0 0 var(--space-3);
+		font-size: 1rem;
 	}
 	.small {
 		font-size: 0.9rem;
 		color: var(--on-surface-muted);
 	}
 	@media (min-width: 40rem) {
-		.get {
-			grid-auto-flow: column;
-			justify-content: end;
+		.buy,
+		.give {
+			display: flex;
+			flex-wrap: wrap;
 		}
+	}
+	/* Under Pro's price. */
+	.buy.under {
+		justify-content: center;
+		gap: var(--space-2);
+		margin-top: var(--space-3);
 	}
 </style>
