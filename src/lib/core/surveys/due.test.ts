@@ -177,5 +177,8 @@ describe('what a device keeps about surveys', () => {
 		expect(waitingSurvey([survey()], record(), NOW)).toBeUndefined();
 		const done = record({ mine: { s: mine({ done: true }) } });
 		expect(waitingSurvey([survey()], done, NOW)).toBeUndefined();
+		// Its gift is still to collect, for whoever wasn't signed in.
+		const owed = record({ mine: { s: mine({ done: true, gift: true }) } });
+		expect(waitingSurvey([survey()], owed, NOW)?.id).toBe('s');
 	});
 });
