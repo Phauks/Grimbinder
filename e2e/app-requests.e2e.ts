@@ -164,7 +164,7 @@ test('feedback can stay between its writer and the admins, at any age', async ({
 	await signIn(desk, listedAdmin(testInfo, 14));
 	await desk.goto(page.url());
 	await desk.getByRole('textbox', { name: 'Your reply' }).fill('We gave it back.');
-	await desk.getByRole('button', { name: 'Reply', exact: true }).tap();
+	await desk.getByRole('button', { name: 'Reply', exact: true }).last().tap();
 	await expect(desk.getByTestId('forum-replies')).toContainText('We gave it back.');
 	await expectNothingCovered(desk);
 
