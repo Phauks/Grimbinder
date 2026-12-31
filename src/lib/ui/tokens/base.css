@@ -34,6 +34,9 @@
 	/* One title size for every page and one for its sections (ui/layout/Page.svelte). */
 	--page-title-size: 1.6rem;
 	--section-title-size: 1.1rem;
+	/* A PageSection's title, in capitals (base.css `sign-title`): smaller on a phone, where it
+	   shares its row with a button. */
+	--section-sign-size: clamp(1.15rem, 1rem + 0.6vw, 1.3rem);
 	/* How this reader likes text (Settings > Text), written by applyAppearance. */
 	--line-spacing: 1;
 	--text-weight: 400;
