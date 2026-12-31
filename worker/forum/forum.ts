@@ -150,6 +150,13 @@ interface ReplyRow extends WordsRow {
 const COUNT_REPLIES =
 	"(SELECT COUNT(*) FROM reply WHERE reply.post = post.n AND reply.account IS NOT NULL AND reply.review IS NOT 'hidden')";
 
+/**
+ * When a post was last written in, as it stood at a time: `last_at`, unless someone replied since.
+ * A post from after that time has none.
+ */
+const LAST_AS_OF = `CASE WHEN last_at <= ? THEN last_at
+	ELSE COALESCE((SELECT MAX(at) FROM reply WHERE reply.post = post.n AND reply.at <= ?), post.at) END`;
+
 const writerOf = (row: WordsRow): ForumWriter | undefined =>
 	row.username === null ? undefined : { username: row.username, icon: row.icon };
 
@@ -214,11 +221,11 @@ export class Forum extends DurableObject {
 	}
 
 	/** A page of the list; `all` before it as well, for joining it with what is kept elsewhere. */
-	async list(
-		asked: ForumListRequest,
-		reader: ForumReader,
-		all = false
-	): Promise<ForumList & { count: number }> {
+	async list(asked: ForumListRequest, reader: ForumReader, all = false): Promise<ForumList> {
+		const now = Date.now();
+		// Only a later page is held to an earlier time: the first shows what is new.
+		const held = !all && asked.page > 1 && asked.asOf !== undefined;
+		const asOf = held ? Math.min(asked.asOf!, now) : now;
 		const words = asked.search?.split(/\s+/).map(like) ?? [];
 		const onlyHidden = reader.admin && asked.hidden;
 		const where = [
@@ -231,6 +238,8 @@ export class Forum extends DurableObject {
 			...(asked.board ? ['board = ?'] : []),
 			...(asked.game ? ['game = ?'] : []),
 			...(asked.status ? ['status = ?'] : []),
+			...(asked.mine ? ['account = ?'] : []),
+			...(held ? ['at <= ?'] : []),
 			...words.map(() => `(title LIKE ? ESCAPE '\\' OR text LIKE ? ESCAPE '\\')`)
 		].join(' AND ');
 		const values = [
@@ -238,6 +247,8 @@ export class Forum extends DurableObject {
 			...(asked.board ? [asked.board] : []),
 			...(asked.game ? [asked.game] : []),
 			...(asked.status ? [asked.status] : []),
+			...(asked.mine ? [reader.account] : []),
+			...(held ? [asOf] : []),
 			...words.flatMap((word) => [word, word])
 		];
 		const count = this.sql
@@ -245,17 +256,22 @@ export class Forum extends DurableObject {
 			.one().n;
 		const pages = Math.max(1, Math.ceil(count / POSTS_A_PAGE));
 		const page = Math.min(asked.page, pages);
+		// The page's own posts first: replies counted for every post before it made a late page slow.
 		const posts = this.sql
 			.exec<PostRow>(
-				`SELECT *, ${COUNT_REPLIES} AS replies FROM post WHERE ${where}
-					ORDER BY pinned DESC, last_at DESC, n DESC LIMIT ? OFFSET ?`,
+				`WITH shown AS MATERIALIZED (
+					SELECT *, ${held ? LAST_AS_OF : 'last_at'} AS order_at FROM post WHERE ${where}
+						ORDER BY pinned DESC, order_at DESC, n DESC LIMIT ? OFFSET ?)
+					SELECT *, ${COUNT_REPLIES} AS replies FROM shown AS post
+						ORDER BY pinned DESC, order_at DESC, n DESC`,
+				...(held ? [asOf, asOf] : []),
 				...values,
 				all ? asked.page * POSTS_A_PAGE : POSTS_A_PAGE,
 				all ? 0 : (page - 1) * POSTS_A_PAGE
 			)
 			.toArray()
 			.map(toPost);
-		return { posts, page, pages, count, accepted: this.hasAccepted(reader.account) };
+		return { posts, page, pages, count, asOf, accepted: this.hasAccepted(reader.account) };
 	}
 
 	/** A post with its replies; undefined when it is gone, or by someone kept apart from the reader. */

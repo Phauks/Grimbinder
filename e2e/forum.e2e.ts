@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { ForumThread } from '../src/lib/core/forum/forum.ts';
+import {
+	POSTS_A_PAGE,
+	type ForumList,
+	type ForumListRequest,
+	type ForumThread
+} from '../src/lib/core/forum/forum.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { expectNothingCovered } from './occlusion.ts';
 import { forumEmail, mayWrite, member, sayAdult } from './forum-people.ts';
@@ -82,11 +87,16 @@ test('someone starts a post, answers in it and marks what settled it', async ({ 
 	// Back in the list: settled, with both replies counted, and found by its words.
 	await page.getByRole('link', { name: 'Forum' }).last().tap();
 	await page.getByRole('searchbox', { name: 'Search posts' }).fill(title);
-	await expect(posts(page)).toHaveCount(1);
+	await expect(posts(page)).toHaveText([new RegExp(title)]);
 	await expect(posts(page)).toContainText('Rulings');
 	await expect(posts(page)).toContainText('Answered');
 	await expect(posts(page)).toContainText('2 replies');
 	await expectNothingCovered(page);
+	await page.getByRole('searchbox', { name: 'Search posts' }).fill('');
+	await page.getByRole('combobox', { name: 'Board' }).tap();
+	await page.getByRole('option', { name: 'Your posts' }).tap();
+	await expect(page).toHaveURL(/#board=mine$/);
+	await expect(posts(page)).toHaveText([new RegExp(title)]);
 
 	// Deleted by whoever wrote it: the reply goes, and the post with everything in it.
 	await posts(page).getByRole('link', { name: title }).tap();
@@ -106,8 +116,93 @@ test('someone starts a post, answers in it and marks what settled it', async ({ 
 		.getByRole('alertdialog', { name: 'Delete this post?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(page).toHaveURL(/\/forum$/);
+	await expect(page).toHaveURL(/\/forum(#|$)/);
 	await expect(page.getByTestId('forum-posts')).toHaveCount(0);
+});
+
+test('the pages of the list are at the bottom of the screen, however many posts there are', async ({
+	page
+}) => {
+	test.slow();
+	await signIn(page, forumEmail());
+	await mayWrite(page);
+	let count = 947;
+	const asked: ForumListRequest[] = [];
+	await page.route('**/api/forum/list', async (route) => {
+		const ask = route.request().postDataJSON() as ForumListRequest;
+		asked.push(ask);
+		const from = (ask.page - 1) * POSTS_A_PAGE;
+		const list = Array.from({ length: Math.min(POSTS_A_PAGE, count - from) }, (_, i) => ({
+			n: count - from - i,
+			board: 'general' as const,
+			title: `Post ${from + i + 1}`,
+			at: 1,
+			lastAt: 1,
+			replies: 6,
+			pinned: false,
+			closed: false,
+			settled: false
+		}));
+		const pages = Math.ceil(count / POSTS_A_PAGE);
+		const json = { posts: list, page: ask.page, pages, count, asOf: 5, accepted: true };
+		await route.fulfill({ json: json satisfies ForumList });
+	});
+	// Read here when it had four replies.
+	await page.evaluate(() =>
+		localStorage.setItem('grim-games:forum-seen', JSON.stringify([['947', 4]]))
+	);
+	await page.goto('/forum');
+	const foot = page.getByTestId('page-foot');
+	const atBottom = async () => {
+		const box = (await foot.boundingBox())!;
+		expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
+	};
+	await expect(posts(page).first()).toContainText('2 new');
+	await expect(posts(page).nth(1)).not.toContainText('new');
+	await atBottom();
+	await expectNothingCovered(page);
+
+	// Any page in two presses, from the top of the list, with nothing hidden under the bar.
+	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+	await expect(posts(page).last()).toBeInViewport({ ratio: 1 });
+	await atBottom();
+	const jump = foot.getByRole('combobox', { name: 'Pages' });
+	if (await jump.isVisible()) {
+		await jump.tap();
+		await page.getByRole('option', { name: 'Page 48 of 48' }).tap();
+	} else await foot.getByRole('button', { name: 'Page 48' }).tap();
+	await expect(posts(page)).toHaveCount(7);
+	await expect(posts(page).first()).toBeInViewport({ ratio: 1 });
+	await expect(foot.getByRole('button', { name: 'Next page' })).toBeDisabled();
+	expect(asked.at(-1)).toEqual({ page: 48, asOf: 5 });
+	await atBottom();
+
+	// The address has the page: the browser's own Back and a reload keep it.
+	await foot.getByRole('button', { name: 'Previous page' }).tap();
+	await expect(posts(page).first()).toContainText('Post 921');
+	await expect(page).toHaveURL(/#page=47$/);
+	await page.goBack();
+	await expect(posts(page).first()).toContainText('Post 941');
+	await page.reload();
+	await expect(posts(page).first()).toContainText('Post 941');
+
+	// A page that can't be loaded leaves these posts.
+	await page.route('**/api/forum/list', (route) => route.abort());
+	await foot.getByRole('button', { name: 'Previous page' }).tap();
+	await expect(page.getByText('Couldn’t load the forum')).toBeVisible();
+	await expect(posts(page).first()).toContainText('Post 941');
+	await page.unroute('**/api/forum/list');
+
+	// With a few, it is in the same place, and only counts them.
+	count = 4;
+	await page.route('**/api/forum/list', (route) =>
+		route.fulfill({
+			json: { posts: [], page: 1, pages: 1, count, asOf: 5, accepted: true } satisfies ForumList
+		})
+	);
+	await page.goto('/forum');
+	await expect(foot).toHaveText('4 posts');
+	await atBottom();
 });
 
 test('three people report a post, and it is hidden until an admin looks', async ({
@@ -197,7 +292,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	await page.getByRole('option', { name: 'Harassment, threats or hate' }).tap();
 	await sheet.getByRole('textbox', { name: 'What happened' }).fill('An insult.');
 	await sheet.getByRole('button', { name: 'Delete' }).tap();
-	await expect(page).toHaveURL(/\/forum$/);
+	await expect(page).toHaveURL(/\/forum#board=hidden$/);
 });
 
 test('each link under the forum rules opens the Terms at the section it names', async ({
