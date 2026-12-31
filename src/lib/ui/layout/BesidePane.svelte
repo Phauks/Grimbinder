@@ -206,9 +206,10 @@
 	/* With the on-screen keyboard up (keyboard-inset.ts), the pane ends above it and starts at
 	   the top of what is shown, so a note being typed in it stays in view (Trevor, 2026-11-16). */
 	.beside[data-beside='side'] > .pane {
+		--from: 0;
 		--shown: calc(var(--room) - var(--keyboard-inset, 0rem) - var(--keyboard-top, 0rem));
 		position: sticky;
-		top: calc(var(--keyboard-top, 0rem) + var(--from, 0) * var(--shown));
+		top: calc(var(--keyboard-top, 0rem) + var(--from) * var(--shown));
 		box-sizing: border-box;
 		height: calc(var(--share, 1) * var(--shown));
 		padding-inline-start: var(--space-3);

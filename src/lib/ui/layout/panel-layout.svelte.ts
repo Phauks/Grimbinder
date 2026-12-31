@@ -55,7 +55,7 @@ export class PanelLayout<V extends string> {
 		);
 		return fitArrangement(now, this.room);
 	});
-	readonly #out = $derived(new Set(panelsIn(this.shown)));
+	readonly #out = $derived(panelsIn(this.shown));
 
 	/** The views that can be moved, in the sidebar's rail or out of it, in the rail's order. */
 	get faces(): readonly PanelFace<V>[] {
@@ -69,7 +69,7 @@ export class PanelLayout<V extends string> {
 
 	/** Whether a view is out of the sidebar, in a place of its own. */
 	holds(view: V): boolean {
-		return this.#out.has(view);
+		return this.#out.includes(view);
 	}
 
 	/** Whether a view may be taken out at all: one that turns the board to its own use stays in. */

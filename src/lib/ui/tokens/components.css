@@ -220,6 +220,9 @@
 	--blocker-edge: color-mix(in srgb, var(--on-surface) 18%, transparent);
 	/* A bordered block over the page background (the Game designer's tables and output). */
 	--panel-background: color-mix(in srgb, var(--surface) 85%, transparent);
+	/* A panel covered by its name while it can be moved, and the place it would drop. */
+	--panel-cover: color-mix(in srgb, var(--surface) 90%, transparent);
+	--drop-here: color-mix(in srgb, var(--accent) 20%, transparent);
 	/* The glow round a seat token being picked or dragged. */
 	--focus-glow: color-mix(in srgb, var(--focus) 55%, transparent);
 	/* The ring round the feature shown on the Features page: its glow, and the dark line that

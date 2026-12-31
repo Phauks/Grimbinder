@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { announce } from '#lib/ui/announce.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
@@ -152,7 +153,13 @@
 	data-dragging={!!held || undefined}
 >
 	{#each rects as [panel, rect] (panel)}
-		<div class="panel" style={place(rect)} data-testid="mover-panel" data-of={panel}>
+		<div
+			class="panel"
+			style={place(rect)}
+			data-testid="mover-panel"
+			data-of={panel}
+			{@attach moreGlow}
+		>
 			{@render chip(panel)}
 			{#if panel === SIDEBAR}
 				<div class="views">
@@ -204,7 +211,7 @@
 		overflow: hidden auto;
 		padding: var(--space-3);
 		border: var(--card-border);
-		background: color-mix(in srgb, var(--surface) 90%, transparent);
+		background: var(--panel-cover);
 	}
 	.views {
 		display: flex;
@@ -245,7 +252,7 @@
 	}
 	.zone[data-here] {
 		border-color: var(--accent);
-		background: color-mix(in srgb, var(--accent) 20%, transparent);
+		background: var(--drop-here);
 	}
 	/* Over the board alone, under its top bar. */
 	.bar {
