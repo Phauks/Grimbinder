@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { demoRoom } from './demo-room.ts';
+import { demoRoom, join } from './demo-room.ts';
 
 // A game's sidebar as an old ledger with leather tabs (plan M224; Trevor, 2026-12-31: "if the
 // right sidebar looked more like a book, and the buttons were tabs").
@@ -50,6 +50,41 @@ test('its tabs stand clear on a phone and a tablet, and its lists are paper', as
 	const open = page.getByRole('listbox').first();
 	await expect(open).toBeVisible();
 	expect(await token(open, '--surface')).toBe(await token(pane(page), '--surface'));
+});
+
+// Trevor (2026-12-31): "Space above needs to be filled". The cover meets what is over it, and on the
+// Storyteller's phone runs on behind the status bar, whose colour follows it.
+test('its cover leaves no gap above it', async ({ page, browser }, info) => {
+	const code = await demoRoom(page);
+	const barColour = () => page.locator('meta[name="theme-color"]').getAttribute('content');
+	const surface = await barColour();
+	const coverTop = (of: Locator) =>
+		of.evaluate((el) => {
+			const host = el.parentElement!.getBoundingClientRect().top;
+			return (
+				el.getBoundingClientRect().top + parseFloat(getComputedStyle(el, '::before').top) - host
+			);
+		});
+	const phone = info.project.name === 'phone';
+	if (phone) await page.getByRole('tab', { name: 'Game', exact: true }).tap();
+	expect(await coverTop(pane(page))).toBeCloseTo(0, 0);
+	if (!phone) return;
+	// Playwright has no status bar, so one is made up.
+	await page.addStyleTag({ content: ':root { --app-top: 3rem !important; }' });
+	const edge = await box(pane(page).locator('.top-edge'));
+	expect(edge).toMatchObject({ x: 0, y: 0, width: page.viewportSize()!.width });
+	expect(edge.height).toBeCloseTo((await box(page.getByTestId('pane-over'))).y, 0);
+	expect(await barColour()).toBe(await background(pane(page).locator('.top-edge')));
+	await page.getByRole('tab', { name: 'Grim', exact: true }).tap();
+	await expect.poll(barColour).toBe(surface);
+
+	// A player's has the toolbar over it, which keeps the theme's colour.
+	const player = await join(browser, info.project.use, code, 'Ivy');
+	await player.getByRole('tab', { name: 'More', exact: true }).tap();
+	const theirs = player.getByTestId('player-pane');
+	expect(await coverTop(theirs)).toBeCloseTo(0, 0);
+	await expect(theirs.locator('.top-edge')).toHaveCount(0);
+	await player.context().close();
 });
 
 test.describe('on a laptop', () => {
