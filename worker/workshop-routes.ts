@@ -227,7 +227,9 @@ export async function handleWorkshop(
 	if (target?.action === 'close-up') {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		if (!(await allowed(env, env.CLOSE_UPS, caller))) return fail(429, TOO_MANY);
-		const shown = await asReader((reader) => store.closeUp(target.id, target.version, reader));
+		const shown = await asReader(async (reader) =>
+			env.DATA?.closeUp(target.id, target.version, reader)
+		);
 		if (!shown) return fail(404, 'This is no longer in the Workshop.');
 		// One version's never changes; a day, so one taken down goes. The newest may be another soon.
 		const seconds = target.version === undefined ? 3600 : 86_400;

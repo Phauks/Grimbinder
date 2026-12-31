@@ -8,7 +8,9 @@ import type { CloseUp, WorkshopCloseUp } from '../src/lib/core/workshop/close-up
 import type { WorkshopKind } from '../src/lib/core/workshop/workshop.ts';
 import { waveOfRecording } from './sound-wave.ts';
 import type { ItemRow } from './workshop-item.ts';
+import type { Reader } from './workshop-share.ts';
 import { fileKey } from './workshop-tables.ts';
+import type { Workshop } from './workshop.ts';
 
 /** Only sound packs' are kept. */
 export const CLOSE_UP_TABLE = `
@@ -31,31 +33,60 @@ async function withWaves(shown: CloseUp, file: unknown): Promise<CloseUp> {
 	return { show: 'sounds', sounds };
 }
 
-/** Undefined when the version's file is gone. */
-export async function closeUpAt(
+/** The version of an item someone may see a picture of, with the picture if it is kept. */
+export interface CloseUpVersion {
+	kind: WorkshopKind;
+	version: number;
+	kept?: WorkshopCloseUp;
+}
+
+export function closeUpVersion(
 	sql: SqlStorage,
-	files: R2Bucket,
 	{ id, kind }: Pick<ItemRow, 'id' | 'kind'>,
 	version: number
-): Promise<WorkshopCloseUp | undefined> {
-	const [kept] = sql.exec<{ shown: string }>(
+): CloseUpVersion {
+	const [row] = sql.exec<{ shown: string }>(
 		'SELECT shown FROM close_up WHERE item = ? AND version = ?',
 		id,
 		version
 	);
-	if (kept) return JSON.parse(kept.shown) as WorkshopCloseUp;
-	const stored = await files.get(fileKey(id, version));
+	const kept = row && (JSON.parse(row.shown) as WorkshopCloseUp);
+	return { kind: kind as WorkshopKind, version, ...(kept ? { kept } : {}) };
+}
+
+export function keepCloseUp(
+	sql: SqlStorage,
+	id: string,
+	version: number,
+	shown: WorkshopCloseUp
+): void {
+	sql.exec(
+		'INSERT OR REPLACE INTO close_up (item, version, shown) VALUES (?, ?, ?)',
+		id,
+		version,
+		JSON.stringify(shown)
+	);
+}
+
+/**
+ * Undefined when the item isn't there for `reader`, or its version's file is gone. Runs beside
+ * the Workshop's object, never in it: there is one for everybody, and it does one thing at a
+ * time, so reading a file there keeps every other visitor waiting.
+ */
+export async function closeUpFor(
+	store: Pick<Workshop, 'closeUpVersion' | 'keepCloseUp'>,
+	files: R2Bucket,
+	id: string,
+	version?: number,
+	reader?: Reader
+): Promise<WorkshopCloseUp | undefined> {
+	const found = await store.closeUpVersion(id, version, reader);
+	if (!found || found.kept) return found?.kept;
+	const stored = await files.get(fileKey(id, found.version));
 	if (!stored) return undefined;
 	const { file } = (await stored.json()) as { file: unknown };
-	const shown = closeUpOf(kind as WorkshopKind, file);
+	const shown = closeUpOf(found.kind, file);
 	const answer: WorkshopCloseUp = { closeUp: shown ? await withWaves(shown, file) : null };
-	if (kind === 'sound-pack') {
-		sql.exec(
-			'INSERT OR REPLACE INTO close_up (item, version, shown) VALUES (?, ?, ?)',
-			id,
-			version,
-			JSON.stringify(answer)
-		);
-	}
+	if (found.kind === 'sound-pack') await store.keepCloseUp(id, found.version, answer);
 	return answer;
 }
