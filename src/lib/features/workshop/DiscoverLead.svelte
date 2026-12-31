@@ -31,7 +31,7 @@
 					width="5rem"
 				/>{/if}</span
 		>
-		<h2>
+		<h2 class="sign-title">
 			{#if item}{item.name}{:else}<Placeholder width="60%" />{/if}
 		</h2>
 		<p>

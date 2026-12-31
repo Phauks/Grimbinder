@@ -86,7 +86,7 @@
 	{/if}
 	<h1>
 		{#if lead}{@render lead()}{/if}{#if heading}{@render heading()}{:else}<span
-				class="title-text"
+				class="title-text sign-title"
 				{@attach fitTitle(title)}>{title}</span
 			>{/if}
 	</h1>
@@ -208,7 +208,7 @@
 		min-width: 0;
 		margin: 0;
 		font-family: inherit;
-		font-size: 1.2rem;
+		font-size: clamp(1.15rem, 0.95rem + 1vw, 1.5rem);
 		line-height: calc(1.2 * var(--line-spacing));
 	}
 	/* Beside its controls the title fits whole (fit-bar.ts measured it), so they give way, not it. */
@@ -220,6 +220,12 @@
 		min-width: 0;
 		font-size: calc(1em * var(--fit, 1));
 		overflow-wrap: break-word;
+	}
+	/* Closer on a phone, where the title shares a short row with its buttons. */
+	@media (max-width: 40rem) {
+		.title-text.sign-title {
+			letter-spacing: 0.02em;
+		}
 	}
 	.facts {
 		flex: 0 1 auto;

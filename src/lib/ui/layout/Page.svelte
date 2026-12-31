@@ -210,7 +210,7 @@
 						></span>{/if}
 					<h1>
 						{#if lead}{@render lead()}{/if}{#if heading}{@render heading()}{:else}<span
-								class="title-text"
+								class="title-text sign-title"
 								{@attach fitWords(title)}>{title}</span
 							>{/if}
 					</h1>

@@ -81,6 +81,7 @@
 		ownGameIdOf,
 		carriedGame,
 		ownGameValue,
+		FIRST_AUTHORS,
 		FIRST_CHOICE,
 		mainScript,
 		namedGame
@@ -584,7 +585,7 @@
 		     option A). -->
 		<AboutRows
 			description={chosenRuleset?.about ?? ownFile?.about}
-			authors={ownFile?.authors}
+			authors={ownFile?.authors ?? (game === FIRST_CHOICE ? FIRST_AUTHORS : undefined)}
 			sources={chosenRuleset
 				? chosenRuleset.source
 					? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
