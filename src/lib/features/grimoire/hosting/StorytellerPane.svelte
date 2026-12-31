@@ -66,6 +66,8 @@
 		session: Snippet;
 		/** A spectator's pane: only what they may read. */
 		watching?: boolean;
+		/** One view alone, in a panel out of the pane (SubjectPane). */
+		only?: PaneView;
 	}
 
 	let {
@@ -79,7 +81,8 @@
 		sounds,
 		history,
 		session,
-		watching = false
+		watching = false,
+		only
 	}: Props = $props();
 	const live = $derived(new LiveDay(game));
 
@@ -152,6 +155,7 @@
      store is the Storyteller's too, and keeps its choice). -->
 <SubjectPane
 	choice={sidePane}
+	{only}
 	label={t('room.players.pane')}
 	{subjects}
 	{views}

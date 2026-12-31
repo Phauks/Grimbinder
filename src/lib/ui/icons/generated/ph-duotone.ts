@@ -167,6 +167,7 @@ import ph_info_duotone from '~icons/ph/info-duotone';
 import ph_instagram_logo_duotone from '~icons/ph/instagram-logo-duotone';
 import ph_key_duotone from '~icons/ph/key-duotone';
 import ph_lamp_duotone from '~icons/ph/lamp-duotone';
+import ph_layout_duotone from '~icons/ph/layout-duotone';
 import ph_leaf_duotone from '~icons/ph/leaf-duotone';
 import ph_lifebuoy_duotone from '~icons/ph/lifebuoy-duotone';
 import ph_lightning_duotone from '~icons/ph/lightning-duotone';
@@ -500,6 +501,7 @@ const icons: IconMap = {
 	'ph:instagram-logo-duotone': ph_instagram_logo_duotone,
 	'ph:key-duotone': ph_key_duotone,
 	'ph:lamp-duotone': ph_lamp_duotone,
+	'ph:layout-duotone': ph_layout_duotone,
 	'ph:leaf-duotone': ph_leaf_duotone,
 	'ph:lifebuoy-duotone': ph_lifebuoy_duotone,
 	'ph:lightning-duotone': ph_lightning_duotone,

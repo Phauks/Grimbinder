@@ -1,7 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { paneSubjects, sidePane, type PaneTab } from '#lib/features/room/side-pane.svelte.ts';
+	import {
+		paneSubjects,
+		sidePane,
+		type PaneTab,
+		type PaneView
+	} from '#lib/features/room/side-pane.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -102,6 +107,7 @@
 	<PaneScreen
 		placement={beside}
 		own={sidePane.own}
+		layout={sidePane.layout}
 		label={t('room.players.pane')}
 		room={boxHeight ? `${boxHeight}px` : 'var(--board-room)'}
 		edge={!boxHeight}
@@ -121,7 +127,7 @@
 	     2026-11-19). -->
 	<BluffsSheet
 		inline
-		open={sidePane.view === 'bluffs' && (!!beside || sidePane.open)}
+		open={sidePane.shows('bluffs')}
 		readOnly={watching}
 		game={grimoire.game}
 		characters={grimoire.open.characters}
@@ -130,8 +136,9 @@
 	/>
 {/snippet}
 {#snippet soundsView()}<SoundboardPanel />{/snippet}
-{#snippet paneBody()}
+{#snippet paneBody(only?: PaneView)}
 	<StorytellerPane
+		{only}
 		game={grimoire.open}
 		run={(command) => grimoire.run(command)}
 		{day}
@@ -150,9 +157,13 @@
 
 {#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 
-{#snippet pane()}
-	<div class="side-pane" data-at={sidePane.own.out ? 'window' : (beside ?? 'over')} inert={hidden}>
-		{#if !hidden}{@render paneBody()}{/if}
+{#snippet pane(only?: PaneView)}
+	<div
+		class="side-pane"
+		data-at={sidePane.own.out && !only ? 'window' : (beside ?? 'over')}
+		inert={hidden}
+	>
+		{#if !hidden}{@render paneBody(only)}{/if}
 	</div>
 {/snippet}
 

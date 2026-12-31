@@ -59,7 +59,7 @@
 	let chosen = $state<NoteOwner[]>([]);
 	// Beside the board Notes stays mounted under the other views, so it is told when it is left.
 	$effect(() => {
-		if (sidePane.view !== 'notes') chosen = [];
+		if (!sidePane.shows('notes')) chosen = [];
 	});
 	let box = $state<HTMLElement>();
 	$effect(() => {

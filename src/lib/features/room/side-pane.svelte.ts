@@ -1,5 +1,6 @@
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+import { inAppFrame } from './host-storage.ts';
 import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 
 /**
@@ -53,7 +54,11 @@ export function paneSubjects(
 /** The phone's bar: the board first, then the subjects (PaneScreen). */
 export type PaneTab = PaneSubject | 'board';
 
-export const sidePane = new PaneChoice<PaneSubject, PaneView>(PANE_VIEWS);
+/** Seats turns the board to arranging, and Theme and Session are for a moment, so they stay in. */
+export const sidePane = new PaneChoice<PaneSubject, PaneView>(PANE_VIEWS, {
+	key: inAppFrame() ? undefined : 'storyteller',
+	stay: ['seats', 'theme', 'session']
+});
 
 /**
  * Turns the pane for whoever opens a game at one view (the Features page's demo). A board turns

@@ -167,6 +167,7 @@ import ph_info_thin from '~icons/ph/info-thin';
 import ph_instagram_logo_thin from '~icons/ph/instagram-logo-thin';
 import ph_key_thin from '~icons/ph/key-thin';
 import ph_lamp_thin from '~icons/ph/lamp-thin';
+import ph_layout_thin from '~icons/ph/layout-thin';
 import ph_leaf_thin from '~icons/ph/leaf-thin';
 import ph_lifebuoy_thin from '~icons/ph/lifebuoy-thin';
 import ph_lightning_thin from '~icons/ph/lightning-thin';
@@ -500,6 +501,7 @@ const icons: IconMap = {
 	'ph:instagram-logo-thin': ph_instagram_logo_thin,
 	'ph:key-thin': ph_key_thin,
 	'ph:lamp-thin': ph_lamp_thin,
+	'ph:layout-thin': ph_layout_thin,
 	'ph:leaf-thin': ph_leaf_thin,
 	'ph:lifebuoy-thin': ph_lifebuoy_thin,
 	'ph:lightning-thin': ph_lightning_thin,

@@ -67,6 +67,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'script' }
 			},
 			{
+				id: 'move-panels',
+				icon: 'movePanels',
+				title: 'showcase.movePanels',
+				line: 'showcase.movePanelsLine',
+				target: { demo: 'day', view: 'board' },
+				spot: '[data-move-panels]'
+			},
+			{
 				id: 'pane-window',
 				icon: 'openItem',
 				title: 'showcase.paneWindow',
