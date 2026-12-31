@@ -31460,6 +31460,29 @@
 			"script": "first-round"
 		},
 		{
+			"name": "Folk Hero: executed but saved by Crooked Judge; evil still wins",
+			"cast": ["folkhero", "crookedjudge", "cardcounter", "pianoplayer", "outlaw"],
+			"steps": [
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@folkhero",
+						"savedBy": "crookedjudge"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "executed-loses",
+							"winner": "evil"
+						}
+					]
+				}
+			],
+			"script": ["folkhero", "crookedjudge", "cardcounter", "pianoplayer", "outlaw"]
+		},
+		{
 			"name": "Folk Hero: Example 3: Fall Guy dies in Folk Hero's place; game continues",
 			"cast": ["folkhero", "fallguy", "outlaw", "cardcounter", "apothecary"],
 			"steps": [
