@@ -66,7 +66,7 @@
 			{#snippet children(unit)}<BoardCloseUp seats={sampleSeats()} {unit} />{/snippet}
 		</CloseUpStage>
 	{:else if shown.show !== 'background' && shown.show !== 'theme'}
-		<CloseUpStage fill={shown.show === 'clock'}>
+		<CloseUpStage inView={shown.show === 'clock' ? 0.72 : 1}>
 			{#snippet children(unit)}
 				{#if shown.show === 'board'}
 					<BoardCloseUp seats={shown.seats} {unit} />
