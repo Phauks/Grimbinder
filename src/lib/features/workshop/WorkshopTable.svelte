@@ -339,5 +339,15 @@
 		.download {
 			display: inline-grid;
 		}
+		/* A phone's row has room for two lines of each, so names are read whole. */
+		.name,
+		.line {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
 	}
 </style>

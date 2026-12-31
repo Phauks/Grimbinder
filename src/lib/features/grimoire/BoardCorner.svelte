@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { ComponentProps } from 'svelte';
 	import {
 		cornerHeights,
@@ -141,8 +142,9 @@
 {#snippet codeLine()}
 	<span class="room-code-line"
 		>{t('room.joinCode')}
-		<span class="code">{text.joinCode}</span
-		>{#if showClockLine && !clockFits}{SEPARATOR}{@render clockLine(true)}{/if}</span
+		{#if text.inRoom}<span class="code">{text.joinCode}</span>{:else}<NoneState
+				inline
+			/>{/if}{#if showClockLine && !clockFits}{SEPARATOR}{@render clockLine(true)}{/if}</span
 	>
 {/snippet}
 

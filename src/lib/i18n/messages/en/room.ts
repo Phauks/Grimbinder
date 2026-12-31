@@ -23,7 +23,7 @@ export const room = {
 	'room.openingRoom': 'Opening a room…',
 	'room.framedNoRoom': 'This game has no room. Start your own for players to join.',
 	'room.openFailed': 'Couldn’t open a room. Check your connection.',
-	'room.joinCode': 'Join code',
+	'room.joinCode': 'Room code',
 	// The Room before a game (features/lobby)
 	'room.lobby.title': 'Room',
 	'room.lobby.people': { one: '{count} person', other: '{count} people' },
@@ -304,7 +304,7 @@ export const room = {
 	'room.pageTitle': 'Room',
 	'room.notACode': 'Room codes have six digits.',
 	'room.closedOrWrong': 'That room is closed, or the code is wrong.',
-	'room.codeLabel': 'Room Code',
+	'room.codeLabel': 'Room code',
 	'room.join': 'Join as player',
 	'room.openInApp': 'Open in app',
 	'room.openInBrowser': 'Open in browser',

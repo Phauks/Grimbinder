@@ -7,6 +7,7 @@
 	 * a badge, not loose text). Every worked-out number sits in one (Trevor, 2026-10-27: "in a
 	 * colored circle, not loose in the air"; `grim/count-badge`), filled unless `plain`: a night step's place in the night is
 	 * plain text (Trevor, 2026-11-18, "A Line, plain text").
+	 * A zero is plain too, as there is nothing to look at (Trevor, 2026-12-31).
 	 * `times` shows copies, "×3". Its size follows the font size around it.
 	 */
 	interface Props {
@@ -54,6 +55,7 @@
 	data-warn={warn ? '' : undefined}
 	data-total={total === undefined ? undefined : ''}
 	data-plain={plain ? '' : undefined}
+	data-zero={count === 0 && total === undefined ? '' : undefined}
 	data-testid={testid}>{text}</span
 >
 
@@ -80,6 +82,12 @@
 	.count-badge[data-plain] {
 		background: none;
 		color: var(--on-surface-muted);
+		font-weight: var(--text-weight);
+	}
+	/* Still a circle, filled with a wash of the words around it, so gold means there is something. */
+	.count-badge[data-zero] {
+		background: var(--count-zero);
+		color: inherit;
 		font-weight: var(--text-weight);
 	}
 	.count-badge[data-warn] {

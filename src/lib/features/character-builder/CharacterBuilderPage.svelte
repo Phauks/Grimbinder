@@ -182,7 +182,8 @@
 			{#if helperOn() && sided.current && sideTab === 'helper'}
 				<div class="helper" {@attach moreGlow}><CharacterHelper {draft} /></div>
 			{:else}
-				<CharacterPreview fields={f} {problems}>
+				<!-- A blank form has done nothing wrong yet. -->
+				<CharacterPreview fields={f} problems={isEmptyCharacterDraft(d) ? [] : problems}>
 					<Button disabled={!canSave || onScriptBuilder || !sameGame} onclick={addToScript}
 						>{onScriptBuilder
 							? t('character-builder.onScript')

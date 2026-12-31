@@ -311,6 +311,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'this tab has opened the app (so a reload is not a launch), and when it was last left'
 	},
+	'grim-games:news-any': {
+		home: 'device',
+		why: 'whether News has a post, for its row in the menu'
+	},
 	'grim-games:news-seen': { home: 'device', why: 'when News was last opened, for its count' },
 	'grim-games:maintenance-seen': {
 		home: 'device',

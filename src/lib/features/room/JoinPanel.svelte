@@ -733,7 +733,9 @@
 		border-radius: var(--radius-md);
 		text-align: start;
 	}
+	/* Its room is kept, with no outline until there is a game to show (Trevor, 2026-12-31). */
 	.game:not(.found) {
+		border-color: transparent;
 		justify-content: center;
 		text-align: center;
 	}

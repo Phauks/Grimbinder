@@ -192,6 +192,8 @@
 	--head-line: color-mix(in srgb, var(--heading) 55%, transparent);
 	/* Mouse hover on anything pressable: a faint wash of the text colour, on any surface. */
 	--surface-hover: color-mix(in srgb, currentColor 9%, transparent);
+	/* Behind a count of 0 (CountBadge): a quiet wash of the text colour, on any surface. */
+	--count-zero: color-mix(in srgb, currentColor 14%, transparent);
 
 	--seat-face: var(--token-face);
 	/* The light that sweeps across a shimmering seat frame (a picture, so the same in every theme). */

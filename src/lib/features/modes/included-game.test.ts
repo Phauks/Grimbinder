@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import file from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
+import { isCustomCharacter } from '#lib/core/data/character-type.ts';
+import { gameCharacters } from '#lib/core/data/game-characters.ts';
 import { libraryGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { playerRange } from '#lib/core/data/ruleset/ports.ts';
 import { loadScript } from '#lib/core/data/index.ts';
@@ -56,6 +58,18 @@ describe('the game that comes with the app', () => {
 		// Every device has its characters, so a shared one only names them.
 		expect(first.json!.slice(1)).toEqual(file.scripts[0].characters);
 		expect(customGames.all).toEqual([]);
+	});
+
+	// Trevor, 2026-12-31: "not the app, the game. Those are last order characters".
+	it('has characters of its own, none of them custom until one is changed', () => {
+		const own = gameCharacters(FIRST_GAME.id, testGameData());
+		expect(own).toHaveLength(file.characters.length);
+		expect(own.filter(isCustomCharacter)).toEqual([]);
+		const [first] = file.characters;
+		const written = (entry: object) =>
+			loadScript([{ id: '_meta', name: 'Mine' }, entry], testGameData()).script!.characters[0];
+		expect(isCustomCharacter(written(first))).toBe(false);
+		expect(isCustomCharacter(written({ ...first, ability: 'Does nothing.' }))).toBe(true);
 	});
 
 	it('gives way to a copy in the Library, and is listed once', () => {

@@ -141,6 +141,15 @@
 		display: flex;
 		gap: var(--space-1);
 	}
+	/* A phone: the search has a row of its own, so what is typed is read whole. */
+	@media (max-width: 40rem) {
+		.find {
+			grid-auto-flow: row;
+		}
+		.tools {
+			justify-content: flex-end;
+		}
+	}
 	.tools :global(.icon-button) {
 		background: var(--surface-raised);
 		box-shadow: var(--button-ring);

@@ -230,10 +230,6 @@
 		background: var(--surface-selected);
 		font-weight: 600;
 	}
-	/* The open folder, marked like the open row and the pane. */
-	.entry[aria-current] {
-		box-shadow: inset 0.25rem 0 0 var(--accent);
-	}
 	.name {
 		overflow: hidden;
 		text-overflow: ellipsis;
