@@ -1,8 +1,11 @@
 <script lang="ts" generics="S extends string, V extends string">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import RailTabs from '#lib/ui/primitives/RailTabs.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { PaneChoice } from './pane-choice.svelte.ts';
 
 	/**
@@ -36,6 +39,8 @@
 		testid?: string;
 		/** On a phone, a subject with one view shows it alone, with no row to pick it from (TableGameScreen). */
 		hideLoneRail?: boolean;
+		/** One view alone, out of the pane in a panel of its own (PanelLayout), under its name. */
+		only?: V;
 	}
 
 	let {
@@ -47,26 +52,63 @@
 		head,
 		panel,
 		testid,
-		hideLoneRail = false
+		hideLoneRail = false,
+		only
 	}: Props = $props();
 
 	// A subject this pane hasn't (a spectator's Players): the first in its place, the store
 	// keeping its choice.
-	const subject = $derived(
-		subjects.some((own) => own.value === choice.subject) ? choice.subject : subjects[0]?.value
-	);
+	const layout = $derived(choice.layout);
+	/** A subject's views still in the pane. */
+	const inside = (subject: S) => views(subject).filter((view) => !layout.holds(view.value));
+	const subject = $derived.by(() => {
+		const has = subjects.filter((own) => inside(own.value).length);
+		return has.some((own) => own.value === choice.subject) ? choice.subject : has[0]?.value;
+	});
+	const whole = $derived(!only);
+	$effect.pre(() => {
+		if (!whole) return;
+		const now = subjects
+			.flatMap((own) => views(own.value))
+			.filter((view) => layout.movable(view.value))
+			.map(({ value, label, icon }) => ({ value, label, icon }));
+		untrack(() => layout.offer(now));
+	});
+	const alone = $derived(only && layout.face(only));
 	function viewIn(subject: S): V | undefined {
-		const own = views(subject).map((view) => view.value);
+		const own = inside(subject).map((view) => view.value);
 		return own.includes(choice.views[subject]) ? choice.views[subject] : own[0];
 	}
 </script>
 
-<div class="subject-pane" data-beside={choice.beside || undefined} data-testid={testid}>
+<div
+	class="subject-pane"
+	data-beside={choice.beside || undefined}
+	data-testid={only ? `${testid}-${only}-panel` : testid}
+>
+	{#if only}
+		<header class="name">
+			{#if alone}<Icon name={alone.icon} />
+				<h2>{alone.label}</h2>{/if}
+			<IconButton
+				icon="close"
+				label={t('room.panels.inside')}
+				onclick={() => {
+					layout.move(only, { kind: 'inside' });
+					choice.turnTo(only);
+				}}
+			/>
+		</header>
+		<div class="subject">{@render panel(only)}</div>
+	{:else}{@render rail()}{/if}
+</div>
+
+{#snippet rail()}
 	{#if head}<div class="head">{@render head()}</div>{/if}
 	{#if choice.beside && subject}
 		<RailTabs
 			bind:value={() => viewIn(subject), (value) => value && choice.turnTo(value)}
-			groups={subjects.map((own) => views(own.value)).filter((group) => group.length)}
+			groups={subjects.map((own) => inside(own.value)).filter((group) => group.length)}
 			{label}
 			along={choice.beside === 'side' ? 'left' : 'top'}
 			{panel}
@@ -75,7 +117,7 @@
 		<!-- On a phone the bar along the bottom picks the subject (PaneScreen). -->
 		{@render viewsOf(subject)}
 	{/if}
-</div>
+{/snippet}
 
 {#snippet viewsOf(subject: S)}
 	{@const own = views(subject)}
@@ -109,6 +151,25 @@
 		gap: var(--space-1);
 		/* Out to the bands' edge below, as the rail and the row of tabs (--band-reach). */
 		margin: 0 calc(var(--pane-gutter, 0rem) - var(--band-reach)) var(--space-2);
+	}
+	/* A panel's own name, over its view (plan M225). */
+	.name {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin-bottom: var(--space-1);
+		padding-inline: var(--pane-gutter, 0rem) var(--space-1);
+		color: var(--heading);
+	}
+	.name > h2 {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		margin: 0;
+		font-size: 1.1rem;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 	.head > :global(*) {
 		flex: 1;

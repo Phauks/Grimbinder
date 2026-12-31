@@ -11,13 +11,21 @@
 	interface Props {
 		stats: readonly ShownStat[];
 		press?: boolean;
+		/** The name has pronouns under it, so the stats sit lower. */
+		lowered?: boolean;
 	}
 
-	let { stats, press = false }: Props = $props();
+	let { stats, press = false, lowered = false }: Props = $props();
 </script>
 
 {#if stats.length}
-	<span class="stats" class:press class:pairs={stats.length > 2} data-testid="seat-stats">
+	<span
+		class="stats"
+		class:press
+		class:lowered
+		class:pairs={stats.length > 2}
+		data-testid="seat-stats"
+	>
 		{#each stats as { id, icon, value } (id)}<span
 				class="stat"
 				data-stat={id}
@@ -42,6 +50,9 @@
 		font: 700 max(calc(var(--size) * 0.155), 0.65rem) / 1.35 var(--font-control);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
+	}
+	.stats.lowered {
+		top: calc(100% + (17.5% * var(--name-scale, 1)) + (100% * var(--name-offset, 0)));
 	}
 	.stats.pairs {
 		display: grid;

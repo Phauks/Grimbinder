@@ -48,7 +48,8 @@ function setup() {
 		nominations: false,
 		shown: () => sizing.points,
 		drag: context.drag,
-		rootFont: 16
+		rootFont: 16,
+		pronounsOn: () => false
 	}));
 	sizing.width = 600;
 	sizing.height = 600;

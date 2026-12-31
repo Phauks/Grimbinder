@@ -82,6 +82,8 @@ class Device {
 	games = new Map<string, DeviceGame>();
 	book: GameBook = { joined: true, games: {} };
 	changed = new Set<string>();
+	/** Large games sent a moment ago. */
+	waiting = new Set<string>();
 	stored = new Map<string, ProfileDoc>();
 	outbox = new Map<string, OutboxEntry>();
 
@@ -136,7 +138,8 @@ class Device {
 		return syncGames(this.onDevice, this.inAccount, this.book, {
 			has: (id) => this.changed.has(id),
 			settled: (id) => void this.changed.delete(id),
-			changed: (id) => void this.changed.add(id)
+			changed: (id) => void this.changed.add(id),
+			waits: (id) => this.waiting.has(id)
 		});
 	}
 	offered(): Promise<string[]> {
@@ -263,6 +266,24 @@ describe('saved games on two devices', () => {
 		tablet.play(named(game, 'Bea'));
 		await tablet.sync();
 		expect(tablet.names()).toEqual(['Ana', 'Bea']);
+	});
+
+	it('keeps a large game’s change until it may be sent, whatever another device sends', async () => {
+		const game = named(newGame(), 'Ana');
+		phone.play(game);
+		await phone.sync();
+		await tablet.sync();
+		phone.waiting.add(game.gameId);
+		phone.play(named(game, 'Bea'));
+		tablet.play(named(game, 'Cat'));
+		await tablet.sync();
+		await phone.sync();
+		expect(phone.names()).toEqual(['Bea']);
+		phone.waiting.clear();
+		await phone.sync();
+		await tablet.sync();
+		expect(phone.names()).toEqual(['Bea', 'Cat']);
+		expect(tablet.names()).toEqual(['Bea', 'Cat']);
 	});
 
 	it('takes a deleted game off the other device', async () => {

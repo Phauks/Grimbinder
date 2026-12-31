@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type {
-	ProfileDoc,
-	SyncResponse
+import {
+	MAX_DOC_BYTES,
+	MAX_SYNC_BYTES,
+	type ProfileDoc,
+	type SyncResponse
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { signedIn, type Device } from '../testing/client.ts';
 
@@ -30,6 +32,43 @@ describe("an account's documents", () => {
 		expect(late.status).toBe(409);
 		expect(await late.json()).toMatchObject({ rev: 2, body: 'laptop' });
 		expect(await list(phone)).toMatchObject([{ rev: 2, body: 'laptop' }]);
+	});
+
+	it('hold as much as Import takes, alone and in a sync, and refuse more', async () => {
+		const device = await signedIn('large@example.com');
+		// Three bytes a character, the most the database is ever given.
+		const largest = '\u6708'.repeat(MAX_DOC_BYTES - 2);
+		expect((await save(device, 'alone', 0, largest)).status).toBe(200);
+		expect((await save(device, 'more', 0, `${largest}.`)).status).toBe(413);
+
+		const script = 'x'.repeat(MAX_DOC_BYTES - 2);
+		const small = 'x'.repeat(MAX_SYNC_BYTES - MAX_DOC_BYTES - 400);
+		const answer = await device.post('/api/account/sync', {
+			since: 0,
+			changes: [
+				{ kind: 'script', id: 'large', baseRev: 0, body: script },
+				{ kind: 'script', id: 'small', baseRev: 0, body: small }
+			],
+			kinds: ['script']
+		});
+		const { results } = (await answer.json()) as SyncResponse;
+		expect(results.map((result) => result.status)).toEqual(['saved', 'saved']);
+
+		// Another device gets them all, over as many answers as it takes.
+		const other = await signedIn('large@example.com');
+		const sizes: Record<string, number> = {};
+		for (let since = 0, more = true; more;) {
+			const page = (await (
+				await other.post('/api/account/sync', { since, changes: [], kinds: ['script'] })
+			).json()) as SyncResponse;
+			for (const doc of page.changes) sizes[doc.id] = (doc.body as string).length;
+			({ cursor: since, more } = page);
+		}
+		expect(sizes).toEqual({
+			alone: largest.length,
+			large: script.length,
+			small: small.length
+		});
 	});
 
 	it('need a signed-in session', async () => {

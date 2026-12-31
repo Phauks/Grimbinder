@@ -232,6 +232,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'the age someone without an account said they are at least'
 	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
+	'grim-games:panels:*': { home: 'device', why: 'where the panels beside a board are' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:voice-channels-told:v1': {
 		home: 'device',

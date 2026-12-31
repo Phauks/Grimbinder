@@ -82,6 +82,17 @@ describe('cornerObstacles', () => {
 		);
 		expect(boxes).toEqual([{ x: 200, y: 102, w: 40, h: 44 }, name, { x: 0, y: 2, w: 40, h: 44 }]);
 	});
+
+	it('reaches lower for a seat with pronouns under its name', () => {
+		const at = [
+			{ x: 50, y: 50 },
+			{ x: 0, y: 0 }
+		];
+		const room = { count: 0, nameSize: 1, nameOffset: 0, rootFont: 16, pronouns: [true, false] };
+		const [with_, without] = cornerObstacles(at, [], 40, 0, board, room);
+		expect(with_).toEqual({ x: 200, y: 104, w: 40, h: 48 });
+		expect(without).toEqual({ x: 0, y: 2, w: 40, h: 44 });
+	});
 });
 
 describe('nominationPill', () => {
@@ -104,6 +115,13 @@ describe('avoidBoxes', () => {
 		const [badge] = avoidBoxes({ ...base, hasFace: true, name: undefined });
 		expect(badge).toMatchObject({ x: 100, y: 120, w: 36 });
 		expect(badge.h).toBeCloseTo(7.2);
+	});
+
+	it('avoids the taller badge of a seat with pronouns, from the same top', () => {
+		const [plain] = avoidBoxes({ ...base, hasFace: true, name: undefined });
+		const [tall] = avoidBoxes({ ...base, hasFace: true, name: undefined, pronouns: true });
+		expect(tall.y - tall.h / 2).toBeCloseTo(plain.y - plain.h / 2);
+		expect(tall.h).toBeCloseTo(11.4);
 	});
 
 	it('keeps the space for every mark, shown or not (Trevor, 2026-11-13)', () => {

@@ -102,7 +102,7 @@
 	/* The content's part of the screen, not a pane's beside it (BesidePane). */
 	.moving {
 		position: fixed;
-		inset: 0 var(--beside-end, 0rem) var(--beside-bottom, 0rem) 0;
+		inset: 0 var(--beside-end, 0rem) var(--beside-bottom, 0rem) var(--beside-start, 0rem);
 		z-index: var(--z-backdrop);
 		overflow: hidden;
 		pointer-events: none;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { seatWords } from '#lib/core/sync/room-look.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { tableState } from '#lib/features/room/table-state.svelte.ts';
 	import { townPreview } from '#lib/features/room/town-preview.svelte.ts';
@@ -39,7 +40,8 @@
 						storyteller: town.storyteller,
 						corner: town.corner,
 						look: source.look,
-						roomCode: roomHost().code
+						roomCode: roomHost().code,
+						profiles: seatWords(roomHost().members)
 					}}
 				/>
 			{/await}

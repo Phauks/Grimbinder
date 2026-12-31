@@ -1,4 +1,5 @@
 import type { BesidePlacement } from './beside.ts';
+import { PanelLayout } from './panel-layout.svelte.ts';
 import { PaneWindow } from './pane-window.svelte.ts';
 
 /**
@@ -23,10 +24,25 @@ export class PaneChoice<S extends string, V extends string> {
 	/** The pane's own window, on a computer. */
 	readonly own = new PaneWindow();
 
-	/** Every subject's views, the first of each chosen to start with; the first subject chosen. */
-	constructor(all: { readonly [K in S]: readonly V[] }) {
+	/** Which views are out of the pane, in places of their own beside the board. */
+	readonly layout: PanelLayout<V>;
+
+	/**
+	 * Every subject's views, the first of each chosen to start with; the first subject chosen.
+	 * `panels` names this screen's own arrangement of them, and the views that never leave the
+	 * pane; without it nothing moved is remembered.
+	 */
+	constructor(
+		all: { readonly [K in S]: readonly V[] },
+		panels: { key?: string; stay: readonly V[] }
+	) {
 		this.#all = all;
 		const subjects = Object.keys(all) as S[];
+		const views = subjects.flatMap((s) => all[s]);
+		this.layout = new PanelLayout(
+			panels.key,
+			views.filter((view) => !panels.stay.includes(view))
+		);
 		this.subject = subjects[0];
 		this.views = Object.fromEntries(subjects.map((s) => [s, all[s][0]])) as { [K in S]: V };
 	}
@@ -45,13 +61,18 @@ export class PaneChoice<S extends string, V extends string> {
 		return subjects.find((s) => this.#all[s].includes(view)) ?? subjects[0];
 	}
 
-	/** The view now chosen, in the chosen subject. */
+	/** The view now chosen, in the chosen subject; never one out of the pane. */
 	get view(): V {
-		return this.views[this.subject];
+		const chosen = this.views[this.subject];
+		if (!this.layout.holds(chosen)) return chosen;
+		const inside = (views: readonly V[]) => views.find((view) => !this.layout.holds(view));
+		const others = (Object.keys(this.#all) as S[]).flatMap((s) => this.#all[s]);
+		return inside(this.#all[this.subject]) ?? inside(others) ?? chosen;
 	}
 
-	/** Turns to a view without opening the pane on a phone. */
+	/** Turns to a view without opening the pane on a phone; one out of the pane shows already. */
 	turnTo(view: V): void {
+		if (this.layout.holds(view)) return;
 		const subject = this.subjectOf(view);
 		this.views[subject] = view;
 		this.subject = subject;
@@ -59,7 +80,7 @@ export class PaneChoice<S extends string, V extends string> {
 
 	/** Whether the view shows now: beside the board, or open over the board on a phone. */
 	shows(view: V): boolean {
-		return this.view === view && (!!this.beside || this.open);
+		return this.layout.holds(view) || (this.view === view && (!!this.beside || this.open));
 	}
 
 	show(view: V): void {
