@@ -40,6 +40,8 @@ export interface SharedGrimoire {
 
 /** A whole game's history with a homebrew script. It is sent again on every change. */
 export const MAX_GRIMOIRE_BYTES = 1024 * 1024;
+/** The whole game, pictures and all, for the device that takes the room over or an admin watching. */
+export const MAX_WHOLE_GAME_BYTES = 4_000_000;
 
 /** A light shape check of a grimoire for viewers: they check the saved game themselves. */
 export function isSharedGrimoire(value: unknown): value is SharedGrimoire {

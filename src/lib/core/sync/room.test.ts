@@ -24,6 +24,7 @@ import {
 	reopenGame,
 	scriptToSend,
 	MAX_SCRIPT_BYTES,
+	messageFits,
 	seat,
 	ROOM_PROTOCOL,
 	roomPreview,
@@ -635,6 +636,21 @@ describe('Back to town', () => {
 		expect(canCallTown(undefined, 1000)).toBe(true);
 		expect(canCallTown(1000, 1000 + CALL_TOWN_GAP_MS - 1)).toBe(false);
 		expect(canCallTown(1000, 1000 + CALL_TOWN_GAP_MS)).toBe(true);
+	});
+});
+
+describe('how much a message may hold', () => {
+	const fits = (type: string, length: number, host = true) => messageFits(length, type, host);
+
+	it('is 4 MB for the script and a whole game, and 1 MB for a grimoire sent on every change', () => {
+		for (const type of ['script', 'grimoire']) {
+			expect(fits(type, 4_000_000)).toBe(true);
+			expect(fits(type, 4_000_001)).toBe(false);
+			expect(fits(type, 100_000, false)).toBe(false);
+		}
+		expect(fits('grim-view', 1024 * 1024)).toBe(true);
+		expect(fits('grim-view', 1024 * 1024 + 1)).toBe(false);
+		expect(fits('publish', 256 * 1024 + 1)).toBe(false);
 	});
 });
 

@@ -10,6 +10,7 @@
  */
 import type { Script } from '#lib/core/data/index.ts';
 import { liveGamePath } from '#lib/core/sync/live-games.ts';
+import { withPictures } from '#lib/core/sync/grimoire-pictures.ts';
 import type { ClientMessage, SharedGrimoire, TownView } from '#lib/core/sync/room.ts';
 import { parseTownSound } from '#lib/core/sync/room-sound.ts';
 import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
@@ -69,7 +70,8 @@ export class RoomTown {
 					// The game runs again, or a new one began: the finished grimoire goes.
 					if (!m.ended) this.revealed = undefined;
 				} else if (m.type === 'reveal') {
-					this.revealed = { gameId: m.gameId, grimoire: m.grimoire };
+					const grimoire = withPictures(m.grimoire, this.script, true);
+					this.revealed = { gameId: m.gameId, grimoire };
 				} else if (m.type === 'unreveal') {
 					if (this.revealed?.gameId === m.gameId) this.revealed = undefined;
 				} else if (m.type === 'script') this.script = m.script;

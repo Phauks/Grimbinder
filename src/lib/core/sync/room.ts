@@ -35,7 +35,7 @@ import { mayMessage, withoutMessages, type PlayerMessage } from './room-messages
 import { deskChats, ownChat } from './storyteller-chat.ts';
 import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { seatPresence } from './seat-presence.ts';
-import { grimViewersOf, MAX_GRIMOIRE_BYTES } from './shared-grimoire.ts';
+import { grimViewersOf, MAX_GRIMOIRE_BYTES, MAX_WHOLE_GAME_BYTES } from './shared-grimoire.ts';
 import { slowPlayView, type SlowRoomState } from './slow-room.ts';
 import { slowHostView, slowNominees } from './slow-votes.ts';
 import { standInView, type StandInRoom } from './room-stand-in.ts';
@@ -78,6 +78,7 @@ import {
 export {
 	isSharedGrimoire,
 	MAX_GRIMOIRE_BYTES,
+	MAX_WHOLE_GAME_BYTES,
 	grimViewersOf,
 	setGrimViewers,
 	type SharedGrimoire
@@ -670,7 +671,7 @@ const MAX_MESSAGE_BYTES = 64 * 1024;
 export const MAX_HOST_MESSAGE_BYTES = 256 * 1024;
 
 /** The Storyteller's messages that may carry a whole grimoire, or a table's large decks. */
-const GRIMOIRE_MESSAGES = ['grimoire', 'grim-view', 'reveal', 'night-info', 'table-script-change'];
+const GRIMOIRE_MESSAGES = ['grim-view', 'reveal', 'night-info', 'table-script-change'];
 
 /**
  * Whether the room takes a message of `length` from this device: a phone's are small but for
@@ -681,6 +682,7 @@ export function messageFits(length: number, type: string, host: boolean): boolea
 	if (type === 'voice-answer') return length <= MAX_HOST_MESSAGE_BYTES;
 	if (!host) return length <= MAX_MESSAGE_BYTES;
 	if (type === 'script') return length <= MAX_SCRIPT_BYTES;
+	if (type === 'grimoire') return length <= MAX_WHOLE_GAME_BYTES;
 	return length <= (GRIMOIRE_MESSAGES.includes(type) ? MAX_GRIMOIRE_BYTES : MAX_HOST_MESSAGE_BYTES);
 }
 

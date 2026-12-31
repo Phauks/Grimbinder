@@ -1,6 +1,7 @@
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { PublicCorner, PublicLook } from '#lib/core/sync/public-projection.ts';
+import { NO_PLACES, picturePlaces, type PicturePlaces } from '#lib/core/sync/grimoire-pictures.ts';
 import { seatChanges } from '#lib/core/sync/room-seating.ts';
 import { scriptToSend } from '#lib/core/sync/room.ts';
 import { seatRoles } from '#lib/core/sync/seat-roles.ts';
@@ -33,6 +34,8 @@ export class HostTable {
 	#script: Script | undefined;
 	/** The game's script as it was when `#script` was last made from it, as text. */
 	#following: string | undefined;
+	/** Where the room's script has each picture, for every shared grim to leave them out. */
+	places = $state.raw<PicturePlaces>(NO_PLACES);
 	#roles: SentRoles | undefined;
 	#choosing = false;
 	#ended:
@@ -112,10 +115,10 @@ export class HostTable {
 				const text = JSON.stringify(script);
 				if (text === this.#following) return;
 				this.#following = text;
-				if (!needsRedrawing(script)) return this.#sendScript(script);
+				if (!needsRedrawing(script)) return this.#sendScript(script, script);
 				void redrawn(script).then((ready) => {
 					// Another script, or another game, may have come meanwhile.
-					if (this.#following === text) this.#sendScript(ready);
+					if (this.#following === text) this.#sendScript(script, ready);
 				});
 			});
 			// The character art and Workshop items offered to the phones (host-offers.svelte.ts).
@@ -128,8 +131,10 @@ export class HostTable {
 		});
 	}
 
-	#sendScript(script: Script): void {
-		this.#script = scriptToSend(script);
+	/** Sends the game's `script` as `ready`, its pictures drawn for other devices. */
+	#sendScript(script: Script, ready: Script): void {
+		this.#script = scriptToSend(ready);
+		this.places = picturePlaces(script, this.#script);
 		this.#host.send({ type: 'script', script: this.#script });
 	}
 
