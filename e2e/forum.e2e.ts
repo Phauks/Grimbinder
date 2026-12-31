@@ -14,7 +14,8 @@ import { goTo, menuAt } from './shell.ts';
 // enough. Who may do what is in worker/forum/forum.test.ts; these are the screens.
 
 const posts = (page: Page) => page.getByTestId('forum-posts').getByRole('listitem');
-const replies = (page: Page) => page.getByTestId('forum-replies').getByRole('listitem');
+/** Every reply on the page, the answer first. */
+const replies = (page: Page) => page.getByTestId(/^forum-(answer|replies)$/).getByRole('listitem');
 
 test('the forum is in the menu, and asks someone signed out to sign in', async ({ page }) => {
 	await page.goto('/');
@@ -50,13 +51,22 @@ test('someone starts a post, answers in it and marks what settled it', async ({ 
 	const terms = rules.getByTestId('forum-terms').getByRole('link');
 	await expect(terms).toHaveCount(4);
 	await rules.getByRole('button', { name: 'Accept' }).tap();
-	await expect(form.getByRole('button', { name: 'Post' })).toBeDisabled();
-	await form.getByLabel('Title').fill(title);
+	// Its button shows what is missing.
+	await form.getByRole('button', { name: 'Post' }).tap();
+	const titleBox = form.getByRole('textbox', { name: 'Title' });
+	await expect(titleBox).toBeFocused();
+	await expect(titleBox).toHaveAttribute('aria-invalid', 'true');
+	await titleBox.fill(title);
 	await form
 		.getByRole('textbox', { name: 'Post' })
 		.fill('Who dies?\n\nSee https://example.com/tie');
 	await form.getByRole('combobox', { name: 'Board' }).tap();
 	await page.getByRole('option', { name: 'Rulings' }).tap();
+	// Closed before it was sent, it is all still there.
+	await form.getByRole('button', { name: 'Cancel' }).tap();
+	await page.getByRole('button', { name: 'New post' }).tap();
+	await expect(titleBox).toHaveValue(title);
+	await expect(form.getByRole('combobox', { name: 'Board' })).toContainText('Rulings');
 	await form.getByRole('button', { name: 'Post' }).tap();
 
 	// Its own page, where a new account's address is only words.
@@ -65,8 +75,15 @@ test('someone starts a post, answers in it and marks what settled it', async ({ 
 	await expect(page.getByTestId('page-facts')).toContainText('Rulings');
 	await expect(page.getByRole('link', { name: 'https://example.com/tie' })).toHaveCount(0);
 
-	await page.getByRole('textbox', { name: 'Your reply' }).fill('Nobody.');
-	await page.getByRole('button', { name: 'Reply', exact: true }).tap();
+	// Reply in the top bar goes to the box, and what is typed there outlives a reload.
+	const box = page.getByRole('textbox', { name: 'Your reply' });
+	await page.getByTestId('page-actions').getByRole('button', { name: 'Reply' }).tap();
+	await expect(box).toBeFocused();
+	await box.fill('Nobody.');
+	await page.reload();
+	await expect(box).toHaveValue('Nobody.');
+	await page.getByRole('button', { name: 'Reply', exact: true }).last().tap();
+	await expect(box).toHaveValue('');
 	await expect(replies(page)).toHaveCount(1);
 	await replies(page)
 		.getByRole('button', { name: /^Reply to / })
@@ -81,7 +98,10 @@ test('someone starts a post, answers in it and marks what settled it', async ({ 
 		.getByRole('button', { name: /^More for / })
 		.tap();
 	await page.getByRole('menuitem', { name: 'Mark as the answer' }).tap();
-	await expect(replies(page).first()).toContainText('Answer');
+	await expect(page.getByTestId('forum-answer').getByRole('listitem')).toHaveText([
+		/Answer.*Nobody\./s,
+		/Thank you\./
+	]);
 	await expectNothingCovered(page);
 
 	// Back in the list: settled, with both replies counted, and found by its words.
@@ -205,6 +225,52 @@ test('the pages of the list are at the bottom of the screen, however many posts 
 	await page.goto('/forum');
 	await expect(foot).toHaveText('4 posts');
 	await atBottom();
+});
+
+test('a long post has its answer first and its replies in pages', async ({ page }) => {
+	await signIn(page, forumEmail());
+	await mayWrite(page);
+	const words = { writer: { username: 'priya', icon: null }, at: 1, links: true, mine: false };
+	const thread = {
+		post: {
+			n: 5,
+			board: 'rulings',
+			title: 'A long one',
+			writer: words.writer,
+			at: 1,
+			lastAt: 1,
+			replies: 120,
+			pinned: false,
+			closed: false,
+			settled: true
+		},
+		accepted: true,
+		words: { ...words, text: 'Who dies?' },
+		replies: Array.from({ length: 120 }, (_, i) => ({
+			...words,
+			id: `r${i + 1}`,
+			text: `Reply number ${i + 1}.`,
+			settled: i === 80
+		}))
+	} satisfies ForumThread;
+	await page.route('**/api/forum/posts/5', (route) => route.fulfill({ json: thread }));
+	await page.goto('/forum/5');
+	await expect(page.getByTestId('forum-answer')).toContainText('Reply number 81.');
+	await expect(page.getByRole('heading', { name: 'Other replies' })).toContainText('119');
+	const others = page.getByTestId('forum-replies').getByRole('listitem');
+	await expect(others).toHaveCount(50);
+	const foot = page.getByTestId('page-foot');
+	await foot.getByRole('button', { name: 'Next page' }).tap();
+	await expect(others.first()).toContainText('Reply number 51.');
+	await expect(others.first()).toBeInViewport({ ratio: 1 });
+	await expect(page).toHaveURL(/\/forum\/5#page=2$/);
+	await foot.getByRole('button', { name: 'Next page' }).tap();
+	await expect(others).toHaveCount(19);
+	await page.reload();
+	await expect(others).toHaveCount(19);
+	await page.getByTestId('page-actions').getByRole('button', { name: 'Reply' }).tap();
+	await expect(page.getByRole('textbox', { name: 'Your reply' })).toBeInViewport({ ratio: 1 });
+	await expectNothingCovered(page);
 });
 
 test('three people report a post, and it is hidden until an admin looks', async ({

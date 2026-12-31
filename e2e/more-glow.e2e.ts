@@ -70,6 +70,9 @@ test("the sidebar's places glow, and a bar pinned to the foot hides none of them
 // inside of the box, it shows under every line, even single lines". A name badge's tap area is
 // taller than its line, and counted as more to scroll to.
 test("an ended game's History glows only for words that are past an edge", async ({ page }) => {
+	// Tall enough for the whole of History under an upright tablet's board.
+	const { width, height } = page.viewportSize()!;
+	await page.setViewportSize({ width, height: Math.round(height * 1.1) });
 	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();

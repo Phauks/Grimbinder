@@ -64,10 +64,14 @@ async function textContrast(target: Locator): Promise<number> {
 		// Fills from the element outwards; a background-image tint sits over its own fill.
 		const layers: Rgba[] = [];
 		for (let node: Element | null = el; node; node = node.parentElement) {
-			const style = getComputedStyle(node);
-			const tint = style.backgroundImage.startsWith('linear-gradient')
-				? parse(style.backgroundImage.slice('linear-gradient('.length))
-				: undefined;
+			// A game's sidebar draws its page behind its views, shaded only at the fold, clear of
+			// the words (ui/layout/book.css).
+			const book = node.matches('[data-look="book"]');
+			const style = getComputedStyle(node, book ? '::after' : null);
+			const tint =
+				!book && style.backgroundImage.startsWith('linear-gradient')
+					? parse(style.backgroundImage.slice('linear-gradient('.length))
+					: undefined;
 			if (tint) layers.push(tint);
 			const fill = parse(style.backgroundColor);
 			if (fill && fill[3] > 0) layers.push(fill);
