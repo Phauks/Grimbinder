@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
+import { titleLines } from './page-actions.ts';
 
 // Trevor (2026-10-17): every page reached from the sidebar uses the same page structure
 // (src/lib/ui/layout/Page.svelte). The preview route renders every slot.
@@ -87,6 +88,12 @@ async function checkBars(page: Page, pages: [string, string][], height: number, 
 		}, laptop);
 		expect(found.outside, `${path}: controls past the bar's edge`).toEqual([]);
 		expect(found.nameless, `${path}: buttons with no name`).toBe(0);
+		if (laptop) continue;
+		// The search and the page's own icons leave a narrow phone's title on one line.
+		const size = page.viewportSize()!;
+		await page.setViewportSize({ ...size, width: 360 });
+		await expect.poll(() => titleLines(page), `${path}: lines of the title at 360`).toBe(1);
+		await page.setViewportSize(size);
 	}
 }
 

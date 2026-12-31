@@ -38,6 +38,18 @@ export async function expectPageAction(
 	await expect(page.getByRole('menu')).toHaveCount(0);
 }
 
+/** How many lines a page's title takes in its bar. */
+export function titleLines(page: Page): Promise<number> {
+	return page
+		.getByTestId('page-bar')
+		.locator('.title-text')
+		.evaluate((el) => {
+			const words = document.createRange();
+			words.selectNodeContents(el);
+			return new Set([...words.getClientRects()].map((line) => line.top)).size;
+		});
+}
+
 /** Opens Search's "More filters", which holds Tags, Type and AI use, and returns what it shows. */
 export async function moreFilters(page: Page): Promise<Locator> {
 	const shown = page.getByRole('dialog', { name: 'More filters' });

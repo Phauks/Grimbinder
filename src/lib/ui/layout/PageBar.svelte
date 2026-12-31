@@ -280,6 +280,9 @@
 	.bar:global([data-names]) :is(.actions, .spelled) {
 		gap: var(--space-2);
 	}
+	.bar:not(:global([data-names])) .actions + .search {
+		margin-inline-start: calc(-1 * var(--space-3)); /* overlap-ok: takes back the bar's gap */
+	}
 	/* The last icon's own tap target is part of the space at the end. */
 	.bar:has(.search),
 	.bar:not(:global([data-names])):has(.actions) {
