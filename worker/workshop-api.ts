@@ -10,6 +10,7 @@ import type {
 	WorkshopPublishResult
 } from '../src/lib/core/workshop/workshop.ts';
 import type { WorkshopGameNames } from '../src/lib/core/workshop/workshop-game-names.ts';
+import type { WorkshopCloseUp } from '../src/lib/core/workshop/close-up-kinds.ts';
 import type { WorkshopOutside } from '../src/lib/core/workshop/workshop-outside.ts';
 import type {
 	WorkshopReviewRequest,
@@ -107,6 +108,8 @@ export interface WorkshopApi {
 	/** The numbers of every item the account published or works on. */
 	numbers(account: string): Promise<WorkshopNumbers>;
 	file(id: string, version?: number, reader?: Reader): Promise<WorkshopDownload | undefined>;
+	/** What its picture shows of it in use; missing from an older data Worker. */
+	closeUp(id: string, version?: number, reader?: Reader): Promise<WorkshopCloseUp | undefined>;
 	/** One of its pictures; `admin` opens a hidden item's. */
 	picture(id: string, hash: string, reader?: Reader): Promise<ServedPicture | undefined>;
 	publish(
