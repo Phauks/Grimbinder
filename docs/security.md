@@ -79,7 +79,7 @@ Every file is read by our own code before anyone else gets it, and is never run.
 | Script, game, mode or other shared file | `checkSharedFile` or its own reader: JSON of that kind       | 256 KB to 8 MB |
 | Picture for a room                      | type (`isRoomImageType`), size and hash                      | 1.5 MB         |
 | Player's own picture                    | the same                                                     | 128 KB         |
-| An account's own pictures and sounds    | size and hash; sent back only to that account, as a download | 6 MB           |
+| An account's own pictures and sounds    | size and hash; sent back only to that account, as a download | 8.5 MB         |
 
 ## Answers and connections
 

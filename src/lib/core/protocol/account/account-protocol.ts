@@ -93,8 +93,14 @@ export const DOC_KINDS = [
 	'media'
 ] as const;
 export type DocKind = (typeof DOC_KINDS)[number];
-/** A profile document's body as JSON text. Scripts are a few KB. */
-export const MAX_DOC_BYTES = 1_000_000;
+/**
+ * A profile document's body as JSON text, in characters: the largest script Import takes, and a
+ * game played with it (Trevor, 2026-12-31: "Sync needs to match limit for mb"). At 3 bytes a
+ * character it still fits in one value of the account's database, which holds 8 MB.
+ */
+export const MAX_DOC_BYTES = 2_500_000;
+/** What a request says about its documents besides their bodies. */
+export const REQUEST_ROOM = 20_000;
 /** Documents per kind in one profile, but for the kinds in `MAX_DOCS_OF`. */
 const MAX_DOCS_PER_KIND = 500;
 /** Kinds that grow with every game played, and the one that holds several kinds of item. */
