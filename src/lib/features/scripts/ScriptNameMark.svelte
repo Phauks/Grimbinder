@@ -1,17 +1,13 @@
 <script lang="ts">
 	import type { Attachment } from 'svelte/attachments';
-	import { FONTS, fontVariables, loadFont } from '#lib/ui/fonts/catalogue.ts';
-	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
-	import { resolveNameMarkFont } from '#lib/ui/preferences.ts';
-	import { preferences } from '#lib/ui/preferences.svelte.ts';
-	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
+	import { useLettering } from '#lib/ui/fonts/lettering.svelte.ts';
 
 	/**
 	 * A script's name styled like a logo, for a script with no logo wherever its logo would
 	 * stand on its own (Trevor, 2026-10-27: "default writing the name of the script ... with
 	 * appropriate font"; 2026-10-28: "in all locations it would show up"): the board's middle
 	 * (BoardLogo) and the grim cover. In saloon lettering (Trevor, 2026-12-31), or the headings
-	 * font when someone chose one (resolveNameMarkFont), filling the box the caller gives its
+	 * font when someone chose one (useLettering), filling the box the caller gives its
 	 * parent, smaller for a long name. Beside a name already written out (a title line, a
 	 * list row), the logo's slot stays empty instead, so the name is never shown twice.
 	 */
@@ -21,27 +17,7 @@
 
 	let { name }: Props = $props();
 
-	const font = $derived(
-		resolveNameMarkFont(
-			name,
-			preferences.current,
-			screenTheme.current ?? preferences.theme,
-			madeFonts.current
-		)
-	);
-	// The font whose letters are in: the name is fitted again then, as they may be wider.
-	let ready = $state('');
-	$effect(() => {
-		const id = font;
-		let gone = false;
-		void loadFont(id)
-			.then(() => document.fonts?.load(`${FONTS[id].displayWeight} 1em "${FONTS[id].family}"`))
-			.catch(() => {})
-			.then(() => {
-				if (!gone) ready = id;
-			});
-		return () => (gone = true);
-	});
+	const lettering = useLettering(() => name);
 
 	/**
 	 * Sizes the name to fill its box (Trevor, 2026-10-27: a long name gets smaller rather than
@@ -49,7 +25,7 @@
 	 * word whole, and all the lines its height. Measured again when the box changes size and
 	 * once the fonts have loaded.
 	 */
-	function fitName(words: string, letters: string): Attachment<HTMLElement> {
+	function fitName(words: string, letters: string | undefined): Attachment<HTMLElement> {
 		void [words, letters];
 		return (node) => {
 			const box = node.parentElement;
@@ -86,13 +62,8 @@
 	}
 </script>
 
-<span
-	class="name-mark"
-	class:saloon={font === 'rye'}
-	data-font={font}
-	style={Object.entries(fontVariables({ heading: font }))
-		.map(([key, value]) => `${key}: ${value}`)
-		.join(';')}><span class="text" {@attach fitName(name, ready)}>{name}</span></span
+<span class="name-mark" class:saloon={lettering.font === 'rye'} style={lettering.style}
+	><span class="text" {@attach fitName(name, lettering.ready)}>{name}</span></span
 >
 
 <style>
