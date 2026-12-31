@@ -4,8 +4,8 @@
  * a part is finished once a merged change names its ID in brackets in its title, such as
  * "Savant info generator (L2)", and an item is done once all its parts and listed PRs are.
  * Only the features are shown, grouped by the area of the app they belong to (Trevor,
- * 2026-10-30). Add a new plan ID to the feature it belongs to, or a new feature for it in its
- * area; bug fixes and polish need no item. Never tick anything by hand.
+ * 2026-10-30). It stays empty, so add nothing (Trevor, 2026-11-06: "you can keep the
+ * functionality, but remove entries").
  */
 
 /**

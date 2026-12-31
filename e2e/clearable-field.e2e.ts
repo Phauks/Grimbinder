@@ -7,6 +7,8 @@ test('a text field clears with its X or Esc, keeping focus', async ({ page }) =>
 	const search = page.getByRole('searchbox').first();
 	const clear = page.getByRole('button', { name: 'Clear', exact: true }).first();
 	await expect(clear).toBeDisabled();
+	// The bar above makes room once the fonts are in.
+	await page.evaluate(() => document.fonts.ready);
 	const before = await clear.boundingBox();
 	await search.fill('Outlaw');
 	await expect(clear).toBeEnabled();

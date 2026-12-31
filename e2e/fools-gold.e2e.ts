@@ -73,18 +73,21 @@ test('one phone passed round: a fake from each but one, then the Prospector pick
 	await expect(fake).toBeDisabled();
 	// A seat round the table picks its answer, as the list does.
 	const [one, two] = names.filter((name) => name !== realGold);
+	// By the end of its words, who gave it: a real answer can hold a name ("Alcalá", "Beautiful").
+	const from = (name: string) =>
+		list.getByRole('button', { name: new RegExp(`\\b${name}( (Fake|Real))?$`) });
 	await page.getByTestId('table-seat-' + ['Alex', ...names].indexOf(one)).tap();
-	await expect(list.getByRole('button', { name: one })).toHaveAttribute('aria-pressed', 'true');
+	await expect(from(one)).toHaveAttribute('aria-pressed', 'true');
 	await fake.tap();
-	await expect(list.getByRole('button', { name: one })).toBeDisabled();
+	await expect(from(one)).toBeDisabled();
 	await expect(page.getByRole('button', { name: 'Stop, keep 1' })).toBeVisible();
-	await list.getByRole('button', { name: two }).tap();
+	await from(two).tap();
 	await fake.tap();
 
 	await expect(page.getByTestId('wildheart-fools-gold-outcome')).toHaveText(
 		'Alex found every fake.'
 	);
-	await expect(list.getByRole('button', { name: realGold })).toContainText('Real');
+	await expect(from(realGold)).toContainText('Real');
 	const sources = page.getByTestId('wildheart-fools-gold-sources').getByRole('link');
 	await expect(sources.first()).toHaveAttribute('href', /^https:\/\/en\.wikipedia\.org\/wiki\/./);
 	await expect(sources.last()).toHaveAttribute(
