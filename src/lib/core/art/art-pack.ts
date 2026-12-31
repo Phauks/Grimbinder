@@ -20,10 +20,10 @@ export const ART_PACK_KIND = 'art-pack';
 /** Bumped when the format changes incompatibly; a file in another format doesn't load. */
 export const ART_PACK_FORMAT = 1;
 /**
- * The largest pack file, in characters of JSON: one stored value in a room or the Workshop must
- * stay under Cloudflare's 2 MB (Durable Object SQLite storage limits).
+ * The largest pack file, in characters of JSON, the same as a script's (Trevor, 2026-12-31: 1.9 MB
+ * "seems like a weird size"): 184 characters with a good and an evil picture each came to 1 MB.
  */
-export const MAX_ART_PACK_CHARS = 1_900_000;
+export const MAX_ART_PACK_CHARS = 2_000_000;
 /** The most characters one pack may name. */
 export const MAX_ART_CHARACTERS = 1000;
 export const MAX_ART_NAME = 60;

@@ -1,9 +1,14 @@
 /** The script in a room: what the room takes from the Storyteller's device and passes on. */
 import type { Script } from '#lib/core/data/index.ts';
 import { readItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
+import { scriptForPhone } from './own-files.ts';
 
-/** A script's own characters (homebrew) carry their text and images, so it can be large. */
-export const MAX_SCRIPT_BYTES = 256 * 1024;
+/**
+ * The largest script a room takes (Trevor, 2026-12-31: "should have parity, all users should get
+ * same files"): twice what Import does, since a browser that can't write WebP redraws a script's
+ * pictures as larger PNGs. One stored value holds it (Cloudflare allows 8 MB).
+ */
+export const MAX_SCRIPT_BYTES = 4_000_000;
 
 /**
  * A light shape check of a script from the Storyteller's device: the room only stores and
@@ -34,11 +39,15 @@ export function relayedScript(script: Script): Script {
 	return read ? { ...rest, languages: read } : rest;
 }
 
-/** A script the Storyteller's device sends: without its languages when they don't fit. */
+/**
+ * A script the Storyteller's device sends: without its languages when they don't fit, and then
+ * without its pictures, so players never go without the script itself.
+ */
 export function scriptToSend(script: Script): Script {
 	// Room for the message around it.
-	if (!script.languages || JSON.stringify(script).length < MAX_SCRIPT_BYTES - 1024) return script;
+	const fits = (s: Script) => JSON.stringify(s).length < MAX_SCRIPT_BYTES - 1024;
+	if (fits(script)) return script;
 	const rest = { ...script };
 	delete rest.languages;
-	return rest;
+	return fits(rest) ? rest : scriptForPhone(rest, false);
 }

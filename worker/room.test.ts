@@ -50,6 +50,28 @@ async function seatedRoom() {
 /** Everything a phone was ever sent, to search for what it must not know. */
 const heard = (phone: RoomPhone) => JSON.stringify(phone.messages);
 
+describe('a script that holds its pictures', () => {
+	// Trevor, 2026-12-31: "should have parity, all users should get same files".
+	it('reaches players whole at 3.9 MB, those here and those who join later', async () => {
+		const { code, host, phones } = await seatedRoom();
+		const image = `data:image/png;base64,${'A'.repeat(3_900_000)}`;
+		const script = {
+			meta: { name: 'Dusk' },
+			entries: [
+				{ kind: 'custom', character: { id: 'lamp', name: 'Lamp', special: [], image } },
+				{ kind: 'official', id: 'cardcounter' }
+			]
+		};
+		host.send({ type: 'script', script: script as never });
+		const later = await RoomPhone.connect(code, 'player');
+		for (const phone of [...phones, later]) {
+			await phone.until(() => phone.last('script'), 'the script');
+			// Not `toEqual`: a failure would print the picture.
+			expect(JSON.stringify(phone.last('script')!.script) === JSON.stringify(script)).toBe(true);
+		}
+	});
+});
+
 describe('opening and joining a room', () => {
 	it('needs the key it was opened with to be its Storyteller', async () => {
 		const { code, host } = await openRoom();

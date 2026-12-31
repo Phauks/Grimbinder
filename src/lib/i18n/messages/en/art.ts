@@ -23,7 +23,7 @@ export const art = {
 	'art.deleteConfirm': 'Delete {name}?',
 	'art.problem.not-a-pack': "This file isn't an art pack.",
 	'art.problem.other-format': 'This art pack was made for another version of the app.',
-	'art.problem.too-large': 'This art pack is too large (1.9 MB at most).',
+	'art.problem.too-large': 'This art pack is too large (2 MB at most).',
 	'art.problem.no-id': 'This art pack has no ID.',
 	'art.problem.no-name': 'Give the art pack a name.',
 	'art.problem.too-long': "The art pack's {where} is too long.",

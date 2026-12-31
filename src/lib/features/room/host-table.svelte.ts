@@ -1,6 +1,7 @@
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { PublicCorner, PublicLook } from '#lib/core/sync/public-projection.ts';
+import { NO_PLACES, picturePlaces, type PicturePlaces } from '#lib/core/sync/grimoire-pictures.ts';
 import { seatChanges } from '#lib/core/sync/room-seating.ts';
 import { scriptToSend } from '#lib/core/sync/room.ts';
 import { seatRoles } from '#lib/core/sync/seat-roles.ts';
@@ -12,6 +13,7 @@ import type { BoardNotes } from './board-notes.ts';
 import { followOffers } from './host-offers.svelte.ts';
 import type { RoomHost } from './host.svelte.ts';
 import { publishedTable, type Published } from './player-nominations.svelte.ts';
+import { needsRedrawing, redrawn } from './room-script-pictures.ts';
 import { rolesMessage, type SentRoles } from './roles-shown.svelte.ts';
 import { tableState } from './table-state.svelte.ts';
 
@@ -30,6 +32,10 @@ export class HostTable {
 	#corner = $state<{ gameId: string; corner: PublicCorner }>(); // For phones' corners (showCorner).
 	#published: Published | undefined;
 	#script: Script | undefined;
+	/** The game's script as it was when `#script` was last made from it, as text. */
+	#following: string | undefined;
+	/** Where the room's script has each picture, for every shared grim to leave them out. */
+	places = $state.raw<PicturePlaces>(NO_PLACES);
 	#roles: SentRoles | undefined;
 	#choosing = false;
 	#ended:
@@ -105,10 +111,15 @@ export class HostTable {
 				}
 			});
 			$effect(() => {
-				const script = scriptToSend($state.snapshot(game.game.script) as Script);
-				if (JSON.stringify(script) === JSON.stringify(this.#script)) return;
-				this.#script = script;
-				host.send({ type: 'script', script });
+				const script = $state.snapshot(game.game.script) as Script;
+				const text = JSON.stringify(script);
+				if (text === this.#following) return;
+				this.#following = text;
+				if (!needsRedrawing(script)) return this.#sendScript(script, script);
+				void redrawn(script).then((ready) => {
+					// Another script, or another game, may have come meanwhile.
+					if (this.#following === text) this.#sendScript(script, ready);
+				});
 			});
 			// The character art and Workshop items offered to the phones (host-offers.svelte.ts).
 			this.#resendNeeds = followOffers(
@@ -118,6 +129,13 @@ export class HostTable {
 				(clock) => (this.board.clock = clock)
 			);
 		});
+	}
+
+	/** Sends the game's `script` as `ready`, its pictures drawn for other devices. */
+	#sendScript(script: Script, ready: Script): void {
+		this.#script = scriptToSend(ready);
+		this.places = picturePlaces(script, this.#script);
+		this.#host.send({ type: 'script', script: this.#script });
 	}
 
 	/** The board's corner now (corner-lines.ts), for each phone's grim too (Trevor, 2026-10-24). */
@@ -227,6 +245,6 @@ export class HostTable {
 	clear(): void {
 		this.#stopWatching?.();
 		this.game = this.#published = this.published = this.#script = this.#roles = undefined;
-		this.#ended = this.#result = this.ended = undefined;
+		this.#ended = this.#result = this.ended = this.#following = undefined;
 	}
 }

@@ -7,7 +7,12 @@ import {
 } from '#lib/core/engine/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { seatPictures } from '#lib/core/sync/room-pictures.ts';
-import { MAX_GRIMOIRE_BYTES, type SharedGrimoire } from '#lib/core/sync/room.ts';
+import { grimoireToSend } from '#lib/core/sync/grimoire-pictures.ts';
+import {
+	MAX_GRIMOIRE_BYTES,
+	MAX_WHOLE_GAME_BYTES,
+	type SharedGrimoire
+} from '#lib/core/sync/room.ts';
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
 import { stageTimer } from '#lib/core/sync/slow-stage.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
@@ -76,14 +81,11 @@ export class HostGrimoire {
 	 */
 	reveal(game: OpenGame, choices: ShareChoices, notes?: BoardNotes): boolean {
 		const gameId = game.game.gameId;
-		const message = {
-			type: 'reveal',
-			gameId,
-			grimoire: this.shared(game, choices, notes)
-		} as const;
+		const grimoire = this.shared(game, choices, notes);
+		const message = { type: 'reveal', gameId, grimoire: this.#sent(grimoire) } as const;
 		if (JSON.stringify(message).length > MAX_GRIMOIRE_BYTES) return false;
 		if (!this.#host.send(message)) return false;
-		this.revealed = { gameId, grimoire: message.grimoire, choices };
+		this.revealed = { gameId, grimoire, choices };
 		return true;
 	}
 
@@ -124,6 +126,11 @@ export class HostGrimoire {
 		};
 	}
 
+	/** A grimoire as players' devices are sent it: they have the script's pictures already. */
+	#sent(grimoire: SharedGrimoire): SharedGrimoire {
+		return grimoireToSend(grimoire, this.#host.table.places);
+	}
+
 	/** Sends `game`'s grimoire again as it changes, while anyone may see it; runs in an effect. */
 	follow(game: OpenGame, notes?: () => BoardNotes): void {
 		const { gameId } = game.game;
@@ -135,7 +142,7 @@ export class HostGrimoire {
 		const timer = stage ? stageTimer(stage) : liveDayTimer.shared;
 		this.#queue({
 			whole: { ...this.drawn(gameId, saved, board), timer },
-			shared: { ...this.drawn(gameId, sharedSave(saved, this.choices), board), timer }
+			shared: this.#sent({ ...this.drawn(gameId, sharedSave(saved, this.choices), board), timer })
 		});
 	}
 
@@ -154,15 +161,15 @@ export class HostGrimoire {
 
 	send(): void {
 		if (!this.#made) return;
-		const fits = (m: unknown) => JSON.stringify(m).length <= MAX_GRIMOIRE_BYTES;
+		const fits = (m: unknown, most: number) => JSON.stringify(m).length <= most;
 		if (this.#wanted || this.toTransfer || this.#forStandIn) {
 			const whole = { type: 'grimoire', grimoire: this.#made.whole } as const;
-			if (fits(whole)) this.#host.send(whole);
+			if (fits(whole, MAX_WHOLE_GAME_BYTES)) this.#host.send(whole);
 		}
 		if (!this.viewers.length) return;
 		const shared = { type: 'grim-view', grimoire: this.#made.shared } as const;
 		// Said only for Grim view: an admin's watching shows nowhere here.
-		this.tooLarge = !fits(shared);
+		this.tooLarge = !fits(shared, MAX_GRIMOIRE_BYTES);
 		if (!this.tooLarge) this.#host.send(shared);
 	}
 
