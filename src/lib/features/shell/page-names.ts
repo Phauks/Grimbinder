@@ -22,6 +22,7 @@ export const PAGE_NAMES = {
 	'/workshop/updates': 'workshop.updates.title',
 	'/workshop/my-items': 'workshop.mine.title',
 	'/workshop/my-items/your-statistics': 'workshop.numbers.title',
+	'/workshop/how-it-fits-together': 'workshop.fits.title',
 	'/workshop/categories': 'workshop.categories.title',
 	'/workshop/file-guide': 'workshop.guide.title',
 	'/library': 'shell.navLibrary',

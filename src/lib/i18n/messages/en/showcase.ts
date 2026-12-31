@@ -77,6 +77,8 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
+	'showcase.movePanels': 'Panels you can move',
+	'showcase.movePanelsLine': 'Keep chat, notes or the night list beside the board, on either side.',
 	'showcase.paneWindow': 'Sidebar in its own window',
 	'showcase.paneWindowLine':
 		'Put the sidebar on a second screen, and give the board the whole window.',
@@ -204,6 +206,10 @@ export const showcase = {
 	'showcase.updatesLine': 'New versions of your items, and new ones from creators you follow.',
 	'showcase.discover': 'Discover',
 	'showcase.discoverLine': 'Suggestions for your table and the games you play.',
+	'showcase.fits': 'How it fits together',
+	'showcase.fitsLine': 'Every kind of Workshop item, and what it goes in.',
+	'showcase.tour': 'Tour',
+	'showcase.tourLine': 'How a game goes, in four steps.',
 	'showcase.categories': 'Categories',
 	'showcase.categoriesLine': 'The Workshop by game, then by kind of item.',
 	'showcase.charts': 'Charts',
@@ -358,9 +364,9 @@ export const showcase = {
 		'A page for OBS with the table, timer and votes. It only shows people who say yes.',
 	'showcase.streamerMode': 'Streamer mode',
 	'showcase.streamerModeLine':
-		'Hides join codes, links and your email while you stream your screen.',
+		'Hides room codes, links and your email while you stream your screen.',
 	'showcase.sharedThemesLine':
-		'Save your colors and styles as a theme, or use one from the Workshop.',
+		'Save your colours and styles as a theme, or use one from the Workshop.',
 	'showcase.converters': 'Converters',
 	'showcase.convertersLine': 'Turn a script for one game into the same script for another.',
 	'showcase.nominationClocks': 'Nomination clocks',

@@ -249,6 +249,7 @@
 		   page: this view is in the top layer and must still take taps. */
 		pointer-events: auto;
 		/* It covers the pane and the bottom bar too, so its background doesn't stop at them. */
+		--beside-start: 0rem;
 		--beside-end: 0rem;
 		--beside-bottom: 0rem;
 		--surface: var(--player-view-surface);

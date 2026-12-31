@@ -48,21 +48,12 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		],
 		// Everything about other people (Trevor, 2026-12-25).
 		Social: ['Messages', 'Friends', 'Groups', 'Extensions', 'Rulings', 'Forum'],
-		// History sits under You with Profile (Trevor, 2026-10-29), and Achievements has a page of
-		// its own there (Trevor, 2026-12-24).
-		You: ['Profile', 'Achievements', 'History', 'Use a Code'],
+		// History sits under You with Profile (Trevor, 2026-10-29). Achievements joins them, and News
+		// and Roadmap join App, once they have something (Trevor, 2026-12-31).
+		You: ['Profile', 'History', 'Use a Code'],
 		// Apart from App, which was getting long (Trevor, 2026-12-26).
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
-		App: [
-			'About',
-			'News',
-			'Contribute',
-			'Downloads',
-			'Developers',
-			'Changelog',
-			'Roadmap',
-			'Credits'
-		],
+		App: ['About', 'Contribute', 'Downloads', 'Developers', 'Changelog', 'Credits'],
 		Legal: ['Privacy', 'Terms', 'Age Requirements', 'Security and Rules']
 	};
 	for (const [section, names] of Object.entries(places)) {

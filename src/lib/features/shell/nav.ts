@@ -203,6 +203,9 @@ const TEAM_ITEM: NavItem = place('team', '/team', 'protected');
 /** Posts and videos from the admins, second under App (plan M211; Trevor, 2026-12-27). */
 export const NEWS_ITEM: NavItem = place('news', '/news', 'news');
 
+/** What is coming, under App; no row while it has no entries (nav-rows.ts). */
+export const ROADMAP_ITEM: NavItem = place('roadmap', '/roadmap', 'forward');
+
 /**
  * The app's own pages, under "App" after Help: what the footer held before it went (2026-10-23).
  * Install app and the build line follow them (NavList).
@@ -219,7 +222,7 @@ export const APP_ITEMS: readonly NavItem[] = [
 	// page for it here as well").
 	place('developers', '/developers', 'api'),
 	place('changelog', '/changelog', 'notes'),
-	place('roadmap', '/roadmap', 'forward'),
+	ROADMAP_ITEM,
 	// Its own page, out of About (Trevor, 2026-10-28).
 	place('credits', '/credits', 'credits')
 ];

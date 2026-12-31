@@ -723,7 +723,7 @@ test('a laurel is published, tried on its page and worn', async ({ browser }) =>
 	const seat = preview.getByTestId('laurel-seat');
 	await expect(seat.locator(`svg[data-frame="${oliveFrame('gold')}"]`)).toBeAttached();
 	// Its colour, tried here, goes with it.
-	await preview.getByRole('group', { name: 'Color' }).getByRole('button', { name: 'Red' }).tap();
+	await preview.getByRole('group', { name: 'Colour' }).getByRole('button', { name: 'Red' }).tap();
 	await expect(seat.locator(`svg[data-frame="${oliveFrame('demon')}"]`)).toBeAttached();
 	await page.getByRole('button', { name: 'Use as your laurel' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();

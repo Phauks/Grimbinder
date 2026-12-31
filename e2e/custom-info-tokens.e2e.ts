@@ -311,9 +311,8 @@ test('the cards sit under Questions, Actions and Info, and the number is picked 
 	const section = (name: string) =>
 		page.locator('section.collapsible').filter({ has: page.getByRole('heading', { name }) });
 	// The table's questions and actions are a card set (Trevor, 2026-12-18), so Blood on the
-	// Clocktower's own cards are all Info.
-	for (const heading of ['Questions', 'Actions'])
-		await expect(section(heading).getByText('No info tokens', { exact: true })).toBeVisible();
+	// Clocktower's own cards are all Info, and a group with none isn't shown.
+	for (const heading of ['Questions', 'Actions']) await expect(section(heading)).toHaveCount(0);
 	const groups = {
 		Info: [
 			'These are your Henchmen',
@@ -328,9 +327,7 @@ test('the cards sit under Questions, Actions and Info, and the number is picked 
 		]
 	};
 	const headings = page.getByRole('main').getByRole('heading', { level: 2 });
-	await expect(headings.nth(0)).toHaveText('Questions');
-	await expect(headings.nth(1)).toHaveText('Actions');
-	await expect(headings.nth(2)).toHaveText('Info');
+	await expect(headings.nth(0)).toHaveText('Info');
 	for (const [heading, names] of Object.entries(groups))
 		for (const name of names)
 			await expect(section(heading).getByRole('button', { name, exact: true })).toBeVisible();

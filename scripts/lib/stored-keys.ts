@@ -232,6 +232,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'the age someone without an account said they are at least'
 	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
+	'grim-games:panels:*': { home: 'device', why: 'where the panels beside a board are' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:voice-channels-told:v1': {
 		home: 'device',
@@ -310,6 +311,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:launched': {
 		home: 'device',
 		why: 'this tab has opened the app (so a reload is not a launch), and when it was last left'
+	},
+	'grim-games:news-any': {
+		home: 'device',
+		why: 'whether News has a post, for its row in the menu'
 	},
 	'grim-games:news-seen': { home: 'device', why: 'when News was last opened, for its count' },
 	'grim-games:maintenance-seen': {
@@ -390,6 +395,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'feedback being written, kept until it is sent'
 	},
+	'grim-games:forum-seen': {
+		home: 'device',
+		why: 'replies each opened forum post had, for the marks of new ones; no server is told what is read'
+	},
 	'grim-games:report-outbox': { home: 'device', why: 'reports waiting to be sent' },
 	'grim-games:room-recent': { home: 'device', why: 'rooms this device joined' },
 	'grim-games:room-blocks:v1': {
@@ -428,6 +437,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'the game the open question about a ruling was asked from, for its note'
 	},
+	'grim-games:not-new:v1': { home: 'device', why: 'whether Home still offers the tour' },
 	'grim-games:ruling-invited:v1': {
 		home: 'device',
 		why: 'the games whose Storyteller was asked here to take rulings questions'

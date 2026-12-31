@@ -167,6 +167,7 @@ import ph_info_bold from '~icons/ph/info-bold';
 import ph_instagram_logo_bold from '~icons/ph/instagram-logo-bold';
 import ph_key_bold from '~icons/ph/key-bold';
 import ph_lamp_bold from '~icons/ph/lamp-bold';
+import ph_layout_bold from '~icons/ph/layout-bold';
 import ph_leaf_bold from '~icons/ph/leaf-bold';
 import ph_lifebuoy_bold from '~icons/ph/lifebuoy-bold';
 import ph_lightning_bold from '~icons/ph/lightning-bold';
@@ -501,6 +502,7 @@ const icons: IconMap = {
 	'ph:instagram-logo-bold': ph_instagram_logo_bold,
 	'ph:key-bold': ph_key_bold,
 	'ph:lamp-bold': ph_lamp_bold,
+	'ph:layout-bold': ph_layout_bold,
 	'ph:leaf-bold': ph_leaf_bold,
 	'ph:lifebuoy-bold': ph_lifebuoy_bold,
 	'ph:lightning-bold': ph_lightning_bold,

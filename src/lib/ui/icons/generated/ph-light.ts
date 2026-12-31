@@ -167,6 +167,7 @@ import ph_info_light from '~icons/ph/info-light';
 import ph_instagram_logo_light from '~icons/ph/instagram-logo-light';
 import ph_key_light from '~icons/ph/key-light';
 import ph_lamp_light from '~icons/ph/lamp-light';
+import ph_layout_light from '~icons/ph/layout-light';
 import ph_leaf_light from '~icons/ph/leaf-light';
 import ph_lifebuoy_light from '~icons/ph/lifebuoy-light';
 import ph_lightning_light from '~icons/ph/lightning-light';
@@ -501,6 +502,7 @@ const icons: IconMap = {
 	'ph:instagram-logo-light': ph_instagram_logo_light,
 	'ph:key-light': ph_key_light,
 	'ph:lamp-light': ph_lamp_light,
+	'ph:layout-light': ph_layout_light,
 	'ph:leaf-light': ph_leaf_light,
 	'ph:lifebuoy-light': ph_lifebuoy_light,
 	'ph:lightning-light': ph_lightning_light,

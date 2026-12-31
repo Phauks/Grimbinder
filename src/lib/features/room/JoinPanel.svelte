@@ -90,6 +90,8 @@
 		 * page brings it, as neither should download the other's.
 		 */
 		beside?: Snippet;
+		/** Under the code form, in its column (Home's tour, on a first visit). */
+		under?: Snippet;
 	}
 
 	let {
@@ -104,7 +106,8 @@
 		entry = true,
 		joining,
 		lead,
-		beside
+		beside,
+		under
 	}: Props = $props();
 
 	const valid = $derived(code === undefined ? null : normaliseRoomCode(code));
@@ -603,6 +606,7 @@
 					</div>
 					<SwitchPlace code={lookup?.code} join disabled={!canJoin} />
 				</form>
+				{@render under?.()}
 			</div>
 			{#if beside && code === undefined}<div class="beside">{@render beside()}</div>{/if}
 		</div>
@@ -733,7 +737,9 @@
 		border-radius: var(--radius-md);
 		text-align: start;
 	}
+	/* Its room is kept, with no outline until there is a game to show (Trevor, 2026-12-31). */
 	.game:not(.found) {
+		border-color: transparent;
 		justify-content: center;
 		text-align: center;
 	}

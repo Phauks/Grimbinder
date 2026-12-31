@@ -4,13 +4,14 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character, PlayerName } from '#lib/core/data/index.ts';
-	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
+	import RevealedCharacter from './RevealedCharacter.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { untrack } from 'svelte';
+	import { innerHeight, innerWidth } from 'svelte/reactivity/window';
 	import { spinReel } from './reel.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 	import RevealNamePick from './RevealNamePick.svelte';
@@ -88,6 +89,15 @@
 					{ label: pair.labels[1], character: pair.shows }
 				]
 			: [{ label: '', character: shows }]
+	);
+
+	/** As big as the screen has room for over the ability, the same held or not, in px. */
+	const tokenSize = $derived(
+		pair
+			? 140
+			: Math.round(
+					Math.min(320, 0.78 * (innerWidth.current ?? 0), 0.42 * (innerHeight.current ?? 0))
+				)
 	);
 
 	const host = roomHost();
@@ -240,7 +250,7 @@
 		     image or the ability's text buzzes too (Trevor, 2026-10-25: "let's just remove it"). -->
 			<div class="faces" class:pair={!!pair} {@attach noLongPress}>
 				{#each faces as face, i (i)}
-					<div class="face" data-testid="reveal-face">
+					<div class="face" style:--hold-size="{tokenSize}px" data-testid="reveal-face">
 						{#if face.label}<p class="town">{face.label}</p>{/if}
 						{#if holdToReveal}
 							<HoldToSee
@@ -251,7 +261,7 @@
 								preload={[iconUrl(face.character)]}
 								onhold={(on) => on && (seen = true)}
 							>
-								<CharacterToken character={spinning ?? face.character} size={pair ? 140 : 240} />
+								<CharacterToken character={spinning ?? face.character} size={tokenSize} />
 							</HoldToSee>
 						{:else}
 							<div
@@ -259,13 +269,12 @@
 								data-testid="reveal-token"
 								data-spinning={spinning ? '' : undefined}
 							>
-								<CharacterToken character={spinning ?? face.character} size={pair ? 140 : 240} />
+								<CharacterToken character={spinning ?? face.character} size={tokenSize} />
 							</div>
 						{/if}
-						<!-- The character as Character selection shows it: the shared row (Trevor,
-					     2026-10-31); its place stays reserved while the token is held or spins. -->
-						<div class="row" data-testid="reveal-name">
-							{#if visible}<CharacterPiece template="row" character={face.character} info />{/if}
+						<!-- Its place stays reserved while the token is held or spins. -->
+						<div class="about" data-testid="reveal-about">
+							{#if visible}<RevealedCharacter character={face.character} />{/if}
 						</div>
 					</div>
 				{/each}
@@ -299,7 +308,7 @@
 </Dialog>
 
 <style>
-	/* Seat and name at the top, the token in the middle, its row below with room around it. */
+	/* Seat and name at the top, the token in the middle, what it does below with room around it. */
 	.reveal {
 		display: flex;
 		flex: 1;
@@ -311,8 +320,9 @@
 	}
 	.top {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-columns: auto minmax(0, auto) auto;
 		align-items: center;
+		justify-content: center;
 		gap: var(--space-3);
 		width: min(100%, 28rem);
 		min-height: var(--tap-target);
@@ -382,30 +392,28 @@
 		white-space: nowrap;
 	}
 	/*
-	 * The token keeps one size (Character token size is for the board only, Trevor 2026-10-19).
-	 * The locked face is the same size, so revealing moves nothing.
+	 * One size for the token on every device's draw, with room for the ability under it
+	 * (Character token size is for the board only, Trevor 2026-10-19). The locked face is the same
+	 * size, so revealing moves nothing.
 	 */
 	.token {
 		display: grid;
 		place-items: center;
-		min-width: calc(15 * var(--u));
-		min-height: calc(15 * var(--u));
-	}
-	.pair .token {
-		min-width: calc(9 * var(--u));
-		min-height: calc(9 * var(--u));
+		min-width: var(--hold-size);
+		min-height: var(--hold-size);
 	}
 	/*
-	 * The row's place is a fixed height, the ring plus a line of room, kept while the token is
-	 * locked or not held, so the token never moves when the row fills in (Trevor, 2026-11-02);
-	 * a longer ability runs on below it.
+	 * The type and ability have a fixed height, kept while the token is locked or not held, so
+	 * the token never moves when they fill in (Trevor, 2026-11-02); a longer ability runs on
+	 * below it.
 	 */
-	.row {
+	.about {
 		width: min(100%, 28rem);
-		height: 6em;
+		height: 8.5rem;
 		overflow: visible;
-		font-size: 1.1rem;
-		text-align: start;
+	}
+	.pair .about {
+		--ability-size: 1rem;
 	}
 	.alignment {
 		width: min(100%, 20rem);

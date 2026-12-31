@@ -32,6 +32,7 @@
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
+	import PanelMoveButton from '#lib/ui/layout/PanelMoveButton.svelte';
 	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
@@ -131,7 +132,10 @@
 	);
 
 	// Its own choice each time it opens: the grim cover's Player view starts afresh.
-	const choice = new PaneChoice<Subject, View>(PLAYER_PANE);
+	const choice = new PaneChoice<Subject, View>(PLAYER_PANE, {
+		key: 'player',
+		stay: ['theme', 'session']
+	});
 
 	let screen = $state<HTMLElement>();
 	let width = $state(0);
@@ -263,6 +267,7 @@
 	<PaneScreen
 		{placement}
 		own={choice.own}
+		layout={inDialog ? undefined : choice.layout}
 		label={t('room.players.pane')}
 		room={inDialog
 			? 'var(--fill-room, var(--screen-height))'
@@ -302,7 +307,9 @@
 							data-testid="pane-full-width"
 							disabled={choice.own.out}
 							onclick={widen}
-						/>{#if !inDialog}<PaneWindowButton own={choice.own} />{/if}{/if}
+						/>{#if !inDialog}<PanelMoveButton {choice} /><PaneWindowButton
+								own={choice.own}
+							/>{/if}{/if}
 				</GameToolbar>
 			{/if}
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use (overTop). -->
@@ -316,13 +323,14 @@
 {#snippet captions()}{#if gameCall?.call}<CaptionsStrip call={gameCall.call} />{/if}{/snippet}
 {#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 
-{#snippet pane()}
+{#snippet pane(only?: View)}
 	<div
 		class="side-pane"
-		data-at={choice.own.out ? 'window' : widened ? 'over' : (placement ?? 'over')}
+		data-at={only ? 'side' : choice.own.out ? 'window' : widened ? 'over' : (placement ?? 'over')}
 	>
 		<SubjectPane
 			{choice}
+			{only}
 			label={t('room.players.pane')}
 			{subjects}
 			{views}

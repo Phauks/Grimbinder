@@ -47,7 +47,12 @@ const EXPORT_PATH = '/api/account/export';
 const EXPORT_TIMEOUT_MS = 10 * 60_000;
 /** The Helper may take a minute over a whole game (worker/helper/adapters/). */
 const HELPER_TIMEOUT_MS = 65_000;
+const SYNC_PATH = '/api/account/sync';
+/** A sound pack is 8 MB, which a slow connection sends in about this long. */
+const FILE_TIMEOUT_MS = 4 * 60_000;
 const TIMEOUTS: Record<string, number> = {
+	// Up to 4 MB each way: one that ran out of time would be tried again forever.
+	[SYNC_PATH]: SLOW_FETCH_TIMEOUT_MS,
 	[EXPORT_PATH]: EXPORT_TIMEOUT_MS,
 	[HELPER_API]: HELPER_TIMEOUT_MS,
 	[HELPER_TRANSLATE_API]: HELPER_TIMEOUT_MS
@@ -150,7 +155,7 @@ export async function sendBytes<T>(path: string, bytes: Blob, timeoutMs: number)
 async function reachFile(hash: string, init: RequestInit = {}): Promise<Response> {
 	try {
 		return await fetchWithTimeout(`${FILES_PATH}${hash}`, {
-			timeoutMs: SLOW_FETCH_TIMEOUT_MS,
+			timeoutMs: FILE_TIMEOUT_MS,
 			credentials: 'same-origin',
 			...init,
 			headers: { ...callerHeader(FILES_PATH), ...init.headers }
@@ -257,7 +262,7 @@ export const accountApi = {
 	listDocs: <T>(kind: DocKind) =>
 		call<{ docs: ProfileDoc<T>[] }>(`/api/account/docs/${kind}`).then((r) => r.docs),
 	/** Pushes queued changes and pulls what changed since `since`, in one request. */
-	sync: (request: SyncRequest) => call<SyncResponse>('/api/account/sync', 'POST', request),
+	sync: (request: SyncRequest) => call<SyncResponse>(SYNC_PATH, 'POST', request),
 	putDoc: <T>(kind: DocKind, id: string, request: PutDocRequest) =>
 		call<ProfileDoc<T>>(`/api/account/docs/${kind}/${encodeURIComponent(id)}`, 'PUT', request),
 	/** API keys (account-keys.ts): listed without their text, which only `createKey` returns. */

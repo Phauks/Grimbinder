@@ -134,21 +134,25 @@ const opened = (kept: Kept): ForumThread => ({
 });
 
 export function sampleForumList(body: unknown): ForumList {
-	const { board, game, search, status } = readListRequest(body);
+	const { board, game, search, status, mine } = readListRequest(body);
 	const looked = search?.toLowerCase();
+	const found = posts
+		.filter(
+			(one) =>
+				!game &&
+				(!mine || one.words.mine) &&
+				(!board || one.board === board) &&
+				(!status || one.request?.status === status) &&
+				(!looked || `${one.title} ${one.words.text}`.toLowerCase().includes(looked))
+		)
+		.map(listed)
+		.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastAt - a.lastAt);
 	return {
-		posts: posts
-			.filter(
-				(one) =>
-					!game &&
-					(!board || one.board === board) &&
-					(!status || one.request?.status === status) &&
-					(!looked || `${one.title} ${one.words.text}`.toLowerCase().includes(looked))
-			)
-			.map(listed)
-			.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastAt - a.lastAt),
+		posts: found,
 		page: 1,
 		pages: 1,
+		count: found.length,
+		asOf: Date.now(),
 		accepted
 	};
 }

@@ -105,7 +105,7 @@
 			? t('room.lobby.place.person')
 			: room.host.problem && !room.code
 				? t('room.openFailed')
-				: status === 'open'
+				: status === 'open' || room.sample
 					? withWaiting(t('room.lobby.people', { count: room.people.length }))
 					: t('room.connecting')
 	);

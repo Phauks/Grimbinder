@@ -193,8 +193,41 @@ describe('the list', () => {
 		});
 		expect((await list(ann, { search: 'paged' })).posts).toHaveLength(core.POSTS_A_PAGE);
 		const last = await list(ann, { search: 'paged', page: 9 });
-		expect(last).toMatchObject({ page: 2, pages: 2 });
+		expect(last).toMatchObject({ page: 2, pages: 2, count: 25 });
 		expect(last.posts).toHaveLength(5);
+	});
+
+	it('holds the later pages as they were when the first came, whoever writes since', async () => {
+		const at = Date.now() - 60_000;
+		await runInDurableObject(stub(), (_, state) => {
+			for (let i = 0; i < 30; i++) {
+				state.storage.sql.exec(
+					`INSERT INTO post (account, username, board, title, text, links, at, last_at)
+						VALUES ('x', 'x', 'general', 'Held', '', 0, ?, ?)`,
+					at - i,
+					at - i
+				);
+			}
+		});
+		const first = await list(ann, { search: 'held' });
+		const next = await list(ann, { search: 'held', page: 2, asOf: first.asOf });
+		// The last post there is answered, and a new one comes: both would push the pages along.
+		await done(ben, next.posts.at(-1)!.n, 'reply', { text: 'Up it goes.' });
+		const fresh = await start(ben, { title: 'Held too' });
+		const again = await list(ann, { search: 'held', page: 2, asOf: first.asOf });
+		expect(again.posts.map((p) => p.n)).toEqual(next.posts.map((p) => p.n));
+		expect(again).toMatchObject({ count: 30, asOf: first.asOf });
+		expect(again.posts.at(-1)!.replies).toBe(1);
+		// The first page always shows what is new.
+		const now = await numbers(ann, { search: 'held', asOf: first.asOf });
+		expect(now.slice(0, 2)).toEqual([fresh, next.posts.at(-1)!.n]);
+	});
+
+	it('finds someone’s own posts, and nobody else’s', async () => {
+		const [mine, theirs] = [await start(ann), await start(ben)];
+		expect(await numbers(ann, { mine: true })).toEqual([mine]);
+		expect(await numbers(ben, { mine: true, board: 'rulings' })).toEqual([theirs]);
+		expect(await numbers(ben, { mine: true, board: 'workshop' })).toEqual([]);
 	});
 });
 
