@@ -7,7 +7,7 @@ import {
 	DEFAULT_PREFERENCES,
 	parsePreferences,
 	resolveFonts,
-	resolveNameMarkFont,
+	resolveLetteringFont,
 	resolveIcon,
 	preferencesFor,
 	withChange,
@@ -293,7 +293,7 @@ describe('resolution order: user override, then theme, then catalogue', () => {
 
 	it("letters a script's name in the saloon font until someone chose another", () => {
 		const mark = (name: string, ...rest: Parameters<typeof resolveFonts>) =>
-			resolveNameMarkFont(name, ...rest);
+			resolveLetteringFont(name, ...rest);
 		expect(mark('First Round', prefs(), grimoire)).toBe('rye');
 		expect(mark('Café Müller’s “Œuvre”', prefs(), grimoire)).toBe('rye');
 		// Letters the saloon font doesn't have.

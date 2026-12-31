@@ -437,7 +437,7 @@
 
 <svelte:window onkeydown={onWindowKey} />
 
-<Page {title} {more} {locked}>
+<Page {title} {more} {locked} fill>
 	{#snippet lead()}
 		{#if locked}<ScriptName name={script?.name} {logo} size="lead" />{/if}
 	{/snippet}
@@ -459,6 +459,12 @@
 		{#if !game || (!bag && !slots.length)}
 			<p class="empty" data-testid="no-bag">{t('setup.draw.noBag')}</p>
 		{:else}
+			<!-- The draw is done: back to the Storyteller. -->
+			{#snippet handBack()}
+				{#if inBag === 0}<p class="hand-back" data-testid="hand-back">
+						{t('setup.lock.handBack')}
+					</p>{/if}
+			{/snippet}
 			<!--
 				No "Next: Seat 5" (Trevor, 2026-10-19): the real draw order is never known, and the
 				Storyteller may want to hide it.
@@ -468,11 +474,8 @@
 				{marks}
 				seatLabel={label}
 				onpick={(s) => draw(s.tileId, s.state)}
+				below={locked ? handBack : undefined}
 			/>
-			<!-- Under the tiles, so nothing moves: the draw is done, back to the Storyteller. -->
-			{#if locked && inBag === 0}<p class="hand-back" data-testid="hand-back">
-					{t('setup.lock.handBack')}
-				</p>{/if}
 		{/if}
 	</ErrorBoundary>
 
