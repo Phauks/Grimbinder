@@ -6,16 +6,21 @@
 export const voice = {
 	// The call bar and camera tiles in a game (Trevor, 2026-12-17: "i meant actual in-game";
 	// the tiles beside the board as mocked, picked "Build as mocked").
-	'voice.discord.open': 'Discord call',
-	'voice.discord.title': 'Call on Discord',
-	'voice.discord.here': 'In app',
-	'voice.discord.there': 'Discord',
+	'voice.discord.open': 'Open Discord',
+	'voice.discord.title': 'External call',
+	'voice.discord.here': 'In the app',
+	'voice.discord.there': 'External',
+	'voice.discord.name': 'Discord',
+	'voice.discord.change': 'Change link',
+	'voice.discord.what':
+		'Voice and video in the app are off. Everyone gets a button that opens Discord.',
 	'voice.discord.link': 'Discord invite or channel link',
 	'voice.discord.bad': 'That isn’t a Discord invite or channel link.',
-	'voice.discord.note':
-		'Your group talks on Discord, so there’s no video, private talks or captions here. Chat still works.',
+	'voice.discord.note': 'Everyone gets a button that opens Discord. Chat in the app still works.',
+	'voice.discord.closes': 'This closes everyone’s voice and video in the app.',
 	// Where the call runs (Trevor, 2026-12-26, picked as pictured): the list in the Call view, and
 	// what each person decides for their own computer and address.
+	'voice.where.title': 'Where You Talk',
 	'voice.servers.title': 'Servers',
 	'voice.servers.what':
 		'Only voice and video go through here. The game always runs on {app} servers.',
@@ -33,7 +38,6 @@ export const voice = {
 	'voice.servers.away': 'Not connected',
 	'voice.servers.waiting': 'Waiting for {name} to agree',
 	'voice.servers.waitingYou': 'Waiting for you to agree',
-	'voice.servers.outside': 'Outside the app',
 	'voice.servers.offer': 'Offer my computer',
 	'voice.servers.offerWhat': 'Others can see your internet address',
 	'voice.servers.opening': 'Connecting this computer',
