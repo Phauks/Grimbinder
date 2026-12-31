@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FIRST_GAME } from '../src/lib/core/data/games/first-game.ts';
-import type { WorkshopItem } from '../src/lib/core/workshop/workshop.ts';
+import type { WorkshopItem, WorkshopPage } from '../src/lib/core/workshop/workshop.ts';
 import { WORKSHOP_KINDS, workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { listedAdmin, signIn } from './admin.ts';
@@ -219,6 +219,47 @@ test('the + on a card adds the item and takes it out, and the card stays where i
 	expect(await cards.allInnerTexts()).toEqual(order);
 	await add.tap();
 	await expect(add).toHaveAttribute('aria-pressed', 'false');
+});
+
+// Trevor, 2026-12-31, picked "A: Close-up": a card shows the item in use, not an emoji.
+test('a card and an item page show the item in use, or its icon when that can’t be had', async ({
+	page
+}) => {
+	const seat = (name: string, icon: string) => ({
+		name,
+		picture: { src: `/data/icons/emoji/${icon}.svg`, colour: '#1f6fb8' },
+		reminders: []
+	});
+	const closeUp = { show: 'board', seats: [seat('Baker', 'house'), seat('Fox', 'fox')] };
+	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: all } }));
+	await page.route(`**/api/workshop/items/${large.id}/**/close-up`, (route) =>
+		route.fulfill({ json: { closeUp } })
+	);
+	await page.route(`**/api/workshop/items/${sounds.id}/**/close-up`, (route) => route.abort());
+	const own: WorkshopPage = {
+		item: large,
+		versions: [{ version: FIRST_VERSION, at: DAY, notes: '', kept: true }],
+		needs: [],
+		favourite: false,
+		people: [],
+		credited: [],
+		tester: false,
+		reviews: { count: 0, recommended: 0, list: [] },
+		issues: { open: 0, list: [] },
+		hidden: false
+	};
+	await page.route(`**/api/workshop/items/${large.id}`, (route) => route.fulfill({ json: own }));
+	await page.goto('/workshop/discover');
+	const drawn = names(page, 'games').filter({ hasText: large.name });
+	await expect(drawn.locator('[data-close-up="board"]')).toContainText('Baker');
+	// Never an icon first, then the picture: the plain stage waits for it.
+	await expect(drawn.locator('[data-cover="icon"]')).toHaveCount(0);
+	const lost = names(page, 'looks').filter({ hasText: sounds.name });
+	await expect(lost.locator('[data-cover="icon"] svg')).toBeVisible();
+
+	await page.goto(`/workshop/${large.id}`);
+	const slide = page.getByTestId('workshop-close-up');
+	await expect(slide.locator('[data-close-up="board"]')).toContainText('Fox');
 });
 
 // How It Fits Together (plan M223; Trevor, 2026-12-31).

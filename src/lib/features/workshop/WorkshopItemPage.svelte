@@ -34,6 +34,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import CloseUpSlide from './CloseUpSlide.svelte';
 	import CollectDialog from './CollectDialog.svelte';
 	import ItemLinkDialog from './ItemLinkDialog.svelte';
 	import ItemFacts from './ItemFacts.svelte';
@@ -80,6 +81,7 @@
 		ReplaceError,
 		setFollowsBeta
 	} from './workshop-library.svelte.ts';
+	import { opensOnCloseUp } from './item-covers.svelte.ts';
 	import { knownItem } from './known-items.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { gameName } from './workshop-names.ts';
@@ -436,6 +438,10 @@
 	{/if}
 {/snippet}
 
+{#snippet closeUp()}
+	{#if item}<CloseUpSlide {item} />{/if}
+{/snippet}
+
 {#snippet preview()}
 	{#if page && kindPage?.preview}
 		<kindPage.preview {id} item={page.item} hidden={page.hidden} {view} needs={page.needs} />
@@ -564,7 +570,7 @@
 							<ItemGallery
 								{item}
 								accounts={page?.credited}
-								preview={kindPage?.preview ? preview : undefined}
+								preview={kindPage?.preview ? preview : opensOnCloseUp(item) ? closeUp : undefined}
 							/>
 						</div>
 					{/if}

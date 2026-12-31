@@ -329,6 +329,8 @@ export const showcase = {
 	'showcase.diagnosticsLine': "What to send when something's wrong.",
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine': 'It updates as it opens, or after. You choose.',
+	'showcase.notifications': 'Notifications',
+	'showcase.notificationsLine': 'Choose what you hear about, in one place.',
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine': 'Ask friends, groups or the general public how they’d rule.',

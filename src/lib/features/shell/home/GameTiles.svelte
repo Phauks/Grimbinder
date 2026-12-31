@@ -1,21 +1,26 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, type Component } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import StageArt from '#lib/ui/icons/StageArt.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { HomeGame } from './home-games.ts';
 
 	/**
-	 * Home's games (plan M191), each opening New game with it chosen, or its Workshop page when
+	 * Home's games (plan M191), each a close-up of it in play (Trevor, 2026-12-31), opening New game with it chosen, or its Workshop page when
 	 * this device hasn't got it. The tiles keep their places
 	 * while the games load, so nothing moves. A narrow screen shows the first four.
 	 */
 	const TILES = 9;
 	let games = $state.raw<readonly HomeGame[]>();
+	/** Loaded with the games, so Home opens without them. */
+	let Art = $state.raw<Component<{ game: HomeGame }>>();
 	onMount(async () => {
-		const { homeGames } = await import('./home-games.ts');
+		const [{ homeGames }, { default: TileArt }] = await Promise.all([
+			import('./home-games.ts'),
+			import('./GameTileArt.svelte')
+		]);
+		Art = TileArt;
 		games = homeGames(TILES);
 	});
 
@@ -26,7 +31,9 @@
 </script>
 
 {#snippet face(game: HomeGame)}
-	<span class="art"><StageArt pictures={game.pictures} icon={game.icon} /></span>
+	<span class="art"
+		>{#if Art}<Art {game} />{/if}</span
+	>
 	<span class="words">
 		<span class="name">{game.name}</span>
 		<span class="players">{t('shell.home.players', game.players)}</span>
@@ -118,19 +125,23 @@
 	}
 	.art {
 		display: block;
-		height: calc(5.5 * var(--u));
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
 	}
 	.words {
 		display: grid;
-		align-content: start;
-		/* Room for a name of two lines, so the tiles are one height. */
-		min-height: 5.5rem;
-		padding: var(--space-2) var(--space-3) var(--space-3);
+		box-sizing: border-box;
+		align-content: center;
+		/* The same before the games are here. */
+		height: 3.8rem;
+		min-width: 0;
+		padding: var(--space-2) var(--space-3);
 	}
 	.name {
-		overflow-wrap: anywhere;
+		overflow: hidden;
 		font-weight: var(--font-control-weight);
-		text-wrap: balance;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.players {
 		color: var(--on-surface-muted);

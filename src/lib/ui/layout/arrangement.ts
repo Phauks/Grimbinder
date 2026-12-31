@@ -34,6 +34,22 @@ export function sidebarWidth(room: number): number {
 	return Math.max(0.3 * room, Math.min(26, 0.45 * room));
 }
 
+/** The narrowest a column can be made (the sidebar's rail and a readable view need the most). */
+const LEAST_WIDTH = 18;
+const LEAST_SIDEBAR = 22;
+/** The least of a shared column's height either panel can be left with. */
+const LEAST_SHARE = 0.25;
+
+/** What a person made of the columns: the sizes they chose, by panel, where they chose any. */
+export interface PanelSizes {
+	/** In rem; every panel in a column that was resized has its width. */
+	readonly widths: Readonly<Partial<Record<string, number>>>;
+	/** The share of a column's height the panel on top has, by that panel. */
+	readonly shares: Readonly<Partial<Record<string, number>>>;
+}
+
+export const USUAL_SIZES: PanelSizes = { widths: {}, shares: {} };
+
 /**
  * Whether panels can be moved on a screen `room` rem wide: only where the board beside the
  * sidebar has the room it needs, which its top bar needs too for the button that moves them.
@@ -102,9 +118,95 @@ export function keepPanels<V extends string>(
 	return gone.length ? without(arrangement, gone) : arrangement;
 }
 
-/** The width a column asks for, in rem. */
+/** The width a column has until it is resized, in rem. */
 export function columnWidth(column: Column<string>, room: number): number {
 	return column.includes(SIDEBAR) ? sidebarWidth(room) : PANEL_WIDTH;
+}
+
+/** The width someone gave a column, which goes by the sidebar where it is in it. */
+function chosenWidth(column: Column<string>, sizes: PanelSizes): number | undefined {
+	if (column.includes(SIDEBAR)) return sizes.widths[SIDEBAR];
+	return column.map((panel) => sizes.widths[panel]).find((width) => width !== undefined);
+}
+
+/** What a column can do with at least: a wide one gives way before any panel has to go. */
+function leastWidth(column: Column<string>, room: number, sizes: PanelSizes): number {
+	const usual = columnWidth(column, room);
+	return Math.min(chosenWidth(column, sizes) ?? usual, usual);
+}
+
+const columnsOf = <V extends string>({ left, right }: Arrangement<V>) => [...left, ...right];
+
+/** What the board has over the least it needs, once the columns have `widths`. */
+function spareRoom(widths: readonly number[], room: number): number {
+	return room - BOARD_LEAST - widths.reduce((sum, width) => sum + width + GAP, 0);
+}
+
+/**
+ * Each column's width in rem, from left to right, on a screen `room` rem wide; undefined where
+ * it is the usual one. Columns made wider than usual share what a narrower window has to spare.
+ */
+export function columnWidths(
+	arrangement: Arrangement<string>,
+	room: number,
+	sizes: PanelSizes
+): (number | undefined)[] {
+	const columns = columnsOf(arrangement);
+	const least = columns.map((column) => leastWidth(column, room, sizes));
+	const extra = columns.map((column, i) => (chosenWidth(column, sizes) ?? least[i]) - least[i]);
+	const wanted = extra.reduce((sum, more) => sum + more, 0);
+	const given = wanted && Math.min(1, Math.max(0, spareRoom(least, room)) / wanted);
+	return columns.map((column, i) =>
+		chosenWidth(column, sizes) === undefined ? undefined : least[i] + given * extra[i]
+	);
+}
+
+/** A column's width now, and how far it can be taken with the others as they are. */
+export function widthLimits(
+	arrangement: Arrangement<string>,
+	at: number,
+	room: number,
+	sizes: PanelSizes
+): { now: number; least: number; most: number } {
+	const columns = columnsOf(arrangement);
+	const widths = columnWidths(arrangement, room, sizes).map(
+		(width, i) => width ?? columnWidth(columns[i], room)
+	);
+	const now = widths[at];
+	const usual = columnWidth(columns[at], room);
+	const least = Math.min(columns[at].includes(SIDEBAR) ? LEAST_SIDEBAR : LEAST_WIDTH, usual);
+	return { now, least, most: Math.max(now, now + spareRoom(widths, room)) };
+}
+
+/** The sizes with a column's width changed; without one, it is the usual width again. */
+export function resizeColumn(
+	sizes: PanelSizes,
+	column: Column<string>,
+	width: number | undefined
+): PanelSizes {
+	const widths = { ...sizes.widths };
+	for (const panel of column) {
+		if (width === undefined) delete widths[panel];
+		else widths[panel] = width;
+	}
+	return { ...sizes, widths };
+}
+
+/** The share of a shared column's height its top panel has. */
+export function topShare(column: Column<string>, sizes: PanelSizes): number {
+	return sizes.shares[column[0]] ?? 0.5;
+}
+
+/** The sizes with a shared column split elsewhere; without a share, in the middle again. */
+export function splitColumn(
+	sizes: PanelSizes,
+	column: Column<string>,
+	share: number | undefined
+): PanelSizes {
+	const shares = { ...sizes.shares };
+	if (share === undefined) delete shares[column[0]];
+	else shares[column[0]] = Math.min(1 - LEAST_SHARE, Math.max(LEAST_SHARE, share));
+	return { ...sizes, shares };
 }
 
 /**
@@ -114,13 +216,13 @@ export function columnWidth(column: Column<string>, room: number): number {
  */
 export function fitArrangement<V extends string>(
 	arrangement: Arrangement<V>,
-	room: number
+	room: number,
+	sizes: PanelSizes = USUAL_SIZES
 ): Arrangement<V> {
 	let shown = arrangement;
 	for (;;) {
-		const columns = [...shown.left, ...shown.right];
-		const taken = columns.reduce((sum, column) => sum + columnWidth(column, room) + GAP, 0);
-		if (room - taken >= BOARD_LEAST) return shown;
+		const least = columnsOf(shown).map((column) => leastWidth(column, room, sizes));
+		if (spareRoom(least, room) >= 0) return shown;
 		const spare = [...shown.right, ...shown.left.toReversed()].find(
 			(column) => !column.includes(SIDEBAR)
 		);
@@ -133,7 +235,8 @@ export function fitArrangement<V extends string>(
 export function spotsFor<V extends string>(
 	arrangement: Arrangement<V>,
 	panel: PanelId<V>,
-	room: number
+	room: number,
+	sizes: PanelSizes = USUAL_SIZES
 ): Spot<V>[] {
 	const now = JSON.stringify(arrangement);
 	const others = panelsIn(arrangement).filter((other) => other !== panel);
@@ -148,7 +251,7 @@ export function spotsFor<V extends string>(
 	return all.filter((spot) => {
 		const next = movePanel(arrangement, panel, spot);
 		if (JSON.stringify(next) === now) return false;
-		return panelsIn(fitArrangement(next, room)).length === panelsIn(next).length;
+		return panelsIn(fitArrangement(next, room, sizes)).length === panelsIn(next).length;
 	});
 }
 
@@ -178,4 +281,23 @@ export function readArrangement<V extends string>(
 	const panels = panelsIn({ left, right });
 	if (!panels.includes(SIDEBAR) || new Set(panels).size !== panels.length) return usual;
 	return { left, right };
+}
+
+/** Remembered sizes: only of this screen's panels, and only numbers a column can use. */
+export function readSizes<V extends string>(raw: unknown, views: readonly V[]): PanelSizes {
+	const { widths, shares } = (raw ?? {}) as Record<string, unknown>;
+	const numbers = (value: unknown, least: number, most: number) =>
+		Object.fromEntries(
+			Object.entries(value ?? {}).filter(
+				([panel, size]) =>
+					(panel === SIDEBAR || views.includes(panel as V)) &&
+					typeof size === 'number' &&
+					size >= least &&
+					size <= most
+			)
+		) as Record<string, number>;
+	return {
+		widths: numbers(widths, 1, Infinity),
+		shares: numbers(shares, LEAST_SHARE, 1 - LEAST_SHARE)
+	};
 }

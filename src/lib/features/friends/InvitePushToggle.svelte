@@ -3,8 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { pushBlockedNote } from '#lib/features/push/blocked-note.ts';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
-	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { letGoOfGames } from '#lib/features/schedule/schedule-api.ts';
+	import { switchInvitePush } from '#lib/features/push/switch.ts';
 	import { invitePush } from './invite-push.svelte.ts';
 
 	let busy = $state(false);
@@ -13,12 +12,7 @@
 
 	async function change(on: boolean) {
 		busy = true;
-		if (!on) {
-			await invitePush.turnOff();
-			// Scheduled games' news came here because invites did.
-			await letGoOfGames().catch(() => {});
-		} else if (!(await invitePush.turnOn()) && !invitePush.blocked)
-			toast(t('friends.invitePush.failed'));
+		await switchInvitePush(on);
 		busy = false;
 	}
 </script>

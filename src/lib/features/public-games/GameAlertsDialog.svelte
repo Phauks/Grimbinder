@@ -20,7 +20,14 @@
 	 * Tell me when a public game opens (M173, Trevor, 2026-12-23): which games, languages, days
 	 * and times. A dialog on a computer, a sheet on a phone.
 	 */
-	let { open = $bindable(false) }: { open?: boolean } = $props();
+	let {
+		open = $bindable(false),
+		startOn = false
+	}: {
+		open?: boolean;
+		/** Opened to turn alerts on: its switch starts on, for Save to keep. */
+		startOn?: boolean;
+	} = $props();
 	const wide = new MediaQuery('min-width: 56rem', true);
 
 	/** The times offered at first, when most games are played. */
@@ -40,7 +47,7 @@
 		ready = false;
 		loadGameAlert().then(
 			(kept) => {
-				on = kept.on;
+				on = kept.on || (startOn && !alertPush.blocked);
 				games = kept.alert?.games ?? [];
 				languages = kept.alert?.languages ?? [];
 				days = kept.alert?.days.map(String) ?? [];
