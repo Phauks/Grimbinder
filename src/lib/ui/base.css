@@ -123,14 +123,27 @@ body:has(.pinned-bottom[data-captions]) {
 	);
 }
 
+/* `.like-heading`: a field's label that stands as a heading, as the room code's does. */
 h1,
 h2,
-h3 {
+h3,
+.like-heading {
 	font-family: var(--font-heading);
 	font-weight: var(--font-heading-weight);
 	color: var(--heading);
+}
+h1,
+h2,
+h3 {
 	letter-spacing: 0.01em;
 	line-height: calc(1.2 * var(--line-spacing));
+}
+/* `quietHeadings`: any colour of a heading's own still wins. What stands as a heading without
+   being one (a setting's name) has the same rule beside its own. */
+:where(:root[data-quiet-headings]) h2,
+:where(:root[data-quiet-headings]) h3,
+:where(:root[data-quiet-headings]) .like-heading {
+	color: var(--on-surface);
 }
 
 /* A page's title and its sections' (Page, PageSection): in sign capitals (`resolveTitleFont`), or

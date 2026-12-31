@@ -447,7 +447,6 @@
 	}
 	h2 {
 		margin: var(--space-4) 0 var(--space-2);
-		color: var(--heading);
 		font-size: 1.1rem;
 	}
 	ol {

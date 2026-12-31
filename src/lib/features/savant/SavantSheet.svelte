@@ -590,7 +590,6 @@
 	.pane-title {
 		margin: 0;
 		font-size: 1rem;
-		color: var(--heading);
 	}
 	/* Earlier days as rows with lines between, not bordered cards (Trevor's UI rules). */
 	.earlier {

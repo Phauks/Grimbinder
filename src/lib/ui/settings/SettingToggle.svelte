@@ -37,6 +37,11 @@
 		color: var(--heading);
 		letter-spacing: 0.03em;
 	}
+	:global(:where(:root[data-quiet-headings]))
+		.row
+		:global([data-scope='switch'][data-part='label']) {
+		color: var(--on-surface);
+	}
 	.description {
 		margin: 0;
 		font-size: 0.9rem;

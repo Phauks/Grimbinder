@@ -50,6 +50,7 @@ export function applyAppearance(
 	written = Object.keys(variables) as CssVariable[];
 
 	root.dataset.theme = theme.id;
+	root.toggleAttribute('data-quiet-headings', !!theme.quietHeadings && !prefs.colors['--heading']);
 	root.toggleAttribute('data-sign-titles', title === TITLE_FONT);
 	root.dataset.textAlign = prefs.textAlign;
 	root.toggleAttribute('data-letter-spacing', prefs.letterSpacing > 0);

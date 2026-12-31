@@ -153,6 +153,8 @@
 
 	--card-background: var(--surface-raised);
 	--card-border: 1px solid var(--border);
+	/* A quiet edge round cards and fields, a little stronger than the lines between rows. */
+	--quiet-line: color-mix(in srgb, var(--on-surface) 22%, transparent);
 	--card-radius: var(--radius-md);
 	/* A group of settings on its own card: a faint wash of the text colour, so it shows on a
 	   page and on a dialog alike (Trevor, 2026-11-06: print settings as cards). */

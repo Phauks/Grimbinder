@@ -76,6 +76,9 @@
 		letter-spacing: 0.03em;
 		overflow-wrap: anywhere;
 	}
+	:global(:where(:root[data-quiet-headings])) .label {
+		color: var(--on-surface);
+	}
 	.reset,
 	.warning {
 		display: grid;
