@@ -114,6 +114,8 @@ export const shell = {
 	'shell.libraryFailed': "Couldn't load the licence. Check your connection.",
 	'shell.checkUpdates': 'Check for updates',
 	'shell.appUpdates': 'Updates',
+	'shell.changelogLoading': 'Loading the changes',
+	'shell.changelogFailed': "Couldn't load the changes. Check your connection.",
 	'shell.updateCheckedAt': 'Checked {time}',
 	'shell.updateChecking': 'Checking…',
 	'shell.updateDownloading': 'Downloading update…',
