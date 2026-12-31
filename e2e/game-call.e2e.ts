@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { takeFirstSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
@@ -139,6 +139,17 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(beside.getByTestId('call-problem')).toHaveText('Voice isn’t set up on this server.');
 	await expect(centre).toHaveCount(0);
 	await expect(beside.getByTestId('grim-seat').first()).toBeVisible();
+
+	// Under the board: the same faces and the same reason, below the seats, with the board
+	// still whole on the screen.
+	await openTab(phone, 'Call');
+	await own.getByText('Under the board', { exact: true }).tap();
+	await openTab(phone, 'Grim');
+	await expect(beside.getByTestId('call-problem')).toBeInViewport({ ratio: 1 });
+	const top = (part: Locator) => part.boundingBox().then((box) => box!.y);
+	expect(await top(beside.getByTestId('call-problem'))).toBeGreaterThan(
+		await top(beside.getByTestId('grim-seat').first())
+	);
 
 	// Both off again: the call goes from every screen.
 	const again = await openPane(page, 'Call');

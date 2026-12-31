@@ -9,6 +9,7 @@
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import TickButton from '#lib/ui/primitives/TickButton.svelte';
@@ -41,6 +42,8 @@
 		strangersAsked?: number;
 		confirmLabel: string;
 		onPick: (people: ChatPerson[], strangers: number) => void;
+		/** Takes the question to the forum, offered while nobody from the general public can be asked. */
+		onForum?: () => void;
 	}
 	let {
 		open = $bindable(),
@@ -52,7 +55,8 @@
 		without = [],
 		strangersAsked = 0,
 		confirmLabel,
-		onPick
+		onPick,
+		onForum
 	}: Props = $props();
 
 	let audience = $state.raw<RulingAudience>();
@@ -160,9 +164,20 @@
 						{reach
 							? t('rulings.people.publicLine', { count: reach, age: AGES['public-rulings'] })
 							: left > 0
-								? t(gameId ? 'rulings.people.publicNone' : 'rulings.people.publicNoGame')
+								? gameId
+									? t('rulings.people.publicNone', { game: gameName(gameId, workshopList.games) })
+									: t('rulings.people.publicNoGame')
 								: t('rulings.people.publicFull', { count: strangersAsked })}
 					</p>
+					{#if !reach && onForum}
+						<Button
+							icon="forum"
+							onclick={() => {
+								open = false;
+								onForum();
+							}}>{t('rulings.forum')}</Button
+						>
+					{/if}
 				</section>
 				{#each sections as { key, name, people } (key)}
 					{@const all = people.every(({ id }) => ticked.has(id))}

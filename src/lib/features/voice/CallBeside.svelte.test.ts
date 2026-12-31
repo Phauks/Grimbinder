@@ -113,6 +113,71 @@ describe('the faces beside the board', () => {
 	});
 });
 
+// Trevor, 2026-12-31: "placement of videos beneath the game in a row", picked "Under the board only".
+describe('the faces under the board', () => {
+	const NAMES = Array.from({ length: 15 }, (_, i) => `p${i}`);
+	const box = (element: Element) => element.getBoundingClientRect();
+
+	beforeEach(async () => {
+		vi.restoreAllMocks();
+		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
+		callSettings.update({ view: 'below', shape: 'video', ready: true });
+		await page.viewport(1280, 720);
+	});
+
+	/** How many lines the faces are on, and whether they all lie under the board. */
+	function lines(screen: ReturnType<typeof render>) {
+		const tiles = screen.getByTestId('call-face').elements().map(box);
+		const foot = box(screen.getByTestId('board').element()).bottom;
+		expect(tiles.every((tile) => tile.top >= foot)).toBe(true);
+		return new Set(tiles.map((tile) => Math.round(tile.top + tile.height / 2))).size;
+	}
+
+	it('are one row in a small game and two in a full one, all in sight, the board as wide', async () => {
+		const { socket, call } = room();
+		const people = $state({ here: NAMES.slice(0, 5) });
+		const screen = render(CallBesideTest, { socket, people });
+		call(true);
+		await expect.poll(() => screen.getByTestId('call-face').elements().length).toBe(6);
+		const board = () => box(screen.getByTestId('board').element()).width;
+		const across = board();
+		await expect.poll(() => lines(screen)).toBe(1);
+
+		people.here = NAMES;
+		await expect.poll(() => screen.getByTestId('call-face').elements().length).toBe(16);
+		await expect.poll(() => lines(screen)).toBe(2);
+		expect(board()).toBe(across);
+		const panel = screen.getByTestId('call-panel').element();
+		expect(panel.scrollWidth).toBe(panel.clientWidth);
+	});
+
+	it('are one row to swipe on a phone', async () => {
+		await page.viewport(390, 720);
+		const { socket, call } = room();
+		const screen = render(CallBesideTest, { socket, people: { here: NAMES }, narrow: true });
+		call(true);
+		await expect.poll(() => screen.getByTestId('call-face').elements().length).toBe(16);
+		await expect.poll(() => lines(screen)).toBe(1);
+		const panel = screen.getByTestId('call-panel').element();
+		expect(panel.scrollWidth).toBeGreaterThan(panel.clientWidth);
+	});
+
+	it('show the one pressed big over the board, which keeps its size', async () => {
+		const { socket, call } = room();
+		const screen = render(CallBesideTest, { socket, people: { here: ['ann', 'bob'] } });
+		call(true);
+		const board = box(screen.getByTestId('board').element());
+		const face = screen.getByRole('button', { name: 'Show Ann big' });
+		await expect.element(face).toBeVisible();
+		// Not a pointer's press: with no styles for icons here, the pin's covers the whole face.
+		(face.element() as HTMLElement).click();
+		await expect.element(screen.getByTestId('call-spotlight')).toBeVisible();
+		expect(box(screen.getByTestId('board').element()).width).toBe(board.width);
+		await screen.getByRole('button', { name: 'Back to small' }).click();
+		await expect.element(screen.getByTestId('call-spotlight')).not.toBeInTheDocument();
+	});
+});
+
 // Trevor, 2026-12-23: "Build functionality so ppl can share screens".
 describe('a shared screen', () => {
 	it('takes the place of the board, which stays as it was until it is back', async () => {

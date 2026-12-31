@@ -40,8 +40,7 @@ export const MAX_OWN_SITES = 20;
 const HOST = /^[a-z0-9]([a-z0-9-]{0,62}\.)*[a-z0-9-]{1,63}$/;
 
 /**
- * The largest pack a room takes, in bytes of its text: a pack's own limit, which keeps it one
- * stored value under Cloudflare's 2 MB.
+ * The largest pack a room takes, in bytes of its text: a pack's own limit.
  */
 export const MAX_ROOM_ART_BYTES = MAX_ART_PACK_CHARS;
 

@@ -110,6 +110,7 @@
 		onChoose={(chosen) => sidePane.choose(chosen)}
 		locked={hidden}
 		foot={gameCall?.captioned ? captions : undefined}
+		notice={ended && !watching ? invite : undefined}
 		barMiddle={!watching && gameCall?.call?.reachable ? callButtons : undefined}
 		{pane}>{@render children()}</PaneScreen
 	>
@@ -147,6 +148,11 @@
 {/snippet}
 {#snippet scriptView()}<ScriptPane source={playerView} />{/snippet}
 {#snippet historyView()}<HistoryDialog inline {grimoire} {ended} />{/snippet}
+
+<!-- To take questions about this game from others, asked once it is over (Trevor, 2026-12-31). -->
+{#snippet invite()}{#await import('#lib/features/rulings/RulingInvite.svelte') then { default: RulingInvite }}<RulingInvite
+			game={grimoire.open}
+		/>{/await}{/snippet}
 
 {#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 

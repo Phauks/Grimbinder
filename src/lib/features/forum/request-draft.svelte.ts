@@ -8,7 +8,6 @@ import { MAX_POST_TITLE, type RequestAsk } from '#lib/core/forum/forum.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { describeBuild } from '#lib/features/about/report-issue.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
-import { AccountApiError } from '#lib/features/account/account-api.ts';
 import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 import { scrubUrls } from '#lib/features/errors/app-error.ts';
 import { reportOutbox } from '#lib/features/reports/outbox.svelte.ts';
@@ -18,8 +17,7 @@ import { reportScript, type ReportScript } from '#lib/features/reports/report-sc
 import { askOf, KIND_OF, type ReportKind } from '#lib/core/protocol/reports/reports-protocol.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { forumAccess } from './forum-access.svelte.ts';
-import { startPost } from './forum-api.ts';
-import { forumRules } from './forum-rules.svelte.ts';
+import { postUnderRules } from './post-under-rules.ts';
 
 /** Where a sent request is: a post, a private request, or on this device until it can be sent. */
 export type SentRequest = { post: number } | { request: number } | { waiting: string };
@@ -128,14 +126,7 @@ export class RequestDraft {
 			if (result.status === 'refused') throw new Error(t('reports.sendFailedDetail'));
 			return result.status === 'sent' ? { request: result.id } : { waiting: result.sendId };
 		}
-		const post = { board: 'requests', ask, title, text, sent: this.#sent() } as const;
-		try {
-			return { post: (await startPost(post)).post.n };
-		} catch (e) {
-			// The rules aren't accepted yet, or changed: asked now, over the form.
-			if (!(e instanceof AccountApiError && e.status === 409)) throw e;
-			forumRules.accepted = false;
-			return (await forumRules.ready()) ? { post: (await startPost(post)).post.n } : undefined;
-		}
+		const n = await postUnderRules({ board: 'requests', ask, title, text, sent: this.#sent() });
+		return n === undefined ? undefined : { post: n };
 	}
 }

@@ -22,7 +22,8 @@
 	 * 2026-12-17: "reserve the top bar area for controls so it doesn't overlap potential videos").
 	 *
 	 * A few faces are one across, so the board gets the rest of the room (Trevor's pick,
-	 * 2026-12-23: "Full bar and a wider board").
+	 * 2026-12-23: "Full bar and a wider board"). Under the board they are a row across it, never
+	 * across the pane beside it (Trevor's pick, 2026-12-31: "Under the board only").
 	 */
 	interface Props {
 		children: Snippet;
@@ -33,7 +34,10 @@
 
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
-	const shown = $derived(call?.on === true && callSettings.current.view === 'beside');
+	const shown = $derived(call?.on === true && callSettings.current.view !== 'seats');
+	/** The faces in a row under the board, in place of a column beside it. */
+	const below = $derived(callSettings.current.view === 'below');
+	let rowHeight = $state(0);
 	/** Someone's shared screen, over the board or in its middle, unless this device put it away. */
 	const screen = $derived(call?.on ? call.screen : undefined);
 	const inMiddle = $derived(middle && !!gameCall?.screenInMiddle);
@@ -54,7 +58,7 @@
 		if (count === 0) many = false;
 		else if (count > ONE_ACROSS) many = true;
 	});
-	const column = $derived(wide.current && many);
+	const column = $derived(wide.current && many && !below);
 </script>
 
 {#if call && screen?.shown}<ScreenStage {call} middle={inMiddle} />{/if}
@@ -70,7 +74,13 @@
 			/></span
 		>{/if}
 	{#if call && shown}
-		<div class="beside" data-testid="call-beside">
+		<div
+			class="beside"
+			class:below
+			data-faces-below={below || undefined}
+			style:--under-board={below ? `${rowHeight}px` : undefined}
+			data-testid="call-beside"
+		>
 			<div class="board">
 				{@render children()}
 				{#if !column}<SpotlightFace {call} />{/if}
@@ -81,8 +91,13 @@
 				data-screenshot="skip"
 				class:roomy={wide.current}
 				class:column
+				bind:offsetHeight={rowHeight}
 			>
-				<CallPanel {call} layout={column ? 'column' : 'narrow'} />
+				<CallPanel
+					{call}
+					layout={below ? 'row' : column ? 'column' : 'narrow'}
+					swiped={!wide.current}
+				/>
 			</aside>
 		</div>
 	{:else}{@render children()}{/if}
@@ -116,6 +131,15 @@
 		display: flex;
 		flex-direction: column;
 	}
+	/* A board that sizes itself to the screen gives up the row's height (`--under-board`). */
+	.below {
+		flex-direction: column;
+	}
+	.below > .board {
+		/* A table's own least height for its seats (TableGameScreen). */
+		min-block-size: var(--board-least, 0);
+		--spotlight-most: calc(22 * var(--u));
+	}
 	.faces {
 		flex: none;
 		inline-size: calc(6 * var(--u));
@@ -128,5 +152,17 @@
 	}
 	.faces.column {
 		inline-size: calc(20 * var(--u));
+	}
+	/* In view at the foot of a board taller than a short phone's screen. */
+	.below > .faces {
+		position: sticky;
+		inset-block-end: 0;
+		z-index: var(--z-above);
+		inline-size: 100%;
+		padding: 0;
+		overflow: hidden;
+		background: var(--surface);
+		border-inline-start: 0;
+		border-block-start: 1px solid var(--border);
 	}
 </style>

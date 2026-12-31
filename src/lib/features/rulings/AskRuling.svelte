@@ -1,8 +1,11 @@
 <script lang="ts">
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
+	import { forumAccess } from '#lib/features/forum/forum-access.svelte.ts';
 	import { nameOf } from '#lib/features/messages/chat-view.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import TextListField from '#lib/ui/primitives/TextListField.svelte';
@@ -18,7 +21,7 @@
 		MAX_PICKS,
 		MAX_QUESTION
 	} from '#lib/core/protocol/rulings/rulings-protocol.ts';
-	import { boardToSend, gameFacts } from './rulings-text.ts';
+	import { boardToSend, forumPost, gameFacts } from './rulings-text.ts';
 	import { rulings } from './rulings.svelte.ts';
 
 	/** Asking how to rule: the question, what may be answered, the board or not, and to whom. */
@@ -30,6 +33,7 @@
 	const tooBig = $derived(board.length > MAX_BOARD);
 	const picks = $derived(cleanPicks(draft.picks));
 	let choosing = $state(false);
+	let posting = $state(false);
 	let busy = $state(false);
 	const ready = $derived(
 		!!cleanRulingText(draft.text, MAX_QUESTION) &&
@@ -40,6 +44,10 @@
 		...(draft.strangers ? [t('rulings.public')] : []),
 		...draft.to.map(nameOf)
 	]);
+
+	async function toForum(): Promise<void> {
+		posting = await ensureAdult('forum');
+	}
 
 	async function ask(): Promise<void> {
 		if (!ready || busy) return;
@@ -122,10 +130,18 @@
 	picked={draft.to}
 	strangers={draft.strangers}
 	confirmLabel={t('rulings.people.done')}
+	onForum={forumAccess.bar === 'closed' ? undefined : () => void toForum()}
 	onPick={(people, strangers) => {
 		draft.to = people;
 		draft.strangers = strangers;
 	}}
+/>
+
+<LazyDialog
+	load={() => import('./RulingForumPost.svelte')}
+	bind:open={posting}
+	start={forumPost(draft.text, picks ?? [], facts)}
+	onPosted={() => draft.clear()}
 />
 
 <style>
