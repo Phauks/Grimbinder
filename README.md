@@ -138,7 +138,7 @@ People can choose to cover the payment fees, which is a second, higher price for
 
 A plan shared by 4 people (`src/lib/core/payments/shared-plan.ts`) is two more prices, $14.00 a month and $140.00 a year ($15.39 and $151.02 with the fees covered), named with how many it is for: `monthly-4=price_.../price_...,yearly-4=price_.../price_...`. Left out, it isn't offered. Whoever pays chooses the friends on it, up to 9 times in 30 days, and Pro ends for them with the plan. It has no free trial and can't be a gift.
 
-Pro for a friend (`src/lib/core/payments/gifts.ts`) is one payment at the same plan's price, so it needs no price of its own. `STRIPE_GIFT_FEES` is what Stripe takes from it, `6.4%+30`: the same without the 0.7% for subscriptions. Left out, covering the fees isn't offered on gifts.
+Pro for a friend (`src/lib/core/payments/gifts.ts`) is one payment at the same plan's price, so it needs no price of its own. `STRIPE_GIFT_FEES` is what Stripe takes from it, `6.4%+30`: the same without the 0.7% for subscriptions. Left out, covering the fees isn't offered on gifts. A gift by email or as a link (`src/lib/core/payments/open-gifts.ts`) is the same payment: it waits for whoever opens its link first, `/your-gift#...`, and Stripe is never told the address.
 
 Supporting the app (`src/lib/core/payments/support.ts`, the Support page) is one more monthly price for each amount, named with it in dollars: `support-10=price_...,support-25=price_...,support-50=price_...`. The amount at Stripe must be the one in the name, or it isn't offered. Giving once is one payment for any amount on the product of the first of them, handled as a gift to oneself. Left out, neither can be paid for.
 

@@ -4,6 +4,7 @@
  * friend has Pro another way it waits, and starts when that ends. The buyer can have all of it
  * back for as long as any payment (refunds.ts); after that it is the friend's.
  */
+import { OPEN_GIFT, type OpenGifts } from './open-gifts.ts';
 import type { PaymentProvider } from './payment-provider.ts';
 import { FULL_REFUND_DAYS } from './refunds.ts';
 import { peopleOn } from './shared-plan.ts';
@@ -40,7 +41,7 @@ export interface FoundGift {
 
 /** A gift as kept with the account that paid for it. */
 export interface KeptGift extends Omit<FoundGift, 'giverId' | 'order'> {
-	/** The friend's account. */
+	/** The friend's account, or `OPEN_GIFT` for whoever uses its link. */
 	toId: string;
 	/** `PaymentProvider.id`. */
 	provider: string;
@@ -69,15 +70,26 @@ export interface GiftStore {
 /** Whether the account that made `order` was deleted before it was paid. */
 export type LeftOver = (order: string) => Promise<boolean>;
 
+/** Everything a gift is kept in. */
+export interface GiftStores {
+	storeOf: (accountId: string) => GiftStore;
+	open: OpenGifts;
+	leftOver: LeftOver;
+}
+
 /** Whether all of it went back, so nothing is left to give. */
 export const paidBack = ({ paid, refunded }: Pick<FoundGift, 'paid' | 'refunded'>): boolean =>
 	refunded >= paid;
 
-/** Whether the giver can still have it back: the day it was paid doesn't count. */
+/**
+ * Whether the giver can still have it back: the day it was paid doesn't count, and one nobody has
+ * used yet (`unused`) can come back however old it is.
+ */
 export const canTakeBack = (
 	gift: Pick<FoundGift, 'paid' | 'refunded' | 'paidAt'>,
-	now: number
-): boolean => !paidBack(gift) && now < gift.paidAt + (FULL_REFUND_DAYS + 1) * DAY_MS;
+	now: number,
+	unused = false
+): boolean => !paidBack(gift) && (unused || now < gift.paidAt + (FULL_REFUND_DAYS + 1) * DAY_MS);
 
 /**
  * Brings both accounts in line with what the provider has for the gift `id` now. Safe to run
@@ -86,34 +98,41 @@ export const canTakeBack = (
 export async function settleGift(
 	provider: PaymentProvider,
 	id: string,
-	storeOf: (accountId: string) => GiftStore,
-	leftOver: LeftOver
-): Promise<KeptGift | undefined> {
+	{ storeOf, open, leftOver }: GiftStores
+): Promise<{ gift: KeptGift; order: string } | undefined> {
 	const found = await provider.findGift(id);
 	if (!found) return undefined;
 	const { giverId, order, ...payment } = found;
 	const giver = storeOf(giverId);
+	const endOpen = async () => {
+		const usedBy = await open.end(order);
+		if (usedBy) await storeOf(usedBy).endGift(id);
+	};
 	const toId = await giver.giftTo(id, order);
 	if (toId === undefined) {
 		// The buyer's account is gone, and with it who this was for. The friend has it already,
 		// unless the account went while its payment page was still open.
-		if (!paidBack(found) && (await leftOver(order))) {
+		if (paidBack(found)) await endOpen();
+		else if (await leftOver(order)) {
 			await provider.refund(found, found.paid - found.refunded);
 		}
 		return undefined;
 	}
 	const gift: KeptGift = { ...payment, toId, provider: provider.id };
 	const from = toId === giverId ? OWN_SUPPORT : giverId;
-	if (paidBack(gift)) {
+	if (toId === OPEN_GIFT) {
+		if (paidBack(gift)) await endOpen();
+		else await open.paid(order, gift);
+	} else if (paidBack(gift)) {
 		await storeOf(toId).endGift(id);
 	} else if (!(await storeOf(toId).receiveGift({ id, giverId: from, months: gift.months }))) {
-		if ((await giver.giftsGiven()).some((each) => each.id === id)) return gift;
+		if ((await giver.giftsGiven()).some((each) => each.id === id)) return { gift, order };
 		// Paid for after the friend's account was deleted: nobody could ever use it.
 		await provider.refund(found, found.paid - found.refunded);
 		gift.refunded = gift.paid;
 	}
 	await giver.keepGiftGiven(gift, order);
-	return gift;
+	return { gift, order };
 }
 
 /** Gives all of it back and ends it. False, with nothing done, once it is the friend's to keep. */
@@ -121,15 +140,17 @@ export async function takeBackGift(
 	provider: PaymentProvider,
 	id: string,
 	giverId: string,
-	storeOf: (accountId: string) => GiftStore,
-	leftOver: LeftOver,
+	stores: GiftStores,
 	now: number
 ): Promise<boolean> {
 	const found = await provider.findGift(id);
-	if (found?.giverId !== giverId || !canTakeBack(found, now)) return false;
+	if (found?.giverId !== giverId) return false;
+	const open = (await stores.storeOf(giverId).giftTo(id, found.order)) === OPEN_GIFT;
+	const unused = open && (await stores.open.unused(found.order));
+	if (!canTakeBack(found, now, unused)) return false;
 	// The money first, as with a plan (refunds.ts): broken off after it, the notice of the refund
 	// or another try still ends the gift.
 	await provider.refund(found, found.paid - found.refunded);
-	await settleGift(provider, id, storeOf, leftOver);
+	await settleGift(provider, id, stores);
 	return true;
 }

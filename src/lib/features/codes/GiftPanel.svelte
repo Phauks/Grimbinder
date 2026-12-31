@@ -4,17 +4,20 @@
 	import type { RewardResult, ShownReward } from '#lib/core/promo/rewards.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { REWARD_ICONS, resultWords, rewardLines } from './reward-words.ts';
 
 	/**
 	 * What a code gives, before and after it is used: on the Use a Code page, and as New Code
-	 * shows how that will look.
+	 * shows how that will look. Also Pro someone bought, on Your Gift.
 	 */
 	interface Props {
 		heading: string;
 		message: string;
-		rewards: readonly ShownReward[];
+		rewards?: readonly ShownReward[];
+		/** What it gives where that isn't a code's. */
+		lines?: readonly { icon: IconSlot; text: string }[];
 		/** Once it is used: what became of each reward, null for one they didn't pick. */
 		results?: readonly (RewardResult | null)[];
 		/** They get one of them: its number, and what picking another does. */
@@ -29,7 +32,8 @@
 	let {
 		heading,
 		message,
-		rewards,
+		rewards = [],
+		lines = [],
 		results,
 		choose = false,
 		choice,
@@ -101,6 +105,11 @@
 				{:else}
 					<div class="row">{@render line(reward, result ?? undefined)}</div>
 				{/if}
+			</li>
+		{/each}
+		{#each lines as { icon, text } (text)}
+			<li>
+				<div class="row"><span class="icon"><Icon name={icon} /></span><span>{text}</span></div>
 			</li>
 		{/each}
 	</ul>

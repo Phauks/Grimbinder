@@ -1,3 +1,4 @@
+import { OPEN_GIFT } from '../../src/lib/core/payments/open-gifts.ts';
 import { usernameKey } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { checkDrafts, withDrafts } from '../drafts/routes.ts';
 import { forgetFriends } from '../friends/routes.ts';
@@ -54,14 +55,16 @@ export async function deleteAccount(
 ): Promise<string | undefined> {
 	const kept = await readyToGo(env, url, userId);
 	if (kept) return kept;
-	// The reports it sent.
-	await reportBox(env).forget(userId);
-	// Its name on the Pro it bought for friends, who keep that.
 	const given = await userStub(env, userId).giftsGiven();
+	const byLink = await reportBox(env).openGiftsFrom(userId);
+	// The reports it sent, and what it wrote with its gifts.
+	await reportBox(env).forget(userId);
+	// Its name on the Pro it bought for others, who keep that.
+	const gave = new Set([...given.map(({ toId }) => toId), ...byLink.map(({ usedBy }) => usedBy)]);
 	await Promise.all(
-		[...new Set(given.map(({ toId }) => toId))].map((toId) =>
-			userStub(env, toId).gift({ forget: userId })
-		)
+		[...gave]
+			.filter((toId) => toId && toId !== OPEN_GIFT)
+			.map((toId) => userStub(env, toId!).gift({ forget: userId }))
 	);
 	// The Pro plan it shares, or is on.
 	await forgetShared(env, userId);

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import GiftCard from './GiftCard.svelte';
+	import PromoCard from './PromoCard.svelte';
 
 	/** How someone may have got a code, beside a card that shows what one looks like. */
 	const origins = [
@@ -16,7 +16,7 @@
 	<div class="columns">
 		<!-- A picture: its QR code opens this page with no code. -->
 		<div class="sample" aria-hidden="true">
-			<GiftCard
+			<PromoCard
 				card={{
 					heading: t('codes.start.heading'),
 					line: '',

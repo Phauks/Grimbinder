@@ -1,5 +1,6 @@
 /**
- * `/api/payments/gifts`: buying Pro for a friend, supporting the app once, what the account bought, and having one back
+ * `/api/payments/gifts`: buying Pro for a friend, or for whoever has an email or a link
+ * (open-gifts.ts), supporting the app once, what the account bought, and having one back
  * (src/lib/core/payments/gifts.ts). Off, with the rest of payments, until a provider is set up.
  */
 import { AGES } from '../../src/lib/core/ages.ts';
@@ -8,6 +9,7 @@ import {
 	settleGift,
 	takeBackGift,
 	type GiftStore,
+	type GiftStores,
 	type KeptGift
 } from '../../src/lib/core/payments/gifts.ts';
 import type {
@@ -15,16 +17,33 @@ import type {
 	PaymentProvider,
 	PlanOffer
 } from '../../src/lib/core/payments/payment-provider.ts';
+import {
+	GIFT_FOR_MAX,
+	GIFT_MESSAGE_MAX,
+	GIFT_WAYS,
+	hasLink,
+	OPEN_GIFT,
+	readGiftText,
+	type GiftWay
+} from '../../src/lib/core/payments/open-gifts.ts';
+import {
+	cleanEmail,
+	normaliseEmail
+} from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { canSupportWith, isSupport, supportMonths } from '../../src/lib/core/payments/support.ts';
 import {
 	GAVE_HASH,
+	GAVE_LINK_HASH,
 	GIFT_REFUND_API,
+	GIFT_SEND_API,
 	GIFTS_API,
 	SUPPORT_API,
 	THANKS_HASH,
 	type GiftsStatus,
 	type PaymentsPage
 } from '../../src/lib/core/payments/payments-api.ts';
+import { randomToken } from '../account/crypto.ts';
+import { emailSender } from '../account/email.ts';
 import { giftNames } from '../account/gift-names.ts';
 import { userStub } from '../account/objects.ts';
 import { readBody } from '../account/routes.ts';
@@ -32,6 +51,8 @@ import { friendBook } from '../friends/routes.ts';
 import { noStore, text } from '../http.ts';
 import { reportBox } from '../report-box.ts';
 import { creditAfterRefund } from './credits.ts';
+import { giftEmail } from './gift-email.ts';
+import { openGiftsIn, shownOpenGift, type OpenGift } from './open-gifts.ts';
 import { hasPlan, paymentProviders } from './providers.ts';
 import type { PaymentRoutesEnv } from './routes.ts';
 
@@ -48,7 +69,32 @@ const storeOf =
 		};
 	};
 
-const leftOver = (env: PaymentRoutesEnv) => (order: string) => reportBox(env).giftLeftOver(order);
+const storesOf = (env: PaymentRoutesEnv): GiftStores => ({
+	storeOf: storeOf(env),
+	open: openGiftsIn(reportBox(env)),
+	leftOver: (order) => reportBox(env).giftLeftOver(order)
+});
+
+/** Emails a gift by its order. False when it may not go, or couldn't: its buyer sees that. */
+async function sendGift(
+	env: PaymentRoutesEnv,
+	url: URL,
+	order: string,
+	first: boolean
+): Promise<boolean> {
+	const box = reportBox(env);
+	const gift = await box.takeGiftEmail(order, first);
+	if (!gift) return false;
+	const from = (await userStub(env, gift.giverId).profile())?.username ?? '';
+	try {
+		await emailSender(env, url).send(giftEmail(gift, from, url.origin));
+	} catch (error) {
+		console.error('gifts: an email', error);
+		return false;
+	}
+	await box.giftEmailSent(order);
+	return true;
+}
 
 /** A provider says something happened to a gift: both accounts follow, and the friend is told. */
 export async function takeGiftNotice(
@@ -57,16 +103,25 @@ export async function takeGiftNotice(
 	provider: PaymentProvider,
 	id: string
 ): Promise<void> {
-	const gift = await settleGift(provider, id, storeOf(env), leftOver(env));
-	if (!gift) return;
+	const settled = await settleGift(provider, id, storesOf(env));
+	if (!settled) return;
+	const { gift, order } = settled;
+	if (gift.toId === OPEN_GIFT) {
+		await sendGift(env, url, order, true);
+		return;
+	}
 	const friend = userStub(env, gift.toId);
 	if (gift.refunded >= gift.paid && (await friend.giftsGiven()).some((own) => own.id === id))
 		await creditAfterRefund(env, paymentProviders(env, url), gift.toId, Date.now());
 	if (!(await friend.profile())) return;
 	// It starts now unless they have Pro already, so what they are told says when it ends.
 	await hasPlan(env, url, friend);
-	await friend.gift({ tell: id, now: Date.now() });
+	const box = reportBox(env);
+	await friend.gift({ tell: id, message: await box.friendMessage(order), now: Date.now() });
+	await box.dropFriendMessage(order);
 }
+
+const TOO_MANY = 'Too many attempts. Wait a minute, then try again.';
 
 /** What `/api/payments` found out about who is asking (routes.ts). */
 export interface GiftsAsk {
@@ -91,19 +146,24 @@ export async function handleGifts(
 			mayAsk ? offer : { ...offer, covering: undefined }
 		);
 	const status = async () => {
-		const [plans, given] = await Promise.all([offers(), mine.giftsGiven()]);
+		const [plans, given, open] = await Promise.all([
+			offers(),
+			mine.giftsGiven(),
+			reportBox(env).openGiftsFrom(accountId)
+		]);
+		const byPayment = new Map(open.map((gift) => [gift.payment, gift]));
 		const shown = given.filter(({ provider }) => providers.some(({ id }) => id === provider));
 		const names = await giftNames(
 			env,
 			accountId,
-			shown.map(({ toId }) => toId)
+			shown.map((gift) => userOf(gift, byPayment))
 		);
 		const answer: GiftsStatus = {
 			plans,
 			given: shown.map((gift) =>
 				gift.toId === accountId
 					? { ...shownGift(gift, '', now), support: true as const }
-					: shownGift(gift, names.get(gift.toId)!, now)
+					: shownGift(gift, names.get(userOf(gift, byPayment))!, now, byPayment.get(gift.id))
 			)
 		};
 		return Response.json(answer, { headers: noStore });
@@ -117,31 +177,51 @@ export async function handleGifts(
 		const gift = (await mine.giftsGiven()).find(({ id }) => id === body?.id);
 		const provider = providers.find(({ id }) => id === gift?.provider);
 		if (!gift || !provider) return text('We couldn’t find this gift.', 404);
-		if (!(await takeBackGift(provider, gift.id, accountId, storeOf(env), leftOver(env), now))) {
+		if (!(await takeBackGift(provider, gift.id, accountId, storesOf(env), now))) {
 			return text('This gift can’t be refunded any more.', 409);
 		}
 		if (gift.toId === accountId) await creditAfterRefund(env, providers, accountId, now);
 		return status();
 	}
+	const starts = async () =>
+		!env.PAYMENT_STARTS || (await env.PAYMENT_STARTS.limit({ key: accountId })).success;
 	const me = await mine.profile();
+	if (path === GIFT_SEND_API) {
+		const gift = (await reportBox(env).openGiftsFrom(accountId)).find(
+			({ payment }) => payment === body?.id
+		);
+		if (!gift) return text('We couldn’t find this gift.', 404);
+		if (me?.suspended) return text('Your account is suspended, so you can’t give Pro.', 403);
+		if (!(await starts())) return text(TOO_MANY, 429);
+		if (!shownOpenGift(gift, false).canSend) {
+			return text('This gift can’t be emailed again. Copy its link instead.', 409);
+		}
+		if (!(await sendGift(env, url, gift.order, false))) {
+			return text('We couldn’t send the email. Try again later.', 502);
+		}
+		return status();
+	}
 	/** Starts one payment, for `toId`. */
 	const pay = async (
 		toId: string,
 		what: Pick<GiftOrder, 'plan' | 'coversFees' | 'own'>,
 		paid: string,
-		from: string
+		from: string,
+		open?: { way: GiftWay; forWhom: string; message: string }
 	): Promise<Response> => {
-		if (env.PAYMENT_STARTS && !(await env.PAYMENT_STARTS.limit({ key: accountId })).success) {
-			return text('Too many attempts. Wait a minute, then try again.', 429);
-		}
+		if (!(await starts())) return text(TOO_MANY, 429);
 		const order = crypto.randomUUID();
+		if (open) {
+			const secret = open.way === 'friend' ? null : randomToken();
+			await reportBox(env).orderOpenGift({ ...open, order, secret, giverId: accountId, at: now });
+		}
 		await mine.gift({ order: { id: order, toId }, now });
 		const page = await selling!.checkoutGift({
 			giverId: accountId,
 			order,
 			...what,
 			// Fixed, so a link can't send anyone who has just paid to another site.
-			paidTo: `${url.origin}/account${paid}`,
+			paidTo: `${url.origin}/account${paid === GAVE_LINK_HASH ? paid + order : paid}`,
 			returnTo: `${url.origin}${from}`
 		});
 		return Response.json({ url: page } satisfies PaymentsPage, { headers: noStore });
@@ -164,17 +244,45 @@ export async function handleGifts(
 	if (!selling || !offer) return text('This plan isn’t on sale.', 400);
 	if (!me?.adult) return text(`Pro is for people ${AGES.pro} or over.`, 403);
 	if (me.suspended) return text('Your account is suspended, so you can’t give Pro.', 403);
-	const toId = body?.to;
-	if (typeof toId !== 'string' || !(await friendBook(env, accountId).relationTo(toId)).friend) {
-		return text('You can only give Pro to a friend.', 403);
+	const way = GIFT_WAYS.find((each) => each === body?.way);
+	if (!way) return text('Choose how to give it.', 400);
+	const message = readGiftText(body?.message, GIFT_MESSAGE_MAX);
+	const label = readGiftText(body?.for, GIFT_FOR_MAX);
+	if (message === undefined || label === undefined) return text('That’s too long.', 400);
+	if (hasLink(message)) return text('Leave links out of your message.', 400);
+	const to = body?.to;
+	const email = way === 'email' ? cleanEmail(to) : undefined;
+	if (way === 'friend') {
+		if (typeof to !== 'string' || !(await friendBook(env, accountId).relationTo(to)).friend)
+			return text('You can only give Pro to a friend.', 403);
+	} else if (way === 'email') {
+		if (!email) return text('That doesn’t look like an email address.', 400);
+		if (normaliseEmail(email) === normaliseEmail(me.email))
+			return text('That’s your own address. Type a friend’s.', 400);
 	}
 	// Only ever from a clear yes: anything else buys the plain price.
 	const coversFees = body?.coversFees === true;
 	if (coversFees && !offer.covering) return text('You can’t cover the fees on this plan.', 400);
-	return pay(toId, { plan: offer.plan, coversFees }, GAVE_HASH, '/plans');
+	const what = { plan: offer.plan, coversFees };
+	if (way !== 'friend') {
+		const paid = way === 'link' ? GAVE_LINK_HASH : GAVE_HASH;
+		return pay(OPEN_GIFT, what, paid, '/plans', { way, forWhom: email ?? label, message });
+	}
+	// Kept only for what was written with it.
+	const said = message ? { way, forWhom: '', message } : undefined;
+	return pay(to as string, what, GAVE_HASH, '/plans', said);
 }
 
-function shownGift(gift: KeptGift, to: string, now: number): GiftsStatus['given'][number] {
+/** The account that has it; '' for a gift nobody has used yet. */
+const userOf = (gift: KeptGift, open: Map<string, OpenGift>): string =>
+	gift.toId === OPEN_GIFT ? (open.get(gift.id)?.usedBy ?? '') : gift.toId;
+
+function shownGift(
+	gift: KeptGift,
+	to: string,
+	now: number,
+	open?: OpenGift
+): GiftsStatus['given'][number] {
 	const { id, months, paidAt, paid, currency, refunded } = gift;
 	return {
 		id,
@@ -184,6 +292,7 @@ function shownGift(gift: KeptGift, to: string, now: number): GiftsStatus['given'
 		paid,
 		currency,
 		refunded: refunded >= paid,
-		back: canTakeBack(gift, now) ? paid - refunded : undefined
+		back: canTakeBack(gift, now, open?.usedBy === null) ? paid - refunded : undefined,
+		...(open && { open: shownOpenGift(open, refunded >= paid) })
 	};
 }

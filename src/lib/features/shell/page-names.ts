@@ -44,6 +44,7 @@ export const PAGE_NAMES = {
 	'/achievements': 'achievements.title',
 	'/history': 'history.title',
 	'/use-a-code': 'codes.use',
+	'/your-gift': 'plans.open.title',
 	'/account': 'account.title',
 	'/account/api-keys': 'api-keys.title',
 	'/sign-in': 'account.switch.signIn',

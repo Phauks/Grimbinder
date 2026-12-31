@@ -62,7 +62,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		role,
 		slowGames,
 		codesUsed,
-		usage
+		usage,
+		byLink
 	] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
@@ -82,7 +83,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		directoryStub(env)?.listedRole(userId),
 		writtenInRooms(env, userId),
 		promoBook(env)?.usedBy(userId),
-		directoryStub(env)?.usageOf(userId)
+		directoryStub(env)?.usageOf(userId),
+		reportBox(env).openGiftsFrom(userId)
 	]);
 	const names = await giftNames(env, userId, [
 		...account.gifts.received.map(({ from }) => from),
@@ -95,6 +97,10 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		user: account.user && (await withGiverNames(env, account.user)),
 		gifts: {
 			given: account.gifts.given,
+			/** Those behind a link: who for, what it wrote and whether it was used, never by whom. */
+			byLink: byLink.map(({ way, forWhom, message, at, months, usedBy }) => {
+				return { way, for: forWhom, message, at, months, used: usedBy !== null };
+			}),
 			received: account.gifts.received.map(named)
 		},
 		creditsName: creditsName ?? null,

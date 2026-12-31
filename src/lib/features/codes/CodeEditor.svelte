@@ -11,7 +11,6 @@
 		MAX_PROMO_HEADING,
 		MAX_PROMO_MESSAGE,
 		PROMO_WHO,
-		shownCode,
 		type PromoMakeRefusal
 	} from '#lib/core/promo/promo.ts';
 	import {
@@ -54,7 +53,7 @@
 	} from './code-draft.ts';
 	import { askCodes, refusalOf } from './codes-api.ts';
 	import CountField from './CountField.svelte';
-	import GiftCard from './GiftCard.svelte';
+	import PromoCard from './PromoCard.svelte';
 	import GiftPanel from './GiftPanel.svelte';
 	import { REWARD_ICONS, rewardDetail } from './reward-words.ts';
 	import RewardDialog from './RewardDialog.svelte';
@@ -194,7 +193,7 @@
 		{#if tab !== 'words'}
 			<div>
 				<h2>{t('codes.tab.card')}</h2>
-				<GiftCard card={s.card} code={SAMPLE} shown={shownCode(SAMPLE)} until={s.until} />
+				<PromoCard card={s.card} code={SAMPLE} until={s.until} />
 			</div>
 		{/if}
 		<div>

@@ -7,8 +7,11 @@ import {
 	CREDITS_NAME_API,
 	CREDITS_PICTURE_API,
 	GIFT_REFUND_API,
+	GIFT_SEND_API,
 	GIFTS_API,
 	MANAGE_API,
+	OPEN_GIFT_API,
+	OPEN_GIFT_USE_API,
 	PAYMENTS_API,
 	REFUND_API,
 	SHARED_API,
@@ -17,6 +20,8 @@ import {
 	type CreditsShown,
 	type CreditsNameStatus,
 	type GiftsStatus,
+	type GiveAsk,
+	type OpenGiftLook,
 	type PaymentsPage,
 	type PaymentsRefund,
 	type PaymentsStatus
@@ -51,9 +56,13 @@ export const payments = {
 	refundAndEnd: (back: number) => unless(409, call<PaymentsStatus>(REFUND_API, 'POST', { back })),
 	/** Undefined while payments are off. */
 	gifts: () => unless(404, call<GiftsStatus>(GIFTS_API)),
-	/** Starts the payment for a friend's gift. */
-	give: (to: string, plan: string, coversFees: boolean) =>
-		call<PaymentsPage>(GIFTS_API, 'POST', { to, plan, coversFees }),
+	/** Starts the payment for a gift. */
+	give: (ask: GiveAsk) => call<PaymentsPage>(GIFTS_API, 'POST', { ...ask }),
+	/** Emails a gift nobody has used yet again. */
+	sendGift: (id: string) => call<GiftsStatus>(GIFT_SEND_API, 'POST', { id }),
+	/** What the gift behind a link is; undefined while payments are off. */
+	openGift: (gift: string) => unless(404, call<OpenGiftLook>(OPEN_GIFT_API, 'POST', { gift })),
+	useGift: (gift: string) => call<OpenGiftLook>(OPEN_GIFT_USE_API, 'POST', { gift }),
 	/** Starts a payment that supports the app once, in cents. */
 	support: (amount: number) => call<PaymentsPage>(SUPPORT_API, 'POST', { amount }),
 	/** The names Supporters show on the Credits page; undefined while payments are off. */
