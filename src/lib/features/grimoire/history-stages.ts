@@ -1,6 +1,6 @@
 /** A finished game's nights and days, as its board goes back and forward by them (HistoryStrip). */
 import { samePhase, type GamePhase } from '#lib/core/rules/game-phase.ts';
-import type { StageStarts } from '#lib/features/board/device-notes.ts';
+import type { StageStarts } from '#lib/features/board/game-progress.ts';
 import { historyStage, type HistoryItem } from './history.ts';
 
 export interface HistoryStageEnd {

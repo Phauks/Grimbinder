@@ -7,7 +7,7 @@ import { typeText } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { Alignment, CharacterId, PlayerName, ReminderLabel } from '#lib/core/data/index.ts';
 import { applyEvents, type GameEvent, type LogEntry } from '#lib/core/engine/index.ts';
-import type { StageStarts } from '#lib/features/board/device-notes.ts';
+import type { StageStarts } from '#lib/features/board/game-progress.ts';
 import type { DayMark } from '#lib/core/data/parts/day-mark.ts';
 import type { CharacterLookup, DeathCause, Game, SeatId } from '#lib/core/model/index.ts';
 import { playerStatsOf } from '#lib/core/model/player-stats.ts';

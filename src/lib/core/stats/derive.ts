@@ -20,7 +20,8 @@ import {
 } from '#lib/core/model/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { finalAlive } from '#lib/core/data/ruleset/ports.ts';
-import { detectedEndReason, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import { detectedEndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import type { EndReason } from '#lib/core/rules/game-end/saved-end-reason.ts';
 import {
 	GAME_RECORD_VERSION,
 	type GameRecord,

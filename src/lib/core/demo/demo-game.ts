@@ -13,7 +13,7 @@ import {
 	type Script
 } from '#lib/core/data/index.ts';
 import type { Command } from '#lib/core/engine/index.ts';
-import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import type { EndReason } from '#lib/core/rules/game-end/saved-end-reason.ts';
 import { gameScriptJson, gameScripts, type GameFile } from '#lib/core/modes/index.ts';
 import type { Game, SeatId } from '#lib/core/model/index.ts';
 import type { GuessResult } from '#lib/core/sync/room-guesses.ts';
