@@ -23,7 +23,7 @@ export const themes = {
 	'themes.style.ruled': 'Ruled',
 	'themes.style.band': 'Band',
 	'themes.saved': '{name} is in your Library',
-	'themes.unreadable': 'These colors are too close to read. Change one of each pair to save.',
+	'themes.unreadable': 'These colours are too close to read. Change one of each pair to save.',
 	'themes.delete': 'Delete {name}',
 	'themes.deleteConfirm': 'Delete {name}?',
 	'themes.sampleHeading': 'Heading',
@@ -44,7 +44,7 @@ export const themes = {
 	'themes.problem.no-id': 'This theme has no ID.',
 	'themes.problem.no-name': 'Give the theme a name.',
 	'themes.problem.too-long': 'The theme’s name, author or description is too long.',
-	'themes.problem.bad-color': 'A color is missing, or isn’t a six-digit hex color: {where}',
+	'themes.problem.bad-color': 'A colour is missing, or isn’t a six-digit hex colour: {where}',
 	'themes.problem.bad-choice': 'We don’t recognise the theme’s font, icons or styles.',
 	'themes.problem.low-contrast': 'Some of this theme’s text is too hard to read.'
 } as const;

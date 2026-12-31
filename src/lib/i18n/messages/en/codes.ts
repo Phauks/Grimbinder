@@ -118,7 +118,7 @@ export const codes = {
 	'codes.tab.card': 'Card',
 	'codes.tab.words': 'Words',
 	'codes.card.line': 'Line under it',
-	'codes.card.look': 'Colors',
+	'codes.card.look': 'Colours',
 	'codes.card.look.light': 'Light',
 	'codes.card.look.dark': 'Dark',
 	'codes.card.look.gold': 'Gold',

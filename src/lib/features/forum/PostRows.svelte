@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { ForumPost } from '#lib/core/forum/forum.ts';
 	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import { newReplies } from './forum-seen.ts';
 	import {
 		agoText,
 		boardName,
@@ -15,48 +17,61 @@
 	import StatusPill from './StatusPill.svelte';
 
 	/**
-	 * The forum's posts, one row each: who started it, its title, then board, game, writer and
-	 * latest activity, with how many replies at the end. A request says what it asks for in place
-	 * of its board, and how far it is once an admin has said. The whole row opens the post.
+	 * The forum's posts, one row each: its title and how many replies it has, then where it is and
+	 * who started it, whether it is answered, and at the end when someone last wrote in it, so
+	 * that time never reads as the starter's (Trevor picked it, 2026-12-31). A request says what
+	 * it asks for in place of its board, and how far it is once an admin has said. The whole row
+	 * opens the post.
 	 */
 	let { posts }: { posts: readonly ForumPost[] } = $props();
 
-	const line = (post: ForumPost) =>
-		[gameOf(post), post.writer && writerName(post.writer, post.request), agoText(post.lastAt)]
-			.filter(Boolean)
-			.join(' · ');
+	const newIn = newReplies();
+	/** The styles' own width for a narrow row, where the name alone has to do. */
+	const phone = new MediaQuery('max-width: 44rem', false);
+	const place = (post: ForumPost) =>
+		[
+			gameOf(post),
+			post.writer &&
+				(phone.current
+					? writerName(post.writer, post.request)
+					: t('forum.startedBy', { name: writerName(post.writer, post.request) }))
+		].filter(Boolean);
 </script>
 
 <ul data-testid="forum-posts">
 	{#each posts as post (hrefOf(post))}
+		{@const fresh = newIn(post)}
 		<li>
 			<span class="face"><PersonAvatar person={post.writer ?? null} /></span>
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- hrefOf resolves it -->
-			<a href={hrefOf(post)}>
-				<span class="title">{postTitle(post)}</span>
-				<span class="line"
-					><b>{post.request ? requestTag(post.request) : boardName(post.board)}</b
-					>{` · ${line(post)}`}</span
-				>
-			</a>
-			{#if post.request && post.request.status !== 'new'}<span class="pill"
-					><StatusPill status={post.request.status} /></span
-				>{/if}
-			<span class="state">
-				{#if post.pinned}<Icon name="pinFace" /><span class="visually-hidden"
-						>{t('forum.pinned')}</span
+			<span class="title">
+				{#if post.pinned}<span class="mark"><Icon name="pinFace" /></span><span
+						class="visually-hidden">{t('forum.pinned')}</span
 					>{/if}
-				{#if post.request?.private}<Icon name="lock" /><span class="visually-hidden"
-						>{t('forum.isKept')}</span
+				{#if post.request?.private}<span class="mark"><Icon name="lock" /></span><span
+						class="visually-hidden">{t('forum.isKept')}</span
 					>{/if}
-				{#if post.hidden}<Icon name="hide" /><span class="visually-hidden"
+				{#if post.hidden}<span class="mark"><Icon name="hide" /></span><span class="visually-hidden"
 						>{t('forum.isHidden')}</span
 					>{/if}
-				{#if post.settled}<span class="settled"><Icon name="check" /></span><span
-						class="visually-hidden">{t('forum.isSettled')}</span
-					>{/if}
-				<Icon name="messages" /><span aria-hidden="true">{post.replies}</span>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- hrefOf resolves it -->
+				<a href={hrefOf(post)}>{postTitle(post)}</a>
+			</span>
+			<span class="replies">
+				{#if fresh}<b class="new">{t('forum.newReplies', { count: fresh })}</b>{/if}
+				<Icon name="messages" /><span aria-hidden="true">{intl.number(post.replies)}</span>
 				<span class="visually-hidden">{t('forum.replyCount', { count: post.replies })}</span>
+			</span>
+			<span class="under">
+				<span class="where"
+					><b>{post.request ? requestTag(post.request) : boardName(post.board)}</b
+					>{#each place(post) as each (each)}{` · ${each}`}{/each}</span
+				>
+				<span class="ago">{agoText(post.lastAt)}</span>
+				{#if post.settled}<span class="answered"><Icon name="check" />{t('forum.isSettled')}</span
+					>{/if}
+				{#if post.request && post.request.status !== 'new'}<span class="pill"
+						><StatusPill status={post.request.status} /></span
+					>{/if}
 			</span>
 		</li>
 	{/each}
@@ -73,18 +88,22 @@
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: center;
-		gap: var(--space-3);
+		gap: 0.2em var(--space-3);
 		padding-block: var(--space-3);
 		border-bottom: var(--card-border);
 	}
 	.face {
+		grid-row: 1 / 3;
 		width: calc(2 * var(--icon-size));
 		height: calc(2 * var(--icon-size));
 	}
+	.title {
+		font-weight: 600;
+		line-height: calc(1.3 * var(--line-spacing));
+		overflow-wrap: anywhere;
+		text-wrap: pretty;
+	}
 	a {
-		display: grid;
-		gap: 0.2em;
-		min-width: 0;
 		color: inherit;
 		text-decoration: none;
 	}
@@ -93,61 +112,87 @@
 		inset: 0;
 		content: '';
 	}
-	.title {
-		font-weight: 600;
-		line-height: calc(1.3 * var(--line-spacing));
-		overflow-wrap: anywhere;
-		text-wrap: pretty;
-	}
-	.line {
-		overflow: hidden;
-		color: var(--on-surface-muted);
-		font-size: 0.85rem;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.line b {
+	.mark {
+		display: inline-flex;
+		margin-inline-end: 0.2em;
 		color: var(--heading);
-		font-weight: 600;
+		vertical-align: -0.15em;
+		--icon-size: 1.15em;
 	}
-	.state {
+	.replies {
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
 		gap: 0.35em;
 		color: var(--on-surface-muted);
-		font-size: 0.9rem;
+		font-size: 0.95rem;
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
-	li:has(.pill) {
-		grid-template-columns: auto minmax(0, 1fr) auto auto;
+	.new {
+		margin-inline-end: 0.4em;
+		padding: 0.2em 0.6em;
+		border-radius: var(--radius-full);
+		background: var(--accent);
+		color: var(--on-accent, var(--on-surface));
+		font-size: 0.8rem;
+		line-height: 1.15;
 	}
-	li:has(.pill) .state {
-		min-width: 5em;
+	.under {
+		grid-column: 2 / -1;
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-width: 0;
+		color: var(--on-surface-muted);
+		font-size: 0.85rem;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
-	@media (max-width: 44rem) {
-		li:has(.pill) {
-			grid-template-columns: auto minmax(0, 1fr) auto;
-		}
-		li:has(.pill) > * {
-			grid-row: 1;
-		}
-		.pill {
-			grid-column: 3;
-			align-self: start;
-			justify-self: end;
-		}
-		li:has(.pill) .state {
-			grid-column: 3;
-			align-self: end;
-		}
+	.where {
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
-	.settled {
-		display: inline-flex;
+	.where b {
 		color: var(--heading);
+		font-weight: 600;
+	}
+	.answered {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25em;
+		color: var(--heading);
+		font-weight: 600;
+		--icon-size: 1.15em;
+	}
+	.answered,
+	.pill {
+		flex: none;
+	}
+	/* Under the replies it belongs to, at the row's end. */
+	.ago {
+		flex: none;
+		order: 1;
+		margin-inline-start: auto;
+	}
+	/* A narrow row says it with the rest, and what the post is at its end. */
+	@media (max-width: 44rem) {
+		li {
+			align-items: start;
+		}
+		.under {
+			gap: 0.35em;
+		}
+		.ago {
+			order: 0;
+			margin-inline: 0 auto;
+		}
+		.ago::before {
+			content: '· ';
+		}
 	}
 	@media (hover: hover) and (pointer: fine) {
-		li:hover .title {
+		li:hover a {
 			text-decoration: underline;
 			text-underline-offset: 0.15em;
 		}

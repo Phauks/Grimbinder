@@ -67,20 +67,18 @@ async function toPost(env: RequestsEnv, asked: PrivateRequest): Promise<ForumPos
 	};
 }
 
-type Listed = ForumList & { count: number };
-
 /**
- * A page of App requests: the forum's, when the reader may read it (`listed`, everything up to
+ * A page of App requests, or of someone's own posts: the forum's, when the reader may read it (`listed`, everything up to
  * the end of that page), joined with the private ones the reader sees.
  */
 export async function requestList(
 	env: RequestsEnv,
 	asked: ForumListRequest,
 	reader: ForumReader,
-	listed: Listed | undefined
+	listed: ForumList | undefined
 ): Promise<ForumList> {
 	const kept = await reportBox(env).requests({
-		...(!reader.admin && { account: reader.account }),
+		...((asked.mine || !reader.admin) && { account: reader.account }),
 		search: asked.search,
 		status: asked.status,
 		limit: asked.page * POSTS_A_PAGE
@@ -89,7 +87,8 @@ export async function requestList(
 		...(listed?.posts ?? []).map((post) => ({ post, lastAt: post.lastAt, first: post.pinned })),
 		...kept.requests.map((request) => ({ request, lastAt: request.lastAt, first: false }))
 	].sort((a, b) => Number(b.first) - Number(a.first) || b.lastAt - a.lastAt);
-	const pages = Math.max(1, Math.ceil(((listed?.count ?? 0) + kept.count) / POSTS_A_PAGE));
+	const count = (listed?.count ?? 0) + kept.count;
+	const pages = Math.max(1, Math.ceil(count / POSTS_A_PAGE));
 	const page = Math.min(asked.page, pages);
 	const shown = all.slice((page - 1) * POSTS_A_PAGE, page * POSTS_A_PAGE);
 	return {
@@ -98,6 +97,8 @@ export async function requestList(
 		),
 		page,
 		pages,
+		count,
+		asOf: Date.now(),
 		accepted: listed?.accepted ?? false
 	};
 }
