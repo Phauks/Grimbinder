@@ -93,6 +93,13 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 	const ready = $derived(
 		wanted && room.hosting && host.status === 'open' && !!host.present && !!view
 	);
+	// A room handed over by its code doesn't know which of its people runs it now, until told.
+	$effect(() => {
+		const lobby = host.lobby;
+		const me = view?.me.memberId;
+		if (!ready || !lobby?.open || lobby.runner || !me) return;
+		untrack(() => host.send({ type: 'lobby', place: lobby.place, by: me }));
+	});
 	const others = $derived((host.present ?? []).some((id) => id !== view?.me.memberId));
 	$effect(() => {
 		if (!ready || host.lobby?.open) return;

@@ -249,6 +249,8 @@ export interface PublicGameState {
 	setupLook?: SetupLook;
 	/** The day or night sound and the timer's sound, for the devices that play them. */
 	sound?: PublicSound;
+	/** The app runs it, so whoever opened the room plays too; left out when a person runs it. */
+	appRuns?: true;
 	/** Played slowly, by text (slow-game.ts); left out at the usual pace. */
 	slow?: SlowGame;
 }

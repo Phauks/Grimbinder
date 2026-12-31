@@ -26,6 +26,8 @@
 		closeButton?: boolean;
 		/** Only its two buttons close it, where Cancel does something too: no ✕, Escape or press outside. */
 		mustAnswer?: boolean;
+		/** The board behind stays sharp, to check before answering (Dialog). */
+		boardInView?: boolean;
 		/** What happens, shown above the buttons. */
 		children?: Snippet;
 		/**
@@ -50,6 +52,7 @@
 		headActions,
 		closeButton = true,
 		mustAnswer = false,
+		boardInView = false,
 		confirmPhrase,
 		children,
 		onConfirm,
@@ -80,6 +83,7 @@
 	{headActions}
 	closeButton={closeButton && !mustAnswer}
 	beforeClose={() => !mustAnswer}
+	{boardInView}
 	role="alertdialog"
 >
 	{@render children?.()}

@@ -507,7 +507,7 @@ export function seat(room: RoomState, memberId: string, seatId: unknown): RoomSt
 	if (!member?.name || typeof seatId !== 'string' || !seatExists(room, seatId as SeatId)) {
 		return room;
 	}
-	if (member.seatId === seatId) return room;
+	if (member.seatId === seatId || isStorytellersOwn(room, memberId)) return room;
 	return setMember(seatTaken(room, seatId as SeatId), memberId, { seatId: seatId as SeatId });
 }
 
