@@ -72,7 +72,7 @@
 	/* The content's part of the screen, not a pane's beside it (BesidePane). */
 	.backdrop {
 		position: fixed;
-		inset: 0 var(--beside-end, 0rem) var(--beside-bottom, 0rem) 0;
+		inset: 0 var(--beside-end, 0rem) var(--beside-bottom, 0rem) var(--beside-start, 0rem);
 		z-index: var(--z-backdrop);
 		background: center / cover no-repeat;
 		filter: brightness(0.45) saturate(0.85);
@@ -88,7 +88,7 @@
 	/* The vignette (Trevor, 2026-10-17: its own switch and strength), on every background. */
 	.vignette {
 		position: fixed;
-		inset: 0 var(--beside-end, 0rem) var(--beside-bottom, 0rem) 0;
+		inset: 0 var(--beside-end, 0rem) var(--beside-bottom, 0rem) var(--beside-start, 0rem);
 		z-index: var(--z-backdrop);
 		/* Clear in the middle, darkening to the strength at the corners. */
 		--vignette-part: calc(var(--vignette) * 0.6);

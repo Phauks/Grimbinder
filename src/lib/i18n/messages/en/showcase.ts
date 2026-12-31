@@ -77,6 +77,8 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
+	'showcase.movePanels': 'Panels you can move',
+	'showcase.movePanelsLine': 'Keep chat, notes or the night list beside the board, on either side.',
 	'showcase.paneWindow': 'Sidebar in its own window',
 	'showcase.paneWindowLine':
 		'Put the sidebar on a second screen, and give the board the whole window.',
