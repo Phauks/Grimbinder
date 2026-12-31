@@ -63,6 +63,9 @@
 	.show > :global(.icon-button) {
 		color: var(--heading);
 	}
+	:global(:where(:root[data-quiet-headings])) .show > :global(.icon-button) {
+		color: var(--on-surface);
+	}
 	.time {
 		font-variant-numeric: tabular-nums;
 	}
