@@ -228,6 +228,7 @@
 	}
 	.entry[aria-current] {
 		background: var(--surface-selected);
+		box-shadow: var(--button-ring);
 		font-weight: 600;
 	}
 	.name {
