@@ -231,6 +231,7 @@ test('everyone is kept busy while one player acts', async ({ page, browser }, te
 	const step = await open('Card Reader');
 	const mine = ann.getByTestId('night-info');
 	const theirs = ben.getByTestId('night-info');
+	const line = await status.boundingBox();
 	await step.getByTestId('ask-player').tap();
 	await expect(mine).toContainText('Which 2 players do you choose?');
 	await expect(theirs).toContainText("Who'd");
@@ -238,6 +239,7 @@ test('everyone is kept busy while one player acts', async ({ page, browser }, te
 	await expect(mine).not.toContainText('Card Reader');
 	expect((await theirs.boundingBox())!).toEqual((await mine.boundingBox())!);
 	await expect(status).toContainText('0 of 2 answered');
+	expect(await status.boundingBox()).toEqual(line);
 
 	for (const phone of [ben, ann]) {
 		await phone.getByTestId('grim-seat').nth(2).tap();

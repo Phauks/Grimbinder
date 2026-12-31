@@ -13,6 +13,7 @@
 	import { showsMadeFont } from '#lib/ui/preferences.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import ReadAloudButton from '#lib/ui/primitives/ReadAloudButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
@@ -137,7 +138,8 @@
 						<ol class="votes">
 							{#each card.votes as { seatId, count } (seatId)}<li>
 									<PlayerBadge name={(nameOf(seatId) ?? '') as PlayerName} />
-									{count}
+									<!-- Plain: a gold circle would show across the table whose card is only votes. -->
+									<CountBadge {count} plain />
 								</li>{/each}
 						</ol>
 					{/if}

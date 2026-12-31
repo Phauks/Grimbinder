@@ -9,10 +9,10 @@ export const busy = {
 	'busy.switch': 'Keep everyone busy',
 	'busy.switchLine': 'When you ask one player, everyone gets a card',
 	'busy.devices': '{count} of {total} have a device',
-	'busy.noDevice': 'No device: {names}',
+	'busy.noDevice': 'No device',
 	'busy.answered': '{count} of {total} answered',
 	'busy.closed': '{count} of {total} closed',
-	'busy.waiting': 'Waiting for {names}',
+	'busy.waiting': 'Waiting for',
 	/** The question to the player who really acts, in the same shape as the others. */
 	'busy.which': {
 		one: 'Which player do you choose?',
