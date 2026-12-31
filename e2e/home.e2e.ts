@@ -95,22 +95,24 @@ test('a word game still going is the last game, and in Join game', async ({ page
 	await expect(page.getByTestId('word-game-add-player')).toBeVisible();
 });
 
-// First-time walkthrough (Trevor, 2026-12-23): a first visit was a page of None.
-test('Home says how a first game goes until this device has a name', async ({ page }) => {
+// First-time walkthrough (Trevor, 2026-12-23), and the tour in its place (plan M223, 2026-12-31).
+test('Home offers the tour until this device has a name', async ({ page }) => {
 	await page.goto('/');
 	const main = page.getByRole('main');
-	const steps = main.getByTestId('first-visit');
-	await expect(steps.getByRole('listitem')).toHaveCount(3);
+	const card = main.getByTestId('tour-card');
+	await expect(card.getByRole('button', { name: 'Take the tour' })).toBeVisible();
+	await expect(card.getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', /\/faq$/);
 	await expect(main.getByRole('heading', { name: 'On now' })).toBeVisible();
 	await expect(main.getByRole('heading', { name: 'Your games' })).toHaveCount(0);
-	await expect(main.getByRole('link', { name: 'See a game in progress' })).toHaveAttribute(
-		'href',
-		/\/features$/
-	);
 	await page.evaluate(() => localStorage.setItem('grim-games-room-name', JSON.stringify('Ann')));
 	await page.reload();
 	await expect(main.getByRole('heading', { name: 'Your games' })).toBeVisible();
-	await expect(steps).toHaveCount(0);
+	await expect(card).toHaveCount(0);
+	// Remembered from then on, so Home doesn't open on the tour while it looks.
+	await page.evaluate(() => localStorage.removeItem('grim-games-room-name'));
+	await page.reload();
+	await expect(main.getByRole('heading', { name: 'Your games' })).toBeVisible();
+	await expect(card).toHaveCount(0);
 });
 
 /** Home with a signed-in account's invite and group game, and a public game. */

@@ -45,7 +45,7 @@ export type FrameTarget =
 /** A page a frame may show: the menu's, or a page one of them opens. */
 export type FramePage = NavItem['path'] | SubPage;
 
-/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game, My items' numbers, Discover's Categories, the Library's Import for a Tabletop Simulator table. Achievements and Use a Code are in the menu, but past what NavItem's paths hold. */
+/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game, My items' numbers, Discover's Categories and How It Fits Together, the Library's Import for a Tabletop Simulator table. Achievements and Use a Code are in the menu, but past what NavItem's paths hold. */
 export type SubPage =
 	| '/account'
 	| '/account/api-keys'
@@ -55,6 +55,7 @@ export type SubPage =
 	| '/import-table'
 	| '/settings/notifications'
 	| '/workshop/categories'
+	| '/workshop/how-it-fits-together'
 	| '/workshop/my-items/your-statistics';
 const SUB_PAGES: readonly SubPage[] = [
 	'/account',
@@ -65,6 +66,7 @@ const SUB_PAGES: readonly SubPage[] = [
 	'/import-table',
 	'/settings/notifications',
 	'/workshop/categories',
+	'/workshop/how-it-fits-together',
 	'/workshop/my-items/your-statistics'
 ];
 
@@ -85,6 +87,8 @@ export function pagePath(to: FramePage | NavItem['path']): string {
 			return resolve('/settings/notifications');
 		case '/workshop/categories':
 			return resolve('/workshop/categories');
+		case '/workshop/how-it-fits-together':
+			return resolve('/workshop/how-it-fits-together');
 		case '/workshop/my-items/your-statistics':
 			return resolve('/workshop/my-items/your-statistics');
 		default:

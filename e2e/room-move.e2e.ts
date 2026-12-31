@@ -198,6 +198,11 @@ test('a link from someone else’s room changes nothing until the answer', async
 	await sessionSection(theirs, 'Online room');
 	const hash = await moveHash(theirs, 'Open in app');
 
+	// Home, where the link opens, notes for itself that this device has played; so before the link.
+	await page.goto('/');
+	await expect
+		.poll(async () => (await kept(page)).map(([key]) => key))
+		.toContain('grim-games:not-new:v1');
 	await page.goto('/faq');
 	const before = await kept(page);
 	const asked: string[] = [];

@@ -75,6 +75,32 @@ test('a scrolled list stays where it was as the lists change', async ({ page }) 
 	expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1);
 });
 
+// Trevor, 2026-12-28: "Dislike how night toggle button takes up whole row"; he picked "C: One
+// night at a time", 2026-12-31.
+test('between nights one night shows at a time, the next one first', async ({ page }) => {
+	await firstNight(page);
+	await endNight(page);
+	const nights = page.getByTestId('night-shown');
+	const first = nights.getByRole('radio', { name: 'First night' });
+	const other = nights.getByRole('radio', { name: 'Other nights' });
+	await expect(other).toBeChecked();
+	const deputy = page.locator('[data-place="other:deputy"]');
+	await expect(deputy).toBeVisible();
+	await expect(page.locator('[data-place^="first:"]')).toHaveCount(0);
+	// The switch and the icon share one row, each big enough to press.
+	const icon = (await button(page).boundingBox())!;
+	const box = (await nights.boundingBox())!;
+	expect(Math.abs(icon.y + icon.height / 2 - (box.y + box.height / 2))).toBeLessThan(3);
+	expect(box.height).toBeGreaterThanOrEqual(43.5);
+
+	await nights.getByText('First night', { exact: true }).tap();
+	await expect(first).toBeChecked();
+	await expect(page.locator('[data-place="first:pianoplayer"]')).toBeVisible();
+	await expect(page.locator('[data-place^="other:"]')).toHaveCount(0);
+	// Nothing over the list moved.
+	expect(await button(page).boundingBox()).toEqual(icon);
+});
+
 test('between nights the icon lists the whole script too', async ({ page }) => {
 	await firstNight(page);
 	await endNight(page);

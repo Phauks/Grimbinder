@@ -5,6 +5,12 @@
  */
 export const ROOM_CODE_LENGTH = 6;
 
+/**
+ * The code the app shows in a room that isn't real, such as the tour's: no room is ever given it,
+ * so its link and QR code never lead into someone's game.
+ */
+export const SAMPLE_ROOM_CODE = '123456';
+
 const VALID = new RegExp(`^[0-9]{${ROOM_CODE_LENGTH}}$`);
 
 /** Returns the canonical form of a typed code, or `null` if it is not a valid code. */
@@ -20,8 +26,11 @@ export function formatRoomCode(code: string): string {
 
 /** Makes a random room code. `random` is injectable so tests are deterministic. */
 export function makeRoomCode(random: () => number = Math.random): string {
-	let code = '';
-	for (let i = 0; i < ROOM_CODE_LENGTH; i++) code += Math.floor(random() * 10);
+	let code: string;
+	do {
+		code = '';
+		for (let i = 0; i < ROOM_CODE_LENGTH; i++) code += Math.floor(random() * 10);
+	} while (code === SAMPLE_ROOM_CODE);
 	return code;
 }
 

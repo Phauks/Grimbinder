@@ -4,6 +4,7 @@ import {
 	makeRoomCode,
 	normaliseRoomCode,
 	ROOM_CODE_LENGTH,
+	SAMPLE_ROOM_CODE,
 	scannedRoom
 } from './room-code.ts';
 
@@ -34,6 +35,11 @@ describe('room codes', () => {
 		}
 		expect(makeRoomCode(() => 0)).toBe('000000');
 		expect(makeRoomCode(() => 0.9999999)).toBe('999999');
+	});
+
+	it('never gives a room the code the tour shows', () => {
+		const digits = [...SAMPLE_ROOM_CODE, ...'482913'].map((d) => Number(d) / 10 + 0.05);
+		expect(makeRoomCode(() => digits.shift()!)).toBe('482913');
 	});
 });
 
