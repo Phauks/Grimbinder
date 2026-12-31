@@ -1,10 +1,15 @@
 /**
- * What this device remembers for surveys (core/surveys/due.ts), and the moments one can follow:
+ * What this device remembers for surveys (core/surveys/record.ts), and the moments one can follow:
  * a line where each happens. It all stays on the device, and nothing is noted while surveys are
  * turned off.
  */
-import { opened, readSurveyRecord, withMoment, type SurveyRecord } from '#lib/core/surveys/due.ts';
-import type { SurveyDid } from '#lib/core/surveys/survey.ts';
+import {
+	opened,
+	readSurveyRecord,
+	withMoment,
+	type SurveyDid,
+	type SurveyRecord
+} from '#lib/core/surveys/record.ts';
 import { previousBuild } from '#lib/features/about/seen-builds.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';

@@ -9,6 +9,7 @@
 		type Question,
 		type QuestionKind
 	} from '#lib/core/surveys/questions.ts';
+	import type { SurveyDid } from '#lib/core/surveys/record.ts';
 	import {
 		liveSurvey,
 		MAX_ANSWERS,
@@ -21,7 +22,6 @@
 		SURVEY_SHARES,
 		SURVEY_THEN,
 		SURVEY_WHO,
-		type SurveyDid,
 		type SurveyWhen
 	} from '#lib/core/surveys/survey.ts';
 	import { SURVEY_GAP_MS } from '#lib/core/surveys/due.ts';
@@ -61,7 +61,7 @@
 		whatsWrong,
 		type SurveyTab
 	} from './survey-draft.ts';
-	import { pageLabel } from './survey-words.ts';
+	import { pageLabel } from './when-words.ts';
 	import SurveyCard from './SurveyCard.svelte';
 	import { askSurveys } from './surveys-api.ts';
 	import type { GiftState } from './surveys.svelte.ts';

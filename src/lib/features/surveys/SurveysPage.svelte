@@ -12,7 +12,7 @@
 	import DataTable from '#lib/ui/table/DataTable.svelte';
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { READY_SURVEYS } from './survey-draft.ts';
-	import { whenWords } from './survey-words.ts';
+	import { whenWords } from './when-words.ts';
 	import { askSurveys } from './surveys-api.ts';
 
 	/** The surveys admins built (plan M222), newest first; each opens its answers. */

@@ -20,6 +20,7 @@ import {
 } from '#lib/core/promo/rewards.ts';
 import { plainText } from '#lib/core/workshop/plain-text.ts';
 import { readQuestions, type Answers, type Question } from './questions.ts';
+import { SURVEY_DID, type SurveyDid } from './record.ts';
 
 /** `GET` -> `LiveSurveys`: every survey running now, the same list for everyone but admins. */
 export const SURVEYS_API = '/api/surveys';
@@ -31,20 +32,6 @@ export const SURVEY_ANSWER_API = '/api/surveys/answer';
 export const SURVEY_GIFT_API = '/api/surveys/gift';
 /** For admins: `POST` a `SurveyAsk`. */
 export const ADMIN_SURVEYS_API = '/api/admin/surveys';
-
-/** What someone can do that a survey follows, as the device notes it (features/surveys/moments.ts). */
-export const SURVEY_DID = [
-	'finished',
-	'left-early',
-	'left-call',
-	'hosted',
-	'never-started',
-	'published',
-	'unsaved',
-	'signed-up',
-	'came-back'
-] as const;
-export type SurveyDid = (typeof SURVEY_DID)[number];
 
 export const SURVEY_THEN = ['next', 'later', 'day'] as const;
 /** Once they are out of the game, the next time they open the app, or the next day. */
@@ -245,8 +232,6 @@ export interface SurveyAnswer {
 	back: boolean;
 }
 
-export const isAnswerToken = (raw: unknown): raw is string =>
-	typeof raw === 'string' && /^[\w-]{20,64}$/.test(raw);
 export const readAnswerDevice = (raw: unknown): AnswerDevice | undefined =>
 	oneOf(ANSWER_DEVICES, raw);
 /** A version of the app, such as `1.0.0.RC1`. */

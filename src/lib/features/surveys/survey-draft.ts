@@ -1,5 +1,4 @@
 /** New Survey's settings while an admin fills them in, and what is still wrong with them. */
-import { randomHex } from '#lib/core/codes/random-hex.ts';
 import {
 	canBeLow,
 	hasChoices,
@@ -7,18 +6,14 @@ import {
 	type Question,
 	type QuestionKind
 } from '#lib/core/surveys/questions.ts';
-import {
-	MAX_ANSWERS,
-	readSurveySettings,
-	type SurveyDid,
-	type SurveySettings
-} from '#lib/core/surveys/survey.ts';
+import type { SurveyDid } from '#lib/core/surveys/record.ts';
+import { MAX_ANSWERS, readSurveySettings, type SurveySettings } from '#lib/core/surveys/survey.ts';
 import { dayOf, startOfDay } from '#lib/features/codes/code-draft.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 export function blankQuestion(kind: QuestionKind): Question {
 	return {
-		id: randomHex(4),
+		id: crypto.randomUUID().slice(0, 8),
 		kind,
 		ask: '',
 		low: '',

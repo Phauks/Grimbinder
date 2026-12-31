@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { dueSurvey, SURVEY_GAP_MS, waitingSurvey, type SurveyFacts } from './due.ts';
 import {
 	AWAY_MS,
-	dueSurvey,
 	opened,
 	readSurveyRecord,
-	SURVEY_GAP_MS,
-	waitingSurvey,
 	withMoment,
 	withoutOld,
 	type MySurvey,
-	type SurveyFacts,
 	type SurveyRecord
-} from './due.ts';
+} from './record.ts';
 import { liveSurvey, type LiveSurvey, type SurveySettings, type SurveyWhen } from './survey.ts';
 import { surveySettings } from './survey.test-support.ts';
 

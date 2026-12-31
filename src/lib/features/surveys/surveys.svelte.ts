@@ -3,14 +3,8 @@
  * Which one fits is worked out here (core/surveys/due.ts); only what someone answers is sent.
  */
 import { triesAgain } from '#lib/core/promo/rewards.ts';
-import {
-	dueSurvey,
-	waitingSurvey,
-	withoutOld,
-	type MySurvey,
-	type SurveyFacts,
-	type SurveyRecord
-} from '#lib/core/surveys/due.ts';
+import { dueSurvey, waitingSurvey, type SurveyFacts } from '#lib/core/surveys/due.ts';
+import { withoutOld, type MySurvey, type SurveyRecord } from '#lib/core/surveys/record.ts';
 import type { Answers } from '#lib/core/surveys/questions.ts';
 import type {
 	AnswerDevice,
@@ -19,7 +13,6 @@ import type {
 	SurveyGift,
 	SurveyGiftRefusal
 } from '#lib/core/surveys/survey.ts';
-import { randomHex } from '#lib/core/codes/random-hex.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { refusalOf } from '#lib/features/codes/codes-api.ts';
@@ -132,7 +125,7 @@ class Surveys {
 		const survey = this.showing;
 		if (!survey) return;
 		const { id } = survey;
-		const token = this.mine(id)?.token ?? randomHex(16);
+		const token = this.mine(id)?.token ?? crypto.randomUUID();
 		const gift = done && survey.gives.length > 0;
 		this.#keep(id, { token, answers, done, gift });
 		const sent: SurveyAnswer = {

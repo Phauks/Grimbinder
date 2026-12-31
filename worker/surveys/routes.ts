@@ -2,12 +2,12 @@
  * `/api/surveys…` (src/lib/core/surveys/survey.ts): the surveys running now, for a device to work
  * out itself whether one is for whoever uses it, what they answered, and the gift for finishing.
  */
+import { isAnswerToken } from '../../src/lib/core/surveys/record.ts';
 import {
 	SURVEY_ANSWER_API,
 	SURVEY_GIFT_API,
 	SURVEY_SEEN_API,
 	SURVEYS_API,
-	isAnswerToken,
 	readAnswerDevice,
 	readVersion,
 	type LiveSurveys,

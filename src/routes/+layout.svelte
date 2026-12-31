@@ -386,11 +386,10 @@
 	let SurveyHere = $state<Component<{ clear: boolean }>>();
 	$effect(() => {
 		const load = () =>
-			void import('#lib/features/surveys/SurveyHere.svelte').then(
-				(module) => (SurveyHere = module.default),
+			void import('#lib/features/surveys/later.ts')
+				.then(async ({ surveyHere }) => (SurveyHere = await surveyHere()))
 				// Offline before it was stored: no surveys this visit.
-				() => {}
-			);
+				.catch(() => {});
 		return whenIdle(load, { within: 8000, fallback: 5000 });
 	});
 
