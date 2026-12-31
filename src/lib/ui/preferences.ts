@@ -19,7 +19,7 @@ import {
 	type Assistance
 } from '#lib/ui/assistance.ts';
 import { DEFAULT_CORNER_LINES, parseCornerLines, type CornerLines } from '#lib/ui/corner-lines.ts';
-import { DEFAULT_THEME_ID, isThemeId } from '#lib/ui/themes/registry.ts';
+import { DEFAULT_THEME_ID, getTheme, isThemeId } from '#lib/ui/themes/registry.ts';
 import {
 	DEFAULT_TOKEN_APPEARANCE,
 	parseTokenAppearance,
@@ -649,6 +649,28 @@ export function resolveFonts(
 			(showsMadeFont(prefs, role) ? creator[role] : prefs.fonts[role]) ?? theme.fonts[role]
 		])
 	) as Record<FontRole, FontId>;
+}
+
+/** A script's name where its logo would be is in saloon lettering (Trevor, 2026-12-31). */
+const NAME_MARK_FONT: FontId = 'rye';
+/** The letters that font has: Western European ones, and the marks a name may hold. */
+const NAME_MARK_LETTERS = /^[ -~\u00a0-\u00ffŒœ‘’“”\u2013\u2014…]*$/;
+
+/**
+ * The font of a script's name drawn as its logo: the headings' font when the user, the creator
+ * of what is on screen or the theme chose one, or when the name has letters the saloon lettering
+ * lacks; else the saloon lettering.
+ */
+export function resolveNameMarkFont(
+	name: string,
+	prefs: Preferences,
+	theme: Theme,
+	made?: MadeFonts
+): FontId {
+	const standard = theme.fonts.heading === getTheme(DEFAULT_THEME_ID).fonts.heading;
+	const lettered = standard && NAME_MARK_LETTERS.test(name.normalize('NFC'));
+	const heading = lettered ? NAME_MARK_FONT : theme.fonts.heading;
+	return resolveFonts(prefs, { ...theme, fonts: { ...theme.fonts, heading } }, made).heading;
 }
 
 /** Each part's style: the user's own pick, else the theme's, else the app's default. */

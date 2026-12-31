@@ -335,6 +335,7 @@ export const voice = {
 	'voice.screen.where.middle': 'In the middle',
 	// A quick emoji on your face in the call (CallControls, ReactionMark).
 	'voice.react': 'React',
+	'voice.react.switch': 'Reactions',
 	'voice.react.sent': 'Reacts with {emoji}',
 	'voice.volume.title': 'Volume',
 	'voice.volume.of': "{name}'s volume",

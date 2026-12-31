@@ -69,6 +69,8 @@ export interface VoiceState {
 	 * having chat on is still a storyteller decision"); chat works with voice and video off too.
 	 */
 	noChat?: true;
+	/** Whoever runs the room turned quick emoji off (Trevor, 2026-12-28): nobody sends one. */
+	noReactions?: true;
 	/**
 	 * The room talks on Discord instead (call-link.ts): this link is on every phone, and voice and
 	 * video are off here while it is. Chat stays the Storyteller's choice.

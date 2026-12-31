@@ -742,6 +742,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 				this.blocks?.ask(Object.keys(this.names));
 				this.chatMoved(message.view, this.#role === 'host');
 				this.reactions.allowed = message.react === true;
+				this.reactions.on = !message.noReactions;
 				this.screen.told(message);
 				return;
 			}
