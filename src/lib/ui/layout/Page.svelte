@@ -15,6 +15,7 @@
 	import Columns from './Columns.svelte';
 	import type { Crumb } from './crumbs.ts';
 	import PageBar from './PageBar.svelte';
+	import { showPageGlow } from './page-glow.svelte.ts';
 
 	interface Props {
 		/**
@@ -97,7 +98,7 @@
 		 * A work screen with parts of its own (the Library's folders, list and item): the content
 		 * runs from the sidebar to the window's edges with no margin or frame, a line between its
 		 * parts, and each part brings its own padding (Trevor, 2026-12-23: "might as well use full
-		 * space"). A page people read or fill in keeps its margins and a `Panel`.
+		 * space"). A page people read or fill in keeps its margins.
 		 */
 		full?: boolean;
 		/**
@@ -148,6 +149,7 @@
 	// (phones, tablets, a closed sidebar), since there is no app header (2026-10-22). A game's
 	// screens and every step of setting one up have no sidebar at any width, so theirs always
 	// shows and opens the drawer (Trevor, 2026-12-24, picked "A: Menu button on every step").
+	showPageGlow();
 	const showMenu = $derived(!locked && (navDrawer.pageButton || !navDrawer.sidebarMounted));
 	let row = $state<HTMLElement>();
 	// A byline with no words yet (the player screen's line kept free for the script's author)
@@ -253,16 +255,24 @@
 		margin: 0 auto;
 		/* The title row starts level with the hamburger and the sidebar's name row. */
 		padding: var(--menu-inset) var(--page-gutter) var(--space-6);
+		--pin-background: var(--page-pin);
 	}
-	/* A phone's panels run from edge to edge, the first straight under the title's band
-	   (Trevor, 2026-12-23: "One panel"). */
+	/* Sections are open on the page, with no box round them, only a line between them (Panel;
+	   Trevor, 2026-12-28, picked "open page"). */
+	.content {
+		--panel-page-inset: 0rem;
+		--panel-edge: 0;
+		--panel-radius: 0;
+		--panel-ground: none;
+		--panel-column: var(--space-5);
+		--panel-lift: calc(-1 * var(--space-2));
+	}
+	/* On a phone their lines run from edge to edge, the first section straight under the bar. */
 	@media (max-width: 40rem) {
 		.content {
 			--panel-page-inset: var(--page-gutter);
 			--panel-reach: calc(-1 * var(--page-gutter));
 			--panel-lift: calc(-1 * var(--space-4));
-			--panel-side: 0;
-			--panel-radius: 0;
 		}
 	}
 	.page.wide {
@@ -320,8 +330,6 @@
 		padding-inline: 0;
 		padding-bottom: 0;
 		--bar-reach: 0rem;
-		background: var(--card-background);
-		--pin-background: var(--card-background);
 	}
 	.page.full:has(:global([data-side-by-side])) {
 		min-height: calc(24 * var(--u));

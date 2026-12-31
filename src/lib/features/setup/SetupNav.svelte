@@ -110,7 +110,8 @@
 		left: 0;
 		z-index: var(--z-raised);
 		border-top: 1px solid var(--border);
-		background: var(--page-background, var(--surface));
+		/* The same ground as the bar at the page's top (PageBar). */
+		background: var(--dialog-background, var(--surface));
 	}
 	.bar {
 		display: grid;

@@ -145,7 +145,6 @@
 
 <style>
 	.details {
-		--pin-background: var(--card-background);
 		display: grid;
 		gap: var(--space-2);
 		align-content: start;

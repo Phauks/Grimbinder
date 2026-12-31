@@ -81,6 +81,7 @@
 	import ScriptDetails from './ScriptDetails.svelte';
 	import { chosenHomebrew, draftRules, isEmptyDraft, metaRules, smallScriptMode } from './draft.ts';
 	import { savedFrom } from './replace-saved.svelte.ts';
+	import { watchPinnedBand } from '#lib/ui/watch-pinned.ts';
 	import type { HomebrewCollection } from '#lib/core/protocol/script-builder/homebrew-wiki-api.ts';
 	import {
 		homebrewCollection,
@@ -542,7 +543,7 @@
 	<ErrorBoundary area="script-builder">
 		<!-- The counts and search stay in view while the list scrolls. -->
 		<div class="list">
-			<div class="counts" bind:offsetHeight={bandHeight}>
+			<div class="counts" bind:offsetHeight={bandHeight} {@attach watchPinnedBand}>
 				<!-- Two groups: if they don't fit on one line, Travellers, Fabled and Loric go on the
 				     second together (Trevor, 2026-10-18), never wherever the line happens to break. -->
 				<div
@@ -690,10 +691,10 @@
 		/* Edge to edge on a phone, like setup's counts. */
 		margin-inline: calc(-1 * var(--page-gutter));
 		padding: var(--space-2) var(--page-gutter);
-		/* The page's own background, pinned to the window as the body's is, so it lines up. */
-		background: var(--page-background, var(--surface));
-		background-attachment: fixed;
 		box-shadow: 0 1px 0 var(--border);
+	}
+	.counts:global([data-stuck]) {
+		background: var(--pin-background);
 	}
 	/* A computer window: the side column is beside it, so the band stays within its column. */
 	@media (min-width: 75rem) {

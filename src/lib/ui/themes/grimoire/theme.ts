@@ -98,6 +98,7 @@ export const grimoire: Theme = {
 		'--code-punctuation': 'var(--palette-parchment-500)'
 	},
 	components: {
+		'--ember-lift': '1.06',
 		'--seat-face':
 			'radial-gradient(circle at 40% 35%, var(--palette-parchment-100), var(--palette-parchment-400))'
 	},
