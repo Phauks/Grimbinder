@@ -204,7 +204,7 @@
 	li span {
 		color: var(--on-surface-muted);
 		font-size: 0.85rem;
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	.picked {
 		border-color: var(--accent);

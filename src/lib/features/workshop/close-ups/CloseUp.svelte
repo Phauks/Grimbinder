@@ -137,6 +137,6 @@
 	.asked strong {
 		color: var(--heading);
 		font-size: 2.2rem;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 </style>
