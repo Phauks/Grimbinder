@@ -247,9 +247,9 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await expect(page.getByTestId('reveal')).toBeHidden();
 	await openAs(page, 'Seat 4');
 	const reveal = page.getByTestId('reveal');
-	await expect(reveal.getByTestId('reveal-name')).toHaveText(
-		/Barkeep|Piano Player|Deputy|Apothecary|Outlaw/
-	);
+	await expect(
+		reveal.getByRole('img', { name: /Barkeep|Piano Player|Deputy|Apothecary|Outlaw/ })
+	).toBeVisible();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(reveal).toBeHidden();
 	await expect(named).toHaveCount(3);
@@ -319,12 +319,12 @@ test('characters set on the board give players with no phone a name tile to see 
 	await expect(named.nth(1)).toHaveAccessibleName(/^Tile Zoe, held by/);
 	await openAs(page, 'Zoe');
 	const reveal = page.getByTestId('reveal');
-	await expect(reveal.getByTestId('reveal-name')).toHaveText(/^\s*Piano Player\b/);
+	await expect(reveal.getByRole('img', { name: /^Piano Player\b/ })).toBeVisible();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(reveal).toBeHidden();
 	await expect(named).toHaveCount(1);
 	await openAs(page, 'Ben');
-	await expect(reveal.getByTestId('reveal-name')).toHaveText(/^\s*Outlaw\b/);
+	await expect(reveal.getByRole('img', { name: /^Outlaw\b/ })).toBeVisible();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(named).toHaveCount(0);
 	await expect(page.getByTestId('no-bag')).toBeVisible();

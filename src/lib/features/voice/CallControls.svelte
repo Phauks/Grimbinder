@@ -176,8 +176,9 @@
 				target="_blank"
 				rel="noopener noreferrer"
 				data-testid="call-discord"
-				><span class="disc"><Icon name="callOpen" /></span><span>{t('voice.discord.open')}</span></a
-			>{:else}<Button href={call.discord} icon="callOpen" data-testid="call-discord"
+				><span class="disc"><Icon name="openInNewTab" /></span><span>{t('voice.discord.open')}</span
+				></a
+			>{:else}<Button href={call.discord} icon="openInNewTab" data-testid="call-discord"
 				>{t('voice.discord.open')}</Button
 			>{/if}
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->

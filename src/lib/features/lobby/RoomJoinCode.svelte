@@ -42,6 +42,7 @@
 <!-- Under a phone's ring there is more to scroll to, so the ring may be taller for the QR code. -->
 <div
 	class="join"
+	data-testid="room-join"
 	class:wide
 	class:full={!fits}
 	class:covered={streamerMode()}

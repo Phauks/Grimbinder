@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import { REFUND_API } from '../../src/lib/core/payments/payments-api.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
-import { FILES_PATH } from '../../src/lib/core/protocol/account/account-files.ts';
+import { FILES_PATH, MAX_FILE_BYTES } from '../../src/lib/core/protocol/account/account-files.ts';
+import { MAX_SOUND_PACK_CHARS } from '../../src/lib/core/sound/sound-pack.ts';
 import { itemPath } from '../../src/lib/core/workshop/workshop.ts';
 import { WORKSHOP_ANSWER_API } from '../../src/lib/core/workshop/workshop-people.ts';
 import { Device, goPro, signedIn, testEnv } from '../testing/client.ts';
@@ -54,6 +55,17 @@ describe("an account's pictures and sounds", () => {
 			`${FILES_PATH}${await sha256Hex(new TextEncoder().encode('too much'))}`
 		);
 		expect(await kept.text()).toBe('too much');
+	});
+
+	it('hold the largest pack Import takes, and refuse more', async () => {
+		const device = await signedIn('large-pack@example.com');
+		const pack = 'x'.repeat(MAX_SOUND_PACK_CHARS);
+		expect(await upload(device, pack)).toBe(200);
+		const kept = await device.get(
+			`${FILES_PATH}${await sha256Hex(new TextEncoder().encode(pack))}`
+		);
+		expect((await kept.arrayBuffer()).byteLength).toBe(pack.length);
+		expect(await upload(device, 'x'.repeat(MAX_FILE_BYTES + 1))).toBe(413);
 	});
 
 	it("share their room with the account's Workshop items", async () => {

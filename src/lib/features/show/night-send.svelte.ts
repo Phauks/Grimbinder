@@ -2,6 +2,7 @@ import { getContext, setContext } from 'svelte';
 import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 import { infoSource } from '#lib/core/sync/info-source.ts';
+import { grimoireToSend } from '#lib/core/sync/grimoire-pictures.ts';
 import type { NightInfoCard, NightInfoGiven, NightInfoStatus } from '#lib/core/sync/room.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { NIGHT_GRIMOIRE } from '#lib/features/room/host-night-info.svelte.ts';
@@ -132,7 +133,8 @@ export class NightSend {
 	}
 
 	grimoire(key: string): void {
-		const grimoire = this.#host.grimoire.shared(this.#step().open, NIGHT_GRIMOIRE);
+		const { grimoire: shared, table } = this.#host;
+		const grimoire = grimoireToSend(shared.shared(this.#step().open, NIGHT_GRIMOIRE), table.places);
 		this.#give(key, this.holders, () => ({ kind: 'grimoire' }), grimoire);
 	}
 

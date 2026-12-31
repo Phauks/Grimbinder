@@ -10,7 +10,7 @@ export const SCRIPT_TOOL_HOST = 'script.bloodontheclocktower.com';
 
 /** A compressed script is far smaller than this; anything bigger is not one. */
 const MAX_PAYLOAD_CHARS = 200_000;
-/** The same limit as a script file (`MAX_SCRIPT_BYTES`). */
+/** A script in a link holds no pictures, so it is far smaller than a file may be. */
 const MAX_SCRIPT_CHARS = 1_000_000;
 
 /** `reason` lets the app show its own words; the message is English for logs and the Worker. */

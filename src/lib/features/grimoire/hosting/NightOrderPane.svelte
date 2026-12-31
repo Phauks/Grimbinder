@@ -2,22 +2,24 @@
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import type { ScriptNightRow } from '#lib/core/rules/night/script-night.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import PlayerNightOrder from '#lib/features/player/PlayerNightOrder.svelte';
 	import {
 		teamInfoEntry,
 		type PlayerNight,
 		type PlayerNightEntry
 	} from '#lib/features/player/player-script.ts';
+	import { nightOrderLabel, phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import NightListButton from '#lib/features/grimoire/night/NightListButton.svelte';
 	import { nightList } from '#lib/features/grimoire/night/night-list.svelte.ts';
 	import { outOfNight } from '#lib/features/grimoire/night/night-steps.ts';
 	import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.ts';
 
 	/**
-	 * Between nights, the pane's Night tab: both nights' steps for this game, as the Script's
-	 * night order shows them, each night closing from its header (Trevor, 2026-11-16: "first
-	 * night and other nights should be collapsible"). The next night first. The icon over them
-	 * lists the whole script instead, as on tonight's checklist (NightListButton).
+	 * Between nights, the pane's Night tab: one night's steps for this game, as the Script's
+	 * night order shows them. The switch over them picks the night, the next one until then, with
+	 * the icon that lists the whole script beside it, as on tonight's checklist (NightListButton),
+	 * so the icon has no row to itself (Trevor, 2026-12-31: "One night at a time").
 	 */
 	interface Props {
 		walk: NightWalk;
@@ -33,35 +35,52 @@
 			? walk.upcoming(night).map((step) => ({ step, state: 'wakes' }))
 			: walk.script(night);
 
-	const nights = $derived.by((): PlayerNight[] => {
-		const all = (['first', 'other'] as const).map((night) => ({
-			night,
-			entries: rowsOf(night).flatMap(({ step, state }): PlayerNightEntry[] => {
-				const out = outOfNight(state);
-				if (step.kind === 'marker')
-					return step.team !== undefined
-						? [{ ...teamInfoEntry(step), out }]
-						: [{ kind: 'marker', id: step.id }];
-				return step.character
-					? [{ kind: 'character', character: step.character, text: step.reminder, out }]
-					: [];
-			})
-		}));
-		return setup ? all : all.reverse();
+	const NIGHTS = ['first', 'other'] as const satisfies readonly Night[];
+	let shown = $derived<Night>(setup ? 'first' : 'other');
+	const night = $derived<PlayerNight>({
+		night: shown,
+		entries: rowsOf(shown).flatMap(({ step, state }): PlayerNightEntry[] => {
+			const out = outOfNight(state);
+			if (step.kind === 'marker')
+				return step.team !== undefined
+					? [{ ...teamInfoEntry(step), out }]
+					: [{ kind: 'marker', id: step.id }];
+			return step.character
+				? [{ kind: 'character', character: step.character, text: step.reminder, out }]
+				: [];
+		})
 	});
+	function show(night: Night) {
+		shown = night;
+		box?.scrollTo({ top: 0 });
+	}
 </script>
 
-<header><NightListButton {box} /></header>
+<header>
+	<!-- eslint-disable-next-line grim/dropdown-choice -- Trevor picked this switch, 2026-12-31 (option C) -->
+	<ChoiceGroup
+		label={phaseTab('night')}
+		hideLabel
+		layout="joined"
+		testid="night-shown"
+		value={shown}
+		options={NIGHTS.map((value) => ({ value, label: nightOrderLabel(value) }))}
+		onChange={show}
+	/>
+	<NightListButton {box} />
+</header>
 <div class="night-pane" {@attach moreGlow} bind:this={box}>
-	<PlayerNightOrder {nights} storageKey="board:night" />
+	<PlayerNightOrder nights={[night]} bare />
 </div>
 
 <style>
-	/* Where tonight's head has its icons (StepHead). */
+	/* The icon is where tonight's head has it (StepHead). */
 	header {
-		display: flex;
-		justify-content: flex-end;
-		margin-inline: var(--pane-gutter, 0rem);
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-2);
+		margin: var(--space-1) var(--pane-gutter, 0rem) var(--space-2);
 	}
 	.night-pane {
 		flex: 1;
@@ -73,10 +92,5 @@
 		/* Room kept for the scrollbar, so nothing moves as it comes and goes (Trevor, 2026-11-17). */
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
-	}
-	/* The nights as far apart as the Day tab's sections (DayPanel), each band its own edge
-	   (Trevor, 2026-11-18: "spacing between first night and other night row is different"). */
-	.night-pane :global(.section-stack) {
-		gap: var(--space-5);
 	}
 </style>

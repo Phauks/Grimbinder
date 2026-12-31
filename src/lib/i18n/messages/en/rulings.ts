@@ -29,8 +29,20 @@ export const rulings = {
 	},
 	'rulings.people.publicFull':
 		'This question has gone to {count} people you don’t know, the most it can.',
-	'rulings.people.publicNone': 'Nobody you don’t know is taking questions about this game.',
+	'rulings.people.publicNone':
+		'Nobody from the general public is taking questions about {game} yet.',
 	'rulings.people.publicNoGame': 'You can only ask the general public about Workshop games.',
+	'rulings.forum': 'Post in the forum',
+	'rulings.forum.players': 'Your players can read it too.',
+	'rulings.forum.posted': 'Posted in the forum',
+	'rulings.forum.open': 'Open',
+	'rulings.invite.title': 'Help other Storytellers?',
+	'rulings.invite.line':
+		'Take questions about {game} from people you don’t know. They’ll see your name if you answer.',
+	'rulings.invite.lineAll':
+		'Take strangers’ questions about {game} and your other games. They’ll see your name if you answer.',
+	'rulings.invite.no': 'Not now',
+	'rulings.invite.yes': 'Yes, ask me',
 	'rulings.people.game': 'Only people who know {game} are listed.',
 	'rulings.people.anyGame':
 		'Everyone who takes questions is listed, because this game isn’t on the Workshop.',

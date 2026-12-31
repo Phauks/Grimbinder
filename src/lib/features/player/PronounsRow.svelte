@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { MAX_PRONOUNS, parsePronouns, PRONOUN_SUGGESTIONS } from '#lib/core/profile/index.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
@@ -44,7 +45,9 @@
 <SettingRow label={t('player.pronouns')}>
 	{#snippet control(labelId)}
 		<span class="value">
-			<span class="text" data-testid="pronouns-text">{saved || t('common.none')}</span>
+			<span class="text" data-testid="pronouns-text"
+				>{#if saved}{saved}{:else}<NoneState inline />{/if}</span
+			>
 			<IconButton
 				icon="edit"
 				label={t('player.pronouns.edit')}

@@ -12,11 +12,11 @@
 		nights: readonly PlayerNight[];
 		/** Plain headings, for print; on screen each night closes from its header. */
 		flat?: boolean;
-		/** Where each night's open or closed state is kept on the device. */
-		storageKey?: string;
+		/** No headings: the host's own control says which night it is (NightOrderPane). */
+		bare?: boolean;
 	}
 
-	let { nights, flat = false, storageKey = 'play:night' }: Props = $props();
+	let { nights, flat = false, bare = false }: Props = $props();
 </script>
 
 <!-- Who wakes, in order, with TPI's night text (Trevor, 2026-10-15). On screen the nights stack
@@ -73,10 +73,12 @@
 			{#if flat}
 				<h2>{title}</h2>
 				{@render list()}
+			{:else if bare}
+				{@render list()}
 			{:else}
 				<Collapsible
 					{title}
-					storageKey="{storageKey}-{n.night}"
+					storageKey="play:night-{n.night}"
 					count={n.entries.filter((e) => e.kind === 'character' && !e.out).length}
 					>{@render list()}</Collapsible
 				>

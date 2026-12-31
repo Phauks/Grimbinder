@@ -31,11 +31,31 @@ test('an admin compares the plans, and nobody else sees them yet', async ({ page
 		'300 MB',
 		'5 GB'
 	]);
-	await expect(row('Voice, video and chat').getByRole('cell')).toHaveText(['Included', 'Included']);
+	await expect(
+		page.getByRole('listitem').filter({ hasText: 'Voice, video and chat' })
+	).toBeVisible();
 	// Buying is subscription.e2e.ts.
 	await expect(page.getByRole('button', { name: 'Get Pro' })).toBeVisible();
 	// The table fits the screen it is on.
 	const width = await page.evaluate(() => document.documentElement.clientWidth);
 	const box = (await table.boundingBox())!;
 	expect(box.x + box.width).toBeLessThanOrEqual(width);
+});
+
+// Trevor (2026-12-31) picked "A: Everything on one screen" for a laptop.
+test.describe('on a laptop', () => {
+	test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, deviceScaleFactor: 1 });
+
+	test('the whole page shows without scrolling, Pro’s buttons under its price', async ({
+		page
+	}, testInfo) => {
+		test.skip(testInfo.project.name !== 'tablet', 'one laptop run is enough');
+		await signIn(page, listedAdmin(testInfo, 9));
+		await page.goto('/plans');
+		const pro = page.getByRole('columnheader', { name: 'Pro' });
+		await expect(pro.getByRole('button', { name: 'Try Pro free for 7 days' })).toBeVisible();
+		await expect(pro.getByRole('button', { name: 'Get Pro' })).toBeVisible();
+		const more = page.getByRole('link', { name: 'Want to give more?' });
+		await expect(more).toBeInViewport({ ratio: 1 });
+	});
 });

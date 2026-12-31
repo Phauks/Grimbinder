@@ -115,6 +115,12 @@
 		 * Workshop's Search and Discover. Every other page has its icon at the end of the bar.
 		 */
 		searchOpen?: boolean;
+		/**
+		 * A bar held at the foot of the screen under the content (a list's page numbers), in the
+		 * same place however little there is above it (Trevor, 2026-12-28). It has the top bar's
+		 * ground, and its room is kept, so nothing is hidden under it.
+		 */
+		foot?: Snippet;
 		children: Snippet;
 	}
 
@@ -139,6 +145,7 @@
 		full = false,
 		legal = false,
 		searchOpen = false,
+		foot,
 		children
 	}: Props = $props();
 
@@ -179,7 +186,7 @@
 	its bar (PageBar), then the content.
 	No Back button: the sidebar navigates. Overlays (dialogs, sheets) go beside it, not inside.
 -->
-<main class="page" class:wide class:fill class:full class:legal>
+<main class="page" class:wide class:fill class:full class:legal class:footed={foot}>
 	<PageMenuButton show={showMenu} noLogo={!!heading} />
 	{#if titleBelow}
 		<div class="head">
@@ -244,6 +251,7 @@
 	{:else}
 		<div class="content" class:columns>{@render children()}</div>
 	{/if}
+	{#if foot}<footer class="foot" data-testid="page-foot">{@render foot()}</footer>{/if}
 </main>
 
 <style>
@@ -303,6 +311,13 @@
 		);
 		padding-bottom: 0;
 	}
+	:global(body:has(.pinned-bottom)) .page.fill {
+		height: calc(
+			var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom) - var(--pinned-room) -
+				var(--space-4)
+		);
+		padding-bottom: 0;
+	}
 	/* Typing in it, only what is shown above the on-screen keyboard (keyboard-inset.ts), so a
 	   chat's name and last lines stay on the screen, as in a game's pane (PaneScreen). */
 	:global(html[data-keyboard]) .page.fill {
@@ -319,6 +334,40 @@
 		min-height: 0;
 		grid-template-rows: minmax(0, 1fr);
 		align-content: stretch;
+	}
+	/* At least the window's height, so the bar at its foot is at the screen's. Where a call has a
+	   bar there already, its room and the space over it are the body's (base.css). */
+	.page.footed {
+		display: flex;
+		flex-direction: column;
+		box-sizing: border-box;
+		min-height: calc(
+			var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom) - var(--foot-under, 0rem)
+		);
+		padding-bottom: 0;
+	}
+	:global(body:has(.pinned-bottom)) .page.footed {
+		--foot-under: calc(var(--pinned-room) + var(--space-4));
+	}
+	.page.footed > .content {
+		flex: 1;
+	}
+	.foot {
+		position: sticky;
+		bottom: var(--pinned-room, 0rem);
+		z-index: var(--z-raised);
+		margin-inline: calc(
+			-1 * var(--bar-reach, var(--page-gutter))
+		); /* overlap-ok: the bar takes the page's gutters */
+		padding: var(--space-2) var(--page-gutter);
+		border-top: 1px solid var(--border); /* px-ok: a hairline, as the top bar's */
+		background: var(--dialog-background, var(--surface));
+		font-family: var(--font-control);
+	}
+	/* Over a phone's own bar as well, whose room the page doesn't have. */
+	:global(body:not(:has(.pinned-bottom))) .foot {
+		margin-bottom: calc(-1 * env(safe-area-inset-bottom)); /* overlap-ok: the room kept for it */
+		padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
 	}
 	/* A work screen: the content starts at the header's line and reaches every edge. */
 	.page.full {

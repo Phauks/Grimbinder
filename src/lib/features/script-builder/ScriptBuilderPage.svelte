@@ -750,6 +750,15 @@
 		margin-inline-end: 0.1em;
 		font-size: 0.7em;
 	}
+	/* A computer window has the room for a size that reads. */
+	@media (min-width: 75rem) {
+		.types {
+			font-size: 0.75rem;
+		}
+		.types .n {
+			font-size: 1em;
+		}
+	}
 	.types .nums {
 		display: inline-flex;
 		align-items: center;

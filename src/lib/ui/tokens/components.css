@@ -226,6 +226,8 @@
 	--head-line: color-mix(in srgb, var(--heading) 55%, transparent);
 	/* Mouse hover on anything pressable: a faint wash of the text colour, on any surface. */
 	--surface-hover: color-mix(in srgb, currentColor 9%, transparent);
+	/* Behind a count of 0 (CountBadge): a quiet wash of the text colour, on any surface. */
+	--count-zero: color-mix(in srgb, currentColor 14%, transparent);
 
 	--seat-face: var(--token-face);
 	/* The light that sweeps across a shimmering seat frame (a picture, so the same in every theme). */
@@ -338,6 +340,14 @@
 
 	--toast-background: var(--sheet);
 	--toast-color: var(--on-sheet);
+
+	/* The draw's saloon chips (BagTiles): evil's red and the token's own cream. */
+	--chip-edge: var(--evil);
+	--chip-stripe: var(--token-face);
+	--chip-side: color-mix(in oklab, var(--evil) 55%, black);
+	--chip-rim: color-mix(in oklab, var(--heading) 80%, black);
+	--chip-shade: color-mix(in srgb, black 35%, transparent);
+	--chip-empty: color-mix(in srgb, var(--heading) 40%, transparent);
 
 	/* Scratch pad papers, each with inks that read on it. */
 	--scratch-leather-paper: var(--surface);
