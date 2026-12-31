@@ -95,6 +95,14 @@ export function faqGroups(): readonly QuestionGroup[] {
 				},
 				{ question: t('faq.kept'), answer: t('faq.kept.answer') }
 			]
+		},
+		{
+			title: t('faq.made'),
+			questions: [
+				{ question: t('faq.ai'), answer: t('faq.ai.answer') },
+				{ question: t('faq.aiCheck'), answer: t('faq.aiCheck.answer') },
+				{ question: t('faq.aiCreators'), answer: t('faq.aiCreators.answer') }
+			]
 		}
 	];
 }
