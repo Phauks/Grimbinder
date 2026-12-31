@@ -53,6 +53,7 @@ export type SubPage =
 	| '/achievements'
 	| '/use-a-code'
 	| '/import-table'
+	| '/settings/notifications'
 	| '/workshop/categories'
 	| '/workshop/my-items/your-statistics';
 const SUB_PAGES: readonly SubPage[] = [
@@ -62,6 +63,7 @@ const SUB_PAGES: readonly SubPage[] = [
 	'/achievements',
 	'/use-a-code',
 	'/import-table',
+	'/settings/notifications',
 	'/workshop/categories',
 	'/workshop/my-items/your-statistics'
 ];
@@ -79,6 +81,8 @@ export function pagePath(to: FramePage | NavItem['path']): string {
 			return resolve('/import-table');
 		case '/new-game':
 			return resolve('/new-game');
+		case '/settings/notifications':
+			return resolve('/settings/notifications');
 		case '/workshop/categories':
 			return resolve('/workshop/categories');
 		case '/workshop/my-items/your-statistics':

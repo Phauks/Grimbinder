@@ -348,6 +348,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'scrollbar-room.e2e.ts',
 			'setting-previews.e2e.ts',
 			'settings.e2e.ts',
+			'notifications.e2e.ts',
 			'settings-framework.e2e.ts',
 			'settings-search.e2e.ts',
 			'size-extremes.e2e.ts',
@@ -360,6 +361,7 @@ export const E2E_AREAS: E2eArea[] = [
 		features: [
 			'search',
 			'settings',
+			'notifications',
 			'game-settings',
 			'shell',
 			'about',

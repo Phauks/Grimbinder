@@ -346,6 +346,7 @@ test('settings are one list by topic, with no audience groups or Applies to line
 		'Text',
 		'Icons',
 		'Sound',
+		'Notifications',
 		'Player',
 		'Print',
 		'Language',

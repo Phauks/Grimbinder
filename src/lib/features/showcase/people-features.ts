@@ -87,6 +87,14 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			target: { page: '/messages' }
 		},
 		{
+			id: 'notifications',
+			icon: 'alerts',
+			title: 'showcase.notifications',
+			line: 'showcase.notificationsLine',
+			target: { page: '/settings/notifications' },
+			spot: '[data-testid="notifications"]'
+		},
+		{
 			// Kept at hand in any chat, a room's too (Trevor, 2026-12-22).
 			id: 'pinned-messages',
 			icon: 'pinFace',
