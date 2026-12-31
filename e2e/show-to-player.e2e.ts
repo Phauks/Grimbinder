@@ -98,7 +98,7 @@ test('a shown character stops growing before its name is cut or a word breaks', 
 	await page.getByRole('button', { name: 'Barkeep', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const caption = page.getByTestId('shown-character').locator('.caption');
-	await expect(caption).toContainText('a Citizen character');
+	await expect(caption).toContainText('1 Citizen character');
 	const name = caption.locator('.band-name');
 	await expect.poll(() => name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 	// "Citizen" stays whole on one line.
