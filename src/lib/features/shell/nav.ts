@@ -307,7 +307,7 @@ export function menuGroups(
 					...APP_ITEMS
 				]
 			},
-			{ id: 'legal', label: 'shell.navSectionLegal', icon: 'lock', items: LEGAL_ITEMS }
+			{ id: 'legal', label: 'shell.navSectionLegal', icon: 'legal', items: LEGAL_ITEMS }
 		],
 		...(role === 'moderator'
 			? [
