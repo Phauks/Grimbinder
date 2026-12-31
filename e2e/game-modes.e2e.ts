@@ -2069,6 +2069,7 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 	await expect(about).toContainText(
 		'A frontier town hunts the Beast, while evil hides it and bluffs.'
 	);
+	await expect(about.getByTestId('inspect-authors')).toHaveText('Wildheart');
 	// The wiki is never linked (Trevor, 2026-12-17), and this game has no source page.
 	await expect(about.getByRole('link')).toHaveCount(0);
 	await chooseGame(page, 'Werewolf');

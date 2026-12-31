@@ -5,8 +5,8 @@
  */
 export const FILES_PATH = '/api/account/files/';
 
-/** One file at most: the largest pack the app reads (1.9 million characters), or a picture. */
-export const MAX_FILE_BYTES = 6_000_000;
+/** One file at most: the largest pack Import takes, a sound pack, with room for its accents. */
+export const MAX_FILE_BYTES = 8_500_000;
 
 /** Why the account didn't keep a file. */
 export type FileRefusal = 'too-large' | 'full' | 'wrong-hash' | 'unavailable';

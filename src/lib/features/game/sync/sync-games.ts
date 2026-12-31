@@ -54,6 +54,8 @@ export interface ChangedGames {
 	has(gameId: GameId): boolean;
 	settled(gameId: GameId): void;
 	changed(gameId: GameId): void;
+	/** Whether the game is left for a later pass, as its last version was only just sent. */
+	waits(gameId: GameId): boolean;
 }
 
 /** This device's games the account doesn't have and that weren't kept aside. */
@@ -80,6 +82,7 @@ export async function syncGames(
 	for (const id of here) {
 		const entry = games[id];
 		if (entry?.aside || (entry?.sig && !changed.has(id))) continue;
+		if (changed.has(id) && changed.waits(id)) continue;
 		// Settled before it is read, so a change made meanwhile is noted again.
 		changed.settled(id);
 		const game = await device.read(id);

@@ -1,4 +1,4 @@
-<script lang="ts" generics="T extends string">
+<script lang="ts" generics="T extends string, V extends string = never">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { Snippet } from 'svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -6,7 +6,11 @@
 	import BesidePane from './BesidePane.svelte';
 	import type { PaneWindow } from './pane-window.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import type { BesidePlacement } from './beside.ts';
+	import { rootRem, type BesidePlacement } from './beside.ts';
+	import { SIDEBAR, type Side } from './arrangement.ts';
+	import type { BesidePanel } from './BesidePane.svelte';
+	import PanelEdge from './PanelEdge.svelte';
+	import type { PanelLayout } from './panel-layout.svelte.ts';
 
 	/**
 	 * A game's screen: its board, and a pane of what goes with it (the day, the night, the
@@ -61,6 +65,8 @@
 		 * whole screen.
 		 */
 		own?: PaneWindow;
+		/** Where the pane, and views taken out of it, are round the board (plan M225). */
+		layout?: PanelLayout<V>;
 		/** On a phone, the buttons in the middle of the bar, on every tab (the call's own). */
 		barMiddle?: Snippet;
 		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
@@ -76,7 +82,8 @@
 		 * game?). It covers and never moves what is under it, and brings its own way to close.
 		 */
 		notice?: Snippet;
-		pane: Snippet;
+		/** The pane, or one view of it alone in a panel of its own. */
+		pane: Snippet<[V?]>;
 		children: Snippet;
 	}
 
@@ -93,6 +100,7 @@
 		overTop,
 		wide = false,
 		own,
+		layout,
 		barMiddle,
 		testid = 'pane',
 		foot,
@@ -104,6 +112,66 @@
 	const board = $derived(tabs[0]?.value);
 	const over = $derived(placement ? wide : value !== board);
 	const out = $derived(!!own?.out);
+
+	let width = $state(0);
+	$effect.pre(() => {
+		if (!layout) return;
+		layout.room = placement === 'side' ? width / rootRem() : 0;
+	});
+	$effect(() => () => {
+		if (!layout) return;
+		layout.room = 0;
+		layout.moving = false;
+	});
+
+	/** The columns on each side, without the pane while it is in its window or over the screen. */
+	const columns = $derived.by(() => {
+		const inside = (side: Side) =>
+			(layout?.shown[side] ?? (side === 'right' ? [[SIDEBAR]] : []))
+				.map((column, at) => ({
+					at,
+					all: column,
+					panels: column.filter((panel) => panel !== SIDEBAR || !(wide || out))
+				}))
+				.filter(({ panels }) => panels.length);
+		return { left: inside('left'), right: inside('right') };
+	});
+	const panels = $derived(
+		(['left', 'right'] as const).flatMap((side) =>
+			columns[side].flatMap(({ panels, all }, i) => {
+				const top = panels.length < 2 ? undefined : layout?.share(all);
+				return panels.map((id, at): BesidePanel => {
+					const placed = {
+						id,
+						label: id === SIDEBAR ? label : (layout?.face(id)?.label ?? ''),
+						side,
+						column: i + 1 + (side === 'right' ? columns.left.length + 1 : 0)
+					};
+					if (top === undefined) return placed;
+					return at
+						? { ...placed, half: 'under', from: top, share: 1 - top }
+						: { ...placed, half: 'over', from: 0, share: top };
+				});
+			})
+		)
+	);
+	const widths = (side: Side) =>
+		columns[side].map(({ panels, at }) => {
+			const width = layout?.width(side, at);
+			if (width !== undefined) return `${width}rem`;
+			return panels.some((panel) => panel === SIDEBAR) ? 'var(--pane-width)' : 'var(--panel-width)';
+		});
+	/** What a side's columns take, for a card kept over the board alone. */
+	const takes = (side: Side) =>
+		widths(side).length ? `calc(${widths(side).join(' + ')})` : undefined;
+
+	/** The height two panels have between them, in px. */
+	const tall = (panels: readonly string[]) =>
+		panels.reduce(
+			(sum, id) =>
+				sum + (screen?.querySelector(`[data-panel="${id}"]`)?.getBoundingClientRect().height ?? 0),
+			0
+		) || 1;
 
 	/** What draws the pane's own window, downloaded when it is first opened. */
 	async function windowView() {
@@ -138,8 +206,24 @@
 {#if own?.out}{#await windowView() then View}<View
 			{own}
 			title={t('room.pane.window')}
-			{pane}
+			pane={sidebar}
 		/>{/await}{/if}
+
+{#snippet sidebar()}{@render pane()}{/snippet}
+{#snippet panelEdge({ id, side }: BesidePanel, which: 'side' | 'line')}
+	{@const column = columns[side].find(({ panels }) => panels.some((panel) => panel === id))}
+	{#if layout && column}
+		<PanelEdge
+			quiet
+			{layout}
+			{side}
+			at={column.at}
+			column={column.all}
+			split={which === 'line' ? () => tall(column.panels) : undefined}
+		/>
+	{/if}
+{/snippet}
+{#snippet panel(id?: string)}{@render pane(id === SIDEBAR ? undefined : (id as V))}{/snippet}
 
 <!-- One structure whatever the screen, so turning a tablet never mounts the board again. On a
      phone the board gets the room above the bar (--panel-room), and a backdrop fixed to the
@@ -147,21 +231,23 @@
 <div
 	class="pane-screen"
 	bind:this={screen}
+	bind:clientWidth={width}
 	data-phone={!placement || undefined}
 	data-foot={!!foot || undefined}
 	data-over={over || undefined}
-	data-out={out || undefined}
 	data-edge={edge || undefined}
 	style:--screen-room={room}
 	style:--bar-height={low}
 	style:--beside-bottom={low}
 	style:--foot-height={foot ? `${footHeight}px` : undefined}
 	style:--over-top={overTop}
+	style:--takes-start={takes('left')}
+	style:--takes-end={takes('right')}
 >
 	<div
 		class="content"
 		{@attach moreGlow}
-		inert={over && !overTop}
+		inert={(over && !overTop) || layout?.moving}
 		data-scroll={(!placement && scroll) || undefined}
 	>
 		<BesidePane
@@ -169,7 +255,13 @@
 			{label}
 			room={placement && foot ? 'var(--room-above)' : room}
 			solid
-			pane={placement && !wide && !out ? pane : undefined}>{@render children()}</BesidePane
+			pane={placement && panels.length ? panel : undefined}
+			{panels}
+			edge={layout ? panelEdge : undefined}
+			columns={{
+				widths: [...widths('left'), 'minmax(0, 1fr)', ...widths('right')].join(' '),
+				content: columns.left.length + 1
+			}}>{@render children()}</BesidePane
 		>
 	</div>
 	{#if over}
@@ -201,6 +293,12 @@
 			{/if}
 		</div>
 	{/if}
+	{#if layout?.moving && placement === 'side' && !locked}
+		{#await import('./PanelMover.svelte') then { default: PanelMover }}<PanelMover
+				{layout}
+				{screen}
+			/>{/await}
+	{/if}
 	{#if notice && !locked}<div class="notice" data-beside={placement}>{@render notice()}</div>{/if}
 </div>
 
@@ -210,13 +308,12 @@
 		/* Room for the rail and a readable view beside it, on a small laptop or a tablet on its
 		   side too, and never more than the board can give up. */
 		--pane-width: max(30%, min(26rem, 45%));
+		/* A view in a column of its own (arrangement.ts). */
+		--panel-width: 20rem;
 		--room-above: max(
 			0rem,
 			calc(var(--screen-room) + var(--edge-inset, 0rem) - var(--bar-height, 0rem))
 		);
-	}
-	.pane-screen[data-out] {
-		--pane-width: 0rem;
 	}
 	/* A strip at the foot takes its height from a board beside the pane too. */
 	:is(.pane-screen[data-phone], .pane-screen[data-foot]) > .content {
@@ -292,7 +389,8 @@
 		bottom: calc(var(--bar-height, 0rem) + 8.5 * var(--u));
 	}
 	.notice[data-beside='side'] {
-		right: var(--pane-width);
+		left: var(--takes-start, 0rem);
+		right: var(--takes-end, 0rem);
 	}
 	/* The pane under the board takes two fifths of the room (BesidePane). */
 	.notice[data-beside='under'] {

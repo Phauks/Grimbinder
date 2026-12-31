@@ -167,6 +167,7 @@ import ph_info_fill from '~icons/ph/info-fill';
 import ph_instagram_logo_fill from '~icons/ph/instagram-logo-fill';
 import ph_key_fill from '~icons/ph/key-fill';
 import ph_lamp_fill from '~icons/ph/lamp-fill';
+import ph_layout_fill from '~icons/ph/layout-fill';
 import ph_leaf_fill from '~icons/ph/leaf-fill';
 import ph_lifebuoy_fill from '~icons/ph/lifebuoy-fill';
 import ph_lightning_fill from '~icons/ph/lightning-fill';
@@ -500,6 +501,7 @@ const icons: IconMap = {
 	'ph:instagram-logo-fill': ph_instagram_logo_fill,
 	'ph:key-fill': ph_key_fill,
 	'ph:lamp-fill': ph_lamp_fill,
+	'ph:layout-fill': ph_layout_fill,
 	'ph:leaf-fill': ph_leaf_fill,
 	'ph:lifebuoy-fill': ph_lifebuoy_fill,
 	'ph:lightning-fill': ph_lightning_fill,

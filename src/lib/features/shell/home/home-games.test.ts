@@ -1,7 +1,5 @@
-import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
-import { ICONS_PATH } from '#lib/core/data/icons.ts';
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
@@ -13,7 +11,7 @@ import pieThief from '#lib/core/testing/games/pie-thief.game.json' with { type: 
 import sketchyCharacter from '#lib/core/testing/games/sketchy-character.game.json' with { type: 'json' };
 import twoCabins from '#lib/core/testing/games/two-cabins.game.json' with { type: 'json' };
 import werewolfFile from '#lib/core/testing/games/werewolf.game.json' with { type: 'json' };
-import { homeGames, PICTURES } from './home-games.ts';
+import { homeGames } from './home-games.ts';
 
 afterEach(() => {
 	favouriteGames.show([]);
@@ -46,8 +44,12 @@ describe("Home's games", () => {
 		expect(customGames.add(wordFileValue()).ok).toBe(true);
 		const [opensOn, first] = homeGames(9);
 		expect(opensOn).toMatchObject({ value: `own:${FIRST_GAME.id}`, name: 'Last Orders' });
-		expect(opensOn.pictures).toHaveLength(3);
-		expect(first).toMatchObject({ value: 'own:odd-one', name: 'Odd One', pictures: [] });
+		expect(opensOn.closeUp).toMatchObject({ show: 'board' });
+		expect(first).toMatchObject({
+			value: 'own:odd-one',
+			name: 'Odd One',
+			closeUp: { show: 'table' }
+		});
 		expect(first.players.max).toBeGreaterThan(first.players.min);
 	});
 
@@ -59,26 +61,20 @@ describe("Home's games", () => {
 		const inLibrary = homeGames(9).filter((game) => game.name.includes('Werewolf'));
 		expect(inLibrary).toMatchObject([{ value: `own:${werewolfFile.id}` }]);
 		expect(inLibrary[0].item).toBeUndefined();
-		expect(inLibrary[0].pictures).toHaveLength(3);
+		expect(inLibrary[0].closeUp).toMatchObject({ show: 'board' });
 	});
 
 	it.each([beforeSunup, pieThief, crookedCouncil, imposter, sketchyCharacter, twoCabins])(
 		'show $name as its Workshop file has it, then the one in the Library',
 		(file) => {
 			const named = () => homeGames(10).filter((game) => game.name === file.name);
-			const [{ item, icon, players, pictures }] = named();
+			const [{ item, players }] = named();
 			expect(item).toBeTruthy();
 			expect(players).toMatchObject({ min: file.game.setup.min, max: file.game.setup.max });
-			expect(pictures.length > 0 || icon !== 'grimoire').toBe(true);
 			expect(customGames.add(file).ok).toBe(true);
 			expect(named()).toMatchObject([{ value: `own:${file.id}`, players }]);
 			expect(named()[0].item).toBeUndefined();
-			expect(named()[0].pictures).toHaveLength(pictures.length);
+			expect(named()[0].closeUp).toBeDefined();
 		}
 	);
-
-	it('draw pictures the app has', () => {
-		for (const icon of Object.values(PICTURES).flat())
-			expect(existsSync(`static${ICONS_PATH}/${icon}.svg`), icon).toBe(true);
-	});
 });

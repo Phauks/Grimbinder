@@ -209,7 +209,7 @@
 	const loose = $derived(!watching && seatsBeside(seatArr));
 	// ── Where everything sits on the board (board-sizing.svelte.ts) ──
 	const root = watchRootFont();
-	const rootFont = $derived(root.current);
+	const seatFlags = provideSeatFlags(() => !!watching);
 	const sizing: BoardSizing = new BoardSizing((): BoardSizingContext => ({
 		game,
 		characters,
@@ -221,7 +221,8 @@
 		shown: () => shown,
 		drag: seatArr.drag,
 		nominations: nominations.tracked,
-		rootFont
+		rootFont: root.current,
+		pronounsOn: (seatId) => !!seatFlags.shownOf(seatId).pronouns
 	}));
 	const width = $derived(sizing.width);
 	const height = $derived(sizing.height);
@@ -640,7 +641,6 @@
 	offerScriptToReports(() => loadedScript);
 	const boardLogo = $derived(loadedScript && scriptLogo(loadedScript));
 	provideSeatPictures(() => (watching ? grimoire : undefined));
-	const seatFlags = provideSeatFlags(() => !!watching);
 	const secret = $derived(watching && !ended); // Nothing is secret once it is over (2026-11-15).
 	const lookNow = new ShownLook(() => ({ grimoire, watching }));
 	const watched = $derived(watching ? { look: grimoire.look, room: grimoire.room } : undefined);

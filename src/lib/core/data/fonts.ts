@@ -28,7 +28,8 @@ export const FONT_USE = {
 	caveat: 'display',
 	'pirata-one': 'display',
 	'bebas-neue': 'display',
-	rye: 'display'
+	rye: 'display',
+	'josefin-sans': 'display'
 } as const satisfies Record<string, FontUse>;
 export type FontId = keyof typeof FONT_USE;
 export const FONT_IDS = Object.keys(FONT_USE) as FontId[];

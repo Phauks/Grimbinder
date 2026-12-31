@@ -92,6 +92,7 @@ import ph_identification_card from '~icons/ph/identification-card';
 import ph_image from '~icons/ph/image';
 import ph_image_square from '~icons/ph/image-square';
 import ph_info from '~icons/ph/info';
+import ph_layout from '~icons/ph/layout';
 import ph_lifebuoy from '~icons/ph/lifebuoy';
 import ph_lightning from '~icons/ph/lightning';
 import ph_link from '~icons/ph/link';
@@ -289,6 +290,7 @@ const icons: IconMap = {
 	'ph:image': ph_image,
 	'ph:image-square': ph_image_square,
 	'ph:info': ph_info,
+	'ph:layout': ph_layout,
 	'ph:lifebuoy': ph_lifebuoy,
 	'ph:lightning': ph_lightning,
 	'ph:link': ph_link,

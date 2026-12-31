@@ -1,3 +1,19 @@
+<script lang="ts" module>
+	/** A panel beside the content, in one of the columns (`columns`), or half of one. */
+	export interface BesidePanel {
+		id: string;
+		/** Its name, read out for its landmark. */
+		label: string;
+		side: 'left' | 'right';
+		/** Its place among the grid's columns, the content's counted, from 1. */
+		column: number;
+		half?: 'over' | 'under';
+		/** Of the column's height: where it starts, and how much is its own. */
+		from?: number;
+		share?: number;
+	}
+</script>
+
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { Snippet } from 'svelte';
@@ -18,8 +34,17 @@
 		label: string;
 		/** The height the two share (a CSS length); the screen's by default. */
 		room?: string;
-		/** The pane's own contents; leave out while it is off. */
-		pane?: Snippet;
+		/** The pane's own contents; leave out while it is off. With `panels`, told which it is. */
+		pane?: Snippet<[string?]>;
+		/**
+		 * The panels to show in place of the one pane, on either side of the content (plan M225):
+		 * each keeps its contents and scroll as it moves from place to place.
+		 */
+		panels?: readonly BesidePanel[];
+		/** With `panels`: the grid's columns, and which of them is the content's. */
+		columns?: { widths: string; content: number };
+		/** With `panels`: what drags a panel's edge towards the content, or the line over it. */
+		edge?: Snippet<[BesidePanel, 'side' | 'line']>;
 		/**
 		 * The pane on its own panel colour up to its edge, as a sheet's, rather than over the
 		 * screen's background (the board's pane, Trevor 2026-11-16).
@@ -39,37 +64,52 @@
 		label,
 		room,
 		pane,
+		panels,
+		columns,
+		edge,
 		solid = false,
 		ownScroll = false,
 		children
 	}: Props = $props();
-	const on = $derived(placement && pane ? placement : undefined);
+	const ONE: readonly BesidePanel[] = [{ id: 'pane', label: '', side: 'right', column: 2 }];
+	const placed = $derived(placement && pane ? (panels ?? ONE) : []);
+	const on = $derived(placed.length ? placement : undefined);
+	const halves = $derived(on === 'side' && placed.some((panel) => panel.half));
 
-	let aside = $state<HTMLElement>();
+	let box = $state<HTMLElement>();
+	const asides = () => [...(box?.querySelectorAll<HTMLElement>(':scope > .pane') ?? [])];
 	/**
-	 * What the pane takes from the screen's right and bottom, so a background fixed to the screen
+	 * What the panes take from the screen's sides and bottom, so a background fixed to the screen
 	 * behind the content stops at the content's edge and is centred on it rather than on the
 	 * whole screen (Trevor, 2026-11-17: "the background is not centered on the actual part on
-	 * the grim"). `--beside-end` and `--beside-bottom`, for whatever is fixed inside the content.
+	 * the grim"). `--beside-end` and `--beside-bottom`, for whatever is fixed inside the content;
+	 * `--beside-start` where a panel is on its left.
 	 */
-	let taken = $state({ end: 0, bottom: 0 });
+	let taken = $state({ start: 0, end: 0, bottom: 0 });
 	$effect(() => {
-		const box = aside;
-		if (!box || !on) {
-			taken = { end: 0, bottom: 0 };
+		const at = on;
+		const sides = placed.map((panel) => panel.side);
+		if (!box || !at) {
+			taken = { start: 0, end: 0, bottom: 0 };
 			return;
 		}
 		const measure = () => {
-			const rect = box.getBoundingClientRect();
+			const rects = asides().map((aside) => aside.getBoundingClientRect());
 			// Up to the pane's edge, so the gap between the two is the content's too.
+			const right = rects.filter((_, i) => sides[i] === 'right').map((rect) => rect.left);
+			const left = rects.filter((_, i) => sides[i] === 'left').map((rect) => rect.right);
 			taken = {
-				end: on === 'side' ? Math.max(0, window.innerWidth - rect.left) : 0,
-				bottom: on === 'under' ? Math.max(0, window.innerHeight - rect.top) : 0
+				start: at === 'side' ? Math.max(0, ...left) : 0,
+				end:
+					at === 'side'
+						? Math.max(0, window.innerWidth - Math.min(...right, window.innerWidth))
+						: 0,
+				bottom: at === 'under' ? Math.max(0, window.innerHeight - (rects[0]?.top ?? 0)) : 0
 			};
 		};
 		measure();
 		const resized = new ResizeObserver(measure);
-		resized.observe(box);
+		for (const aside of asides()) resized.observe(aside);
 		window.addEventListener('resize', measure, { passive: true });
 		return () => {
 			resized.disconnect();
@@ -79,11 +119,10 @@
 	/** As the keyboard opens and the pane shrinks above it, the field being typed in stays shown. */
 	$effect(() => {
 		const viewport = window.visualViewport;
-		if (!viewport || !aside) return;
-		const box = aside;
+		if (!viewport || !on) return;
 		const keep = () => {
 			const focused = document.activeElement;
-			if (focused instanceof HTMLElement && box.contains(focused))
+			if (focused instanceof HTMLElement && asides().some((aside) => aside.contains(focused)))
 				requestAnimationFrame(() => focused.scrollIntoView({ block: 'nearest' }));
 		};
 		viewport.addEventListener('resize', keep);
@@ -93,25 +132,46 @@
 
 <div
 	class="beside"
+	bind:this={box}
 	data-beside={on}
+	data-halves={halves || undefined}
 	data-solid={solid || undefined}
 	data-own-scroll={(on && ownScroll) || undefined}
 	style:--beside-room={room}
+	style:--columns={on === 'side' ? columns?.widths : undefined}
+	style:--content-column={on === 'side' ? columns?.content : undefined}
+	style:--beside-start={taken.start ? `${taken.start}px` : undefined}
 	style:--beside-end={taken.end ? `${taken.end}px` : undefined}
 	style:--beside-bottom={taken.bottom ? `${taken.bottom}px` : undefined}
 >
 	<div class="main" {@attach moreGlow}>{@render children()}</div>
-	{#if on && pane}
+	{#each placed as panel (panel.id)}
 		<aside
 			class="pane"
 			{@attach moreGlow}
-			aria-label={label}
+			aria-label={panel.label || label}
 			data-testid="beside-pane"
-			bind:this={aside}
+			data-panel={panel.id}
+			data-side={panel.side}
+			data-half={panel.half}
+			style:--column={on === 'side' && columns ? panel.column : undefined}
+			style:--from={panel.from}
+			style:--share={panel.share}
 		>
-			{@render pane()}
+			{@render pane?.(panels && panel.id)}
 		</aside>
-	{/if}
+	{/each}
+	{#each on === 'side' && edge ? placed : [] as panel (panel.id)}
+		{#if panel.half !== 'under'}
+			<div class="edge" data-side={panel.side} style:--column={panel.column}>
+				{@render edge?.(panel, 'side')}
+			</div>
+		{:else}
+			<div class="edge line" style:--column={panel.column} style:--from={panel.from}>
+				{@render edge?.(panel, 'line')}
+			</div>
+		{/if}
+	{/each}
 </div>
 
 <style>
@@ -128,8 +188,24 @@
 	}
 	/* --pane-width: a host's own, where its pane holds more than one column (PaneScreen). */
 	.beside[data-beside='side'] {
-		grid-template-columns: minmax(0, 1fr) var(--pane-width, minmax(18rem, 30%));
+		grid-template-columns: var(--columns, minmax(0, 1fr) var(--pane-width, minmax(18rem, 30%)));
 		align-items: start;
+	}
+	.beside[data-beside='side'] > .main {
+		grid-column: var(--content-column, auto);
+		grid-row: 1 / -1;
+	}
+	.beside[data-beside='side'] > .pane {
+		grid-column: var(--column, auto);
+		grid-row: 1 / -1;
+	}
+	/* Two panels sharing a column: the one below sticks where the other ends, so there is always
+	   that much to stick in. */
+	.beside[data-halves] {
+		grid-template-rows: minmax(var(--room), auto);
+	}
+	.beside[data-halves] > .pane[data-half='under'] {
+		border-top: 1px solid var(--border); /* px-ok: a hairline, as the bar's */
 	}
 	.pane {
 		/* Headings pin to the top of the pane, which scrolls itself. */
@@ -141,11 +217,48 @@
 	/* With the on-screen keyboard up (keyboard-inset.ts), the pane ends above it and starts at
 	   the top of what is shown, so a note being typed in it stays in view (Trevor, 2026-11-16). */
 	.beside[data-beside='side'] > .pane {
+		--from: 0;
+		--shown: calc(var(--room) - var(--keyboard-inset, 0rem) - var(--keyboard-top, 0rem));
 		position: sticky;
-		top: var(--keyboard-top, 0rem);
-		height: calc(var(--room) - var(--keyboard-inset, 0rem) - var(--keyboard-top, 0rem));
+		top: calc(var(--keyboard-top, 0rem) + var(--from) * var(--shown));
+		box-sizing: border-box;
+		height: calc(var(--share, 1) * var(--shown));
 		padding-inline-start: var(--space-3);
 		border-inline-start: 1px solid var(--border); /* px-ok: a hairline, as the bar's */
+	}
+	.beside[data-beside='side'] > .pane[data-side='left'] {
+		border-inline: 0 1px solid var(--border); /* px-ok: a hairline, as the bar's */
+	}
+	/* In the gap between a column and what is nearer the board, or on the line between two panels,
+	   as long as the column: only a mouse can hit it, so only a mouse gets it (PanelEdge). */
+	.edge {
+		position: sticky;
+		top: 0;
+		z-index: var(--z-raised);
+		display: none;
+		grid-column: var(--column);
+		grid-row: 1 / -1;
+		align-self: start;
+		justify-self: start;
+		width: var(--space-4);
+		height: var(--room);
+		margin-inline-start: calc(-1 * var(--space-4));
+	}
+	.edge[data-side='left'] {
+		justify-self: end;
+		margin-inline: 0 calc(-1 * var(--space-4));
+	}
+	.edge.line {
+		top: calc(var(--from) * var(--room) - var(--space-1));
+		justify-self: stretch;
+		width: auto;
+		height: var(--space-2);
+		margin-inline: 0;
+	}
+	@media (pointer: fine) {
+		.edge {
+			display: block;
+		}
 	}
 	/* Over the host's side margin (--beside-edge, a wide Page's gutter) to the screen's edge, so
 	   its scroll bar runs down the edge rather than boxed inside the page (Trevor, 2026-12-16:

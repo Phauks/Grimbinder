@@ -6,13 +6,12 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import ElectionCard from './ElectionCard.svelte';
 	import {
-		cardName,
 		executedWord,
 		powerButton,
 		powerName,
 		roleName,
-		sideOfCard,
 		sideOfRole,
 		teamName
 	} from './election-words.ts';
@@ -84,15 +83,14 @@
 {#snippet hand(cards: string[])}
 	<div class="hand" data-testid="election-hand">
 		{#each cards as id, i (i)}
-			<button
-				class="card"
-				type="button"
-				data-side={sideOfCard(rules, id)}
-				aria-pressed={card === i}
+			<ElectionCard
+				{rules}
+				card={id}
+				pressed={card === i}
 				disabled={mine.unplayable.includes(id)}
 				onclick={() => (card = i)}
-				data-testid="election-card-{i}"><span>{cardName(rules, id)}</span></button
-			>
+				testid="election-card-{i}"
+			/>
 		{/each}
 	</div>
 {/snippet}
@@ -266,9 +264,7 @@
 		{#if power === 'peek'}
 			<div class="hand" data-testid="election-peek">
 				{#each mine.peek as id, i (i)}
-					<span class="card" data-side={sideOfCard(rules, id)}
-						><span>{cardName(rules, id)}</span></span
-					>
+					<ElectionCard {rules} card={id} />
 				{/each}
 			</div>
 			{@render children?.()}
@@ -320,36 +316,6 @@
 		display: flex;
 		gap: var(--space-2);
 		justify-content: center;
-	}
-	.card {
-		flex: 0 1 6rem;
-		aspect-ratio: 3 / 4;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: var(--radius-md);
-		border: none;
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.card[data-side='good'] {
-		background: var(--good);
-		forced-color-adjust: none;
-		color: var(--on-good);
-	}
-	.card[data-side='evil'] {
-		background: var(--evil);
-		forced-color-adjust: none;
-		color: var(--on-evil);
-	}
-	.card:disabled {
-		opacity: 0.35;
-		cursor: not-allowed;
-	}
-	.card[aria-pressed='true'] {
-		outline: 0.2rem solid var(--accent);
-		outline-offset: 0.15rem;
 	}
 	.names {
 		display: inline-flex;

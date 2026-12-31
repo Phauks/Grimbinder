@@ -15,12 +15,14 @@ export interface TownStatsInput {
 	mine?: string;
 	own?: StatValues;
 	rootFont: number;
+	/** Which seats have pronouns under the name (StatsRoom). */
+	pronouns?: readonly boolean[];
 }
 
 /** Each seat's stats as this device may show them, and the room they take on the ring. */
 export function townStats(
 	seats: readonly PublicSeat[],
-	{ script, mine, own, rootFont }: TownStatsInput
+	{ script, mine, own, rootFont, pronouns }: TownStatsInput
 ): { shown: SeatStat[][]; room: StatsRoom } {
 	const { playerStats } = rulesetOf(script);
 	const shown = seats.map((seat) =>
@@ -29,5 +31,5 @@ export function townStats(
 	const { nameSize, nameOffset } = boardLooks.current;
 	// The same room under every seat, so the ring stays even.
 	const count = Math.max(0, ...shown.map((s) => s.length));
-	return { shown, room: { count, nameSize, nameOffset, rootFont } };
+	return { shown, room: { count, nameSize, nameOffset, rootFont, pronouns } };
 }

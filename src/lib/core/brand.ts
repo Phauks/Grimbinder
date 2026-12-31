@@ -25,6 +25,8 @@ export const BRAND = {
 	tagline: 'Run and play social deduction games, together in one room or far apart.',
 	/** What an install prompt or app store listing says the app is (the web app manifest). */
 	description: 'A touch-first toolkit for running and playing social deduction games.',
+	/** Who makes the app, as About and Credits name them (Trevor, 2026-12-31). */
+	maker: 'Wildheart',
 	/** Production's host. */
 	domain: 'themidnightsaloon.com',
 	/**

@@ -130,6 +130,7 @@
 					hasFace: true,
 					name: names[i]?.box,
 					nameOffset: boardLooks.current.nameOffset,
+					pronouns: stats?.pronouns?.[i],
 					stats: stats && statsBox(toPx(points[i], board), size, stats)
 				})
 			})),

@@ -289,6 +289,13 @@
 		:global([data-scope='dialog'][data-part='positioner'][data-board-in-view]) {
 			place-items: end;
 		}
+		/* A person can move that pane to the left (PanelMover). */
+		:global(
+			:root:has([data-panel='sidebar'][data-side='left'])
+				[data-scope='dialog'][data-part='positioner'][data-board-in-view]
+		) {
+			place-items: end start;
+		}
 	}
 	:global([data-scope='dialog'][data-part='content']) {
 		width: min(100%, calc(28 * var(--u)));

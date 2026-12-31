@@ -104,6 +104,7 @@ export interface Env
 	BUILD_FILES?: R2Bucket;
 	/** What a caller may have Workshop connectors ask their sites (`workshop-connector.ts`). */
 	CONNECTOR_ASKS: RateLimit;
+	CLOSE_UPS: RateLimit;
 	/** "off" only in the local e2e server, like SHARE_LIMITS: no route here asks another site. */
 	OTHER_SITES?: string;
 }

@@ -4,6 +4,8 @@ import type { Attachment } from 'svelte/attachments';
 const FIT_WORDS_MIN = 0.6;
 /** The smallest share a page's title shrinks to for one line: a 1.2rem title at the page's own text size. */
 const FIT_TITLE_MIN = 0.83;
+/** The same for one in capitals: wider, but as tall as small letters 1.4 times their size. */
+const FIT_CAPITALS_MIN = 0.62;
 
 /**
  * Shrinks a title's text until its longest word fits the room left for it, so a narrow
@@ -20,7 +22,7 @@ export function fitWords(...layout: unknown[]): Attachment<HTMLElement> {
 
 /**
  * fitWords for a page's title beside its icon buttons: shrunk to stay on one line where that
- * takes little enough (FIT_TITLE_MIN), so a button more never makes the header taller; else it
+ * takes little enough (FIT_TITLE_MIN, FIT_CAPITALS_MIN), so a button more never makes the header taller; else it
  * wraps, with its longest word whole.
  */
 export function fitTitle(...layout: unknown[]): Attachment<HTMLElement> {
@@ -45,13 +47,15 @@ function fitText(oneLine: boolean): Attachment<HTMLElement> {
 		/** Shrinks the text until all of it is on one line; false where that takes too much. */
 		const fitLine = () => {
 			const { whiteSpace } = node.style;
+			const capitals = getComputedStyle(node).textTransform === 'uppercase';
+			const least = capitals ? FIT_CAPITALS_MIN : FIT_TITLE_MIN;
 			node.style.whiteSpace = 'nowrap';
 			let share = 1;
 			let ratio = over();
 			// A row that hugs its text measures as exactly full, which is a fit.
 			for (let step = 0; step < 4 && ratio > 1.001; step++) {
 				share = Math.floor((share / ratio) * 0.99 * 100) / 100;
-				if (share < FIT_TITLE_MIN) break;
+				if (share < least) break;
 				node.style.setProperty('--fit', String(share));
 				ratio = over();
 			}
