@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readBackgroundFile } from './background-file.ts';
 import {
 	LAYER_KINDS,
+	layerFrom,
 	LAYERS,
+	layersAt,
 	layersMove,
 	MAX_LAYERS,
 	MAX_PARTICLES,
@@ -157,5 +159,31 @@ describe('a shader layer', () => {
 		expect(problem([shader({ code, settings: [] }), shader({ code, settings: [] })])).toContain(
 			'too much work together'
 		);
+	});
+});
+
+describe('layers that show by day or at night (Trevor, 2026-12-31)', () => {
+	const file = [
+		{ kind: 'colour', name: 'Day', shows: 'day' },
+		{ kind: 'colour', name: 'Night', shows: 'night' },
+		{ kind: 'glow', name: 'Lamp', shows: 'dusk' }
+	];
+
+	it('keeps when a layer shows, and leaves out a time it does not know', () => {
+		const read = readLayers(file);
+		expect(read.ok && read.layers.map((l) => l.shows)).toEqual(['day', 'night', undefined]);
+	});
+
+	it('draws the ones for now, and those with no time always', () => {
+		const read = readLayers(file);
+		if (!read.ok) throw new Error(read.problem);
+		const names = (night: boolean) => layersAt(read.layers, night).map((l) => l.name);
+		expect(names(false)).toEqual(['Day', 'Lamp']);
+		expect(names(true)).toEqual(['Night', 'Lamp']);
+	});
+
+	it('gives back the same list when nothing changes at night, so nothing is drawn again', () => {
+		const layers = [layerFrom('colour'), layerFrom('glow')];
+		expect(layersAt(layers, true)).toBe(layers);
 	});
 });

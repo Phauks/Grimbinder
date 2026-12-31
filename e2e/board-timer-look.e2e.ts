@@ -55,16 +55,24 @@ test('the board timer has the same solid fill and edge as the toolbar buttons', 
 	// Nothing hovered or pressed.
 	await page.mouse.move(0, 0);
 
+	const surface = await page.evaluate(
+		() => getComputedStyle(document.documentElement).backgroundColor
+	);
+	const [r, g, b] = surface.match(/\d+/g)!.map(Number);
+	const wall = page.locator('[data-board-picture]').first();
+	await expect(wall).toBeAttached();
+
+	// Solid: the fill is the page surface over the game's own wallpaper.
+	const [overWall] = await pixels(page, await samples(timer));
+	expect(close(overWall, [r, g, b]), `fill ${overWall} vs surface ${surface}`).toBe(true);
+
+	// The buttons let a little of a background through, so the two are compared with none.
+	await page.addStyleTag({ content: '[data-board-picture] { display: none; }' });
+	await expect(wall).toBeHidden();
 	const [buttonFill, buttonEdge, timerFill, timerEdge] = await pixels(page, [
 		...(await samples(button)),
 		...(await samples(timer))
 	]);
 	expect(close(timerFill, buttonFill), `fill ${timerFill} vs ${buttonFill}`).toBe(true);
 	expect(close(timerEdge, buttonEdge), `edge ${timerEdge} vs ${buttonEdge}`).toBe(true);
-	// Solid: both fills are the page surface, whatever the board's background is behind them.
-	const surface = await page.evaluate(
-		() => getComputedStyle(document.documentElement).backgroundColor
-	);
-	const [r, g, b] = surface.match(/\d+/g)!.map(Number);
-	expect(close(timerFill, [r, g, b]), `fill ${timerFill} vs surface ${surface}`).toBe(true);
 });

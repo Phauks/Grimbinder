@@ -19,6 +19,7 @@ import {
 import { EXAMPLE_BACKGROUND } from '#lib/core/backgrounds/example.ts';
 import {
 	LAYER_KINDS,
+	LAYER_TIMES,
 	LAYERS,
 	MAX_LAYER_NAME,
 	MAX_LAYERS,
@@ -189,6 +190,12 @@ export const BACKGROUND_GUIDE: FileGuide = {
 					type: 'text',
 					optional: true,
 					about: `What you call it, ${MAX_LAYER_NAME} characters at most.`
+				},
+				shows: {
+					type: 'text',
+					optional: true,
+					about: 'Leave it out to show always, or say when. Setup counts as day.',
+					values: [...LAYER_TIMES]
 				},
 				params: { type: 'object', optional: true, about: 'Its settings, below.' },
 				picture: { type: 'picture', optional: true, about: 'A picture layer’s picture.' },

@@ -2534,7 +2534,7 @@ test('the board background can be an image from the device, kept after a reload'
 	// Background is set in the pane's Theme, the one way in (Trevor, 2026-10-18, 2026-11-18).
 	await expect(page.getByRole('button', { name: 'Background', exact: true })).toHaveCount(0);
 	let dialog = await openBoardTheme(page, 'Background');
-	await expect(dialog.getByTestId('background-now')).toHaveText('None (plain board)');
+	await expect(dialog.getByTestId('background-now')).toHaveText('Saloon wallpaper, from the game');
 	await expect(dialog.getByRole('button', { name: 'No script background' })).toBeDisabled();
 	// A 2×2 PNG, as if picked from the photo library.
 	const png = Buffer.from(
