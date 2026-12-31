@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { BRAND } from '../src/lib/core/brand.ts';
+import { expectNothingCovered } from './occlusion.ts';
 import { goTo } from './shell.ts';
 
 // Trevor (2026-12-26): "we do not properly delineate the difference in features between the PWA
@@ -62,6 +63,22 @@ test.describe('on an iPhone', () => {
 			/Tap Install/
 		]);
 	});
+});
+
+// Trevor (2026-12-29): Installed ran under the desktop app beside it on his phone.
+test('the two apps stand apart once the web app is installed', async ({ page }) => {
+	await page.addInitScript(() =>
+		Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+	);
+	await page.goto('/downloads');
+	const main = page.getByRole('main');
+	const installed = main.getByRole('button', { name: 'Installed' });
+	await expect(installed).toBeDisabled();
+	const button = (await installed.boundingBox())!;
+	const beside = (await main.getByText('For hosting calls').boundingBox())!;
+	expect(button.x + button.width).toBeLessThanOrEqual(beside.x);
+	await expect(main.getByRole('columnheader', { name: 'Desktop app' })).toBeVisible();
+	await expectNothingCovered(page);
 });
 
 test.describe('on a computer', () => {
