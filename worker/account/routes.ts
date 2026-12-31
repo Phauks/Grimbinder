@@ -14,7 +14,9 @@ import {
 	isDocId,
 	isDocKind,
 	parseSyncRequest,
+	MAX_DOC_BYTES,
 	MAX_SYNC_BYTES,
+	REQUEST_ROOM,
 	normaliseCode,
 	checkPassword,
 	cleanEmail,
@@ -362,7 +364,8 @@ export async function handleDocs(
 	if (!id && method === 'GET') return json({ docs: await user.listDocs(kind) });
 	if (id && method === 'PUT') {
 		if (!isDocId(id)) return fail(400, 'Bad document id.');
-		const sent = (await readBody(request)) as Partial<PutDocRequest> | undefined;
+		const sent = (await readBody(request, MAX_DOC_BYTES + REQUEST_ROOM)) as
+			Partial<PutDocRequest> | undefined;
 		const body = sent && allow ? await allow(sent) : sent;
 		if (body instanceof Response) return body;
 		const baseRev = body?.baseRev;
@@ -705,7 +708,7 @@ export async function handleAccount(
 	}
 
 	if (path === '/api/account/sync' && method === 'POST') {
-		const body = await readBody(request, MAX_SYNC_BYTES);
+		const body = await readBody(request, MAX_SYNC_BYTES + REQUEST_ROOM);
 		const sync = body && parseSyncRequest(body);
 		if (!sync) return fail(400, 'Bad sync request.');
 		// Workers RPC typing can't express `unknown` bodies, so the result is restated here.
