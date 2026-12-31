@@ -432,6 +432,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'the game the open question about a ruling was asked from, for its note'
 	},
+	'grim-games:not-new:v1': { home: 'device', why: 'whether Home still offers the tour' },
 	'grim-games:ruling-invited:v1': {
 		home: 'device',
 		why: 'the games whose Storyteller was asked here to take rulings questions'
