@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { WAVE_BARS, type WorkshopCloseUp } from '../src/lib/core/workshop/close-up-kinds.ts';
 import { itemPath } from '../src/lib/core/workshop/workshop.ts';
 import { waveOfRecording } from './sound-wave.ts';
-import { Device, signedIn } from './testing/client.ts';
+import { Device, signedIn, testEnv } from './testing/client.ts';
 import { published } from './testing/publish.ts';
 import { TONE } from './testing/tone.ts';
 
@@ -28,6 +28,19 @@ describe('a recording’s wave', () => {
 		const half = WAVE_BARS / 2;
 		expect(Math.max(...wave!.slice(4, half - 4))).toBeLessThan(20);
 		expect(Math.min(...wave!.slice(half + 4, -6))).toBeGreaterThan(80);
+	});
+
+	it('is the same shape for a long recording, of which only moments are read', async () => {
+		const [type, tone] = TONE.split(',');
+		const bytes = atob(tone);
+		const quiet = bytes.slice(0, bytes.length / 2);
+		const loud = bytes.slice(bytes.length / 2);
+		const wave = await waveOfRecording(`${type},${btoa(quiet.repeat(12) + loud.repeat(12))}`);
+
+		expect(wave).toHaveLength(WAVE_BARS);
+		const half = WAVE_BARS / 2;
+		expect(Math.max(...wave!.slice(2, half - 4))).toBeLessThan(40);
+		expect(Math.min(...wave!.slice(half + 4, -4))).toBeGreaterThan(50);
 	});
 
 	it('is missing for what isn’t an MP3', async () => {
@@ -70,6 +83,25 @@ describe('an item’s close-up', () => {
 		});
 		const newer = (await (await closeUp(id)).json()) as WorkshopCloseUp;
 		expect(newer.closeUp).toMatchObject({ sounds: [{ name: 'Odd' }] });
+	});
+
+	it('reads a sound pack’s file once, and not in the one object everybody waits for', async () => {
+		const author = await signedIn('close-up-once@example.com', 'CloseUpOnce');
+		const { id, version } = await published(author, {
+			kind: 'sound-pack',
+			game: undefined,
+			file: pack
+		});
+		const store = testEnv.WORKSHOPS.get(testEnv.WORKSHOPS.idFromName('all'));
+		expect(await store.closeUpVersion(id, version)).toEqual({ kind: 'sound-pack', version });
+
+		const shown = await (await closeUp(id, version)).json();
+
+		expect(await store.closeUpVersion(id, version)).toEqual({
+			kind: 'sound-pack',
+			version,
+			kept: shown
+		});
 	});
 
 	it('is none for a kind with nothing to see in use', async () => {

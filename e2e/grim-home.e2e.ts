@@ -132,9 +132,10 @@ test('on a laptop one rail down the side of the pane opens any view with one tap
 	]) {
 		await rail.getByRole('tab', { name, exact: true }).tap();
 		await expect(pane.getByTestId(id)).toBeVisible();
-		// The view sits beside the rail, which stays put.
-		const at = (await rail.boundingBox())!;
-		expect((await pane.getByTestId(id).boundingBox())!.x).toBeGreaterThanOrEqual(at.x + at.width);
+		// The view sits beside the rail, down the pane's outer edge, which stays put.
+		const at = (await rail.getByRole('tab', { name: 'Votes', exact: true }).boundingBox())!;
+		const view = (await pane.getByTestId(id).boundingBox())!;
+		expect(view.x + view.width).toBeLessThanOrEqual(at.x + 1);
 	}
 	// Every view is on it, a whole tap target each. With the Transcript and Rulings (Trevor,
 	// 2026-12-23) there are sixteen, which fit from 768 high, a tablet on its side; on a shorter
@@ -257,15 +258,11 @@ test("a heading pinned as the pane scrolls keeps the pane's own background", asy
 		}
 	});
 	await expect(heading).toHaveAttribute('data-stuck', '');
-	// The colour of the box the heading sits on.
-	const paneColour = await heading.evaluate((head) => {
-		for (let box = head.parentElement; box; box = box.parentElement) {
-			const colour = getComputedStyle(box).backgroundColor;
-			if (colour !== 'rgba(0, 0, 0, 0)') return colour;
-		}
-		return '';
-	});
-	expect(paneColour).not.toBe('');
+	// The page the heading sits on is drawn behind the pane's views (ui/layout/book.css).
+	const paneColour = await heading.evaluate(
+		(head) => getComputedStyle(head.closest('.subject-pane')!, '::after').backgroundColor
+	);
+	expect(paneColour).not.toBe('rgba(0, 0, 0, 0)');
 	await expect(heading).toHaveCSS('background-color', paneColour);
 	await expect(heading).toHaveCSS('background-image', 'none');
 });
