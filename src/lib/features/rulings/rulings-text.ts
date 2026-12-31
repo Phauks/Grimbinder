@@ -1,5 +1,7 @@
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { questionBoard } from '#lib/core/rulings/question-board.ts';
+import { APP_GAMES } from '#lib/core/data/games/app-games.ts';
+import { MAX_POST_TITLE, type ForumPostRequest } from '#lib/core/forum/forum.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { gamePhase, opensWithDay } from '#lib/core/rules/game-phase.ts';
 import type { SharedGrimoire } from '#lib/core/sync/room.ts';
@@ -50,6 +52,32 @@ export function gameFacts({
 		gameId: knownGameId(rulesetOf(game.script).id),
 		players: game.seating.length,
 		...(phase.kind !== 'setup' && { phase })
+	};
+}
+
+/**
+ * A question as a post on the forum's Rulings board: its words are the title, with the answers to
+ * choose from and the game below, or in full there when they are too long for one.
+ */
+export function forumPost(
+	question: string,
+	picks: readonly string[],
+	facts: ReturnType<typeof gameFacts>
+): Partial<ForumPostRequest> {
+	const text = question.trim();
+	const fits = text.length <= MAX_POST_TITLE && !text.includes('\n');
+	const short = text.slice(0, MAX_POST_TITLE - 1).replace(/\s+/g, ' ');
+	return {
+		board: 'rulings',
+		game: APP_GAMES.find(({ id }) => knownGameId(id) === facts.gameId)?.id,
+		title: fits ? text : `${short.slice(0, short.lastIndexOf(' ') + 1 || undefined).trim()}…`,
+		text: [
+			fits ? '' : text,
+			picks.length ? intl.list(picks, { type: 'disjunction' }) : '',
+			aboutGame(facts)
+		]
+			.filter(Boolean)
+			.join('\n\n')
 	};
 }
 
