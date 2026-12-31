@@ -6,8 +6,11 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { faqAnchor, faqGroups } from './faq.ts';
 
+	let touring = $state(false);
 	const groups = $derived(faqGroups());
 	/** Where the second column starts; the last word on asking us goes under it. */
 	const half = $derived(Math.ceil(groups.length / 2));
@@ -39,6 +42,15 @@
 
 <!-- Its own page in the menu's App group, every answer open (Trevor, 2026-12-22, option A). -->
 <Page>
+	<!-- Home offers it only until a first game (plan M223). -->
+	{#snippet actions()}
+		<IconButton
+			icon="resume"
+			label={t('tour.take')}
+			onclick={() => (touring = true)}
+			data-testid="take-tour"
+		/>
+	{/snippet}
 	<Panel first>
 		{@render sections(groups.slice(0, half))}
 		{#snippet second()}
@@ -59,6 +71,7 @@
 		{/snippet}
 	</Panel>
 </Page>
+<LazyDialog load={() => import('#lib/features/tour/TourDialog.svelte')} bind:open={touring} />
 
 <style>
 	dl {
