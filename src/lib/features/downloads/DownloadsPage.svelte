@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { isIos, type InstallRoute } from '#lib/core/install/install-route.ts';
 	import { UPLOAD_SHARE, uploadFor } from '#lib/core/sync/call-upload.ts';
 	import { megabytes } from './megabytes.ts';
@@ -42,6 +43,9 @@
 	const device: Device = computer ? 'computer' : isIos(thisBrowser()) ? 'ios' : 'android';
 	const system = thisSystem();
 	const inOwn = ownApp();
+
+	/** A phone's table columns are narrower than a button, so there the two stand over the table. */
+	const roomy = new MediaQuery('min-width: 40rem', true);
 
 	const OTHERS = [
 		{ id: 'ios', name: 'downloads.ios' },
@@ -164,8 +168,19 @@
 	</div>
 {/snippet}
 
+{#snippet webName()}{t('downloads.web')}{/snippet}
+{#snippet desktopName()}{t('downloads.desktop')}{/snippet}
+
 <Page>
-	<ComparisonTable caption={t('downloads.compare')} first={web} second={desktop} {groups} />
+	{#if !roomy.current}
+		<div class="ways" data-testid="download-ways">{@render web()}{@render desktop()}</div>
+	{/if}
+	<ComparisonTable
+		caption={t('downloads.compare')}
+		first={roomy.current ? web : webName}
+		second={roomy.current ? desktop : desktopName}
+		{groups}
+	/>
 	<p class="note under">
 		{t('downloads.hdNote', { people: PEOPLE, up: upload })}
 		{t('downloads.adults')}
@@ -203,8 +218,16 @@
 <OpenIt bind:this={openIt} />
 
 <style>
+	.ways {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-4);
+		padding-block: var(--space-3) var(--space-4);
+		text-align: center;
+	}
 	.way {
 		display: grid;
+		align-content: start;
 		justify-items: center;
 		gap: var(--space-2);
 		font-weight: var(--text-weight);

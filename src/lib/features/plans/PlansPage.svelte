@@ -157,7 +157,6 @@
 	.plans {
 		display: grid;
 		gap: var(--space-4);
-		max-width: 52rem;
 		padding-block: var(--space-3);
 	}
 	p {
