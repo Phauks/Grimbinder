@@ -32,7 +32,7 @@
 
 	/**
 	 * The Call view of a game's pane, after Chat (Trevor, 2026-12-22, picked "A: Call, a view in
-	 * the right nav"), in parts that each open and close (Trevor, 2026-12-23). Servers is where
+	 * the right nav"), in parts that each open and close (Trevor, 2026-12-23). Where You Talk is where
 	 * the call runs (Trevor, 2026-12-26: "should likely be implemented in right sidebar"). Room Settings
 	 * is what is on for everyone: every device shows it, and the one that runs the room changes it
 	 * (the Storyteller's, or whoever opened the room of a game with none). Only for you is this
@@ -73,7 +73,7 @@
 
 <div data-testid="call-view">
 	{#if !call?.waitingRoom}
-		<Collapsible title={t('voice.servers.title')} storageKey="call.servers" level={3}>
+		<Collapsible title={t('voice.where.title')} storageKey="call.servers" level={3}>
 			<Servers {call} {offline} {runs} />
 		</Collapsible>
 		<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
