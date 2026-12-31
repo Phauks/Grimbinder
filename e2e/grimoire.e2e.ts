@@ -2388,12 +2388,11 @@ test("every button in the pane's Session has an edge, and End game is red with t
 				return (hi + 0.05) / (lo + 0.05);
 			};
 			const style = getComputedStyle(el);
-			// The panel behind the button.
-			let panel = el.parentElement;
-			while (panel && getComputedStyle(panel).backgroundColor === 'rgba(0, 0, 0, 0)')
-				panel = panel.parentElement;
-			const surface = panel ? getComputedStyle(panel).backgroundColor : 'rgb(0, 0, 0)';
-			const edge = style.boxShadow.match(/rgba?\([^)]*\)/)?.[0] ?? style.backgroundColor;
+			// The page behind the button, drawn behind the pane's views (ui/layout/book.css).
+			const surface = getComputedStyle(el.closest('.subject-pane')!, '::after').backgroundColor;
+			// The line round it, past the light along a raised button's top.
+			const line = style.boxShadow.match(/rgba?\([^)]*\)(?= 0px 0px 0px 1px)/)?.[0];
+			const edge = line ?? style.backgroundColor;
 			return {
 				fill: style.backgroundColor,
 				text: style.color,

@@ -7,7 +7,7 @@
  *
  * Each key is one part (`parts/`): a behaviour the rules code knows, which names no character.
  * The block's type and reader are built from the part list in `parts/index.ts`. The tables
- * still in TypeScript move here one per PR (the list is in docs/shared-components.md).
+ * still in TypeScript move here one per PR (the list is in docs/shared/rules.md).
  * Design: /mnt/project-files/character-changes/option-1-parameters-spike.md.
  */
 import * as PARTS from './parts/index.ts';

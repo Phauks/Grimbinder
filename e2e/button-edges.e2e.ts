@@ -56,7 +56,11 @@ async function blending(page: Page, screen: string): Promise<string[]> {
 		const behind = (el: Element): Rgba => {
 			const layers: Rgba[] = [];
 			for (let p = el.parentElement; p; p = p.parentElement) {
-				const style = getComputedStyle(p);
+				// A game's sidebar is a book drawn behind its views (ui/layout/book.css): the tabs and
+				// the counts over a phone's page are on the cover, the rest on the page.
+				const onCover = el.closest('[role="tablist"], .head:not(.collapsible *)');
+				const book = p.matches('[data-look="book"]') && (onCover ? '::before' : '::after');
+				const style = getComputedStyle(p, book || undefined);
 				const fill = parse(style.backgroundColor);
 				if (fill && fill[3] > 0) layers.push(fill);
 				if (fill && fill[3] >= 1) break;
