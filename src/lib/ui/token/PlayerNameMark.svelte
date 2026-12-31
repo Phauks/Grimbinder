@@ -15,9 +15,11 @@
 		flags?: ShownFlags;
 		/** Their connection is slow in the call: signal bars before their name. */
 		slow?: boolean;
+		/** Their pronouns, small on a second line under the name (Trevor, 2026-12-31). */
+		pronouns?: string;
 	}
 
-	let { name, flags, slow = false }: Props = $props();
+	let { name, flags, slow = false, pronouns }: Props = $props();
 
 	const SIZE = 10;
 	/** One flag's width in the pill, and the room it takes with the gap before it. */
@@ -31,12 +33,16 @@
 	/** The name's own part of the pill; the flags' part follows it. */
 	const width = $derived(Math.min(96 - extra, name.length * SIZE * 0.55 + 10));
 	const left = $derived(50 - (width + extra) / 2);
+	/** The pronouns' line, and the pill made wide enough for it. */
+	const UNDER = 9;
+	const underRoom = $derived((pronouns?.length ?? 0) * UNDER * 0.55);
+	const pill = $derived(Math.max(width + extra, Math.min(96, pronouns ? underRoom + 11 : 0)));
 	/** Squeezes a long name into the pill; short ones keep their natural width. */
 	const length = $derived(name.length * SIZE * 0.55 > width - 8 ? width - 8 : undefined);
 </script>
 
 <svg class="player-name" viewBox="0 0 100 100" aria-hidden="true" data-testid="token-player-name">
-	<rect x={left} y="90" width={width + extra} height="14" rx="7" />
+	<rect x={50 - pill / 2} y="90" width={pill} height={pronouns ? 24.5 : 14} rx={pronouns ? 8 : 7} />
 	{#if slow}<SignalBars slow x={left + 5} y={92.8} width={BARS} height={BARS} />{/if}
 	<text
 		x={left + lead + width / 2}
@@ -46,6 +52,16 @@
 		textLength={length}
 		lengthAdjust="spacingAndGlyphs">{name}</text
 	>
+	{#if pronouns}<text
+			class="pronouns"
+			x="50"
+			y="110.6"
+			font-size={UNDER}
+			text-anchor="middle"
+			textLength={underRoom > pill - 8 ? pill - 8 : undefined}
+			lengthAdjust="spacingAndGlyphs"
+			data-testid="seat-pronouns">{pronouns}</text
+		>{/if}
 	{#each shown as id, i (id)}
 		{@const box = {
 			x: left + lead + width - 3 + i * FLAG_ROOM,
@@ -79,6 +95,10 @@
 		font-family: var(--font-player);
 		font-weight: 600;
 		fill: var(--on-surface);
+	}
+	.pronouns {
+		font-weight: 500;
+		fill: var(--on-surface-muted);
 	}
 	/* The same neutral pill as the name under a seat. */
 	rect {
