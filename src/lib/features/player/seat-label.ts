@@ -26,6 +26,8 @@ export interface SeatLabelParts {
 	note: boolean;
 	/** The player's stats, as this device may show them. */
 	stats?: readonly SeatStat[];
+	/** Their pronouns, where their seat shows them. */
+	pronouns?: string;
 	/** The flags the player shows, where this phone is sent them. */
 	flags?: ShownFlags;
 	/** Their Supporter or Pro mark, likewise. */
@@ -36,6 +38,7 @@ export interface SeatLabelParts {
 
 export function seatLabel(seat: PublicSeat, parts: SeatLabelParts): string {
 	const words = [`${t('common.seat', { number: seat.seatNumber })}: ${parts.name}`];
+	if (parts.pronouns) words.push(parts.pronouns);
 	if (parts.mine) words.push(t('player.grim.you'));
 	if (seat.dead) words.push(t('player.grim.dead'));
 	if (seat.notInPlay) words.push(t('common.notInPlay'));

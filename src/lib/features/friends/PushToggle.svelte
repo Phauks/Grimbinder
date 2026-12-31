@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { pushBlockedNote } from '#lib/features/push/blocked-note.ts';
+	import { switchChoice } from '#lib/features/push/switch.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import type { AccountPush } from './invite-push.svelte.ts';
 
 	/**
@@ -33,18 +32,8 @@
 
 	async function change(on: boolean): Promise<void> {
 		moved = on;
-		try {
-			if (on && !push.on && !(await push.turnOn())) {
-				if (!push.blocked) toast(t('friends.pushFailed'));
-				return;
-			}
-			await save(on);
-			if (!on && !wanted()) await push.turnOff();
-		} catch (e) {
-			toast(t('friends.failed'), e instanceof Error ? e.message : String(e));
-		} finally {
-			moved = undefined;
-		}
+		await switchChoice(push, on, save, wanted);
+		moved = undefined;
 	}
 </script>
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
-	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { switchRoomPush } from '#lib/features/push/switch.ts';
 	import type { RoomPush } from './call-town-push.svelte.ts';
 
 	/**
@@ -21,8 +21,7 @@
 
 	async function change(on: boolean) {
 		busy = true;
-		if (!on) await push.turnOff();
-		else if (!(await push.turnOn()) && !push.blocked) toast(t('settings.callTownPushFailed'));
+		await switchRoomPush(push, on);
 		busy = false;
 	}
 </script>

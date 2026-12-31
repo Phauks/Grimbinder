@@ -12,7 +12,8 @@ const NAMED_BY_WHAT_IT_SHOWS: Record<string, string> = {
 	'/play': 'the script it shows',
 	'/import-table': 'the table it opens',
 	'/stream': 'what viewers of a stream see, with no heading of the app’s',
-	'/settings': 'opens the Settings dialog over Home'
+	'/settings': 'opens the Settings dialog over Home',
+	'/settings/notifications': 'opens the Settings dialog over Home'
 };
 
 /** A route under src/routes with a page, as SvelteKit writes it, e.g. `/towns/[groupId]/draw`. */

@@ -6,6 +6,7 @@ import { BRAND } from '#lib/core/brand.ts';
  */
 export const about = {
 	'about.intro': BRAND.tagline,
+	'about.madeBy': `Made by ${BRAND.maker}`,
 	'about.features': 'See the features',
 	'about.questions': 'Common questions',
 	'about.does': 'What it does',

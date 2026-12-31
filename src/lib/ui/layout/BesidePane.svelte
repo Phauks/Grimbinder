@@ -8,6 +8,9 @@
 		/** Its place among the grid's columns, the content's counted, from 1. */
 		column: number;
 		half?: 'over' | 'under';
+		/** Of the column's height: where it starts, and how much is its own. */
+		from?: number;
+		share?: number;
 	}
 </script>
 
@@ -40,6 +43,8 @@
 		panels?: readonly BesidePanel[];
 		/** With `panels`: the grid's columns, and which of them is the content's. */
 		columns?: { widths: string; content: number };
+		/** With `panels`: what drags a panel's edge towards the content, or the line over it. */
+		edge?: Snippet<[BesidePanel, 'side' | 'line']>;
 		/**
 		 * The pane on its own panel colour up to its edge, as a sheet's, rather than over the
 		 * screen's background (the board's pane, Trevor 2026-11-16).
@@ -61,6 +66,7 @@
 		pane,
 		panels,
 		columns,
+		edge,
 		solid = false,
 		ownScroll = false,
 		children
@@ -149,9 +155,22 @@
 			data-side={panel.side}
 			data-half={panel.half}
 			style:--column={on === 'side' && columns ? panel.column : undefined}
+			style:--from={panel.from}
+			style:--share={panel.share}
 		>
 			{@render pane?.(panels && panel.id)}
 		</aside>
+	{/each}
+	{#each on === 'side' && edge ? placed : [] as panel (panel.id)}
+		{#if panel.half !== 'under'}
+			<div class="edge" data-side={panel.side} style:--column={panel.column}>
+				{@render edge?.(panel, 'side')}
+			</div>
+		{:else}
+			<div class="edge line" style:--column={panel.column} style:--from={panel.from}>
+				{@render edge?.(panel, 'line')}
+			</div>
+		{/if}
 	{/each}
 </div>
 
@@ -180,20 +199,12 @@
 		grid-column: var(--column, auto);
 		grid-row: 1 / -1;
 	}
-	/* Two panels sharing a column: each has half the room. */
+	/* Two panels sharing a column: the one below sticks where the other ends, so there is always
+	   that much to stick in. */
 	.beside[data-halves] {
-		row-gap: 0;
-		grid-template-rows: calc(0.5 * var(--room)) minmax(0, 1fr);
-	}
-	.beside[data-halves] > .pane[data-half] {
-		--share: 0.5;
-	}
-	.beside[data-halves] > .pane[data-half='over'] {
-		grid-row: 1;
+		grid-template-rows: minmax(var(--room), auto);
 	}
 	.beside[data-halves] > .pane[data-half='under'] {
-		--from: 0.5;
-		grid-row: 2;
 		border-top: 1px solid var(--border); /* px-ok: a hairline, as the bar's */
 	}
 	.pane {
@@ -217,6 +228,37 @@
 	}
 	.beside[data-beside='side'] > .pane[data-side='left'] {
 		border-inline: 0 1px solid var(--border); /* px-ok: a hairline, as the bar's */
+	}
+	/* In the gap between a column and what is nearer the board, or on the line between two panels,
+	   as long as the column: only a mouse can hit it, so only a mouse gets it (PanelEdge). */
+	.edge {
+		position: sticky;
+		top: 0;
+		z-index: var(--z-raised);
+		display: none;
+		grid-column: var(--column);
+		grid-row: 1 / -1;
+		align-self: start;
+		justify-self: start;
+		width: var(--space-4);
+		height: var(--room);
+		margin-inline-start: calc(-1 * var(--space-4));
+	}
+	.edge[data-side='left'] {
+		justify-self: end;
+		margin-inline: 0 calc(-1 * var(--space-4));
+	}
+	.edge.line {
+		top: calc(var(--from) * var(--room) - var(--space-1));
+		justify-self: stretch;
+		width: auto;
+		height: var(--space-2);
+		margin-inline: 0;
+	}
+	@media (pointer: fine) {
+		.edge {
+			display: block;
+		}
 	}
 	/* Over the host's side margin (--beside-edge, a wide Page's gutter) to the screen's edge, so
 	   its scroll bar runs down the edge rather than boxed inside the page (Trevor, 2026-12-16:

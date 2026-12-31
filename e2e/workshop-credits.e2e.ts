@@ -13,6 +13,17 @@ const PNG = Buffer.from(
 	'base64'
 );
 
+/**
+ * Fills the field after Person. Person's list takes the focus back as it opens, a moment after
+ * its words are in, so the next field is pressed first, as a person would.
+ */
+async function fillAfterPerson(field: Locator, text: string) {
+	await field.tap();
+	await expect(field).toBeFocused();
+	await field.fill(text);
+	await expect(field).toHaveValue(text);
+}
+
 /** Adds a credit to a row of the Credits window, for each of `works`. */
 async function credit(
 	page: Page,
@@ -24,7 +35,7 @@ async function credit(
 	const add = page.getByRole('dialog', { name: `Add a credit for ${part}` });
 	await expect(add.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	await add.getByRole('combobox', { name: 'Person' }).fill(who.name);
-	if (who.link) await add.getByLabel('Link').fill(who.link);
+	if (who.link) await fillAfterPerson(add.getByLabel('Link'), who.link);
 	for (const work of who.works) await add.getByRole('button', { name: work, exact: true }).tap();
 	await add.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(add).toBeHidden();
@@ -33,6 +44,8 @@ async function credit(
 test('a creator credits several people on each part, and they show wherever the part does', async ({
 	browser
 }) => {
+	// It takes 17 of the usual 30 seconds on a quiet runner.
+	test.slow();
 	const { page } = await signedIn(browser, 'crediter');
 	const name = `Harbour ${Date.now().toString(36)}`;
 	await page.goto('/library');
@@ -197,7 +210,7 @@ test('someone credited with their account accepts, then takes their link off', a
 	await window.getByRole('button', { name: `Add a credit for ${name}` }).tap();
 	const add = page.getByRole('dialog', { name: `Add a credit for ${name}` });
 	await add.getByRole('combobox', { name: 'Person' }).fill('Mei Okafor');
-	await add.getByLabel('Username').fill(username);
+	await fillAfterPerson(add.getByLabel('Username'), username);
 	await expect(add.getByLabel('Link')).toBeDisabled();
 	await add.getByRole('button', { name: 'Art', exact: true }).tap();
 	await add.getByRole('button', { name: 'Confirm' }).tap();

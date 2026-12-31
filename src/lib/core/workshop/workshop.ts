@@ -409,6 +409,8 @@ export type WorkshopAction =
 	| 'connector'
 	/** A script a collection links to, where only our server can ask its site. */
 	| 'linked'
+	/** What its picture shows of it in use (`close-up.ts`). */
+	| 'close-up'
 	| 'favourite'
 	| 'review'
 	| 'remove-review'
@@ -427,7 +429,13 @@ export type WorkshopAction =
 	| 'numbers';
 
 /** Actions that read one version's file, the newest or a kept older one. */
-const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector', 'linked'];
+const VERSIONED: readonly WorkshopAction[] = [
+	'download',
+	'file',
+	'connector',
+	'linked',
+	'close-up'
+];
 
 /** A path below an item: what it does and, for a download or a look, which version. */
 export interface ItemTarget {
@@ -446,7 +454,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,9})\/(download|file|connector|linked)|(?:\/(download|file|connector|linked|favourite|review|remove-review|people|share|release|code|ai|uncredit|remove|hide|pick|numbers))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,9})\/(download|file|connector|linked|close-up)|(?:\/(download|file|connector|linked|close-up|favourite|review|remove-review|people|share|release|code|ai|uncredit|remove|hide|pick|numbers))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;

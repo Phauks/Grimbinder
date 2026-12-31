@@ -133,11 +133,26 @@ h3 {
 	line-height: calc(1.2 * var(--line-spacing));
 }
 
+/* A page's title and its sections' (Page, PageSection): in sign capitals (`resolveTitleFont`), or
+   as written in the headings' font someone chose. */
+.sign-title {
+	font-family: var(--font-title);
+	font-weight: var(--font-title-weight);
+	line-height: calc(1.1 * var(--line-spacing));
+}
+:root[data-sign-titles] .sign-title {
+	/* The capitals sit high on their line, so they come down to the middle of it. */
+	padding-top: 0.2em;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
 /* Everything inside in the coding font (--font-code), controls and headings too, with none of
    the themes' display or small-caps faces: the Game designer and its dialogs. */
 .code-font {
 	--font-body: var(--font-code);
 	--font-heading: var(--font-code);
+	--font-title: var(--font-code);
 	--font-control: var(--font-code);
 	/* Worked out once at the root, so it is set again here with the coding font. */
 	--button-font: var(--font-control-weight) 0.95rem / 1.1 var(--font-code);

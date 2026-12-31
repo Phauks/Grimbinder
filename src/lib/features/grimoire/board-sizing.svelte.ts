@@ -65,6 +65,8 @@ export interface BoardSizingContext {
 	/** The seat being dragged, if any. */
 	drag: { seatId: SeatId; at: SeatPoint } | undefined;
 	rootFont: number;
+	/** Whether a seat has its player's pronouns under the name. */
+	pronounsOn: (seatId: SeatId) => boolean;
 }
 
 export class BoardSizing {
@@ -113,9 +115,10 @@ export class BoardSizing {
 
 	/** What each seat's stats take under its name, in a game that keeps some. */
 	readonly stats = $derived.by((): StatsRoom => {
-		const { game, rootFont } = this.#context();
+		const { game, rootFont, pronounsOn } = this.#context();
 		const { nameSize, nameOffset } = boardLooks.current;
-		return { count: playerStatsOf(game).length, nameSize, nameOffset, rootFont };
+		const pronouns = game.seating.map(pronounsOn);
+		return { count: playerStatsOf(game).length, nameSize, nameOffset, rootFont, pronouns };
 	});
 
 	/**
@@ -203,6 +206,7 @@ export class BoardSizing {
 			hasFace: seat?.characterId !== undefined,
 			name: this.nameBoxes[i]?.box,
 			nameOffset: boardLooks.current.nameOffset,
+			pronouns: this.stats.pronouns?.[i],
 			stats: statsBox(centre, this.size, this.stats)
 		});
 	}

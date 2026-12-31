@@ -240,7 +240,8 @@
 	const root = watchRootFont();
 	const rootFont = $derived(root.current);
 	// Under each name, what this device may be told of the player's stats (Trevor, 2026-12-24).
-	const told = $derived({ script, mine, own: player?.view?.stats, rootFont });
+	const pronouns = $derived(seats.map((seat) => !!extrasOf(seat).pronouns));
+	const told = $derived({ script, mine, own: player?.view?.stats, rootFont, pronouns });
 	const stats = $derived(townStats(seats, told));
 	const room = $derived({ board, aspect, fit, tools, tray: !display, stats: stats.room });
 	const placement = $derived(ringAboveTray({ seats, layout, ...room }, preferences.current));
