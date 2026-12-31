@@ -178,6 +178,8 @@ The main game is one file, `src/lib/core/data/games/last-orders.game.json`, in t
 
 Admins write the News page (`/news`) in the app, with no release: + on the page adds a post, which goes live now, on a date, or not yet. The posts are one file, `news/posts.json`, and their videos, captions and pictures sit under `news/file/`, all in the `grim-games-build-files` bucket (`worker/news/`). A scheduled post shows once its time has passed, checked as the page is read, so there is no timer. Replacing or removing a post's file deletes the old one; one that was sent and never saved in a post stays in the bucket. Previews have no bucket, so no news.
 
+The Events page (`/events`) lists conventions and other events people run outside the app. Anyone signed in suggests one, and it waits at the top of the page for an admin, who presses Add, Edit or Decline. What an admin adds shows at once. The events are one file, `events/events.json`, and their logos and pictures sit under `events/picture/`, in the same bucket (`worker/events/`). An event leaves the list once it is over, and the nightly job deletes it with its pictures, as it does a suggestion that waited 90 days.
+
 ## Licence
 
 The Midnight Saloon is free software under the [GNU Affero General Public License, version 3 only](LICENSE). If you run a changed version for other people, you must offer them its source (section 13).

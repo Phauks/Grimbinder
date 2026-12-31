@@ -51,6 +51,7 @@ import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { oneNight } from '#lib/i18n/messages/en/one-night.ts';
 import { nominationVote } from '#lib/i18n/messages/en/nomination-vote.ts';
+import { events } from '#lib/i18n/messages/en/events.ts';
 import { news } from '#lib/i18n/messages/en/news.ts';
 import { none } from '#lib/i18n/messages/en/none.ts';
 import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
@@ -180,6 +181,7 @@ export const en = {
 	...elections,
 	...openTable,
 	...nominationVote,
+	...events,
 	...news,
 	...none,
 	...narrator,

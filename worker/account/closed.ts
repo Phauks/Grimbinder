@@ -7,6 +7,7 @@
 import { SITE_URL } from '../../src/lib/core/brand.ts';
 import type { Closing } from '../../src/lib/core/protocol/account/closing.ts';
 import { checkDrafts } from '../drafts/routes.ts';
+import { forgetSuggested } from '../events/routes.ts';
 import { forum } from '../forum/api.ts';
 import { eraseGroup, friendGroup } from '../friends/groups.ts';
 import { friendBook } from '../friends/routes.ts';
@@ -21,7 +22,7 @@ import type { Env } from './routes.ts';
 /**
  * Closes it. The account itself comes last, so that when something breaks off before that an
  * admin can press Delete again; every step is safe to repeat. What `readyToGo` (delete.ts) ends,
- * its rulings, its scheduled games and its devices' notifications don't come back.
+ * its rulings, its scheduled games, the events it suggested and its devices' notifications don't come back.
  */
 export async function closeAccount(env: Env, id: string, closing: Closing): Promise<void> {
 	const directory = directoryStub(env);
@@ -36,6 +37,7 @@ export async function closeAccount(env: Env, id: string, closing: Closing): Prom
 	await env.DATA?.forgetRulings(id);
 	await friendBook(env, id).clearPush();
 	await forgetSchedule(env, id);
+	await forgetSuggested(env, id);
 	await liveGameIndex(env).setAlert(id, null);
 	await leaveRecordings(env, id);
 	await userStub(env, id).close(closing);

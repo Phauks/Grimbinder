@@ -1,0 +1,154 @@
+import { expect, it } from 'vitest';
+import {
+	eventPicturePath,
+	EVENTS_ADD_API,
+	EVENTS_API,
+	EVENTS_REMOVE_API,
+	type EventsAnswer,
+	type SavedEvent
+} from '../../src/lib/core/events/events.ts';
+import { ADMIN_LOG_API, type AdminLog } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import { ADMIN_EMAIL, Device, SITE, signedIn, testEnv } from '../testing/client.ts';
+import { deleteAccount } from '../account/delete.ts';
+import { linkPreview } from '../link-preview.ts';
+import { endOldEvents, readEvents } from './store.ts';
+
+const anyone = new Device();
+const PNG =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFUlEQVR4nGM8wcXFwMDAwMDAxAADABByAOAp6i43AAAAAElFTkSuQmCC';
+const year = new Date().getUTCFullYear() + 1;
+const event = (name: string, more: object = {}) => ({
+	name,
+	about: 'Three days of games.',
+	from: `${year}-07-09`,
+	to: `${year}-07-11`,
+	place: { venue: 'Town Hall', city: 'Springfield', country: 'us' },
+	site: 'https://example.com/',
+	links: [],
+	pictures: [],
+	...more
+});
+
+const read = async (answer: Response | Promise<Response>) =>
+	(await (await answer).json()) as SavedEvent;
+const seen = async (device: Device): Promise<EventsAnswer> => read(device.get(EVENTS_API));
+const status = async (device: Device, path: string) => (await device.get(path)).status;
+
+/** Signed in once, as codes are limited by the hour. */
+let admins: ReturnType<typeof signedIn> | undefined;
+const admin = () => (admins ??= signedIn(ADMIN_EMAIL));
+
+it('waits for an admin, and the one who suggested it hears', async () => {
+	const [boss, player, other] = await Promise.all([
+		admin(),
+		signedIn('event-player@example.com', 'eventful'),
+		signedIn('event-other@example.com')
+	]);
+	expect((await anyone.post(EVENTS_API, event('No'))).status).toBe(401);
+	const { saved: id, waiting } = await read(
+		player.post(EVENTS_API, event('Dice Weekend', { logo: PNG }))
+	);
+	expect(waiting).toMatchObject([{ id: 'dice-weekend', name: 'Dice Weekend' }]);
+	const logo = eventPicturePath(id, waiting[0].logo!);
+
+	// Nobody else sees it, or its logo, and nobody but an admin lets it in.
+	for (const someone of [anyone, other]) {
+		expect(await seen(someone)).toEqual({ events: [], waiting: [] });
+		expect(await status(someone, logo)).toBe(404);
+	}
+	expect((await other.post(EVENTS_REMOVE_API, { id })).status).toBe(404);
+	expect((await player.post(EVENTS_ADD_API, { id })).status).toBe(404);
+	expect(await status(player, logo)).toBe(200);
+	expect((await seen(player)).waiting[0]).not.toHaveProperty('by');
+	expect((await seen(boss)).waiting).toMatchObject([{ id, by: 'eventful' }]);
+	const kept = (await (await player.get('/api/account/export')).json()) as {
+		suggestedEvents: object[];
+	};
+	expect(kept.suggestedEvents).toMatchObject([{ id }]);
+
+	await boss.post(EVENTS_ADD_API, { id });
+	const { events } = await seen(anyone);
+	expect(events).toMatchObject([{ id, name: 'Dice Weekend' }]);
+	expect(JSON.stringify(events)).not.toContain(player.id);
+	const shown = await anyone.get(logo);
+	expect([shown.status, shown.headers.get('Content-Type')]).toEqual([200, 'image/png']);
+	expect((await player.session()).user?.notices).toMatchObject([
+		{ event: 'Dice Weekend', added: id }
+	]);
+	const url = new URL(`${SITE}/events/${id}`);
+	expect(await linkPreview(new Request(url), testEnv, url)).toMatchObject({
+		title: 'Dice Weekend',
+		description: `July 9, ${year} to July 11, ${year}\nTown Hall, Springfield, United States`
+	});
+
+	// It is the admins' from here, and its logo goes with it.
+	expect((await player.post(EVENTS_REMOVE_API, { id })).status).toBe(404);
+	await boss.post(EVENTS_REMOVE_API, { id });
+	expect(await status(anyone, logo)).toBe(404);
+	const { lines } = (await (await boss.post(ADMIN_LOG_API)).json()) as AdminLog;
+	expect(lines.map(({ action }) => action)).toEqual(
+		expect.arrayContaining(['event-added', 'event-removed'])
+	);
+});
+
+it('goes when it is declined, withdrawn, or its account is deleted', async () => {
+	const [boss, player] = await Promise.all([admin(), signedIn('event-declined@example.com')]);
+	const suggest = async (name: string) => (await read(player.post(EVENTS_API, event(name)))).saved;
+	const waiting = async () => (await seen(player)).waiting.map(({ name }) => name);
+
+	await boss.post(EVENTS_REMOVE_API, { id: await suggest('Declined') });
+	expect((await player.session()).user?.notices).toMatchObject([{ event: 'Declined' }]);
+	await player.post(EVENTS_REMOVE_API, { id: await suggest('Withdrawn') });
+	expect(await waiting()).toEqual([]);
+	await suggest('Left');
+	expect(await waiting()).toEqual(['Left']);
+	await deleteAccount(testEnv, new URL(SITE), player.id);
+	expect((await seen(boss)).waiting).toEqual([]);
+});
+
+it('shows only pictures it was sent', async () => {
+	const boss = await admin();
+	const { saved, events } = await read(
+		boss.post(EVENTS_API, event('Pictured', { pictures: [PNG] }))
+	);
+	const [hash] = events.find(({ id }) => id === saved)!.pictures;
+	// Another event can't show it by its name alone.
+	expect((await boss.post(EVENTS_API, event('Copy', { pictures: [hash] }))).status).toBe(400);
+	const words = `data:image/png;base64,${btoa('<svg onload=1>')}`;
+	expect((await boss.post(EVENTS_API, event('Fake', { logo: words }))).status).toBe(400);
+	// Kept when it is changed, gone once it is left out.
+	const change = (pictures: string[]) =>
+		boss.post(EVENTS_API, event('Pictured', { id: saved, pictures }));
+	expect((await change([hash])).status).toBe(200);
+	expect(await status(anyone, eventPicturePath(saved, hash))).toBe(200);
+	await change([]);
+	expect(await status(anyone, eventPicturePath(saved, hash))).toBe(404);
+	expect(await testEnv.BUILD_FILES!.head(`events/picture/${hash}`)).toBeNull();
+	await boss.post(EVENTS_REMOVE_API, { id: saved });
+});
+
+it('goes in the nightly clean-up, pictures too', async () => {
+	const boss = await admin();
+	const player = await signedIn('event-old@example.com');
+	const up = await read(boss.post(EVENTS_API, event('Up', { logo: PNG })));
+	await player.post(EVENTS_API, event('Forgotten'));
+	const logo = up.events.find(({ id }) => id === up.saved)!.logo!;
+	const DAY_MS = 24 * 60 * 60 * 1000;
+	const kept = async () => (await readEvents(testEnv.BUILD_FILES!)).map(({ name }) => name);
+	const over = Date.UTC(year, 6, 14);
+	// A suggestion nobody looked at goes first, unless the event comes sooner.
+	await endOldEvents(testEnv.BUILD_FILES!, Math.min(Date.now() + 91 * DAY_MS, over - 3 * DAY_MS));
+	expect(await kept()).toContain('Up');
+	expect(await kept()).not.toContain('Forgotten');
+	await endOldEvents(testEnv.BUILD_FILES!, over);
+	expect(await kept()).toEqual([]);
+	expect(await testEnv.BUILD_FILES!.head(`events/picture/${logo}`)).toBeNull();
+});
+
+it('takes changes only from the app', async () => {
+	const boss = await admin();
+	const from = await boss.post(EVENTS_API, event('Elsewhere'), { Origin: 'https://example.com' });
+	expect(from.status).toBe(403);
+	expect((await boss.post(EVENTS_API, { name: 'Only a name' })).status).toBe(400);
+	expect(await status(anyone, `${EVENTS_API}/events.json`)).toBe(405);
+});

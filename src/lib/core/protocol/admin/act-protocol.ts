@@ -78,6 +78,9 @@ export type UsageAction = 'usage-seen' | 'usage-cleared';
 /** What was done to a post on the News page (worker/news/routes.ts), with its title as the reason. */
 export type NewsAction = 'news-saved' | 'news-removed';
 
+/** What was done to an event on the Events page (worker/events/routes.ts), its name the reason. */
+export type EventAction = 'event-added' | 'event-changed' | 'event-declined' | 'event-removed';
+
 /** What was done to a code an admin hands out (worker/promo/admin.ts), with its name as the reason. */
 export type PromoAction =
 	| 'code-made'
@@ -233,6 +236,7 @@ export interface StoredLogLine {
 		| ModeratorLogAction
 		| PictureAction
 		| NewsAction
+		| EventAction
 		| PromoAction
 		| UsageAction
 		| WorkshopAction

@@ -109,6 +109,8 @@ export const ICON_SLOTS = {
 	recordingPause: { label: 'Pause recording', choices: ['ph:pause', 'ph:pause-circle'] },
 	/** A scheduled game into the person's own calendar (plan M171). */
 	calendarAdd: { label: 'Add to calendar', choices: ['ph:calendar-plus'], later: true },
+	/** Conventions and other events outside the app (plan M229). */
+	events: { label: 'Events', choices: ['ph:calendar-star', 'ph:calendar-dots'] },
 	alerts: { label: 'Game alerts', choices: ['ph:bell'] },
 	follow: { label: 'Follow', choices: ['ph:user-plus'] },
 	home: { label: 'Home', choices: ['ph:house', 'ph:house-simple'] },

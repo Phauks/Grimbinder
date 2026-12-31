@@ -164,6 +164,8 @@ export const showcase = {
 	'showcase.howToWinLine': 'How each team wins, and which characters and rules can change it.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups with games to join, where the owner approves new members.',
+	'showcase.events': 'Events',
+	'showcase.eventsLine': 'Conventions and other events to go to, by date and country.',
 	'showcase.groupChannels': 'Channels in groups',
 	'showcase.groupChannelsLine': 'Channels to chat in, sorted under headings the owner chooses.',
 	'showcase.groupThreads': 'Threads in groups',

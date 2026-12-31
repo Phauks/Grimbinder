@@ -1,5 +1,6 @@
 import { usernameKey } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { checkDrafts, withDrafts } from '../drafts/routes.ts';
+import { forgetSuggested } from '../events/routes.ts';
 import { forgetFriends } from '../friends/routes.ts';
 import { forgetShared } from '../friends/shared-plan.ts';
 import { endSubscriptions } from '../payments/providers.ts';
@@ -75,6 +76,8 @@ export async function deleteAccount(
 	await forgetFriends(env, userId);
 	// It leaves every scheduled game, and the games it posted are cancelled.
 	await forgetSchedule(env, userId);
+	// The events it suggested that nobody has looked at yet.
+	await forgetSuggested(env, userId);
 	// The public games it wanted to hear about.
 	await liveGameIndex(env).setAlert(userId, null);
 	// What it published in the Workshop goes too, and its favourites stop counting.
