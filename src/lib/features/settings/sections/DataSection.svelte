@@ -9,6 +9,7 @@
 	import { DOC_KINDS, type DocKind } from '#lib/core/protocol/account/account-protocol.ts';
 	import { accountSync } from '#lib/features/account/sync/sync.svelte.ts';
 	import { countsSwitch } from '#lib/features/errors/counts-switch.svelte.ts';
+	import { turnSurveys } from '#lib/features/surveys/moments.ts';
 	import { surveySwitch } from '#lib/features/surveys/survey-switch.svelte.ts';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
@@ -169,7 +170,7 @@
 	label={t('surveys.setting')}
 	description={t('surveys.settingLine')}
 	checked={surveySwitch.on}
-	onChange={(on) => surveySwitch.set(on)}
+	onChange={turnSurveys}
 />
 
 <SettingRow

@@ -48,13 +48,14 @@ async function gift(
 	const person = { account: auth.userId, mailbox: mailbox(auth.user.email) };
 	const claimed = await book.claim(sent.id, sent.token, person, now);
 	if (!claimed.ok) return refuse(claimed.refusal);
-	const { use, name } = claimed;
+	const { use } = claimed;
 	const results = await giveAll(use, {
 		env,
 		url,
 		account: auth.userId,
 		use: use.id,
-		name,
+		// Never the survey's own name: it stays on the account, where it would say who answered.
+		name: 'Survey',
 		now,
 		waitUntil: (work) => ctx.waitUntil(work)
 	});

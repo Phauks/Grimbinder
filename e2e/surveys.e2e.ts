@@ -84,9 +84,15 @@ test('someone who turned surveys off never sees one', async ({ page }) => {
 	await given(page);
 	await page.goto('/faq');
 	await page.evaluate(() => localStorage.setItem('grim-games:surveys-off:v1', 'off'));
+	const asked: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('/api/surveys')) asked.push(request.url());
+	});
 	await page.reload();
 	await page.waitForTimeout(12_000);
 	await expect(card(page)).toBeHidden();
+	// Off means off: it doesn't even ask which are running.
+	expect(asked).toEqual([]);
 });
 
 test('every kind of question fits the card', async ({ page }) => {
@@ -194,7 +200,9 @@ test('an admin builds a survey, tries it, gets its gift and reads the answer', a
 	await expect(stats).toContainText('Gifts given');
 	await admin.getByRole('button', { name: 'Make a request' }).tap();
 	const feedback = admin.getByTestId('feedback-form');
-	await expect(feedback.getByLabel('Title')).toHaveValue('More games');
+	// Their words were never meant to be public, so an admin writes their own.
+	await expect(feedback.getByLabel('Title')).toHaveValue('');
+	await expect(feedback).not.toContainText('More games');
 	await admin.keyboard.press('Escape');
 
 	// Once it is answered its questions stay as they were.

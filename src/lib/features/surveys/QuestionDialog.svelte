@@ -85,6 +85,7 @@
 					onclick={() => question?.choices.push('')}>{t('surveys.addAnswer')}</Button
 				>
 			{/if}
+			{#if question.kind === 'words'}<p>{t('surveys.nothingPrivate')}</p>{/if}
 			<Select
 				label={t('surveys.askIt')}
 				value={question.lowOnly ? 'low' : 'always'}
@@ -125,6 +126,10 @@
 		grid-template-columns: 1fr auto;
 		gap: var(--space-2);
 		align-items: center;
+	}
+	p {
+		margin: 0;
+		color: var(--on-surface-muted);
 	}
 	h3 {
 		margin: 0;

@@ -74,7 +74,7 @@ export interface NewAnswer {
 	/** With "You can write back to me". */
 	account: string | null;
 }
-export type SurveyClaim = { ok: true; use: KeptUse; name: string } | SurveyGiftRefused;
+export type SurveyClaim = { ok: true; use: KeptUse } | SurveyGiftRefused;
 interface SurveyGiftRefused {
 	ok: false;
 	refusal: SurveyGiftRefusal;
@@ -246,11 +246,11 @@ export class SurveyBook extends DurableObject {
 		const owner = await this.#scrambled(survey, person.account);
 		const found = this.#survey(survey);
 		if (!found) return refused('gone');
-		const { name, gives, giftPeople } = found.settings;
+		const { gives, giftPeople } = found.settings;
 		const [had] = this.sql
 			.exec<GiftRow>('SELECT * FROM gift WHERE survey = ? AND person = ?', survey, who)
 			.toArray();
-		if (had) return had.owner === owner ? { ok: true, use: keptUse(had), name } : refused('yours');
+		if (had) return had.owner === owner ? { ok: true, use: keptUse(had) } : refused('yours');
 		const answer = this.#answer(id, survey);
 		if (!answer || answer.gifted) return refused('gone');
 		if (!answer.done) return refused('unfinished');
@@ -275,7 +275,7 @@ export class SurveyBook extends DurableObject {
 		);
 		this.sql.exec('UPDATE answer SET gifted = 1 WHERE id = ?', id);
 		this.sql.exec('UPDATE survey SET gifts = gifts + 1 WHERE id = ?', survey);
-		return { ok: true, use, name };
+		return { ok: true, use };
 	}
 
 	async settle(gift: string, results: KeptUse['results']): Promise<void> {

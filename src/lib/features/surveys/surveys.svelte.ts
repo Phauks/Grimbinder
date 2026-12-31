@@ -74,14 +74,21 @@ class Surveys {
 		return this.#record.mine[id];
 	}
 
-	/** Asks which are running, when it hasn't lately. */
+	/** Asks which are running, when it hasn't lately; never while surveys are turned off. */
 	async load(): Promise<void> {
+		if (!surveySwitch.on) {
+			this.#live = [];
+			this.#askedAt = 0;
+			this.close();
+			return;
+		}
 		const who = account.admin ? account.user?.id : '';
 		if (this.#askedAs === who && Date.now() - this.#askedAt < FRESH_MS) return;
 		this.#askedAt = Date.now();
 		this.#askedAs = who;
 		try {
 			const live = await fetchSurveys(account.admin);
+			if (!surveySwitch.on) return;
 			this.#record = changeRecord((record) => withoutOld(record, live));
 			this.#live = live;
 		} catch {

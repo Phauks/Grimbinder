@@ -18,6 +18,7 @@ import { surveySettings } from '../../src/lib/core/surveys/survey.test-support.t
 import { ADMIN_LOG_API, type AdminLog } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { deleteAccount } from '../account/delete.ts';
 import { accountExport } from '../account/export.ts';
+import { userStub } from '../account/objects.ts';
 import { ADMIN_EMAIL, Device, signedIn, SITE, testEnv } from '../testing/client.ts';
 import { surveyBook } from './api.ts';
 
@@ -179,6 +180,18 @@ describe('the gift for finishing a survey', () => {
 		expect((await details(id)).gifts).toBe(1);
 		// Nothing an admin sees says who got it.
 		expect(JSON.stringify(await details(id))).not.toContain(ann.id);
+	});
+
+	it('leaves nothing on the account that says which survey it came from', async () => {
+		const id = await make({
+			name: 'Why did you leave',
+			gives: [{ kind: 'pro', length: { n: 1, unit: 'month' }, starts: 'used', had: 'after' }]
+		});
+		const ann = await person();
+		await claim(ann, id, await finished(id));
+		const profile = await userStub(testEnv, ann.id).profile();
+		expect(profile?.given).toMatchObject({ reason: 'Survey' });
+		expect(JSON.stringify(profile)).not.toContain('Why did you leave');
 	});
 
 	it('is only for the end, and while there are some left', async () => {

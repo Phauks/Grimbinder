@@ -105,6 +105,7 @@ export const surveys = {
 	'surveys.onlyNo': 'Only after No',
 	'surveys.canSkip': 'Can be skipped',
 	'surveys.question': 'Question',
+	'surveys.nothingPrivate': 'Don’t ask for names, contact details or anything private.',
 	'surveys.askIt': 'Ask it',
 	'surveys.always': 'Always',
 	'surveys.skipSwitch': 'People can skip it',

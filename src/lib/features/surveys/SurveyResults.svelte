@@ -2,7 +2,6 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { MAX_POST_TITLE } from '#lib/core/forum/forum.ts';
 	import { tally, type Question } from '#lib/core/surveys/questions.ts';
 	import {
 		ANSWER_DEVICES,
@@ -117,12 +116,6 @@
 		]
 			.filter(Boolean)
 			.join(' · ');
-	}
-
-	/** Asks for it on the App requests board, with the words but nothing about who wrote them. */
-	function request(question: Question, words: string): void {
-		const title = words.length > MAX_POST_TITLE ? `${words.slice(0, MAX_POST_TITLE - 1)}…` : words;
-		reportDialog.show({ title, body: `${question.ask}\n\n${words}` });
 	}
 
 	function download(): void {
@@ -245,7 +238,8 @@
 											</span>
 										</div>
 										<div class="does">
-											<Button icon="add" onclick={() => request(question, words)}
+											<!-- Empty: nobody was told their words could be public, so an admin writes their own. -->
+											<Button icon="add" onclick={() => reportDialog.show()}
 												>{t('surveys.request')}</Button
 											>
 											<DeleteButton
