@@ -91,14 +91,14 @@ test('the Day, the Night, Notes and Players are one pane: beside the board, or o
 	await expect(pane.getByTestId('pane-day').getByTestId('day-counts')).toHaveCount(0);
 	expect((await counts.boundingBox())!.y).toBeLessThan((await views.boundingBox())!.y);
 
-	// The Night tab lists the nights' steps, each night closing from its header. The counts and
+	// The Night tab lists a night's steps, under the switch that picks the night. The counts and
 	// the tabs stay put.
 	const tabsAt = (await views.boundingBox())!.y;
 	await pane.getByRole('tab', { name: /^Night/ }).tap();
 	expect((await views.boundingBox())!.y).toBeCloseTo(tabsAt, 0);
 	const night = pane.getByTestId('pane-night');
-	await expect(night.getByRole('button', { name: /^First night/ })).toBeVisible();
-	await expect(night.getByRole('button', { name: /^Other nights/ })).toBeVisible();
+	await expect(night.getByRole('radio', { name: 'First night' })).toBeChecked();
+	await expect(night.getByRole('radio', { name: 'Other nights' })).not.toBeChecked();
 	await expect(counts).toBeVisible();
 	// And on another subject's view.
 	await openPane(page, 'Seats');
@@ -239,14 +239,19 @@ test("a day row lists its character's reminder tokens to place, move or drag, as
 test("a heading pinned as the pane scrolls keeps the pane's own background", async ({ page }) => {
 	await newGame(page);
 	test.skip(await paneIsSheet(page), 'A phone shows the pane as a sheet, filled as a sheet is.');
-	// A short landscape screen, so the pane is beside the board and its Night tab scrolls.
+	// A short landscape screen, so the pane is beside the board and its Script scrolls.
 	await page.setViewportSize({ width: 1280, height: 520 });
-	const pane = await openPane(page, 'Night');
-	const heading = pane.locator('.collapsible > .head').filter({ hasText: 'First night' });
+	const pane = await openPane(page, 'Script');
+	const heading = pane
+		.locator('.collapsible > .head')
+		.filter({ hasText: 'Win Conditions' })
+		.first();
+	await expect(heading).toBeVisible();
 	await heading.evaluate((head) => {
 		for (let box = head.parentElement; box; box = box.parentElement) {
 			if (box.scrollHeight > box.clientHeight + 1 && getComputedStyle(box).overflowY === 'auto') {
-				box.scrollTop = box.scrollHeight;
+				// Past the heading, with its section still in view.
+				box.scrollTop = head.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
 				return;
 			}
 		}
