@@ -25,6 +25,8 @@
 	let answered = $state(untrack(() => !gameId || wasInvited(gameId)));
 	let busy = $state(false);
 	const data = $derived(rulings.data);
+	/** Saying yes to the general public covers every game they know, so the card says so. */
+	const others = $derived(!data?.public && !!data?.games.some((id) => id !== gameId));
 	const taking = $derived(!!data?.public && !!gameId && data.games.includes(gameId));
 
 	onMount(() => void rulings.load());
@@ -53,7 +55,7 @@
 
 {#if account.status === 'signed-in' && data && gameId && !answered && (!taking || busy)}
 	<NoticeCard title={t('rulings.invite.title')} testid="ruling-invite" onClose={done}>
-		<p>{t('rulings.invite.line', { game: ruleset.name })}</p>
+		<p>{t(others ? 'rulings.invite.lineAll' : 'rulings.invite.line', { game: ruleset.name })}</p>
 		{#snippet actions()}
 			<Button disabled={busy} onclick={done}>{t('rulings.invite.no')}</Button>
 			<Button variant="accent" icon="check" disabled={busy} onclick={() => void join()}

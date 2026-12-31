@@ -39,6 +39,8 @@ export const rulings = {
 	'rulings.invite.title': 'Help other Storytellers?',
 	'rulings.invite.line':
 		'Take questions about {game} from people you don’t know. They’ll see your name if you answer.',
+	'rulings.invite.lineAll':
+		'Take strangers’ questions about {game} and your other games. They’ll see your name if you answer.',
 	'rulings.invite.no': 'Not now',
 	'rulings.invite.yes': 'Yes, ask me',
 	'rulings.people.game': 'Only people who know {game} are listed.',

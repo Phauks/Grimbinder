@@ -248,6 +248,18 @@ test('once a game ends, its Storyteller is asked once to take questions about it
 	const end = page.getByRole('alertdialog', { name: 'End game?' });
 	await end.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(invite).toContainText('Take questions about Last Orders');
+	// Yes covers every game they know, so with another one listed the card says that.
+	const know = (games: string[]) =>
+		page.request.post('/api/rulings/games', {
+			headers: { Origin: new URL(page.url()).origin },
+			data: { games }
+		});
+	expect((await know(['8jp6ct4jc3'])).ok()).toBe(true);
+	await page.reload();
+	await expect(invite).toContainText('Last Orders and your other games');
+	expect((await know([])).ok()).toBe(true);
+	await page.reload();
+	await expect(invite).toContainText('Take questions about Last Orders');
 	await invite.getByRole('button', { name: 'Yes, ask me' }).tap();
 	await sayAdult(page);
 	await expect(invite).toHaveCount(0);
