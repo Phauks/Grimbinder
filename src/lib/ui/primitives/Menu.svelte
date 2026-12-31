@@ -24,6 +24,7 @@
 	import type { Snippet } from 'svelte';
 	import { Menu } from '@ark-ui/svelte/menu';
 	import { Portal } from '@ark-ui/svelte/portal';
+	import { useOverlayLook } from './overlay-look.ts';
 	import { usePortalTarget } from './portal-target.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -76,6 +77,7 @@
 	 * 2026-11-02: Add late player's Players list under the counts and Townsfolk).
 	 */
 	const portalTarget = usePortalTarget();
+	const overlayLook = useOverlayLook();
 	const look = useLook();
 	const named = inNamedRow();
 
@@ -107,7 +109,7 @@
 	>
 	<Portal container={portalTarget()}
 		><Menu.Positioner>
-			<Menu.Content {@attach moreGlow}>
+			<Menu.Content {...overlayLook()} {@attach moreGlow}>
 				{#each items as item, at (item.value)}
 					{#if item.divider && at}<Menu.Separator />{/if}
 					<Menu.Item
