@@ -1,7 +1,7 @@
 /**
  * Puts a Helper's draft where the person was working. A draft that changes what is there (the
  * same id) keeps everything of it the Helper doesn't write, such as a picture or a game's own
- * characters; any other draft starts afresh.
+ * characters; any other draft starts afresh. Either is marked `ai`, so Publish says AI helped.
  */
 import { isObject } from '#lib/core/data/validate.ts';
 import {
@@ -33,7 +33,8 @@ export function characterToSend(now: CharacterFields, game: Ruleset): Record<str
 		'otherNight',
 		'setup',
 		'almanac',
-		'credit'
+		'credit',
+		'ai'
 	] as const)
 		delete fields[key];
 	if (!rules.length) delete fields.rules;
@@ -52,7 +53,7 @@ export function characterWithDraft(
 	draft: Record<string, unknown>,
 	game: Ruleset
 ): CharacterFields {
-	const next = fieldsFromEntry(draft);
+	const next: CharacterFields = { ...fieldsFromEntry(draft), ai: true };
 	if (fieldsId(now) !== fieldsId(next)) return next;
 	const written = new Set(helperRules(game).map((rule) => rule.key));
 	const kept = Object.entries(now.rules ?? {}).filter(([key]) => !written.has(key));
@@ -71,7 +72,7 @@ export function gameWithDraft(
 	now: Record<string, unknown>,
 	draft: Record<string, unknown>
 ): Record<string, unknown> {
-	if (!changesGame(now, draft)) return { ...draft };
+	if (!changesGame(now, draft)) return { ...draft, ai: true };
 	const { id, name, about, game } = draft;
-	return { ...now, id, name, ...(about ? { about } : {}), game };
+	return { ...now, id, name, ...(about ? { about } : {}), game, ai: true };
 }

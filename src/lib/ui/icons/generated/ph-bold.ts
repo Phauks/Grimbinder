@@ -260,6 +260,7 @@ import ph_shuffle_bold from '~icons/ph/shuffle-bold';
 import ph_sidebar_simple_bold from '~icons/ph/sidebar-simple-bold';
 import ph_sign_in_bold from '~icons/ph/sign-in-bold';
 import ph_sign_out_bold from '~icons/ph/sign-out-bold';
+import ph_signpost_bold from '~icons/ph/signpost-bold';
 import ph_skull_bold from '~icons/ph/skull-bold';
 import ph_sliders_bold from '~icons/ph/sliders-bold';
 import ph_sliders_horizontal_bold from '~icons/ph/sliders-horizontal-bold';
@@ -597,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-bold': ph_sidebar_simple_bold,
 	'ph:sign-in-bold': ph_sign_in_bold,
 	'ph:sign-out-bold': ph_sign_out_bold,
+	'ph:signpost-bold': ph_signpost_bold,
 	'ph:skull-bold': ph_skull_bold,
 	'ph:sliders-bold': ph_sliders_bold,
 	'ph:sliders-horizontal-bold': ph_sliders_horizontal_bold,

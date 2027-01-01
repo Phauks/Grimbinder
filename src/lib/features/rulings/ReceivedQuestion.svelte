@@ -3,10 +3,10 @@
 	import { nameOf } from '#lib/features/messages/chat-view.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import PickAnswer from './PickAnswer.svelte';
 	import RulingBoardView from './RulingBoardView.svelte';
 	import RulingMenu from './RulingMenu.svelte';
 	import {
@@ -81,12 +81,11 @@
 		}}
 	>
 		{#if ruling.picks.length}
-			<ChoiceGroup
+			<PickAnswer
 				label={t('rulings.answer')}
-				layout="joined"
+				picks={ruling.picks}
 				value={pick}
 				disabled={!open}
-				options={ruling.picks.map((value) => ({ value, label: value }))}
 				onChange={(value) => (pick = value)}
 			/>
 		{/if}

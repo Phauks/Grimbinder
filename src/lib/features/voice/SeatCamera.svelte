@@ -3,6 +3,8 @@
 	import { gameCallOf } from './game-call.svelte.ts';
 	import ReactionMark from './ReactionMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
+	import AwayMark from './places/AwayMark.svelte';
+	import { placeOf } from './places/where.ts';
 	import TalkMark from './talks/TalkMark.svelte';
 	import { talkOfOther } from './talks/talk-now.ts';
 	import { callSettings } from './call-settings.svelte.ts';
@@ -41,16 +43,21 @@
 	const who = $derived(
 		gameCall?.call && Object.entries(gameCall.call.seats).find(([, seat]) => seat === seatId)?.[0]
 	);
-	/** On a player's grim in a private talk, everyone not in it is dimmed. */
+	/** The place they went to, out of Town. */
+	const place = $derived(placeOf(gameCall?.call?.view, who));
+	/** Who a player hears now, in a private talk or a place; everyone else is dimmed. */
+	const near = $derived.by(() => {
+		if (!who || who === gameCall?.call?.you) return !!who;
+		if (gameCall?.privateTalk) return gameCall.privateTalk.others.includes(who);
+		return place?.id === gameCall?.place?.id;
+	});
 	const outside = $derived(
-		!!gameCall?.player &&
-			!!gameCall.privateTalk &&
-			(!who || (who !== gameCall.call?.you && !gameCall.privateTalk.others.includes(who)))
+		!!gameCall?.player && !!(gameCall.privateTalk || gameCall.place) && !near
 	);
-	/** Who the player here talks privately with, where the table may see it (never the board's own). */
+	/** Who the player here talks privately with, where this device may know. */
 	const apart = $derived(
-		gameCall?.player && !gameCall.privateTalk
-			? talkOfOther(gameCall.call?.view, who)?.people.filter((id) => id !== who)
+		gameCall?.call?.on && !gameCall.privateTalk
+			? talkOfOther(gameCall.call.view, who)?.people.filter((id) => id !== who)
 			: undefined
 	);
 	let ratio = $state(4 / 3);
@@ -88,7 +95,12 @@
 	</span>{/if}
 {#if who}<span class="reaction"><ReactionMark {who} /></span>{/if}
 {#if outside}<span class="outside" data-testid="talk-outside"></span>{/if}
-{#if apart?.length && gameCall?.call}<TalkMark call={gameCall.call} others={apart} />{/if}
+{#if apart?.length && gameCall?.call}<TalkMark call={gameCall.call} others={apart} />
+{:else if place && gameCall?.call?.on && !gameCall.privateTalk && place.id !== gameCall.place?.id}<AwayMark
+		icon="places"
+		text={place.name}
+		testid="place-mark"
+	/>{/if}
 
 <style>
 	.outside {

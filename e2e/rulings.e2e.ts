@@ -190,6 +190,75 @@ test('signed out during a game, Rulings signs in and comes back to the board', a
 	await expect(pane.getByLabel('Question', { exact: true })).toBeVisible();
 });
 
+// Trevor, 2026-12-31, picked "Six tiles": yes or no, text, a number, a player, a character, a list.
+test('a Storyteller chooses what a question may be answered with', async ({ browser }) => {
+	test.slow();
+	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
+	await befriend(ann, bob);
+	await bob.page.goto('/rulings');
+	await knowClocktower(bob.page);
+	const who = bob.page.getByTestId('who-can-ask');
+	await who.getByText('Friends', { exact: true }).tap();
+	await expect(who.getByRole('checkbox', { name: 'Friends' })).toBeChecked();
+
+	const { board } = await liveRoom(ann.page);
+	await ann.page.goto(board);
+	await paneView(ann.page, 'Rulings', 'More');
+	const pane = ann.page.getByTestId('pane-rulings');
+	const kinds = pane.getByTestId('ruling-kind');
+	const kind = (name: string) => kinds.getByRole('radio', { name, exact: true });
+	await expect(kind('Yes or no')).toBeChecked();
+
+	// Your own list needs two answers, and Cancel leaves the kind as it was.
+	const own = ann.page.getByRole('dialog', { name: 'Your own list' });
+	await kinds.getByText('Your own list').tap();
+	await own.getByRole('textbox', { name: 'Answer 1' }).fill('Both die');
+	await expect(own.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	await own.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(kind('Yes or no')).toBeChecked();
+	await kinds.getByText('Your own list').tap();
+	await own.getByRole('textbox', { name: 'Answer 1' }).fill('Both die');
+	await own.getByRole('textbox', { name: 'Answer 2' }).fill('Nobody dies');
+	await own.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(kind('Your own list')).toBeChecked();
+	// Its tile opens it again, as written.
+	await kinds.getByText('Your own list').tap();
+	await expect(own.getByRole('textbox', { name: 'Answer 2' })).toHaveValue('Nobody dies');
+	await own.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(kind('Your own list')).toBeChecked();
+
+	// A player, by seat: no names, and no characters while the board stays here.
+	await kinds.getByText('A player').tap();
+	await expect(kind('A player')).toBeChecked();
+	await pane.getByLabel('Question', { exact: true }).fill('Who should learn it?');
+	await pane.getByTestId('ruling-choose-people').tap();
+	const people = ann.page.getByRole('dialog', { name: 'Choose people' });
+	await people.getByRole('checkbox', { name: `Ask ${bob.username}` }).tap();
+	await people.getByRole('button', { name: 'Done' }).tap();
+	await pane.getByRole('button', { name: 'Ask 1 person' }).tap();
+
+	const question = bob.page.getByTestId('received-ruling');
+	const row = bob.page.getByRole('button', { name: /Who should learn it/ });
+	await bob.page.goto('/rulings');
+	await expect(row).toBeVisible();
+	if (!(await question.isVisible())) await row.tap();
+	const answer = question.getByRole('combobox', { name: 'Your answer' });
+	await answer.tap();
+	await expect(bob.page.getByRole('option').first()).toHaveText('Seat 1');
+	await bob.page.getByRole('option', { name: 'Seat 3', exact: true }).tap();
+	await question.getByRole('button', { name: 'Send answer' }).tap();
+
+	// Ann rules from the same list, the answers given first.
+	const open = pane.getByTestId('open-ruling');
+	await expect(open.getByTestId('ruling-answer')).toContainText('Seat 3');
+	await open.getByRole('combobox', { name: 'Your ruling' }).tap();
+	await expect(ann.page.getByRole('option').first()).toContainText('Seat 3');
+	await ann.page.getByRole('option', { name: /^Seat 3/ }).tap();
+	await open.getByRole('button', { name: 'Rule Seat 3' }).tap();
+	await expect(pane.getByTestId('ask-ruling')).toBeVisible();
+	await expect(kind('Yes or no')).toBeChecked();
+});
+
 // Trevor, 2026-12-31: nobody had signed up, so his question had nowhere to go ("Both").
 test('with nobody from the general public to ask, a question goes to the forum instead', async ({
 	browser

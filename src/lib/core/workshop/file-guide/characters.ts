@@ -114,6 +114,11 @@ const ENTRY = rows<Entry>({
 		optional: true,
 		about:
 			'Who made it (by), whose art it uses (art) and its https page (page). Downloads add everyone the item credits (people), which Publish takes from Credits, not the file.'
+	},
+	ai: {
+		type: 'true or false',
+		optional: true,
+		about: 'The app’s Helper wrote some of it, so Publish says AI helped.'
 	}
 });
 

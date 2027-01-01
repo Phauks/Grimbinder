@@ -117,7 +117,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// The room every new game starts in, laid out before a game (Trevor, 2026-12-18:
 			// "you should be able to create a game space without going inside of a game", "probably
 			// under creation").
-			place('room-map', '/rooms', 'roomMap'),
+			place('room-map', '/spaces', 'roomMap'),
 			place('reference', '/character-analyzer', 'reference')
 		]
 	}
@@ -187,12 +187,6 @@ export const CODES_ITEM: NavItem = place('codes', '/codes', 'gift');
 /** The surveys admins build (plan M222); after Codes. */
 export const SURVEYS_ITEM: NavItem = place('surveys', '/surveys', 'feedback');
 
-/**
- * The other services the app works with, after Groups, where the Discord bot's own row was going
- * to be (Trevor, 2026-12-31: "added to the discord page and make that a general extensions page").
- */
-export const EXTENSIONS_ITEM: NavItem = place('extensions', '/extensions', 'extensions');
-
 /** Error counts and copies of the server's data; in the Admin group, for admins only. */
 export const SERVER_ITEM: NavItem = place('server', '/server', 'data');
 
@@ -223,6 +217,9 @@ export const APP_ITEMS: readonly NavItem[] = [
 	// The app on each device and the program that hosts calls (Trevor, 2026-12-25: "call it
 	// Downloads").
 	place('downloads', '/downloads', 'download'),
+	// The other services the app works with, out of Social (Trevor, 2027-01-01: "Extensions should
+	// be moved under app").
+	place('extensions', '/extensions', 'extensions'),
 	// What other people's apps, scripts and sites may call (Trevor, 2026-12-26: "there should be a
 	// page for it here as well").
 	place('developers', '/developers', 'api'),
@@ -290,7 +287,6 @@ export function menuGroups(
 					FRIENDS_ITEM,
 					GROUPS_ITEM,
 					EVENTS_ITEM,
-					EXTENSIONS_ITEM,
 					RULINGS_ITEM,
 					...(open.forum ? [FORUM_ITEM] : [])
 				]
