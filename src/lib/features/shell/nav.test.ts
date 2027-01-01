@@ -71,12 +71,13 @@ describe('navigation', () => {
 	});
 
 	it('opens the menu on the section of the page (Trevor, 2026-12-23)', () => {
-		const closed = { plans: false, support: false, forum: false, discord: false };
+		const closed = { plans: false, support: false, forum: false };
 		const groups = menuGroups(undefined, closed);
 		expect(sectionOf(groups, '/')).toBe('games');
 		expect(sectionOf(groups, '/library')).toBe('workshop');
 		expect(sectionOf(groups, '/workshop/abc123')).toBe('workshop');
 		expect(sectionOf(groups, '/messages/abc')).toBe('social');
+		expect(sectionOf(groups, '/extensions/obs-studio')).toBe('social');
 		expect(sectionOf(groups, '/history')).toBe('you');
 		expect(sectionOf(groups, '/about')).toBe('app');
 		expect(sectionOf(groups, '/faq')).toBe('help');
@@ -94,7 +95,7 @@ describe('navigation', () => {
 	});
 
 	it('gives a page’s bar its section, and none to a page the menu doesn’t list (Trevor, 2026-12-28)', () => {
-		const closed = { plans: false, support: false, forum: false, discord: false };
+		const closed = { plans: false, support: false, forum: false };
 		const groups = menuGroups(undefined, closed);
 		expect(placeOf(groups, '/workshop/charts')?.id).toBe('workshop');
 		expect(placeOf(groups, '/new-game')?.id).toBe('games');
@@ -107,8 +108,7 @@ describe('navigation', () => {
 			menuGroups(admin ? 'admin' : undefined, {
 				plans: false,
 				support: false,
-				forum: false,
-				discord: false
+				forum: false
 			}).map((group) => group.map((section) => section.id));
 		expect(rail(true)).toEqual([
 			['games', 'workshop', 'build'],
@@ -127,16 +127,15 @@ describe('navigation', () => {
 			menuGroups(admin ? 'admin' : undefined, {
 				plans: open,
 				support: open,
-				forum: open,
-				discord: open
+				forum: open
 			})
 				.flat()
 				.find((s) => s.id === section)
 				?.items.map((item) => item.id);
 		expect(ids(false, false, 'admin')).toBeUndefined();
 		expect(ids(false, false, 'alpha')).toBeUndefined();
-		expect(ids(true, false, 'alpha')).toEqual(['plans', 'support', 'forum', 'discord']);
-		for (const id of ['plans', 'support', 'forum', 'discord'])
+		expect(ids(true, false, 'alpha')).toEqual(['plans', 'support', 'forum']);
+		for (const id of ['plans', 'support', 'forum'])
 			expect(ids(true, false, 'admin')).not.toContain(id);
 		// Gone once everything is open.
 		expect(ids(true, true, 'alpha')).toBeUndefined();
@@ -146,6 +145,7 @@ describe('navigation', () => {
 			'friends',
 			'groups',
 			'events',
+			'extensions',
 			'rulings'
 		]);
 		expect(ids(false, true, 'app')?.slice(0, 2)).toEqual(['plans', 'support']);
@@ -153,8 +153,8 @@ describe('navigation', () => {
 			'messages',
 			'friends',
 			'groups',
-			'discord',
 			'events',
+			'extensions',
 			'rulings',
 			'forum'
 		]);

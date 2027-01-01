@@ -25,7 +25,7 @@ import { ASSIST_LABELS } from '#lib/ui/assistance.ts';
  */
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 
-/** People agree to these word for word, or the law or a Workshop file's reader needs them whole. */
+/** People agree to these word for word, or the law a Workshop file's reader or a licence needs them whole. */
 const KEPT = [
 	/^join-rules\.text\./,
 	/^show\.fairPlay\./,
@@ -35,7 +35,8 @@ const KEPT = [
 	/^voice\.record\./,
 	/^join-rules\.recorded$/,
 	/^pictures\.childAbuseLine$/,
-	/^stream\.(?:agree|ask)\./
+	/^stream\.(?:agree|ask)\./,
+	/^shell\.androidCredit\.by$/
 ];
 const KEPT_FILES = [
 	/^src\/routes\/(?:privacy|terms|security-and-rules)\//,

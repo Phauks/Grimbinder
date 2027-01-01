@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openPlace } from './group-page.ts';
 import { chooseScript } from './new-game.ts';
 import { listedAdmin, signIn } from './admin.ts';
-import { goTo, menuAt } from './shell.ts';
+import { goTo } from './shell.ts';
 import { newUsername } from './sign-in.ts';
 
 // The Discord bot (plan M179; Trevor, 2026-12-24). The test server has no bot, so the group's
@@ -69,14 +69,18 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 }, testInfo) => {
 	await page.goto('/discord-bot');
 	await expect(page.getByText('The Discord bot isn’t ready yet.')).toBeVisible();
-	await expect(
-		(await menuAt(page, 'Social')).getByRole('link', { name: 'Discord bot' })
-	).toHaveCount(0);
+	// An old address goes to its part of Extensions, which doesn't list it for everyone yet.
+	await expect(page).toHaveURL(/\/extensions\/discord$/);
+	await goTo(page, 'Social', 'Extensions');
+	const list = page.getByTestId('extensions-list');
+	await expect(list.getByRole('link', { name: 'OBS Studio' })).toBeVisible();
+	await expect(list.getByRole('link', { name: 'Discord' })).toHaveCount(0);
 
 	await signIn(page, listedAdmin(testInfo, 20));
 	const discord = await pretendGroup(page);
-	await goTo(page, 'Alpha', 'Discord Bot');
-	await expect(page).toHaveURL(/\/discord-bot$/);
+	await goTo(page, 'Social', 'Extensions');
+	await list.getByRole('link', { name: 'Discord' }).tap();
+	await expect(page).toHaveURL(/\/extensions\/discord$/);
 	await page.getByRole('button', { name: 'Add to Discord' }).tap();
 	await expect(page).toHaveURL(/\/about$/);
 	expect(discord.asked).toEqual([{ path: '/discord/connect', body: { code: CODE } }]);

@@ -26,7 +26,7 @@ function routes(dir = 'src/routes'): string[] {
 	});
 }
 
-/** A name as an address spells it: "Set up OBS" is `set-up-obs`. */
+/** A name as an address spells it: "OBS Studio" is `obs-studio`. */
 const slug = (name: string) => name.toLowerCase().split(/\s+/).join('-');
 
 const fixed = routes().filter((route) => !route.includes('['));
@@ -61,7 +61,7 @@ describe('page names', () => {
 	it('words each row of the menu as its page', () => {
 		const rows = (['admin', 'moderator', undefined] as const).flatMap((role) =>
 			[true, false].flatMap((open) =>
-				menuGroups(role, { plans: open, support: open, forum: open, discord: open })
+				menuGroups(role, { plans: open, support: open, forum: open })
 					.flat()
 					.flatMap((section) => section.items)
 			)
