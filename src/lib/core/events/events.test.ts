@@ -88,6 +88,7 @@ describe('saving', () => {
 		const up = [checkedEvent(events[0], NOW)];
 		expect(up[0]).not.toHaveProperty('by');
 		expect(up[0]).not.toHaveProperty('suggested');
+		expect(up[0]).not.toHaveProperty('saved');
 		expect(savedEvents(up, change, player, NOW)).toBe('gone');
 		expect(save(up, change, admin).events).toMatchObject([{ name: 'Another name', checked: NOW }]);
 	});

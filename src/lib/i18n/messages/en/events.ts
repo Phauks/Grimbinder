@@ -16,6 +16,7 @@ export const events = {
 	'events.toCheck': 'To check',
 	'events.yours': 'Waiting for a check',
 	'events.suggestedBy': 'Suggested by {name}. Adding or declining it removes their name.',
+	'events.suggestedUnnamed': 'Adding or declining it removes who suggested it.',
 	'events.checkPlace': 'Check that it’s a public place, never someone’s home.',
 	'events.publicOnly': 'A public place, never someone’s home.',
 	'events.waiting': 'We’ll check it before it shows.',

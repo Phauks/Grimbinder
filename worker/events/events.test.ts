@@ -11,7 +11,7 @@ import { ADMIN_LOG_API, type AdminLog } from '../../src/lib/core/protocol/admin/
 import { ADMIN_EMAIL, Device, SITE, signedIn, testEnv } from '../testing/client.ts';
 import { deleteAccount } from '../account/delete.ts';
 import { linkPreview } from '../link-preview.ts';
-import { endOldEvents, readEvents } from './store.ts';
+import { endOldEvents, putPicture, readEvents } from './store.ts';
 
 const anyone = new Device();
 const PNG =
@@ -66,7 +66,15 @@ it('waits for an admin, and the one who suggested it hears', async () => {
 	};
 	expect(kept.suggestedEvents).toMatchObject([{ id }]);
 
-	await boss.post(EVENTS_ADD_API, { id });
+	// What an admin adds is what they looked at, not what it was changed to since.
+	const [{ saved }] = (await seen(boss)).waiting;
+	await player.post(EVENTS_API, event('Dice Weekend', { id, logo: PNG, about: 'Changed.' }));
+	expect((await boss.post(EVENTS_ADD_API, { id })).status).toBe(409);
+	expect((await boss.post(EVENTS_ADD_API, { id, saved })).status).toBe(409);
+	expect((await seen(anyone)).events).toEqual([]);
+	const [now] = (await seen(boss)).waiting;
+	expect(now.about).toBe('Changed.');
+	expect((await boss.post(EVENTS_ADD_API, { id, saved: now.saved })).status).toBe(200);
 	const { events } = await seen(anyone);
 	expect(events).toMatchObject([{ id, name: 'Dice Weekend' }]);
 	expect(JSON.stringify(events)).not.toContain(player.id);
@@ -140,6 +148,15 @@ it('goes in the nightly clean-up, pictures too', async () => {
 	await endOldEvents(testEnv.BUILD_FILES!, Math.min(Date.now() + 91 * DAY_MS, over - 3 * DAY_MS));
 	expect(await kept()).toContain('Up');
 	expect(await kept()).not.toContain('Forgotten');
+	// A save that failed left this one; it goes a day later, and those on show stay.
+	const left = 'e'.repeat(64);
+	await putPicture(testEnv.BUILD_FILES!, left, { type: 'image/png', bytes: new Uint8Array(1) });
+	const there = async (hash: string) =>
+		(await testEnv.BUILD_FILES!.head(`events/picture/${hash}`)) !== null;
+	await endOldEvents(testEnv.BUILD_FILES!, Date.now());
+	expect(await there(left)).toBe(true);
+	await endOldEvents(testEnv.BUILD_FILES!, Date.now() + 2 * DAY_MS);
+	expect([await there(left), await there(logo)]).toEqual([false, true]);
 	await endOldEvents(testEnv.BUILD_FILES!, over);
 	expect(await kept()).toEqual([]);
 	expect(await testEnv.BUILD_FILES!.head(`events/picture/${logo}`)).toBeNull();

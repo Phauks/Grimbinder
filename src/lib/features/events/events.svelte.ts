@@ -3,6 +3,7 @@ import {
 	EVENTS_ADD_API,
 	EVENTS_API,
 	EVENTS_REMOVE_API,
+	type AddEvent,
 	type AppEvent,
 	type EventsAnswer,
 	type SavedEvent,
@@ -51,9 +52,15 @@ class Events {
 		this.show(done);
 		return done.saved;
 	}
-	async add(id: string): Promise<void> {
+	async add({ id, saved }: WaitingEvent): Promise<void> {
 		this.asked++;
-		this.show(await call<EventsAnswer>(EVENTS_ADD_API, 'POST', { id }));
+		try {
+			this.show(await call<EventsAnswer>(EVENTS_ADD_API, 'POST', { id, saved } satisfies AddEvent));
+		} catch (e) {
+			// It may have been changed since: what it says now is there to look at.
+			void this.load();
+			throw e;
+		}
 	}
 	async remove(id: string): Promise<void> {
 		this.asked++;

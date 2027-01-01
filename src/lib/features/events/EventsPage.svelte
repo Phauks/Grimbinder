@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { matchesEvent, type EventWhere } from '#lib/core/events/events.ts';
+	import { matchesEvent, type EventWhere, type WaitingEvent } from '#lib/core/events/events.ts';
 	import { calendarFile, googleCalendarUrl } from '#lib/core/schedule/calendar.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
@@ -79,9 +79,10 @@
 			busy = false;
 		}
 	}
-	const add = ({ id }: ListedEvent) =>
+	const add = (event: WaitingEvent) =>
 		act(async () => {
-			await events.add(id);
+			const { id } = event;
+			await events.add(event);
 			await goto(resolve('/events/[id]', { id }), { replaceState: true });
 		}, t('events.failedAdd'));
 	const remove = ({ id }: ListedEvent) =>
@@ -208,7 +209,7 @@
 			<Button variant="quiet" disabled={busy} onclick={() => void write(event)}
 				>{t('events.edit')}</Button
 			>
-			{#if account.admin}
+			{#if account.admin && isWaiting(event)}
 				<Button disabled={busy} onclick={() => void add(event)}>{t('events.add')}</Button>
 			{/if}
 		</div>
@@ -255,7 +256,13 @@
 		{#if wide || alone}
 			<div class="pane" {@attach moreGlow}>
 				{#if event}
-					<EventDetail {event} named={wide} tools={wide ? toolsAndMore : undefined} {decide} />
+					<EventDetail
+						{event}
+						admin={account.admin}
+						named={wide}
+						tools={wide ? toolsAndMore : undefined}
+						{decide}
+					/>
 				{:else if id && events.loaded}
 					<div class="trouble">
 						<p>{t('events.gone')}</p>

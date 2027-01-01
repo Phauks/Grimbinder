@@ -20,12 +20,14 @@
 		event: ListedEvent;
 		/** Its name isn't on the page's bar, so it goes here. */
 		named: boolean;
+		/** The reader is one, so they are told what to check. */
+		admin: boolean;
 		/** The buttons beside its name. */
 		tools?: Snippet;
 		/** What may be decided about one that waits. */
 		decide?: Snippet;
 	}
-	let { event, named, tools, decide }: Props = $props();
+	let { event, named, admin, tools, decide }: Props = $props();
 
 	/** The picture check holds these back, so there is nothing to show. */
 	const lost = new SvelteSet<string>();
@@ -72,8 +74,10 @@
 	{#if isWaiting(event)}
 		<div class="check">
 			<div>
-				{#if event.by}
-					<p>{t('events.suggestedBy', { name: event.by })}</p>
+				{#if admin}
+					<p>
+						{event.by ? t('events.suggestedBy', { name: event.by }) : t('events.suggestedUnnamed')}
+					</p>
 					<p>{t('events.checkPlace')}</p>
 				{:else}<p>{t('events.waiting')}</p>{/if}
 			</div>

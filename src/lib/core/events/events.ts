@@ -8,7 +8,7 @@
  *   GET   /api/events/<id>/picture/<hash>   one of its pictures
  *   POST  /api/events                       SaveEvent -> SavedEvent, suggests or changes one
  *   POST  /api/events/remove                { id } -> EventsAnswer
- *   POST  /api/events/add                   { id } -> EventsAnswer, for admins (404 to others)
+ *   POST  /api/events/add                   AddEvent -> EventsAnswer, for admins (404 to others)
  *
  * Nobody says here that they are going, and the app keeps who suggested an event only until an
  * admin has looked at it.
@@ -89,6 +89,14 @@ export interface WaitingEvent extends EventContent {
 	id: string;
 	/** Who suggested it, for the admins; none without a username. */
 	by?: string;
+	/** When it was last saved, which an admin's Add names. */
+	saved: number;
+}
+
+/** `saved` is that of the one the admin looked at; it is refused (409) when it changed since. */
+export interface AddEvent {
+	id: string;
+	saved: number;
 }
 
 /** As it is kept: `by` is the account that suggested it, until `checked`. */
@@ -98,6 +106,8 @@ export interface StoredEvent extends EventContent {
 	by?: string;
 	/** When it was suggested, until `checked`. */
 	suggested?: number;
+	/** When it was last saved, until `checked`. */
+	saved?: number;
 }
 
 export interface EventsAnswer {
@@ -259,7 +269,7 @@ export function savedEvents(
 		const saved: StoredEvent = {
 			...content,
 			id,
-			...(isChecked(old) ? { checked: now } : { by: old.by, suggested: old.suggested })
+			...(isChecked(old) ? { checked: now } : { by: old.by, suggested: old.suggested, saved: now })
 		};
 		return { events: events.map((event) => (event === old ? saved : event)), id };
 	}
@@ -275,15 +285,19 @@ export function savedEvents(
 	const saved: StoredEvent = {
 		...content,
 		id: made,
-		...(writer.admin ? { checked: now } : { by: writer.account, suggested: now })
+		...(writer.admin ? { checked: now } : { by: writer.account, suggested: now, saved: now })
 	};
 	return { events: [...events, saved], id: made };
 }
 
 /** One an admin let in, without who suggested it. */
-export function checkedEvent({ by, suggested, ...event }: StoredEvent, now: number): AppEvent {
+export function checkedEvent(
+	{ by, suggested, saved, ...event }: StoredEvent,
+	now: number
+): AppEvent {
 	void by;
 	void suggested;
+	void saved;
 	return { ...event, checked: now };
 }
 

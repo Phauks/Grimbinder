@@ -91,10 +91,10 @@ async function answer(
 		: undefined;
 	return {
 		events: open.filter(isChecked),
-		waiting: theirs.map(({ by, suggested, ...event }): WaitingEvent => {
+		waiting: theirs.map(({ by, suggested, saved = 0, ...event }): WaitingEvent => {
 			void suggested;
 			const name = by && names?.get(by);
-			return { ...event, ...(name && { by: name }) };
+			return { ...event, saved, ...(name && { by: name }) };
 		})
 	};
 }
@@ -213,17 +213,22 @@ export async function handleEvents(
 	const adding = pathname === EVENTS_ADD_API;
 	if (!adding && pathname !== EVENTS_REMOVE_API) return text('Not found', 404);
 	if (adding && !writer.admin) return text('Not found', 404);
-	const id = (await readBody(request))?.id;
+	const { id, saved } = (await readBody(request)) ?? {};
 	const now = Date.now();
 	let old: StoredEvent | undefined;
+	let changed = false;
 	const events = await changeEvents(bucket, now, (before) => {
 		old = before.find((event) => event.id === id);
 		if (!old || !mayChange(old, writer)) return undefined;
+		// Only what the admin looked at goes up.
+		changed = adding && !isChecked(old) && old.saved !== saved;
+		if (changed) return undefined;
 		return adding
 			? before.map((event) => (event === old ? checkedEvent(event, now) : event))
 			: before.filter((event) => event !== old);
 	});
 	const event = old as StoredEvent | undefined;
+	if (changed) return refuse(409, 'It was changed since you opened it. Look at it again.');
 	if (!events || !event) return REFUSALS.gone();
 	const { by, name } = event;
 	if (writer.admin) {

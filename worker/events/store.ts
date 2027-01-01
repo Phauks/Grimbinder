@@ -51,10 +51,34 @@ export async function changeEvents(
 	throw new Error('Events: they kept changing');
 }
 
-/** The nightly end of those that are over or waited too long; nothing is written without one. */
+/** How old a picture that no event shows must be to go: one being saved has no event yet. */
+const LEFT_BEHIND_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The nightly end of those that are over or waited too long, and of pictures a save that failed
+ * left behind.
+ */
 export async function endOldEvents(bucket: R2Bucket, now: number): Promise<void> {
 	if ((await readEvents(bucket)).some((event) => isDone(event, now)))
 		await changeEvents(bucket, now, (events) => events);
+	await dropLeftPictures(bucket, now);
+}
+
+async function dropLeftPictures(bucket: R2Bucket, now: number): Promise<void> {
+	const old: string[] = [];
+	let cursor: string | undefined;
+	do {
+		const page = await bucket.list({ prefix: pictureKey(''), cursor });
+		for (const { key, uploaded } of page.objects)
+			if (uploaded.getTime() < now - LEFT_BEHIND_MS) old.push(key.slice(pictureKey('').length));
+		cursor = page.truncated ? page.cursor : undefined;
+	} while (cursor);
+	if (!old.length) return;
+	const shown = new Set((await readEvents(bucket)).flatMap(eventPictures));
+	await dropPictures(
+		bucket,
+		old.filter((hash) => !shown.has(hash))
+	);
 }
 
 export async function putPicture(
@@ -76,5 +100,7 @@ export async function getPicture(
 }
 
 export async function dropPictures(bucket: R2Bucket, hashes: readonly string[]): Promise<void> {
-	if (hashes.length) await bucket.delete(hashes.map(pictureKey));
+	// A delete takes 1,000 keys at most.
+	for (let i = 0; i < hashes.length; i += 1000)
+		await bucket.delete(hashes.slice(i, i + 1000).map(pictureKey));
 }
