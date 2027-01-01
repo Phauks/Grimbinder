@@ -84,7 +84,7 @@ test('the settings cog opens Theme, the board looks, and Theme opens the one Set
 	await cog.tap();
 	const theme = page.getByRole('dialog', { name: 'Theme', exact: true });
 	const bands = theme.getByTestId('theme-panel').getByRole('button', { expanded: false });
-	await expect(bands).toHaveCount(8);
+	await expect(bands).toHaveCount(9);
 	// Text comes first: a player in a game reaches the font and spacing here.
 	await theme.getByRole('button', { name: 'Text', exact: true }).tap();
 	await expect(theme.getByRole('combobox', { name: 'Font', exact: true })).toBeVisible();
