@@ -7,6 +7,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import TownChoice from '../game-towns/TownChoice.svelte';
 	import { roomHost } from '../host.svelte.ts';
 	import PlayerDisc from '../PlayerDisc.svelte';
 	import { roomTransfer } from '../room-transfer.svelte.ts';
@@ -44,6 +45,14 @@
 
 <Dialog bind:open title={t('co-storytellers.add')}>
 	<div class="add" data-testid="add-storyteller-dialog">
+		{#if host.gameTowns.several}
+			<TownChoice
+				label={t('co-storytellers.runsTown')}
+				town={roomTransfer().town}
+				count={host.gameTowns.games.length}
+				onChange={(town) => roomTransfer().setTown(town)}
+			/>
+		{/if}
 		<p>{t('co-storytellers.addText')}</p>
 		<section aria-labelledby="add-storyteller-people">
 			<h3 id="add-storyteller-people">{t('co-storytellers.people')}</h3>

@@ -356,6 +356,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'players' }
 			},
 			{
+				// A demo game of its own, as the tab is only in a game with several towns (plan M246).
+				id: 'town-storytellers',
+				icon: 'home',
+				title: 'showcase.townStorytellers',
+				line: 'showcase.townStorytellersLine',
+				target: { demo: 'towns', view: 'towns' }
+			},
+			{
 				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
 				id: 'waiting-room',
 				icon: 'join',

@@ -49,7 +49,7 @@ export class RoomSocket {
 	roundTrip = $state<number>();
 	readonly #code: string;
 	readonly #url: string;
-	readonly #hello: ClientMessage | undefined;
+	#hello: ClientMessage | undefined;
 	readonly #onMessage: (message: ServerMessage) => void;
 	readonly #onOpen: (() => void) | undefined;
 	#ws: WebSocket | undefined;
@@ -116,6 +116,11 @@ export class RoomSocket {
 		else this.#connect();
 		addEventListener('online', this.#reconnectNow);
 		document.addEventListener('visibilitychange', this.#reconnectNow);
+	}
+
+	/** Says this too from the next hello on, and no longer what is undefined. */
+	greet(part: Partial<Extract<ClientMessage, { type: 'hello' }>>): void {
+		if (this.#hello) this.#hello = { ...this.#hello, ...part } as ClientMessage;
 	}
 
 	/**
