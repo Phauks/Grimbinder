@@ -169,7 +169,7 @@
 					? 'Undone · '
 					: item.undone
 						? 'Later · '
-						: ''}{time.format(item.at)}
+						: ''}{item.by ? `${item.by} · ` : ''}{time.format(item.at)}
 		</span>
 		{#if viewOnly}
 			<Button

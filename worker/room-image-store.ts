@@ -1,4 +1,5 @@
 /** The room's pictures: backgrounds from the Storyteller's device and players' own avatars. */
+import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import {
 	PICTURE_HELD_STATUS,
@@ -56,7 +57,7 @@ export async function roomImage(
 	if (!upload) return new Response('Bad request', { status: 400 });
 	const keyHash = await sha256(upload.key);
 	// The Storyteller's device, or a phone in the room or its waiting room with its own avatar picture.
-	const memberId = keyHash === room.hostKeyHash ? undefined : keyHash.slice(0, 24);
+	const memberId = runsRoom(room, keyHash) ? undefined : keyHash.slice(0, 24);
 	if (memberId && !room.members.some((m) => m.memberId === memberId) && !isWaiting(room, memberId))
 		return new Response('Not the Storyteller', { status: 403 });
 	if ((await sha256(upload.image)) !== hash) return new Response('Wrong hash', { status: 400 });

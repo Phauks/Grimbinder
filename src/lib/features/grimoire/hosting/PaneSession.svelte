@@ -190,6 +190,7 @@
 			variant="quiet"
 			icon="transfer"
 			data-testid="menu-transfer"
+			disabled={host.storytellers.together}
 			onclick={() => act(() => void openTransfer())}
 		>
 			{t('room.transfer.button')}

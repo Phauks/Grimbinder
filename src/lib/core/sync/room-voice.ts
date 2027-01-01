@@ -19,8 +19,18 @@ import type { TalksView } from './room-voice-talks.ts';
 
 /** Town's room id: everyone is here unless they went somewhere else. */
 export const TOWN = 'town';
-/** The Storyteller's speaker id; members go by their member id. */
+/**
+ * The Storyteller's speaker id; members go by their member id. Of several Storytellers (plan
+ * M237) it is the first one's, and everyone's together where they share something, as a
+ * player's private chat with them.
+ */
 export const STORYTELLER = 'storyteller';
+/** The speaker id of another Storyteller of the room, by their id (room-storytellers.ts). */
+export const coStoryteller = (id: string): string => `${STORYTELLER}:${id}`;
+/** Whether `who` is a Storyteller who isn't the first. */
+export const isCo = (who: string | undefined): boolean => !!who?.startsWith(`${STORYTELLER}:`);
+/** Whether `who` is a Storyteller of the room, the first or another. */
+export const isStoryteller = (who: string | undefined): boolean => who === STORYTELLER || isCo(who);
 /** At most this many rooms besides Town. */
 export const MAX_ROOMS = 12;
 /** A room's name is cut to this length. */
@@ -280,7 +290,7 @@ export function cantSend(
 	members: readonly VoiceMember[],
 	who: string
 ): MediaKind[] {
-	if (who === STORYTELLER) return [];
+	if (isStoryteller(who)) return [];
 	if (seatedOf(members, who)) return memberOf(members, who)?.voiceOnly ? ['video'] : [];
 	const rules = communicationOf(voice);
 	return (['audio', 'video'] as const).filter((kind) => !spectatorsMay(rules, kind));
@@ -301,7 +311,7 @@ export function reaches(
 ): boolean {
 	const mode = modeOf(voice, channel);
 	if (listener === speaker || mode === 'off') return false;
-	const st = (who: string) => who === STORYTELLER;
+	const st = isStoryteller;
 	if (!st(listener) && !isMember(members, listener)) return false;
 	if (!st(speaker) && !isMember(members, speaker)) return false;
 	if (apart(members, listener, speaker)) return false;
@@ -320,6 +330,8 @@ export function reaches(
 	// the Storyteller; a spectator who watches it gets its people alone, who are told so.
 	const heard = talkSeenBy(voice, listener) ?? talkSeenBy(voice, speaker);
 	if (heard) return heard === talkSeenBy(voice, listener) && heard.people.includes(speaker);
+	// Those who run the game together hear each other, by night too.
+	if (st(listener) && st(speaker)) return true;
 	if (mode === 'call') return false;
 	// Open. A spectator is in Town, heard there only when the game allows.
 	const spectating = !st(speaker) && !seatedOf(members, speaker);
@@ -553,10 +565,10 @@ export function voiceView(
 		phase: voice.phase,
 		rooms: voice.rooms,
 		people,
-		here: talkSeenBy(voice, viewer)?.id ?? (viewer === STORYTELLER ? TOWN : roomOf(voice, viewer)),
+		here: talkSeenBy(voice, viewer)?.id ?? (isStoryteller(viewer) ? TOWN : roomOf(voice, viewer)),
 		communication: communicationOf(voice)
 	};
-	if (voice.call && (viewer === STORYTELLER || voice.phase === 'day')) view.call = voice.call;
+	if (voice.call && (isStoryteller(viewer) || voice.phase === 'day')) view.call = voice.call;
 	if (inCall(voice, viewer)) view.called = true;
 	if (voice.movementLocked) view.movementLocked = true;
 	return view;

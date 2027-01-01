@@ -34,7 +34,12 @@ import { camerasKey } from '../src/lib/core/record/camera-clips.ts';
 import { ownerUsed } from './record/space.ts';
 import { indexRecorded } from './record/recorded.ts';
 import { accountOn, changedSeats, NO_ACCOUNT } from './record/seat-accounts.ts';
-import { STORYTELLER, type VoiceMember, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
+import {
+	isCo,
+	STORYTELLER,
+	type VoiceMember,
+	type VoiceState
+} from '../src/lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText } from './room-sockets.ts';
 
@@ -88,6 +93,8 @@ export async function recordMessage(
 	message: RecordMessage
 ): Promise<boolean> {
 	if (!recordAvailable(env)) return false;
+	// What is kept is kept for an account, and only the first Storyteller's is known by it.
+	if (message.type === 'voice-record-me' && isCo(speaker)) return false;
 	// Nothing hears the call while someone's own computer carries it.
 	if (message.type === 'voice-record' && message.on && callHostId(ctx)) return false;
 	return oneAtATime(ctx, () => applyMessage(ctx, env, speaker, message));

@@ -30,6 +30,7 @@
 	import GrimViewDialogs from './GrimViewDialogs.svelte';
 	import PutOutDialog from './PutOutDialog.svelte';
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
+	import StorytellersSection from './storytellers/StorytellersSection.svelte';
 	import ShowRolesButton from './ShowRolesButton.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import TalksSection from '#lib/features/voice/talks/TalksSection.svelte';
@@ -143,17 +144,21 @@
 			...(putOut?.entries(id, name) ?? []),
 			...(grimView?.entries(id, name) ?? []).map((entry, at) => ({ ...entry, divider: !at })),
 			// Hands them the game to run (Trevor, 2026-12-22: "someone can become" the Storyteller);
-			// their device asks them first.
-			{
-				value: 'make-storyteller',
-				icon: 'transfer',
-				label: t('room.lobby.make'),
-				disabled: !host.isHere(id),
-				onSelect: () => {
-					making = { memberId: id, name };
-					confirmMake = true;
-				}
-			}
+			// their device asks them first. Several run it: no one's to give (Storytellers adds them).
+			...(host.storytellers.together
+				? []
+				: [
+						{
+							value: 'make-storyteller',
+							icon: 'transfer' as const,
+							label: t('room.lobby.make'),
+							disabled: !host.isHere(id),
+							onSelect: () => {
+								making = { memberId: id, name };
+								confirmMake = true;
+							}
+						}
+					])
 		];
 	}
 </script>
@@ -222,6 +227,8 @@
 <div class="players-room" {@attach moreGlow} data-testid="players-room">
 	<!-- Who waits to come in, above everyone who is (Trevor, 2026-12-23). -->
 	{#if host.code && !viewOnly}<WaitingSection />{/if}
+	<!-- Who runs the game (plan M237, mockup 06). -->
+	{#if host.code && !viewOnly}<StorytellersSection {game} />{/if}
 	<!-- Pill sections, as the rest of the pane (Trevor, 2026-11-17); a closed one counts what
 	     it holds (Trevor, 2026-11-01). -->
 	<Collapsible

@@ -14,6 +14,7 @@ import {
 	type ClientMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
+import { coStoryteller, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { storytellerBack, storytellerLeft } from '../src/lib/core/sync/room-stand-in.ts';
 import { linkAccount, notePresence } from './room-accounts.ts';
 import { refusesNewcomer, sendListing } from './room-listing.ts';
@@ -31,6 +32,8 @@ import {
 	tellAdminWatching,
 	type Attachment
 } from './room-sockets.ts';
+import { cameAt, runsRoom, storytellerId } from '../src/lib/core/sync/room-storytellers.ts';
+import { sendSharedGame, tellStorytellers } from './room-storytellers.ts';
 import { pageHello } from './room-stream-messages.ts';
 import { tellTowns, welcomeTown } from './room-towns.ts';
 import { claimHello } from './room-transfer.ts';
@@ -78,10 +81,12 @@ async function storytellerHello(
 		send(ws, { type: 'handed-over' });
 		return closeSocket(ws, 4409, 'Room transferred');
 	}
-	if (hash !== room.hostKeyHash) return refuse(ws, 'not-host', 4403, 'Not the Storyteller');
+	if (!runsRoom(room, hash)) return refuse(ws, 'not-host', 4403, 'Not the Storyteller');
 	if (await movedAway(ctx, hash, message.place)) return refuseMoved(ws);
-	ws.serializeAttachment({ role: 'host' } satisfies Attachment);
-	await linkAccount(ctx, ws, { host: true });
+	const id = storytellerId(hash);
+	const co = id !== storytellerId(room.hostKeyHash);
+	ws.serializeAttachment({ role: 'host', id, ...(co && { co }) } satisfies Attachment);
+	await linkAccount(ctx, ws, co ? coStoryteller(id) : STORYTELLER);
 	await countRoom(ctx, env, ws);
 	ctx.waitUntil(notePresence(ctx, env, ws, true).catch(() => {}));
 	// Phones built before the Storyteller's app hear of it, and look for the update.
@@ -90,7 +95,9 @@ async function storytellerHello(
 	const built = setInbox(setStorytellerBuild(back, message.builtAt), message.inbox);
 	if (built !== room) await live.save(built);
 	else live.followPro();
-	send(ws, hostView(built, presentMembers(ctx)));
+	send(ws, hostView(built, presentMembers(ctx), cameAt(built, id)));
+	tellStorytellers(ctx, built);
+	await sendSharedGame(ctx, ws, built);
 	ctx.waitUntil(tellWaiting(live, built));
 	send(ws, { type: 'watchers', count: watchersOf(ctx, built) });
 	await tellTowns(ctx, { to: ws });
@@ -109,15 +116,15 @@ async function playerHello(
 	// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 	if (isRemoved(before, memberId)) return refuseRemoved(ws);
 	if (await refusesNewcomer(live, ws, before, memberId, message)) return;
-	const runsRoom = await holdsHostKey(before, message.host);
+	const runs = await holdsHostKey(before, message.host);
 	// Others may have joined while that asked this phone's account: read again, so they stay.
 	const room = await live.load();
 	if (!room) return refuseNoRoom(ws);
-	if (!runsRoom && mustWait(room, memberId)) return waitAtDoor(live, ws, room, memberId, message);
+	if (!runs && mustWait(room, memberId)) return waitAtDoor(live, ws, room, memberId, message);
 	const joined = join(room, memberId, presentMembers(live.ctx));
 	if (!joined) return refuse(ws, 'room-full', 4429, 'Room full');
 	// A phone built after the Storyteller's app tells it there is an update to look for.
-	const waits = runsRoom ? setWaitingHost(joined, memberId) : joined;
+	const waits = runs ? setWaitingHost(joined, memberId) : joined;
 	// The Storyteller may have gone before the game was on the table, with nothing noted then.
 	const known = hostConnected(live.ctx) ? waits : storytellerLeft(waits, Date.now());
 	const here = setNewestBuild(known, message.builtAt);

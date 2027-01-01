@@ -1,5 +1,11 @@
 /** Who is in a room's call, read from the room: order, names, seats and pictures. */
-import { avoids, STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.ts';
+import { storytellerId } from '../src/lib/core/sync/room-storytellers.ts';
+import {
+	avoids,
+	coStoryteller,
+	STORYTELLER,
+	type VoiceMember
+} from '../src/lib/core/sync/room-voice.ts';
 import { talkPart } from '../src/lib/core/sync/nomination-talk.ts';
 import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vote.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
@@ -39,8 +45,17 @@ export function rosterOf(room: RoomState): VoiceMember[] {
 	});
 }
 
+/** Everyone in the room by speaker id, connected or not. */
+export const speakersOf = (room: RoomState): string[] => [
+	STORYTELLER,
+	...(room.coStorytellers ?? []).map(({ keyHash }) => coStoryteller(storytellerId(keyHash))),
+	...room.members.map((m) => m.memberId)
+];
+
 export function namesOf(room: RoomState): Record<string, string> {
 	const names: Record<string, string> = { [STORYTELLER]: 'Storyteller' };
+	for (const { keyHash, name } of room.coStorytellers ?? [])
+		names[coStoryteller(storytellerId(keyHash))] = name ?? 'Storyteller';
 	for (const member of room.members) if (member.name) names[member.memberId] = member.name;
 	return names;
 }

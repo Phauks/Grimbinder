@@ -54,6 +54,7 @@
 			copies: [...board.copies],
 			starts: board.starts
 		}));
+		roomHost().storytellers.showBoard(board);
 		// Phones moving their seats while seating is open (Trevor, 2026-10-31).
 		openBoardPlaces(open.game.gameId, {
 			place: (seatId, point) => board.setLayout(withPlaced(board.layout, seatId, point)),

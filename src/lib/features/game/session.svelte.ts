@@ -20,6 +20,7 @@ import {
 	toSavedGame,
 	undo,
 	type Command,
+	type DispatchResult,
 	type EngineContext,
 	type EngineError,
 	type EngineWarning,
@@ -44,6 +45,16 @@ import { savedGameChanges } from './saved-game-changes.ts';
 
 export type RunResult = { ok: true; warnings: EngineWarning[] } | { ok: false; error: EngineError };
 
+/**
+ * The game while other Storytellers change it too (features/room/storytellers): every change goes
+ * through here, and `session` is the game with theirs in it.
+ */
+export interface SharedPlay {
+	readonly session: GameSession;
+	run(command: Command): DispatchResult;
+	goTo(cursor: number): void;
+}
+
 export class OpenGame {
 	#session = $state.raw<GameSession>() as GameSession;
 	readonly #characters: CharacterLookup;
@@ -59,6 +70,7 @@ export class OpenGame {
 	#saving: Promise<void> = Promise.resolve();
 	/** The newest session waiting for the save before it to land. */
 	#unsaved: GameSession | undefined;
+	#shared: SharedPlay | undefined;
 
 	private constructor(
 		session: GameSession,
@@ -242,6 +254,30 @@ export class OpenGame {
 		return this.session.game;
 	}
 
+	/** Goes on with this log in place of its own. */
+	async replace(log: GameSession['log']): Promise<void> {
+		this.session = openSession(log);
+		await this.save();
+	}
+
+	/** Plays on with others, through what `play` makes, or on this device alone again. */
+	share(play: ((ctx: EngineContext) => SharedPlay) | undefined): void {
+		this.#shared = play?.(this.#ctx);
+		this.showShared();
+	}
+
+	/** Another Storyteller runs it too, so the room has it as it is now. */
+	get shared(): boolean {
+		return !!this.#shared;
+	}
+
+	/** Shows and keeps the shared game as it is now, after another Storyteller changed it. */
+	showShared(): void {
+		if (!this.#shared || this.#shared.session === this.session) return;
+		this.session = this.#shared.session;
+		void this.save();
+	}
+
 	/** Runs a command and saves the result. */
 	run(command: Command): RunResult {
 		if (this.viewOnly)
@@ -249,7 +285,7 @@ export class OpenGame {
 				ok: false,
 				error: { code: 'no-game', message: this.readOnlyMessage }
 			};
-		const result = dispatch(this.session, command, this.#ctx);
+		const result = this.#shared?.run(command) ?? dispatch(this.session, command, this.#ctx);
 		if (!result.ok) return result;
 		if (result.session !== this.session) {
 			this.session = result.session;
@@ -287,12 +323,14 @@ export class OpenGame {
 
 	undo(): void {
 		if (!this.canUndo) return;
+		if (this.#shared && !this.viewOnly) return this.goTo(this.session.log.cursor - 1);
 		this.session = undo(this.session);
 		void this.save();
 	}
 
 	redo(): void {
 		if (!this.canRedo) return;
+		if (this.#shared && !this.viewOnly) return this.goTo(this.session.log.cursor + 1);
 		this.session = redo(this.session);
 		void this.save();
 	}
@@ -305,6 +343,10 @@ export class OpenGame {
 	goTo(cursor: number): void {
 		const target = Math.max(1, Math.min(cursor, this.session.log.entries.length));
 		if (target === this.session.log.cursor) return;
+		if (this.#shared && !this.viewOnly) {
+			this.#shared.goTo(target);
+			return this.showShared();
+		}
 		this.session = openSession({ ...this.session.log, cursor: target });
 		void this.save();
 	}

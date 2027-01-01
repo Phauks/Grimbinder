@@ -19,6 +19,10 @@ export interface LogEntry {
 	events: GameEvent[];
 	/** Rules warnings the Storyteller went ahead with, kept for the game history. */
 	warnings?: EngineWarning[];
+	/** The Storyteller who did it, in a game several of them run (sync/shared-game.ts). */
+	by?: string;
+	/** Which of them it was, as two may have one name (`storytellerId` in sync/room-storytellers.ts). */
+	byId?: string;
 }
 
 export interface GameLog {

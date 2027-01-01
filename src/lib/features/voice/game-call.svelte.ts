@@ -5,7 +5,7 @@
  */
 import { getContext, setContext, untrack } from 'svelte';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
-import { STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
+import { isStoryteller, TOWN } from '#lib/core/sync/room-voice.ts';
 import {
 	addMoment,
 	heardLine,
@@ -147,7 +147,7 @@ function writeTranscript(held: GameCall, table: () => TableNow): void {
 		if (!view) return false;
 		// By day everyone is told whom the Storyteller talks with; only those in it hear it.
 		return (
-			view.called === true || view.here !== TOWN || (you === STORYTELLER && !!view.call?.length)
+			view.called === true || view.here !== TOWN || (isStoryteller(you) && !!view.call?.length)
 		);
 	});
 	let moments: Moment[] = [];

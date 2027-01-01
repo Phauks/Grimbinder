@@ -41,6 +41,7 @@ import {
 	storytellerChanged,
 	type ChatHost
 } from './room-kept-chat.ts';
+import { speakersOf } from './room-voice-roster.ts';
 
 /** Recent send times per speaker, per room: kept in memory only, like the room's other limits. */
 const paces = new WeakMap<DurableObjectState, Map<string, number[]>>();
@@ -49,6 +50,8 @@ interface Sent {
 	/** Absent when it isn't theirs to change any more (a past Storyteller's). */
 	from?: string;
 	to: string[];
+	/** Its writer's. */
+	account?: string;
 	/** Whoever got it as the player they follow (room-follow.ts); it isn't theirs to change. */
 	followers?: string[];
 }
@@ -105,6 +108,12 @@ function remember(ctx: DurableObjectState, id: string, sent: Sent): void {
 	lines.set(ctx, kept);
 	kept.set(id, sent);
 	if (kept.size > LINES_KEPT) kept.delete(kept.keys().next().value!);
+}
+
+/** The account that wrote line `id`, in a chat of the room's or to the Storyteller, if it knows. */
+export function writerOf(ctx: DurableObjectState, room: RoomState, id: string): string | undefined {
+	const told = room.messages?.find((message) => message.id === id);
+	return (told ?? lines.get(ctx)?.get(id) ?? keptLine({ ctx }, id))?.account;
 }
 
 /** Someone else runs the game now, and may not change what the last Storyteller wrote. */
@@ -191,7 +200,7 @@ export function relayChat(
 	const { to: privateTo } = message;
 	const scope = privateTo ? PRIVATE : spectators ? SPECTATORS : chatScope(voice, roster, sender);
 	const online = sockets.map((s) => s.speaker);
-	const known = [STORYTELLER, ...room.members.map((m) => m.memberId)];
+	const known = speakersOf(room);
 	const everyone = [
 		...new Set(
 			scope === TOWN || (scope === PRIVATE && keepsPrivateChat(room))
@@ -215,7 +224,12 @@ export function relayChat(
 	// Storyteller's call.
 	const shared = scope === TOWN || scope === PRIVATE;
 	const followers = readers.filter((r) => shared && to.includes(r.player)).map((r) => r.follower);
-	remember(ctx, line.id, { from: sender, to, ...(followers.length && { followers }) });
+	remember(ctx, line.id, {
+		from: sender,
+		to,
+		...(account && { account }),
+		...(followers.length && { followers })
+	});
 	keepLine(host, room, line, to, account);
 	tell(sockets, to, { type: 'voice-chat', message: line });
 	tell(sockets, followers, { type: 'voice-chat-followed', lines: [line] });

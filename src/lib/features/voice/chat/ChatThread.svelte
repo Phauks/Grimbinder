@@ -30,7 +30,7 @@
 	import { replyCount, type ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import type { Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
-	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+	import { isStoryteller, STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import type { MessageRef } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -56,7 +56,7 @@
 	import {
 		chatIcon,
 		chatTime,
-		followWords,
+		happenedWords,
 		lineWords,
 		speakerName,
 		type ChatHost,
@@ -87,6 +87,8 @@
 	}
 	let { call, chat, wide, back, end, talk, kept }: Props = $props();
 
+	/** Who this device is in this chat: each player has one with all the Storytellers together. */
+	const you = $derived(chat.kind === 'private' && isStoryteller(call.you) ? STORYTELLER : call.you);
 	let text = $state('');
 	/**
 	 * A player asks the Storyteller for a word in private (Trevor, 2026-10-27: "add a checkmark
@@ -94,10 +96,10 @@
 	 */
 	let consult = $state(false);
 	const consultable = $derived(
-		chat.kind === 'private' && chat.id === STORYTELLER && call.you !== STORYTELLER && !!call.desk
+		chat.kind === 'private' && chat.id === STORYTELLER && !isStoryteller(call.you) && !!call.desk
 	);
 	/** The Storyteller's own saved replies, in each private chat of their game (plan M233). */
-	const saved = $derived(!kept && chat.kind === 'private' && call.you === STORYTELLER);
+	const saved = $derived(!kept && chat.kind === 'private' && isStoryteller(call.you));
 	let replyTo = $state<ChatLine>();
 	let editing = $state<ChatLine>();
 	/** A phone's line whose actions sheet is open. */
@@ -140,7 +142,7 @@
 	const colourOf = (id: string) => call.colours?.[id];
 	const people = $derived<Mentionable[]>(chat.people.map((id) => ({ id, name: nameOf(id) })));
 	/** Whose side it is read from: yours, or that of the player you follow. */
-	const reader = $derived(chat.readAs ?? call.you);
+	const reader = $derived(chat.readAs ?? you);
 	const readOnly = $derived(chat.readAs !== undefined);
 	/** Everyone a line here may mention, you too, so a mention of you is marked. */
 	const named = $derived<Mentionable[]>(
@@ -285,13 +287,16 @@
 	let deleting = $state<ChatLine>();
 	let confirmDelete = $state(false);
 	const mayDelete = (line: ChatLine) =>
-		kept ? kept.mayDelete(line) : !!call.keepsChat && line.from === call.you;
+		kept ? kept.mayDelete(line) : !!call.keepsChat && line.from === you;
 	function remove(line: ChatLine): void {
 		actionsOpen = false;
 		if (kept) return kept.onDelete(line);
 		deleting = line;
 		confirmDelete = true;
 	}
+	/** What several Storytellers write as one is nobody's to block: each is, by their own lines. */
+	const mayBlock = (line: ChatLine) =>
+		!!kept || (!!call.blocks && (isBlocked(line) || line.to === undefined || !call.desk?.several));
 	function block(line: ChatLine): void {
 		actionsOpen = false;
 		if (kept) kept.onBlock(line);
@@ -359,7 +364,7 @@
 				: call.code
 					? {
 							details: t('reports.about.room', { code: call.code }),
-							about: { kind: 'game', id: call.code, person: line.from }
+							about: { kind: 'game', id: call.code, person: line.from, line: line.id }
 						}
 					: {})
 		});
@@ -427,7 +432,7 @@
 		{#each visible as line, i (line.id)}
 			{#if line.event}
 				{#if kept}{@render kept.event?.(line)}{:else}<ChatEventRow
-						words={followWords(call, line)}
+						words={happenedWords(call, line)}
 						at={line.at}
 					/>{/if}
 			{:else if line.report && call.desk?.judge}
@@ -469,7 +474,7 @@
 					onReport={report}
 					blocked={isBlocked(line)}
 					onCover={cover}
-					onBlock={kept || call.blocks ? block : undefined}
+					onBlock={mayBlock(line) ? block : undefined}
 					onDelete={mayDelete(line) ? remove : undefined}
 					onQuote={toOriginal}
 					onCard={kept?.onCard}
@@ -556,7 +561,7 @@
 				<Button icon="report" align="start" onclick={() => report(line)}
 					>{t('reports.content')}</Button
 				>
-				{#if kept || call.blocks}
+				{#if mayBlock(line)}
 					<Button icon="block" align="start" onclick={() => block(line)}
 						>{t(isBlocked(line) ? 'friends.unblock' : 'friends.block')}</Button
 					>

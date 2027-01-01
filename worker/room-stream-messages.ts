@@ -47,6 +47,9 @@ export async function streamMessage(
 	if (!message || !streamAvailable(host.env)) return;
 	if (who.role !== 'host' && who.role !== 'player') return;
 	const speaker = who.role === 'host' ? STORYTELLER : who.memberId;
+	// Another Storyteller allows and ends a stream, but makes none and isn't on it.
+	if (who.role === 'host' && who.co && !['stream-allow', 'stream-end'].includes(message.type))
+		return;
 	const now = Date.now();
 	let changed = false;
 	switch (message.type) {

@@ -12,7 +12,7 @@ import {
 	setPhase,
 	setRoomCap,
 	setRoomCount,
-	STORYTELLER,
+	isStoryteller,
 	type VoiceMember,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
@@ -26,7 +26,7 @@ export function changed(
 ): VoiceState | undefined {
 	switch (message.type) {
 		case 'voice-move': {
-			const st = speaker === STORYTELLER;
+			const st = isStoryteller(speaker);
 			const who = st && message.member ? message.member : speaker;
 			return moveTo(voice, roster, who, message.room, st);
 		}

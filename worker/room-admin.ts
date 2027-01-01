@@ -50,10 +50,11 @@ export async function reportedRoom(
 	ctx: DurableObjectState,
 	room: RoomState | undefined,
 	requester?: string,
-	person?: string
+	person?: string,
+	line?: string
 ): Promise<{ name: string; account?: string } | undefined> {
 	if (!room) return undefined;
-	const account = await reportedAccount(ctx, room, requester, person);
+	const account = await reportedAccount(ctx, room, requester, person, line);
 	return { name: (await listedName(ctx.storage)) ?? '', ...(account && { account }) };
 }
 

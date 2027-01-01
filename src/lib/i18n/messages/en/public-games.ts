@@ -99,6 +99,8 @@ export const publicGames = {
 	'public-games.listRefusedAge': 'Public games are for people {age} or over.',
 	'public-games.listRefusedSuspended': 'Your account is suspended, so you can’t list games.',
 	'public-games.listRefusedSignIn': 'Sign in to list this game.',
+	'public-games.listRefusedStorytellers':
+		'Every {Host} of a public game must be a signed-in adult.',
 	'public-games.listRefusedInvalid': 'Give the game a name first.',
 	'public-games.listOffline': 'You’re offline. We’ll list the game when you’re back.',
 	'public-games.alerts': 'Game alerts',

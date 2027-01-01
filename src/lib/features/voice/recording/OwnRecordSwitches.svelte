@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { isCo } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -20,7 +21,8 @@
 	}
 	let { call, withRecordings = false }: Props = $props();
 	const kept = keptKeys().length > 0;
-	const on = $derived(!!call?.recording.on);
+	// Another Storyteller isn't recorded: what is kept is kept for the first one's account.
+	const on = $derived(!!call?.recording.on && !isCo(call.you));
 	const canFilm = filmType() !== undefined;
 	/** Bumped when a switch was refused, so it shows off again (the room was told nothing). */
 	let refused = $state(0);

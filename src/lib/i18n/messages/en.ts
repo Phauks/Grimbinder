@@ -16,6 +16,7 @@ import { room } from '#lib/i18n/messages/en/room.ts';
 import { share } from '#lib/i18n/messages/en/share.ts';
 import { day } from '#lib/i18n/messages/en/day.ts';
 import { slow } from '#lib/i18n/messages/en/slow.ts';
+import { coStorytellers } from '#lib/i18n/messages/en/co-storytellers.ts';
 import { scripts } from '#lib/i18n/messages/en/scripts.ts';
 import { characters } from '#lib/i18n/messages/en/characters.ts';
 import { glossary } from '#lib/i18n/messages/en/glossary.ts';
@@ -132,6 +133,7 @@ export const en = {
 	...bluffs,
 	...day,
 	...slow,
+	...coStorytellers,
 	...account,
 	...scripts,
 	...player,

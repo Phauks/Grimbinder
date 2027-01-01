@@ -25,6 +25,12 @@ export async function setChatBlocks(
 	await storage.put(BLOCKS, people.length ? { ...others, [reader]: people } : others);
 }
 
+/** What the last Storyteller blocked doesn't hold for the next one, who has their own. */
+export async function forgetChatBlocks({ storage }: DurableObjectState, reader: string) {
+	const { [reader]: gone, ...others } = (await storage.get<Blocks>(BLOCKS)) ?? {};
+	if (gone) await storage.put(BLOCKS, others);
+}
+
 /** Whether `reader` blocked `writer`, on a device here or with their account. */
 export async function blocksWriter(
 	ctx: DurableObjectState,

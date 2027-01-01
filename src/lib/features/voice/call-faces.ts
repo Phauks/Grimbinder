@@ -3,7 +3,7 @@
  * as mocked): everyone whose voice or camera the room sends it, and its own. The room decides
  * who arrives (core/sync/room-voice.ts), so this only puts them in order.
  */
-import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import { isStoryteller, STORYTELLER } from '#lib/core/sync/room-voice.ts';
 import type { ChannelFace } from '#lib/core/sync/voice-channel.ts';
 import type { RemoteMedia } from './voice-call.svelte.ts';
 
@@ -85,7 +85,7 @@ export function everyoneElse(
 export function withoutStoryteller(
 	names: Readonly<Record<string, string>>
 ): Record<string, string> {
-	return Object.fromEntries(Object.entries(names).filter(([id]) => id !== STORYTELLER));
+	return Object.fromEntries(Object.entries(names).filter(([id]) => !isStoryteller(id)));
 }
 
 /** The seats of a waiting room's call, where the Storyteller has a place in the ring too. */
@@ -95,10 +95,11 @@ export function withStoryteller(
 	return { ...seats, [STORYTELLER]: STORYTELLER };
 }
 
+/** The Storyteller, then any others who run the game, then everyone else. */
+const rank = (id: string): number => (id === STORYTELLER ? 0 : isStoryteller(id) ? 1 : 2);
+
 function storytellerThenName(a: { id: string; name: string }, b: { id: string; name: string }) {
-	return (
-		Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)
-	);
+	return rank(a.id) - rank(b.id) || a.name.localeCompare(b.name);
 }
 
 function faceOf(call: FacesOf, id: string): CallFace {

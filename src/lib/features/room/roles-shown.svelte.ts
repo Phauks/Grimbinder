@@ -61,6 +61,12 @@ export class RolesShown {
 		);
 	}
 
+	/** Another Storyteller showed them, for the `ms` that are left of their minute, or hid them. */
+	goOn(gameId: string, ms: number | undefined): void {
+		if (ms !== undefined && ms > 0) this.#show(gameId, ms);
+		else this.stop();
+	}
+
 	/** Hides them, without touching what the device stores (the room is being forgotten). */
 	stop(): void {
 		clearTimeout(this.#timer);

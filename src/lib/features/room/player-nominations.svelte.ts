@@ -10,7 +10,7 @@ import { nominationOffer, type NominationStage } from '#lib/core/sync/phone-vote
 import type { Game } from '#lib/core/model/index.ts';
 import { todaysNominations } from '#lib/core/rules/day/nominations.ts';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
-import { keepNominations, keptNominations } from '#lib/features/day/timer-store.ts';
+import { keepNominations, keptNominations, type TownDay } from '#lib/features/day/timer-store.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { shownFlags } from '#lib/core/profile/flags.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
@@ -24,6 +24,11 @@ class PlayerNominations {
 	gameId = $state.raw<string>();
 	/** The day whose nominations the Storyteller opened, a reload included. */
 	#opened = $state.raw(keptNominations());
+
+	/** That day, of this device's game. */
+	get opened(): TownDay | undefined {
+		return this.#opened;
+	}
 
 	open(gameId: string, number: number): void {
 		this.#opened = keepNominations({ gameId, number });

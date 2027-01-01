@@ -1,4 +1,5 @@
 /** The room's side of moving between a browser and our own app (core/sync/room-move.ts). */
+import { isStoryteller, runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import { readCappedBytes, readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
@@ -51,7 +52,7 @@ export function offerMove(ws: WebSocket, who: Attachment, ticket: unknown): void
 }
 
 const personOn = (room: RoomState, who: Attachment | null): string | undefined => {
-	if (who?.role === 'host') return personOf(room.hostKeyHash);
+	if (who?.role === 'host') return who.id;
 	return who?.role === 'player' ? who.memberId : undefined;
 };
 
@@ -131,7 +132,7 @@ export async function aboutMove(
 		...(seats !== undefined && { seats, seated }),
 		...(now && { now }),
 		...(you && { you }),
-		...(people.includes(personOf(room.hostKeyHash)) && { runs: true })
+		...(people.some((id) => isStoryteller(room, id)) && { runs: true })
 	};
 }
 
@@ -148,7 +149,7 @@ async function claimed(ctx: DurableObjectState, room: RoomState, claim: MoveClai
 	}
 	const hashes = await Promise.all((claim.keys ?? []).map((key) => sha256Hex(key)));
 	const people = hashes
-		.filter((hash) => hash === room.hostKeyHash || isMember(room, personOf(hash)))
+		.filter((hash) => runsRoom(room, hash) || isMember(room, personOf(hash)))
 		.map(personOf);
 	const sockets = peopleHere(ctx, room).filter(({ person }) => people.includes(person));
 	return { people, sockets };
@@ -173,9 +174,9 @@ export async function claimMove(
 	const { ticket, nonce } = claim;
 	const holder = sockets[0]?.ws;
 	const box = holder && (await askForBox(ctx, holder, ticket ? { ticket } : { nonce }));
-	const runsRoom = people.includes(personOf(room.hostKeyHash));
+	const runs = people.some((id) => isStoryteller(room, id));
 	// A player's notes at worst stay where they were; a whole game would go back to an older one.
-	if (!box && (ticket || (runsRoom && !claim.anyway))) return 'away';
+	if (!box && (ticket || (runs && !claim.anyway))) return 'away';
 	const places = (await ctx.storage.get<Places>(PLACES)) ?? {};
 	for (const person of people) places[person] = claim.place;
 	await ctx.storage.put(PLACES, places);

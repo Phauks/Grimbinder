@@ -62,6 +62,9 @@
 	$effect(() => {
 		const id = gameId;
 		void arrived;
+		// Run with another Storyteller, perhaps on this account's other device: the room keeps both
+		// the same, and a copy by way of the account is only an older one.
+		if (untrack(() => view.kind === 'ready' && opened?.shared && opened.game.gameId === id)) return;
 		// Untracked: the loading words name the game's host, and opening the game changes them,
 		// which would open it again.
 		view = untrack(loading);

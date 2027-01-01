@@ -191,6 +191,8 @@ export const showcase = {
 	'showcase.joinLine': 'Join with the room code, or find a public game.',
 	'showcase.storytellerAway': 'When the {Host} vanishes',
 	'showcase.storytellerAwayLine': 'After 3 minutes, someone can offer to run the online game.',
+	'showcase.secondStoryteller': 'A second {Host}',
+	'showcase.secondStorytellerLine': 'Run one game together, each on your own device.',
 	'showcase.slowGames': 'Slow games',
 	'showcase.slowGamesLine': 'Play by text over weeks, with days that last up to three days.',
 	'showcase.scheduled': 'Scheduled games',

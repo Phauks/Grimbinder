@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isCo } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -24,7 +25,7 @@
 	let open = $state(false);
 
 	$effect(() => {
-		const id = rec.on ? (rec.recording?.id ?? 'on') : undefined;
+		const id = rec.on && !isCo(call.you) ? (rec.recording?.id ?? 'on') : undefined;
 		if (!id || asked === id) return;
 		asked = id;
 		open = true;

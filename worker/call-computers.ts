@@ -27,7 +27,8 @@ import type {
 	VoiceClientMessage,
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
-import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
+import { storytellerId } from '../src/lib/core/sync/room-storytellers.ts';
+import { coStoryteller, isStoryteller, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import {
 	acceptProgram,
@@ -85,12 +86,18 @@ function waitForPeople(room: CallRoom, all: CallComputers): void {
 const speakerIn = (room: RoomState) => (owner: string) =>
 	owner === room.hostKeyHash
 		? STORYTELLER
-		: room.members.some((m) => m.memberId === owner)
-			? owner
-			: undefined;
+		: room.coStorytellers?.some(({ keyHash }) => storytellerId(keyHash) === owner)
+			? coStoryteller(owner)
+			: room.members.some((m) => m.memberId === owner)
+				? owner
+				: undefined;
 
 const ownerOf = (room: RoomState, speaker: string) =>
-	speaker === STORYTELLER ? room.hostKeyHash : speaker;
+	speaker === STORYTELLER
+		? room.hostKeyHash
+		: (room.coStorytellers
+				?.map(({ keyHash }) => storytellerId(keyHash))
+				.find((id) => coStoryteller(id) === speaker) ?? speaker);
 
 /** Tells every device in the call, or just `only`, where the call can run. */
 export async function tellServers(room: CallRoom, only?: WebSocket): Promise<void> {
@@ -198,7 +205,7 @@ export async function computerMessage(
 	const { key, off } = message;
 	const hash = key && (await sha256Hex(key));
 	await step(room, (before) => {
-		const mine = hash ? takeOver(before, hash, owner, speaker === STORYTELLER) : before;
+		const mine = hash ? takeOver(before, hash, owner, isStoryteller(speaker)) : before;
 		const own = computerOf(mine, owner);
 		return off && own ? dropComputer(mine, own.id) : mine;
 	});

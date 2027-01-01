@@ -1,7 +1,7 @@
 import type { GamePhase, PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import type { ClientMessage } from '#lib/core/sync/room.ts';
 import type { SlowStage } from '#lib/core/sync/slow-stage.ts';
-import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
+import { keepTown, keptTown, type TownDay } from '#lib/features/day/timer-store.ts';
 
 /** Where the open board's game is up to, as players see it: the phase, and Back to town. */
 export class HostPhase {
@@ -42,6 +42,16 @@ export class HostPhase {
 		if (phase?.kind !== 'day') return phase;
 		const town = this.#town?.gameId === gameId && this.#town.number === phase.number;
 		return town ? { kind: 'town', number: phase.number } : phase;
+	}
+
+	/** The day called Back to town, of this device's game. */
+	get town(): TownDay | undefined {
+		return this.#town;
+	}
+
+	/** Another Storyteller called Back to town. */
+	townCalled(day: TownDay): void {
+		this.#town = keepTown(day);
 	}
 
 	/** Calls every player back to town (plan U2) with `sound`; false when the room can't be reached. */

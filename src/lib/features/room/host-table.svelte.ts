@@ -3,7 +3,7 @@ import type { GameId } from '#lib/core/model/index.ts';
 import type { PublicCorner, PublicLook } from '#lib/core/sync/public-projection.ts';
 import { NO_PLACES, picturePlaces, type PicturePlaces } from '#lib/core/sync/grimoire-pictures.ts';
 import { seatChanges } from '#lib/core/sync/room-seating.ts';
-import { scriptToSend } from '#lib/core/sync/room.ts';
+import { scriptToSend, type ClientMessage } from '#lib/core/sync/room.ts';
 import { seatRoles } from '#lib/core/sync/seat-roles.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
@@ -100,7 +100,7 @@ export class HostTable {
 			});
 			$effect(() => {
 				// Phones sit where their name is on the board (no seat picking, Trevor 2026-10-26).
-				if (host.status !== 'open') return;
+				if (host.status !== 'open' || !host.storytellers.publishes) return;
 				const seats = game.game.seating.map((id) => game.game.seats[id]);
 				const here = (id: string) => host.isHere(id);
 				const atGame = (id: string) => here(id) || host.away.includes(id);
@@ -127,7 +127,7 @@ export class HostTable {
 			this.#resendNeeds = followOffers(
 				() => game.game,
 				() => (host.status === 'open' ? host.code : undefined),
-				(message) => host.send(message),
+				(message) => this.#tell(message),
 				(clock) => (this.board.clock = clock)
 			);
 		});
@@ -137,7 +137,12 @@ export class HostTable {
 	#sendScript(script: Script, ready: Script): void {
 		this.#script = scriptToSend(ready);
 		this.places = picturePlaces(script, this.#script);
-		this.#host.send({ type: 'script', script: this.#script });
+		this.#tell({ type: 'script', script: this.#script });
+	}
+
+	/** Tells the room, from the one device that does when several Storytellers run the game. */
+	#tell(message: ClientMessage): boolean {
+		return this.#host.storytellers.publishes && this.#host.send(message);
 	}
 
 	/** The board's corner now (corner-lines.ts), for each phone's grim too (Trevor, 2026-10-24). */
@@ -206,6 +211,8 @@ export class HostTable {
 	#sendEnded(): void {
 		if (!this.#ended || this.#ended.gameId !== this.#published?.gameId) return;
 		const { gameId, ended } = this.#ended;
+		// Away as the others went on: the room's word comes first.
+		if (!this.#host.storytellers.ready) return;
 		const result = this.#result?.gameId === gameId ? { result: this.#result.result } : {};
 		this.#host.send(
 			ended ? { type: 'game-over', gameId, ...ended, ...result } : { type: 'reopen-game', gameId }
@@ -217,7 +224,7 @@ export class HostTable {
 		const roles = this.#roles;
 		// Sent after the game's public state, which the room checks the seats against.
 		if (!roles || roles.gameId !== this.#published?.gameId) return;
-		this.#host.send(rolesMessage(roles));
+		this.#tell(rolesMessage(roles));
 	}
 
 	#publish(published: Published): void {
@@ -226,6 +233,11 @@ export class HostTable {
 		this.#published = published;
 		this.published = published;
 		this.#host.resend();
+	}
+
+	/** Each of several Storytellers' devices knows how the game ended. */
+	resendEnded(): void {
+		if (this.#ended?.ended) this.#sendEnded();
 	}
 
 	/** Tells a room that is back, or new, the whole table again. */

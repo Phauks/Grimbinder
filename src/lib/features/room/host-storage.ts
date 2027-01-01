@@ -1,4 +1,5 @@
 import type { ShareChoices } from '#lib/core/engine/index.ts';
+import type { GameId } from '#lib/core/model/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 /**
@@ -43,6 +44,14 @@ const STORAGE_KEY = inAppFrame() ? 'grim-games-room-host:lab' : 'grim-games-room
  */
 const slowRoomKey = (gameId: string) => `grim-games:slow-room:v1:${gameId}`;
 
+/** Kept until the room says more, as this device may be closed when it is taken off. */
+export interface StoredTogether {
+	/** This device's Storyteller, as the room names them (core/sync/room-storytellers.ts). */
+	me?: string;
+	/** The game they run; none once it is over, when each keeps it as it is. */
+	gameId?: GameId;
+}
+
 export interface StoredRoom {
 	code: string;
 	key: string;
@@ -54,6 +63,8 @@ export interface StoredRoom {
 	rolesShownFor?: string;
 	/** When rolesShown turns itself off, in Date.now() ms (roles-shown.svelte.ts). */
 	rolesShownUntil?: number;
+	/** Others run the room too (storytellers/host-storytellers.svelte.ts). */
+	together?: StoredTogether;
 }
 
 /** The slow game whose own room this device is in now; none in its usual room. */

@@ -1,17 +1,30 @@
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
 import { ROLES_SHOWN_MS } from './roles-shown.svelte.ts';
 
+interface SeatLook {
+	gameId: string;
+	seatId: SeatId;
+	memberId: string;
+}
+
 /**
  * Seats given to a spectator (Give a seat, Trevor 2026-11-06): their new player may see their
  * own character for as long as players may when all are shown theirs (ROLES_SHOWN_MS), while
  * nobody else's opens. Only while that phone still sits there.
  */
 export class SeatLooks {
-	#looks = $state.raw<readonly { gameId: string; seatId: SeatId; memberId: string }[]>([]);
+	#looks = $state.raw<readonly SeatLook[]>([]);
+	/** The seat last given on this device, for the other Storytellers' (features/room/storytellers). */
+	given = $state.raw<SeatLook & { at: number }>();
 
 	/** Lets the phone `memberId`, just given seat `seatId`, see its own character. */
 	give(gameId: GameId, seatId: SeatId, memberId: string): void {
-		const look = { gameId, seatId, memberId };
+		this.given = { gameId, seatId, memberId, at: Date.now() };
+		this.allow({ gameId, seatId, memberId });
+	}
+
+	allow(look: SeatLook): void {
+		const { seatId } = look;
 		this.#looks = [...this.#looks.filter((l) => l.seatId !== seatId), look];
 		setTimeout(() => (this.#looks = this.#looks.filter((l) => l !== look)), ROLES_SHOWN_MS);
 	}
@@ -25,5 +38,6 @@ export class SeatLooks {
 
 	clear(): void {
 		this.#looks = [];
+		this.given = undefined;
 	}
 }

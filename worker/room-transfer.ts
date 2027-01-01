@@ -21,7 +21,8 @@ import {
 	TRANSFER_CODE_LENGTH,
 	type ClientMessage,
 	type GrimoireView,
-	type RoomState
+	type RoomState,
+	type TransferAsk
 } from '../src/lib/core/sync/room.ts';
 import {
 	givesUpSeat,
@@ -30,11 +31,16 @@ import {
 	withoutOldCopy,
 	withStandInCopy
 } from '../src/lib/core/sync/room-stand-in.ts';
+import { signEarlier } from '../src/lib/core/sync/room-messages.ts';
+import { addStoryteller, runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
+import type { AccountEnv } from './account/objects.ts';
 import { friendBook, type FriendsEnv } from './friends/routes.ts';
 import { accountOfSpeaker, accountPhones, socketAccount } from './room-accounts.ts';
 import { newStoryteller } from './room-chat.ts';
+import { refusesRunner } from './room-listing.ts';
 import { setSlowNewsAddress } from './room-slow-news.ts';
+import { askForGame, tellStorytellers } from './room-storytellers.ts';
 import { closeSocket, send, type Attachment } from './room-sockets.ts';
 
 /** The game on the table, sent while a transfer brings it (kept apart from Grim view's copy). */
@@ -47,7 +53,7 @@ const CODE = new RegExp(`^[0-9]{${TRANSFER_CODE_LENGTH}}$`);
 /** What the room lends a transfer: its sockets and storage, friend books, how it loads and saves. */
 export interface TransferRoom {
 	ctx: DurableObjectState;
-	env: Pick<FriendsEnv, 'FRIEND_BOOKS' | 'DATA'>;
+	env: Pick<FriendsEnv, 'FRIEND_BOOKS' | 'DATA'> & AccountEnv;
 	load(): Promise<RoomState | undefined>;
 	save(room: RoomState): Promise<void>;
 }
@@ -72,7 +78,7 @@ export async function hostTransfer(
 		return host.save(next);
 	}
 	const now = Date.now();
-	const open = openTransfer(room, message.codeHash, message.bringGame, now);
+	const open = openTransfer(room, message.codeHash, message.bringGame, now, message.together);
 	const next = message.to === undefined ? open : offerTransferToMember(open, message.to, now);
 	const phones = message.to === undefined ? [] : memberPhones(host.ctx, message.to);
 	// Handed to someone who has left, or has no name: nothing opens, and this device hears so.
@@ -284,6 +290,7 @@ export async function answerTransfer(
 		await host.save(dropAsk(room));
 		return;
 	}
+	if (room.transfer?.together) return joinStorytellers(host, room, ws, asking);
 	await handOver(host, room, ws, asking.keyHash, room.transfer?.bringGame && TRANSFER_GAME);
 }
 
@@ -323,6 +330,34 @@ async function handOver(
 		...(game ? { grimoire: game.grimoire, ...(slow ? { slow } : {}) } : {})
 	});
 	closeSocket(ws, 1000, 'Room transferred');
+}
+
+/**
+ * The device at `ws` runs the room from now on, beside the Storytellers there. The game comes to
+ * it as the one they share, once it says hello as one of them (room-storytellers.ts).
+ */
+async function joinStorytellers(
+	host: TransferRoom,
+	room: RoomState,
+	ws: WebSocket,
+	{ keyHash, name }: TransferAsk
+): Promise<void> {
+	const { memberId } = ws.deserializeAttachment() as Claimant;
+	const now = Date.now();
+	if (await refusesRunner(host, ws)) {
+		send(ws, { type: 'transfer-denied', adults: true });
+		return host.save(dropAsk(room));
+	}
+	const first = room.severalRan ? undefined : await accountOfSpeaker(host.ctx, STORYTELLER);
+	const signed = signEarlier(closeTransfer(room), first);
+	const next = addStoryteller(signed, { keyHash, name, memberId }, now);
+	await host.ctx.storage.delete(TRANSFER_GAME);
+	await host.save(next);
+	if (!runsRoom(next, keyHash)) return send(ws, { type: 'transfer-denied' });
+	send(ws, { type: 'transferred', together: true });
+	closeSocket(ws, 1000, 'Joined the Storytellers');
+	tellStorytellers(host.ctx, next);
+	await askForGame(host.ctx, next);
 }
 
 /** The asking device went before the Storyteller answered: the question goes too. */

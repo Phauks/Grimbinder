@@ -5,6 +5,7 @@ import {
 	DEFAULT_COMMUNICATION,
 	hasCall,
 	closeRoom,
+	coStoryteller,
 	lockRoom,
 	moveTo,
 	newVoiceState,
@@ -253,6 +254,35 @@ describe('night and the Storyteller', () => {
 		const voice = moveTo(withLibrary(), members, 'cat', 'lib');
 		expect(voiceView(voice, members, 'ann').people).toEqual({ lib: ['cat'] });
 		expect(voiceView(voice, members, 'cat').here).toBe('lib');
+	});
+});
+
+describe('several Storytellers', () => {
+	const RILEY = coStoryteller('riley');
+
+	it('each is heard by day, and hears whoever the Storyteller calls', () => {
+		const day = setPhase(newVoiceState(), 'day');
+		for (const who of ['ann', 'bob', STORYTELLER]) {
+			expect(hears(day, who, RILEY)).toBe(true);
+			expect(hears(day, RILEY, who)).toBe(true);
+		}
+		const call = setCall(setPhase(day, 'night'), members, ['ann']);
+		expect(hears(call, RILEY, 'ann')).toBe(true);
+		expect(hears(call, 'ann', RILEY)).toBe(true);
+		expect(hears(call, RILEY, 'bob')).toBe(false);
+		expect(hears(call, 'bob', RILEY)).toBe(false);
+	});
+
+	it('hear each other by night, when no player hears them', () => {
+		const night = setPhase(newVoiceState(), 'night');
+		expect(hears(night, STORYTELLER, RILEY)).toBe(true);
+		expect(hears(night, RILEY, STORYTELLER)).toBe(true);
+		expect(hears(night, 'ann', RILEY)).toBe(false);
+	});
+
+	it('each sees the call as the Storyteller does', () => {
+		const call = setCall(setPhase(newVoiceState(), 'night'), members, ['ann']);
+		expect(voiceView(call, members, RILEY)).toEqual(voiceView(call, members, STORYTELLER));
 	});
 });
 

@@ -5,7 +5,7 @@
  * address, so there is nothing to choose about it (Trevor, 2026-12-31: "If through our servers,
  * on, if not, off").
  */
-import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import { isStoryteller } from '#lib/core/sync/room-voice.ts';
 import type { CallComputer, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { CallLock } from './call-lock.ts';
@@ -59,7 +59,7 @@ export class CallRoute {
 	 */
 	get #asked(): string | undefined {
 		if (!this.computer) return undefined;
-		return this.computer.by === STORYTELLER ? `${this.computer.id} runs` : this.computer.id;
+		return isStoryteller(this.computer.by) ? `${this.computer.id} runs` : this.computer.id;
 	}
 
 	/** They agreed to this computer in this room. */

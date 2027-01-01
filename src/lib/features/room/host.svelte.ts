@@ -55,6 +55,7 @@ import { SlowNewsLink } from './slow-news-link.ts';
 import { hostRoom, inAppFrame, type StoredRoom } from './host-storage.ts';
 import { HostGrimoire } from './host-grimoire.svelte.ts';
 import { HostPhase } from './host-phase.svelte.ts';
+import { HostStorytellers } from './storytellers/host-storytellers.svelte.ts';
 import { HostTable } from './host-table.svelte.ts';
 import { HostLinked } from './host-linked.ts';
 import { HostNightInfo } from './host-night-info.svelte.ts';
@@ -113,6 +114,8 @@ export class RoomHost {
 	readonly table = new HostTable(this);
 	/** The grimoire itself: Grim view, the final one shared, a Room transfer, an admin watching. */
 	readonly grimoire = new HostGrimoire(this);
+	/** Others who run the room too (plan M237). */
+	readonly storytellers = new HostStorytellers(this);
 	/** Where the game is up to, as players see it. */
 	readonly phase = new HostPhase((m) => this.send(m));
 	#openingRoom: Promise<void> | undefined;
@@ -129,6 +132,7 @@ export class RoomHost {
 		const stored = hostRoom.read();
 		if (!stored?.code || !stored.key) return;
 		this.rolesShown.restore(stored);
+		this.storytellers.restore(stored.together);
 		this.grimoire.choices = stored.grimChoices ?? DEFAULT_SHARE_CHOICES;
 		this.#connect(stored);
 	}
@@ -226,6 +230,7 @@ export class RoomHost {
 		if (this.table.game === game) return;
 		untrack(() => this.#phones.apply(game, this.members)); // Looks the room told before.
 		this.#linked.run(this.code, game);
+		untrack(() => this.storytellers.attach(game));
 		this.table.follow(game, notes);
 	}
 
@@ -276,7 +281,12 @@ export class RoomHost {
 				inbox: true
 			},
 			(m) => this.#receive(m),
-			() => (this.resend(), this.waiting.opened(), this.#news?.opened())
+			() => {
+				this.storytellers.connected();
+				this.resend();
+				this.waiting.opened();
+				this.#news?.opened();
+			}
 		);
 		this.#news ??= new SlowNewsLink((message) => this.send(message), true);
 	}
@@ -335,18 +345,20 @@ export class RoomHost {
 
 	/**
 	 * Makes the room `code` this device's, with its new host key (Room transfer); `slowGame`'s own
-	 * when it came with one, gone to as that game opens.
+	 * when it came with one, gone to as that game opens. `together` with those who run it already.
 	 */
-	adopt(code: string, key: string, slowGame?: GameId): void {
+	adopt(code: string, key: string, slowGame?: GameId, together?: true): void {
 		if (slowGame) return void hostRoom.write({ code, key }, slowGame);
 		this.clearGame();
-		hostRoom.write({ code, key });
+		const others = together && {};
+		hostRoom.write({ code, key, ...(others && { together: others }) });
+		this.storytellers.restore(others);
 		this.#connect({ code, key });
 	}
 
 	#receive(message: ServerMessage): void {
 		this.onMessage?.(message);
-		if (this.waiting.receive(message)) return;
+		if (this.waiting.receive(message) || this.storytellers.receive(message)) return;
 		if (message.type === 'host-view') {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
@@ -397,6 +409,7 @@ export class RoomHost {
 		} else if (['refused', 'closed', 'handed-over'].includes(message.type)) {
 			// The room expired, or this device no longer owns it (another took it over).
 			const passed = message.type === 'handed-over' && message.lobby ? this.code : undefined;
+			this.storytellers.left();
 			this.#forget();
 			this.passed = passed;
 		}
@@ -410,11 +423,12 @@ export class RoomHost {
 
 	/** Tells a room that is back, or new, everything this device has for it. */
 	resend(): void {
+		this.scripts?.opened();
+		if (!this.storytellers.publishes) return this.table.resendEnded();
 		this.table.resend();
 		this.listing.resend();
 		this.spectators.resend();
 		this.grimoire.send();
-		this.scripts?.opened();
 	}
 
 	#forget(): void {
@@ -446,6 +460,7 @@ export class RoomHost {
 		this.nightInfo.clear();
 		this.listing.clear();
 		this.waiting.clear();
+		this.storytellers.clear();
 		this.spectators.clear();
 		this.table.forgetRoles();
 		this.seatLooks.clear();

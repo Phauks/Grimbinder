@@ -44,9 +44,10 @@
 	}
 	let pendingLeave: (() => void) | undefined;
 	let releaseGuard: (() => void) | undefined;
+	// A change to the game keeps the guard: a new one would ask after all as this device is put out.
+	const gameId = $derived(game.gameId);
 	$effect(() => {
 		if (watching) return;
-		const gameId = game.gameId;
 		const release = setLeaveGuard(
 			(leave) => {
 				pendingLeave = leave;

@@ -54,7 +54,8 @@ export interface PlayerMessage {
 	pinned?: true;
 	/**
 	 * Its writer's account as it was sent, in a slow game, whose messages outlast whoever holds a
-	 * seat or the game now: for the account's download and its deletion. No device is sent this.
+	 * seat or the game now: for the account's download and its deletion. Any game's Storytellers'
+	 * too, once there are several, for a report of one. No device is sent this.
 	 */
 	account?: string;
 	/** From before a slow game was handed to another Storyteller, who never gets it. */
@@ -154,10 +155,21 @@ export function addMessage(
 	return { ...room, messages: [...all, message] };
 }
 
-/** Message `id` was sent by someone signed in to `account`, which a slow game's room notes. */
+/** Message `id` was sent by someone signed in to `account`, where the room notes that (`account`). */
 export function signMessage(room: RoomState, id: string, account?: string): RoomState {
-	if (!account || !keepsPrivateChat(room) || !room.messages?.some((m) => m.id === id)) return room;
-	return { ...room, messages: room.messages.map((m) => (m.id === id ? { ...m, account } : m)) };
+	const message = room.messages?.find((m) => m.id === id);
+	const notes = keepsPrivateChat(room) || (!!room.severalRan && message?.fromStoryteller);
+	if (!account || !message || !notes) return room;
+	return { ...room, messages: room.messages!.map((m) => (m === message ? { ...m, account } : m)) };
+}
+
+/** Another Storyteller joins the one on `account`, who wrote all of the Storyteller's messages so far. */
+export function signEarlier(room: RoomState, account: string | undefined): RoomState {
+	if (!account || !room.messages) return room;
+	const messages = room.messages.map((m) =>
+		m.fromStoryteller && !m.account && !m.past ? { ...m, account } : m
+	);
+	return { ...room, messages };
 }
 
 /**

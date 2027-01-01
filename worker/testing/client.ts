@@ -203,6 +203,7 @@ export class RoomPhone {
 			standIn?: true;
 			member?: string;
 			place?: string;
+			inbox?: boolean;
 		} = {}
 	): Promise<RoomPhone> {
 		const answer = await device.get(`/api/room/${code}`, { Upgrade: 'websocket' });

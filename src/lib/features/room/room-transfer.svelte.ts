@@ -34,6 +34,8 @@ class RoomTransferHost {
 	/** The code shown while a transfer is open ("7305 1842"). */
 	code = $state<string>();
 	bringGame = $state(false);
+	/** It adds a Storyteller (plan M237), who runs the game with this device rather than after it. */
+	together = $state(false);
 	/** This device joins the room as a player once it is handed over. */
 	joinAsPlayer = $state(true);
 	#codeHash: string | undefined;
@@ -45,7 +47,8 @@ class RoomTransferHost {
 	}
 
 	/** Opens a transfer with a new code; false when the room can't be reached. */
-	async start(): Promise<boolean> {
+	async start(together = false): Promise<boolean> {
+		this.together = together;
 		const code = makeTransferCode(() => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
 		this.#codeHash = await sha256Hex(code);
 		if (!this.#send()) return false;
@@ -90,19 +93,27 @@ class RoomTransferHost {
 		});
 	}
 
+	/** Asks someone in the room to run it too, on top of the open code; false when it can't be sent. */
+	ask(to: string): boolean {
+		return this.together && this.#send(to);
+	}
+
 	/** Allows, or turns down, the device asking to take over; false when it can't be sent. */
 	answer(allow: boolean): boolean {
 		return roomHost().send({ type: 'answer-transfer', allow });
 	}
 
-	#send(): boolean {
+	#send(to?: string): boolean {
 		const host = roomHost();
 		if (!this.#codeHash) return false;
-		host.grimoire.toTransfer = this.bringGame;
+		const bringGame = this.bringGame && !this.together;
+		host.grimoire.toTransfer = bringGame;
 		return host.send({
 			type: 'open-transfer',
 			codeHash: this.#codeHash,
-			bringGame: this.bringGame
+			bringGame,
+			...(this.together && { together: true as const }),
+			...(to !== undefined && { to })
 		});
 	}
 
@@ -122,16 +133,21 @@ class RoomTransferHost {
 		if (message.type === 'transfer-offer-refused') toast(t('room.transfer.offerFailed'));
 		// Someone in the room became its Storyteller: this device stays in it, on the same screen.
 		if (message.type !== 'handed-over' || message.lobby) return;
-		const room = roomHost().code;
+		const host = roomHost();
+		const room = host.code;
+		// Taken off by another Storyteller, or gone by choice: the room's Storytellers are no news.
+		const together = host.storytellers.together;
 		this.#reset();
 		// Put out of the room (Trevor, 2026-10-28: "when room transfer has occurred, force the
 		// user out"): off the Storyteller's screens, into the room as a player if asked.
-		toast(t('room.transfer.handedOver'));
+		toast(t(together ? 'co-storytellers.left' : 'room.transfer.handedOver'));
 		// The board's leave guard doesn't ask: Room transfer opens from the board's ⋯ menu.
 		leaveWithoutAsking(
 			() =>
 				void goto(
-					this.joinAsPlayer && room ? resolve('/join/[code]', { code: room }) : resolve('/')
+					(this.joinAsPlayer || together) && room
+						? resolve('/join/[code]', { code: room })
+						: resolve('/')
 				)
 		);
 	}
@@ -150,7 +166,7 @@ export function roomTransfer(): RoomTransferHost {
  * Storyteller's device said no.
  */
 export type ClaimProblem =
-	{ kind: 'wrong'; triesLeft: number } | { kind: 'none' } | { kind: 'denied' };
+	{ kind: 'wrong'; triesLeft: number } | { kind: 'none' } | { kind: 'denied' } | { kind: 'adults' };
 
 /**
  * The other side: a device typing the transfer code for room `roomCode`, or, `offered`, one
@@ -186,7 +202,8 @@ export class RoomClaim {
 				key: this.#key,
 				protocol: ROOM_PROTOCOL,
 				builtAt: buildInfo.builtAt,
-				...(offered ? { member: deviceKey(roomCode) } : {})
+				// A player who becomes a Storyteller gives up their seat, so the room knows which is theirs.
+				member: deviceKey(roomCode)
 			},
 			(m) => void this.#heard(m),
 			// A code typed before the socket opened (or while it reconnected) is checked now.
@@ -248,16 +265,26 @@ export class RoomClaim {
 		} else if (message.type === 'transfer-denied') {
 			// The code still works, so the details stay and Take over can ask again.
 			this.taking = false;
-			this.problem = { kind: 'denied' };
+			this.problem = { kind: message.adults ? 'adults' : 'denied' };
 			this.#denied?.(new Error('Turned down'));
 		} else if (message.type === 'transferred') {
 			this.#socket.stop();
+			if ('together' in message) return void this.#taken?.(await this.#joinThem());
 			const gameId = message.grimoire ? await keepGrimoire(message.grimoire) : undefined;
 			const slow = gameId && parseSlowGame(message.slow);
 			if (slow) gameSettings.set(gameId, { slow });
 			roomHost().adopt(this.#roomCode, this.#key, slow ? gameId : undefined);
 			this.#taken?.(gameId);
 		}
+	}
+
+	/** One of the room's Storytellers now: the game they run comes as this device says hello. */
+	async #joinThem(): Promise<GameId | undefined> {
+		const host = roomHost();
+		host.adopt(this.#roomCode, this.#key, undefined, true);
+		const gameId = await host.storytellers.arrives(!!this.details?.game);
+		this.taking = false;
+		return gameId;
 	}
 }
 
@@ -271,7 +298,9 @@ export async function takeRoom(claim: RoomClaim): Promise<boolean> {
 		leaveWithoutAsking(() => void goto(to));
 		return true;
 	} catch {
-		if (!claim.problem) toast(t('room.transfer.takeFailed'));
+		const { together } = claim.details ?? {};
+		if (!claim.problem)
+			toast(t(together ? 'co-storytellers.joinFailed' : 'room.transfer.takeFailed'));
 		return false;
 	}
 }

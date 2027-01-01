@@ -330,6 +330,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'session' }
 			},
 			{
+				// Listed first in Players once a room is open, which the demo never does (plan M237).
+				id: 'second-storyteller',
+				icon: 'players',
+				title: 'showcase.secondStoryteller',
+				line: 'showcase.secondStorytellerLine',
+				target: { demo: 'day', view: 'players' }
+			},
+			{
 				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
 				id: 'waiting-room',
 				icon: 'join',

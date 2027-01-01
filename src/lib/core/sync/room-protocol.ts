@@ -2,6 +2,8 @@
  * The messages devices and the live room exchange (room.ts): what each device sends, and the
  * views the room sends back. Shared by the Worker and the app so both sides agree.
  */
+import type { StorytellersView } from './room-storytellers.ts';
+import type { SharedGameMessage, StorytellersMessage } from './shared-game.ts';
 import type { MoveAsked } from './room-move.ts';
 import type { Maintenance } from '../maintenance/maintenance.ts';
 import type { Alignment, Script } from '#lib/core/data/index.ts';
@@ -402,10 +404,11 @@ export type ClientMessage =
 	 * Opens a room transfer with this code's hash, or changes whether it brings the game. `to`
 	 * hands it to someone in the room, by member id: their phone is told as a friend's is.
 	 */
-	| { type: 'open-transfer'; codeHash: string; bringGame: boolean; to?: string }
+	| { type: 'open-transfer'; codeHash: string; bringGame: boolean; to?: string; together?: boolean }
 	| { type: 'close-transfer' }
 	/** Allows, or turns down, the device asking to take over (`HostView.transfer.asking`). */
 	| { type: 'answer-transfer'; allow: boolean }
+	| StorytellersMessage
 	/**
 	 * Hands the open transfer to a friend in the room, by account (plan F14): their phone is
 	 * told (`transfer-offer`), or this device hears `transfer-offer-refused`.
@@ -493,6 +496,8 @@ export interface VoteTally {
 /** What one player's phone sees: the public table, and their own place in it. */
 export interface PlayerView {
 	type: 'player-view';
+	/** The Storytellers who came to a game others ran, who read this player's chat from then on. */
+	joinedStorytellers?: { name?: string; at: number }[];
 	public?: PublicGameState;
 	/**
 	 * The game on the table, so a phone keeps its notes and guesses per game, not per room or
@@ -640,6 +645,8 @@ export interface RevealView {
 
 export type ServerMessage =
 	| HostView
+	| StorytellersView
+	| SharedGameMessage
 	| RevealView
 	/** The Storyteller stopped sharing the finished grimoire of `gameId` (Share grim, B). */
 	| { type: 'unreveal'; gameId: string }
@@ -685,10 +692,15 @@ export type ServerMessage =
 	| { type: 'transfer'; details: TransferDetails }
 	/** To a device taking over: wrong code, or no transfer open (`triesLeft` 0). */
 	| { type: 'transfer-refused'; triesLeft: number }
-	/** To a device taking over: the Storyteller's device turned it down. */
-	| { type: 'transfer-denied' }
+	/**
+	 * To a device taking over: the Storyteller's device turned it down, or the room did, as a game in
+	 * Public games is only run by `adults` signed in.
+	 */
+	| { type: 'transfer-denied'; adults?: true }
 	/** To the device that took over: the room is its now, with the game when it came along, `slow` for a slow one. */
 	| { type: 'transferred'; grimoire?: SharedGrimoire; slow?: SlowGame }
+	/** The same for one that joined the Storytellers: their game comes as it says hello (`shared-game`). */
+	| { type: 'transferred'; together: true; grimoire?: undefined; slow?: undefined }
 	/**
 	 * To the Storyteller's old device: another device took the room over. `lobby`: someone in the
 	 * room became its Storyteller, so this device stays in it as one of its people.
@@ -722,14 +734,18 @@ export type ServerMessage =
 	/**
 	 * To the Storyteller's device: the room's public listing now, after it changed or when it
 	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in; `age`: the account hasn't
-	 * said it is 18 or over).
+	 * said it is 18 or over; `storytellers`: another of its Storytellers isn't here, signed in and 18
+	 * or over).
 	 */
 	| {
 			type: 'listing';
 			listing: PublicListing | null;
-			refused?: 'sign-in' | 'age' | 'suspended' | 'invalid';
+			refused?: ListingRefusal;
 	  }
 	| { type: 'closed' };
+
+/** Why a game wasn't put in Public games. */
+export type ListingRefusal = 'sign-in' | 'age' | 'suspended' | 'invalid' | 'storytellers';
 
 /**
  * `too-old`: the app must update before it can use the room; the room itself is fine.

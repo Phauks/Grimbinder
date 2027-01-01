@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
-	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+	import { isStoryteller } from '#lib/core/sync/room-voice.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -27,7 +27,7 @@
 	/** A voice channel has no Storyteller to judge it, so it goes to the app's admins (ReportDialog). */
 	const channel = gameCallOf()?.channel;
 	const shown = $derived(
-		member !== STORYTELLER && (channel || !call.moderation.all) && !call.moderation.removed
+		!isStoryteller(member) && (channel || !call.moderation.all) && !call.moderation.removed
 	);
 	const done = $derived(screen ? call.screen.reported : call.reported.includes(member));
 	const text = $derived(
