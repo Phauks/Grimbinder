@@ -33,7 +33,10 @@
 
 	type Sends = TrickParts['pass'][number];
 	const WINS = ['highest', 'lowest', 'second', 'furthest', 'off-suit'] as const;
+	const TO = ['left', 'right', 'across'] as const;
 	const MOST = 30;
+	/** Cards of a hand. */
+	const COUNT_MOST = 20;
 	/** Points that end a game. */
 	const ENDS = [0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 250, 300, 500];
 
@@ -62,7 +65,7 @@
 		wholeDeck(game).map((card) => ({ value: card, label: cardName(game, card) }))
 	);
 	const choices = $derived(
-		['trump', 'wild', 'closed'].includes(name)
+		['trump', 'wild', 'closed', 'double'].includes(name)
 			? suits
 			: name === 'card' || name === 'cards' || name === 'not'
 				? cards
@@ -165,6 +168,72 @@
 				onChange={(card) => setBy(card, 1)}
 				testid="{testid}-add"
 			/>
+		</div>
+	</BuilderRow>
+{:else if name === 'aside'}
+	<BuilderRow {label} {path} wide>
+		<div class="some">
+			<Toggle
+				{label}
+				hideLabel
+				checked={value !== undefined}
+				onChange={(on) => set(on ? {} : undefined)}
+			/>
+			<NumberSelect
+				label={t('trick-designer.asideCount')}
+				max={COUNT_MOST}
+				value={object.count ?? 0}
+				format={(n) => (n ? String(n) : t('trick-designer.half'))}
+				disabled={value === undefined}
+				onchange={(n) => set(n || undefined, 'count')}
+				testid="{testid}-count"
+			/>
+			<Select
+				label={t('trick-designer.asideTo')}
+				value={String(object.to ?? '')}
+				options={[
+					{ value: '', label: t('trick-designer.asideOwn') },
+					...TO.map((to) => ({ value: to, label: t(`trick-designer.to.${to}`) }))
+				]}
+				disabled={value === undefined}
+				onChange={(to) => set(to || undefined, 'to')}
+				testid="{testid}-to"
+			/>
+		</div>
+	</BuilderRow>
+{:else if points && name === 'pairs'}
+	<BuilderRow {label} {path} wide>
+		<div class="some">
+			<Toggle
+				{label}
+				hideLabel
+				checked={value !== undefined}
+				disabled={suits.length < 2}
+				onChange={(on) =>
+					set(on ? { suit: suits[0].value, with: suits[1].value, same: 0, other: 0 } : undefined)}
+			/>
+			{#each ['suit', 'with'] as const as key (key)}
+				<Select
+					label={t(`trick-designer.pair.${key}`)}
+					value={String(object[key] ?? '')}
+					placeholder={t('common.none')}
+					options={suits}
+					disabled={value === undefined}
+					onChange={(suit) => set(suit, key)}
+					testid="{testid}-{key}"
+				/>
+			{/each}
+			{#each ['same', 'other'] as const as key (key)}
+				<NumberSelect
+					label={t(`trick-designer.pair.${key}`)}
+					min={-MOST}
+					max={MOST}
+					value={object[key] ?? 0}
+					disabled={value === undefined}
+					onchange={(n) => set(n, key)}
+					testid="{testid}-{key}"
+				/>
+			{/each}
 		</div>
 	</BuilderRow>
 {:else if points && (name === 'trick' || name === 'none')}

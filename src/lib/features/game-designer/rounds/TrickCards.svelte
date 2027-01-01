@@ -48,7 +48,13 @@
 	function setKind(kind: PowerEffect['kind']) {
 		// Each with what it can't do without.
 		const next: PowerEffect =
-			kind === 'above' ? { kind, rank: 5 } : kind === 'zero' ? { kind, most: 7 } : { kind };
+			kind === 'above'
+				? { kind, rank: 5 }
+				: kind === 'zero'
+					? { kind, most: 7 }
+					: kind === 'lead-suit'
+						? { kind, suit: game.deck.suits[0]?.id ?? '' }
+						: { kind };
 		designer.set([...keys, 'does'], next);
 	}
 
@@ -130,6 +136,15 @@
 							testid="trick-power-rank"
 						/>
 						<Select
+							label={t('trick-designer.suit')}
+							value={does.kind === 'lead-suit' ? does.suit : ''}
+							placeholder={t('common.none')}
+							options={game.deck.suits.map(({ id, many }) => ({ value: id, label: many || id }))}
+							disabled={does.kind !== 'lead-suit'}
+							onChange={(suit) => designer.set([...keys, 'does', 'suit'], suit)}
+							testid="trick-power-suit"
+						/>
+						<Select
 							label={t('trick-designer.exceptFor')}
 							multiple
 							values={does.kind === 'swap' || does.kind === 'redeal' ? [...(does.not ?? [])] : []}
@@ -150,7 +165,7 @@
 								name={setting}
 							/>
 						{/each}
-						{#each ['suits', 'cards', 'trick', 'none', 'noAll'] as setting (setting)}
+						{#each ['suits', 'cards', 'trick', 'none', 'double', 'pairs', 'noAll'] as setting (setting)}
 							<TrickSetting
 								{designer}
 								of="game.twists.points"

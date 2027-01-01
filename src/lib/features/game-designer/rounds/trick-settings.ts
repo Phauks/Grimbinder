@@ -14,6 +14,10 @@ export const PLAY_SETTINGS = [
 	'parity',
 	'flips',
 	'keep',
+	'aside',
+	'show',
+	'pot',
+	'trade',
 	'pass'
 ] as const satisfies readonly (keyof PlayRules)[];
 
@@ -25,5 +29,9 @@ export const POWER_KINDS = [
 	'zero',
 	'any-card',
 	'swap',
-	'redeal'
+	'redeal',
+	'lead-suit',
+	'take',
+	'force',
+	'gather'
 ] as const satisfies readonly PowerEffect['kind'][];
