@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { closePane, openPlayers, sessionSection } from './players.ts';
+import { closePane, openPlayers, settingsWindow } from './players.ts';
 import { messageStoryteller, playerChat, words } from './storyteller-chat.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
@@ -48,7 +48,7 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 
 	// The Storyteller turns them off in Game settings (Trevor, 2026-11-16): the spectator may not send now.
 	await closePane(page);
-	const settings = await sessionSection(page, 'Players’ devices');
+	const settings = await settingsWindow(page, 'Who can come in');
 	const allow = settings.getByRole('checkbox', {
 		name: 'Spectators can message',
 		includeHidden: true

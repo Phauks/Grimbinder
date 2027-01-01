@@ -14,6 +14,9 @@ export const settings = {
 	'settings.groupSetup': 'Bag draw',
 	'settings.groupDay': 'Day',
 	'settings.groupPhones': 'Players’ devices',
+	// A game's own settings, by what they are about (2027-01-01).
+	'settings.groupDayVotes': 'Day and votes',
+	'settings.groupRoom': 'Who can come in',
 	'settings.groupReminders': 'Reminders',
 	'settings.icons': 'Icons',
 	'settings.hosting': 'Hosting',
