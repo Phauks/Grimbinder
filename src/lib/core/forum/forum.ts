@@ -35,7 +35,7 @@ export type ForumBoard = (typeof FORUM_BOARDS)[number];
  * the admins. Those parts stay with the reports (worker/report-box.ts), never in the forum's own
  * store, so no fault in the forum's list can show them.
  */
-export const REQUEST_ASKS = ['fix', 'feature', 'answer'] as const;
+export const REQUEST_ASKS = ['feature', 'fix', 'answer'] as const;
 export type RequestAsk = (typeof REQUEST_ASKS)[number];
 
 /** How far a request is, or a report: `accepted` is To do, and `declined` closes it unbuilt. */

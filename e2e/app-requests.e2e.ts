@@ -12,10 +12,7 @@ import { goTo, openFeedback } from './shell.ts';
 const feedback = (page: Page) => page.getByRole('dialog', { name: 'Feedback' });
 const posts = (page: Page) => page.getByTestId('forum-posts').getByRole('listitem');
 const closeSent = (page: Page) =>
-	page
-		.getByRole('dialog', { name: 'See what’s sent' })
-		.getByRole('button', { name: 'Close' })
-		.tap();
+	page.getByRole('dialog', { name: 'App Details' }).getByRole('button', { name: 'Close' }).tap();
 /** The form scrolls under its buttons on a phone; its end is where nothing may be left under them. */
 const toFormEnd = (form: Locator) =>
 	form.getByRole('button', { name: 'Report it instead' }).scrollIntoViewIfNeeded();
@@ -43,13 +40,13 @@ test('feedback posted in the forum opens as a request, and an admin says how far
 	// Typing starts at once, and what was typed is still there after closing the window.
 	await expect(form.getByRole('textbox', { name: 'Title' })).toBeFocused();
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Post' }).fill('I paused the timer.');
+	await form.getByRole('textbox', { name: 'Details' }).fill('I paused the timer.');
 	await page.keyboard.press('Escape');
 	await expect(form).toBeHidden();
 	await page.reload();
 	await openFeedback(page);
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue(title);
-	await expect(form.getByRole('textbox', { name: 'Post' })).toHaveValue('I paused the timer.');
+	await expect(form.getByRole('textbox', { name: 'Details' })).toHaveValue('I paused the timer.');
 
 	// It says who can read it, and problem details are for a fix.
 	const readers = form.getByTestId('request-readers');
@@ -57,12 +54,12 @@ test('feedback posted in the forum opens as a request, and an admin says how far
 	const details = form.getByLabel('Include problem details');
 	await expect(details).toBeChecked();
 	await form.getByRole('combobox', { name: 'Ask for' }).tap();
-	await expect(page.getByRole('option')).toHaveText(['A fix', 'A new feature', 'An answer']);
-	await page.getByRole('option', { name: 'A new feature' }).tap();
+	await expect(page.getByRole('option')).toHaveText(['New Feature', 'Bug Fix', 'General Question']);
+	await page.getByRole('option', { name: 'New Feature' }).tap();
 	await expect(details).toBeDisabled();
 	await expect(details).not.toBeChecked();
 	await form.getByRole('combobox', { name: 'Ask for' }).tap();
-	await page.getByRole('option', { name: 'A fix' }).tap();
+	await page.getByRole('option', { name: 'Bug Fix' }).tap();
 	await expect(details).toBeChecked();
 	await expect(form.getByRole('textbox', { name: 'Contact' })).toHaveCount(0);
 	await toFormEnd(form);
@@ -142,15 +139,15 @@ test('feedback can stay between its writer and the admins, at any age', async ({
 	await openFeedback(page);
 	const form = feedback(page);
 	// Without a yes to 18 it starts private; the forum takes one.
-	const keep = form.getByLabel('Keep it between me and the admins');
+	const keep = form.getByRole('radio', { name: 'Private' });
 	await expect(keep).toBeChecked();
-	await form.getByText('Keep it between me and the admins').tap();
+	await form.getByText('Public', { exact: true }).tap();
 	const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
 	await adult.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(keep).toBeChecked();
 	await expect(form.getByTestId('request-readers')).toContainText('Only you and the admins');
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Post' }).fill('For the same month.');
+	await form.getByRole('textbox', { name: 'Details' }).fill('For the same month.');
 	await form.getByRole('button', { name: 'Send' }).tap();
 	await form.getByRole('button', { name: 'Open' }).tap();
 	await expect(page).toHaveURL(/\/forum\/request\/\d+$/);
@@ -197,7 +194,7 @@ test('feedback sent signed out goes to the admins, and something harmful to Repo
 	await page.goto('/');
 	await openFeedback(page);
 	const form = feedback(page);
-	await expect(form.getByLabel('Keep it between me and the admins')).toBeDisabled();
+	await expect(form.getByRole('radio', { name: 'Public' })).toBeDisabled();
 	await expect(form.getByTestId('request-readers')).toContainText('Only the admins can read this');
 	await form.getByRole('button', { name: 'Report it instead' }).tap();
 	const report = page.getByRole('dialog', { name: 'Report' });
@@ -208,7 +205,7 @@ test('feedback sent signed out goes to the admins, and something harmful to Repo
 
 	await openFeedback(page);
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Post' }).fill('It said try again.');
+	await form.getByRole('textbox', { name: 'Details' }).fill('It said try again.');
 	await form.getByRole('textbox', { name: 'Contact' }).fill('me on Discord');
 	await toFormEnd(form);
 	await expectNothingCovered(page);
@@ -246,9 +243,9 @@ test('a new post on App requests can be kept from the forum', async ({ page }) =
 	await expect(form.getByRole('combobox', { name: 'Game' })).toHaveCount(0);
 	await expect(form.getByRole('combobox', { name: 'Ask for' })).toBeVisible();
 	await form.getByRole('textbox', { name: 'Title' }).fill('More clocks');
-	await form.getByRole('textbox', { name: 'Post' }).fill('Two at once.');
+	await form.getByRole('textbox', { name: 'Details' }).fill('Two at once.');
 	await expect(form.getByRole('button', { name: 'Post', exact: true })).toBeEnabled();
-	await form.getByText('Keep it between me and the admins').tap();
+	await form.getByText('Private', { exact: true }).tap();
 	await toFormEnd(form);
 	await expectNothingCovered(page);
 	await form.getByRole('button', { name: 'Send' }).tap();
@@ -271,9 +268,9 @@ test('feedback from the board carries its script, for its sender and the admins 
 
 	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Post' }).fill('The Card Counter counts wrong.');
+	await form.getByRole('textbox', { name: 'Details' }).fill('The Card Counter counts wrong.');
 	await expect(form.getByLabel('Include the script')).toBeChecked();
-	await form.getByRole('button', { name: 'See what’s sent' }).tap();
+	await form.getByRole('button', { name: 'App Details' }).tap();
 	await expect(page.getByTestId('report-script')).toHaveText('First Round');
 	await closeSent(page);
 	await form.getByRole('button', { name: 'Send' }).tap();
@@ -304,14 +301,14 @@ test('feedback sent mid-game can carry the game, which opens as a copy to step t
 
 	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Post' }).fill('The Card Counter counts wrong.');
+	await form.getByRole('textbox', { name: 'Details' }).fill('The Card Counter counts wrong.');
 	// It holds the players' names and notes, so it goes only when turned on.
 	const include = form.getByLabel('Include this game');
 	await expect(include).not.toBeChecked();
 	// The whole row is the switch's tap target.
 	await form.getByText('Include this game', { exact: true }).tap();
 	await expect(include).toBeChecked();
-	await form.getByRole('button', { name: 'See what’s sent' }).tap();
+	await form.getByRole('button', { name: 'App Details' }).tap();
 	await expect(page.getByTestId('report-game')).toHaveText('First Round');
 	await closeSent(page);
 	await form.getByRole('button', { name: 'Send' }).tap();
@@ -344,8 +341,8 @@ test('the Library script popup has Submit feedback, and the player view reports 
 	const form = page.getByRole('dialog', { name: 'Feedback' });
 	// It asks for a fix, titled with the script, the script going with it.
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Storm Front: ');
-	await expect(form.getByRole('combobox', { name: 'Ask for' })).toContainText('A fix');
-	await form.getByRole('button', { name: 'See what’s sent' }).tap();
+	await expect(form.getByRole('combobox', { name: 'Ask for' })).toContainText('Bug Fix');
+	await form.getByRole('button', { name: 'App Details' }).tap();
 	await expect(page.getByTestId('report-script')).toHaveText('Storm Front');
 	await closeSent(page);
 	await form.getByRole('button', { name: 'Cancel' }).tap();
@@ -358,6 +355,6 @@ test('the Library script popup has Submit feedback, and the player view reports 
 	// The form takes the script on screen as it opens, so the script has to be on screen first.
 	await expect(page.getByRole('main').getByText('Storm Front').first()).toBeVisible();
 	await openFeedback(page);
-	await form.getByRole('button', { name: 'See what’s sent' }).tap();
+	await form.getByRole('button', { name: 'App Details' }).tap();
 	await expect(page.getByTestId('report-script')).toHaveText('Storm Front');
 });
