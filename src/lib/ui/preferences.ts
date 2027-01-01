@@ -27,8 +27,14 @@ import {
 } from '#lib/ui/token/token-appearance.ts';
 import { parseSavedReplies } from '#lib/ui/saved-replies.ts';
 import type { Theme } from '#lib/ui/themes/types.ts';
+import {
+	BOOK_LOOKS,
+	isBookLook,
+	knownBookColors,
+	type BookLook,
+	type OwnBookColors
+} from '#lib/core/themes/book-looks.ts';
 import { DEFAULT_STYLES, knownStyles, type ThemeStyles } from '#lib/core/themes/styles.ts';
-import { BOOK_LOOKS, type BookLook } from '#lib/ui/themes/ledger/look-ids.ts';
 import { parseColors, type CustomColors } from '#lib/ui/themes/colors.ts';
 import {
 	DAY_SECONDS_PER_ALIVE,
@@ -57,8 +63,10 @@ export interface Preferences {
 	colors: CustomColors;
 	/** Button, tab and heading styles the user picked in place of the theme's. */
 	styles: Partial<ThemeStyles>;
-	/** The look picked for the book and the leather round a game's screen (M241); null, none. */
+	/** The look picked for the book and the leather round a game's screen (M241); null, the theme's. */
 	bookLook: BookLook | null;
+	/** The colours changed in each look, kept apart so a press on another look loses none. */
+	bookColors: Partial<Record<BookLook, OwnBookColors>>;
 	/**
 	 * The user's font for each role; a missing role uses the theme's font. A font picked on
 	 * purpose is kept even when it is the theme's own, so nothing else can replace it.
@@ -430,6 +438,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	colors: {},
 	styles: {},
 	bookLook: null,
+	bookColors: {},
 	fonts: {},
 	creatorFonts: true,
 	textScale: 1,
@@ -497,6 +506,17 @@ function oneOf<T extends string>(values: readonly T[], input: unknown, fallback:
 	return (values as readonly unknown[]).includes(input) ? (input as T) : fallback;
 }
 
+/** Each look's own colours, a look without any left out. */
+function parseBookColors(raw: unknown): Preferences['bookColors'] {
+	const input = isRecord(raw) ? raw : {};
+	const looks: Preferences['bookColors'] = {};
+	for (const look of BOOK_LOOKS) {
+		const colors = knownBookColors(input[look]);
+		if (Object.keys(colors).length) looks[look] = colors;
+	}
+	return looks;
+}
+
 /** Builds valid preferences from anything (hand edits, garbage). */
 export function parsePreferences(raw: unknown): Preferences {
 	const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -513,7 +533,8 @@ export function parsePreferences(raw: unknown): Preferences {
 		themeId: isThemeId(input.themeId) ? input.themeId : DEFAULT_PREFERENCES.themeId,
 		colors: parseColors(input.colors),
 		styles: knownStyles(input.styles),
-		bookLook: BOOK_LOOKS.find((look) => look === input.bookLook) ?? null,
+		bookLook: isBookLook(input.bookLook) ? input.bookLook : null,
+		bookColors: parseBookColors(input.bookColors),
 		fonts: parseFonts(input),
 		creatorFonts: input.creatorFonts !== false,
 		tapToSee: input.tapToSee === true,

@@ -19,7 +19,9 @@ const pick = <K extends keyof Preferences>(...keys: K[]): Pick<Preferences, K> =
  */
 export const resets = {
 	theme: () =>
-		preferences.update(pick('themeId', 'colors', 'styles', 'bookLook', 'animations', 'shaders')),
+		preferences.update(
+			pick('themeId', 'colors', 'styles', 'bookLook', 'bookColors', 'animations', 'shaders')
+		),
 	text: () =>
 		preferences.update({
 			// Every font: Text's Font sets the tokens' too.

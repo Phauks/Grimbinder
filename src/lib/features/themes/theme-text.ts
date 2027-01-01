@@ -13,14 +13,26 @@ const colorName = (token: SemanticToken) => {
 	return t((inSettings ? `settings.color.${name}` : `themes.color.${name}`) as PlainMessageKey);
 };
 
-/** One pair that can't be read: "Muted text on Background: 2.1:1, under 4.5:1". */
-export const clashText = ({ text, background, ratio }: ThemeClash) =>
+const pairText = ({ text, background, ratio }: ThemeClash, name: typeof colorName) =>
 	t('settings.colorContrastPair', {
-		text: colorName(text),
-		background: colorName(background),
+		text: name(text),
+		background: name(background),
 		// Rounded down, so one just under never reads as enough.
 		ratio: intl.number(Math.floor(ratio * 10) / 10, { maximumFractionDigits: 1 })
 	});
+
+/** One pair that can't be read: "Muted text on Background: 2.1:1, under 4.5:1". */
+export const clashText = (clash: ThemeClash) => pairText(clash, colorName);
+
+/** The book's own names for what a person sets there. */
+const IN_BOOK: Partial<Record<SemanticToken, PlainMessageKey>> = {
+	'--on-surface': 'settings.theme.bookInk',
+	'--surface': 'settings.theme.bookPage',
+	'--heading': 'settings.theme.bookHeading'
+};
+/** The same of the book's page: "Ink on Page: 2.1:1, under 4.5:1". */
+export const bookClashText = (clash: ThemeClash) =>
+	pairText(clash, (token) => (IN_BOOK[token] ? t(IN_BOOK[token]) : colorName(token)));
 
 /** Why a file isn't a theme, a line for each thing to fix. */
 export const themeProblem = (read: Extract<ThemeRead, { ok: false }>): string[] => [
