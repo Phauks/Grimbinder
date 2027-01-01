@@ -203,6 +203,7 @@ export class RoomPhone {
 			standIn?: true;
 			member?: string;
 			place?: string;
+			game?: string;
 			inbox?: boolean;
 		} = {}
 	): Promise<RoomPhone> {

@@ -2,6 +2,7 @@
 import { ROOM_PING, ROOM_PONG } from '../src/lib/core/sync/room-ping.ts';
 import type { RefusedReason } from '../src/lib/core/sync/room-protocol.ts';
 import type { ServerMessage } from '../src/lib/core/sync/room.ts';
+import { wholeContext } from './town-context.ts';
 
 /** A link's ticket, and until when it works. */
 export interface MoveOffer {
@@ -24,18 +25,27 @@ export type Attachment =
 	 * `id`: which of the room's Storytellers it is; `co`: not the first one, so they have a speaker id
 	 * of their own in the call; `at`: what they have open (room-storytellers.ts).
 	 */
+	/** `inTown`: the town they have open, or the player is in, past the first (room-game-towns.ts). */
 	| {
 			role: 'host';
 			id: string;
 			co?: true;
 			at?: string;
+			inTown?: number;
 			showing?: boolean;
 			voice?: true;
 			waiting?: { voice?: true; inside?: true };
 			scripts?: true;
 			move?: MoveOffer;
 	  }
-	| { role: 'player'; memberId: string; showing?: boolean; voice?: true; move?: MoveOffer }
+	| {
+			role: 'player';
+			memberId: string;
+			inTown?: number;
+			showing?: boolean;
+			voice?: true;
+			move?: MoveOffer;
+	  }
 	/**
 	 * Someone waiting to be let in (room-waiting.ts): not a member, so sent nothing meant for the
 	 * room. `voice`: in the waiting room's own call.
@@ -121,10 +131,12 @@ export function refuseRemoved(ws: WebSocket): void {
 
 /** The sockets of one member's phone, which may have the room open more than once. */
 export function memberSockets(ctx: DurableObjectState, memberId: string): WebSocket[] {
-	return ctx.getWebSockets().filter((socket) => {
-		const who = socket.deserializeAttachment() as Attachment | null;
-		return who?.role === 'player' && who.memberId === memberId;
-	});
+	return wholeContext(ctx)
+		.getWebSockets()
+		.filter((socket) => {
+			const who = socket.deserializeAttachment() as Attachment | null;
+			return who?.role === 'player' && who.memberId === memberId;
+		});
 }
 
 /** Admins watching from Live games now, leaving out one that is going. */
@@ -165,18 +177,20 @@ export function closeAdmin(ctx: DurableObjectState, account: string): void {
 	tellAdminWatching(ctx);
 }
 
-/** Whether the Storyteller's device is connected now, leaving out one that is going. */
+/** Whether a Storyteller's device is connected now, whichever town it has open, leaving out one that is going. */
 export function hostConnected(ctx: DurableObjectState, going?: WebSocket): boolean {
-	return ctx.getWebSockets().some((socket) => {
-		const who = socket.deserializeAttachment() as Attachment | null;
-		return who?.role === 'host' && socket !== going && socket.readyState === WebSocket.OPEN;
-	});
+	return wholeContext(ctx)
+		.getWebSockets()
+		.some((socket) => {
+			const who = socket.deserializeAttachment() as Attachment | null;
+			return who?.role === 'host' && socket !== going && socket.readyState === WebSocket.OPEN;
+		});
 }
 
 /** The members with a phone connected now, leaving out one that is going. */
 export function presentMembers(ctx: DurableObjectState, going?: WebSocket): Set<string> {
 	const ids = new Set<string>();
-	for (const socket of ctx.getWebSockets()) {
+	for (const socket of wholeContext(ctx).getWebSockets()) {
 		const who = socket.deserializeAttachment() as Attachment | null;
 		if (who?.role === 'player' && socket !== going && socket.readyState === WebSocket.OPEN)
 			ids.add(who.memberId);

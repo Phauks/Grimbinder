@@ -7,7 +7,8 @@
  * link (`SharedGrimoire`) or players' own characters (`RoomRoles`). Phones ask (a name, a seat); the Storyteller approves, and only
  * then does the grimoire change, through its own commands.
  */
-import { isShared, type StorytellersRoom } from './room-storytellers.ts';
+import type { StorytellersRoom } from './room-storytellers.ts';
+import { townPlace, type GameTownsRoom } from './room-game-towns.ts';
 import { isAlignmentId, type Alignment } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
@@ -109,6 +110,8 @@ export interface RoomMember {
 	name?: string;
 	/** The seat the Storyteller approved, in the current game. */
 	seatId?: SeatId;
+	/** The town that seat is in, or they were last in, past the first (room-game-towns.ts). */
+	inTown?: number;
 	/**
 	 * The avatar and frame the player picked on their phone (plan R6, L4). Purely decorative,
 	 * so no approval: the Storyteller's device puts them on the member's seat.
@@ -140,7 +143,7 @@ export interface RoomMember {
 	channel?: ChannelStanding;
 }
 
-export interface RoomState extends SlowRoomState, StandInRoom, StorytellersRoom {
+export interface RoomState extends SlowRoomState, StandInRoom, StorytellersRoom, GameTownsRoom {
 	/** The stored shape's version (room-state.ts). */
 	schemaVersion?: number;
 	/** SHA-256 (hex) of the Storyteller's host key; the first one's, with several (room-storytellers.ts). */
@@ -382,6 +385,7 @@ export function playerView(
 	const view: PlayerView = {
 		...guessView(room, memberId),
 		...followView(room, memberId),
+		...townPlace(room),
 		type: 'player-view',
 		me,
 		takenSeats: room.members.flatMap((m) => (m.seatId ? [m.seatId] : [])),
@@ -404,8 +408,8 @@ export function playerView(
 		const mine = room.feedback?.find((f) => f.memberId === memberId);
 		if (mine) view.feedback = mine.feedback;
 	}
-	if (isShared(room))
-		view.joinedStorytellers = room.coStorytellers!.map(({ name, since: at }) => ({ at, name }));
+	if (room.coStorytellers?.length)
+		view.joinedStorytellers = room.coStorytellers.map(({ name, since: at }) => ({ at, name }));
 	if (room.choosing) view.choosing = true;
 	if (room.seatingOpen) view.seatingOpen = true;
 	if (room.art) view.art = room.art;
