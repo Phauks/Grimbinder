@@ -77,7 +77,7 @@ describe('navigation', () => {
 		expect(sectionOf(groups, '/library')).toBe('workshop');
 		expect(sectionOf(groups, '/workshop/abc123')).toBe('workshop');
 		expect(sectionOf(groups, '/messages/abc')).toBe('social');
-		expect(sectionOf(groups, '/extensions/obs-studio')).toBe('social');
+		expect(sectionOf(groups, '/extensions/obs-studio')).toBe('app');
 		expect(sectionOf(groups, '/history')).toBe('you');
 		expect(sectionOf(groups, '/about')).toBe('app');
 		expect(sectionOf(groups, '/faq')).toBe('help');
@@ -140,19 +140,12 @@ describe('navigation', () => {
 		// Gone once everything is open.
 		expect(ids(true, true, 'alpha')).toBeUndefined();
 		expect(ids(false, false, 'app')).not.toContain('plans');
-		expect(ids(false, false, 'social')).toEqual([
-			'messages',
-			'friends',
-			'groups',
-			'extensions',
-			'rulings'
-		]);
+		expect(ids(false, false, 'social')).toEqual(['messages', 'friends', 'groups', 'rulings']);
 		expect(ids(false, true, 'app')?.slice(0, 2)).toEqual(['plans', 'support']);
 		expect(ids(false, true, 'social')).toEqual([
 			'messages',
 			'friends',
 			'groups',
-			'extensions',
 			'rulings',
 			'forum'
 		]);
