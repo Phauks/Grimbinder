@@ -5,12 +5,11 @@
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { askedFrom } from './ask-draft.svelte.ts';
+	import PickAnswer from './PickAnswer.svelte';
 	import RulingAnswer from './RulingAnswer.svelte';
 	import RulingPeople from './RulingPeople.svelte';
 	import {
@@ -75,11 +74,6 @@
 		});
 </script>
 
-{#snippet item({ value, label }: { value: string; label: string })}
-	{label}
-	<CountBadge count={votes(value)} />
-{/snippet}
-
 <section data-testid="open-ruling">
 	<p class="question">{asked.text}</p>
 	<div class="people">
@@ -94,12 +88,11 @@
 		</ul>
 	{:else}<NoneState testid="ruling-no-answers" icon="faq" text={t('none.answers')} />{/if}
 	{#if asked.picks.length}
-		<ChoiceGroup
+		<PickAnswer
 			label={t('rulings.yours')}
-			layout="joined"
+			picks={asked.picks}
 			value={ruling}
-			options={asked.picks.map((pick) => ({ value: pick, label: pick }))}
-			{item}
+			{votes}
 			onChange={(pick) => (typed = pick)}
 		/>
 	{:else}

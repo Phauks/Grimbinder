@@ -41,7 +41,8 @@
 			your account.
 		</li>
 		<li>
-			Each question: who asked it, its words, which game it is, the script's name, how many players
+			Each question: who asked it, its words, the answers to choose from (which can be the seats by
+			number or the script's characters), which game it is, the script's name, how many players
 			there are, the night or day, who it went to, how the Storyteller ruled, and which live room it
 			was asked from, which nobody is shown.
 		</li>
