@@ -27,6 +27,7 @@ import ph_arrows_left_right_thin from '~icons/ph/arrows-left-right-thin';
 import ph_arrows_out_thin from '~icons/ph/arrows-out-thin';
 import ph_arrows_out_cardinal_thin from '~icons/ph/arrows-out-cardinal-thin';
 import ph_arrows_out_line_horizontal_thin from '~icons/ph/arrows-out-line-horizontal-thin';
+import ph_arrows_out_simple_thin from '~icons/ph/arrows-out-simple-thin';
 import ph_arrows_split_thin from '~icons/ph/arrows-split-thin';
 import ph_bag_simple_thin from '~icons/ph/bag-simple-thin';
 import ph_beer_bottle_thin from '~icons/ph/beer-bottle-thin';
@@ -191,6 +192,7 @@ import ph_lock_open_thin from '~icons/ph/lock-open-thin';
 import ph_lock_simple_thin from '~icons/ph/lock-simple-thin';
 import ph_lock_simple_open_thin from '~icons/ph/lock-simple-open-thin';
 import ph_magnifying_glass_thin from '~icons/ph/magnifying-glass-thin';
+import ph_magnifying_glass_plus_thin from '~icons/ph/magnifying-glass-plus-thin';
 import ph_map_pin_thin from '~icons/ph/map-pin-thin';
 import ph_map_trifold_thin from '~icons/ph/map-trifold-thin';
 import ph_mask_happy_thin from '~icons/ph/mask-happy-thin';
@@ -369,6 +371,7 @@ const icons: IconMap = {
 	'ph:arrows-out-thin': ph_arrows_out_thin,
 	'ph:arrows-out-cardinal-thin': ph_arrows_out_cardinal_thin,
 	'ph:arrows-out-line-horizontal-thin': ph_arrows_out_line_horizontal_thin,
+	'ph:arrows-out-simple-thin': ph_arrows_out_simple_thin,
 	'ph:arrows-split-thin': ph_arrows_split_thin,
 	'ph:bag-simple-thin': ph_bag_simple_thin,
 	'ph:beer-bottle-thin': ph_beer_bottle_thin,
@@ -533,6 +536,7 @@ const icons: IconMap = {
 	'ph:lock-simple-thin': ph_lock_simple_thin,
 	'ph:lock-simple-open-thin': ph_lock_simple_open_thin,
 	'ph:magnifying-glass-thin': ph_magnifying_glass_thin,
+	'ph:magnifying-glass-plus-thin': ph_magnifying_glass_plus_thin,
 	'ph:map-pin-thin': ph_map_pin_thin,
 	'ph:map-trifold-thin': ph_map_trifold_thin,
 	'ph:mask-happy-thin': ph_mask_happy_thin,

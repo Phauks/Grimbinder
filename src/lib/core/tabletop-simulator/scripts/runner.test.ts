@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ROLL_MS } from '../../open-table/live-parts.ts';
 import type { Piece } from '../../open-table/pieces.ts';
 import { changedButtons, type ScriptButton } from '../../open-table/script-buttons.ts';
 import type { Json } from '../save-json.ts';
@@ -119,7 +120,7 @@ describe("a table's scripts", () => {
 			[die]
 		);
 		expect(said()).toEqual(['Dice 2 6', 'true', 'false']);
-		wait(1000);
+		wait(ROLL_MS + 100);
 		expect(said().slice(3)).toEqual(['shaken by Red', 'true', '3']);
 		expect([...pieces.values()][0].die).toMatchObject({ sides: 6, up: 2, rolls: 1 });
 	});

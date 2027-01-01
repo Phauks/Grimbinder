@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { ROLL_MS, upFace, upWords, type Die } from '#lib/core/open-table/live-parts.ts';
+	import { upFace, upWords, type Die } from '#lib/core/open-table/live-parts.ts';
 	import { pieceInk } from '#lib/core/open-table/piece-colours.ts';
 	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
@@ -10,12 +10,14 @@
 	/**
 	 * A die of the open table with the side that is up, in its own colour: dots on a plain die of
 	 * six sides, a number on the others, and the picture or the words its maker put there instead.
-	 * Each new roll tumbles it past other sides before it stops.
+	 * Each new roll tumbles it past other sides before it stops. It is what a device shows that
+	 * can't draw solid ones (DiceLayer).
 	 */
 	let { die, colour }: { die: Die; colour: string } = $props();
 	const room = tableRoomOf();
 
-	/** How long each side shows on the way. */
+	/** How long it tumbles, and how long each side shows on the way. */
+	const TUMBLE_MS = 900;
 	const PASSING_MS = 90;
 	let passing = $state<number>();
 	const rolls = $derived(die.rolls ?? 0);
@@ -36,7 +38,7 @@
 		const stop = setTimeout(() => {
 			clearInterval(pass);
 			passing = undefined;
-		}, ROLL_MS);
+		}, TUMBLE_MS);
 		return () => {
 			clearInterval(pass);
 			clearTimeout(stop);
@@ -55,7 +57,7 @@
 	const marked = $derived(die.sides > 8 && /^[69]$/.test(words));
 </script>
 
-<span class="die" data-rolling={passing !== undefined || undefined} style:--roll="{ROLL_MS}ms">
+<span class="die" data-rolling={passing !== undefined || undefined} style:--roll="{TUMBLE_MS}ms">
 	<svg viewBox="0 0 100 100" style:color={pieceInk(colour)} aria-hidden="true">
 		<path d={shape.outline} fill={colour} class="body" />
 		<path d={shape.edges} class="edges" />

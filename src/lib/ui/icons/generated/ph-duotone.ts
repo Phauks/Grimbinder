@@ -27,6 +27,7 @@ import ph_arrows_left_right_duotone from '~icons/ph/arrows-left-right-duotone';
 import ph_arrows_out_duotone from '~icons/ph/arrows-out-duotone';
 import ph_arrows_out_cardinal_duotone from '~icons/ph/arrows-out-cardinal-duotone';
 import ph_arrows_out_line_horizontal_duotone from '~icons/ph/arrows-out-line-horizontal-duotone';
+import ph_arrows_out_simple_duotone from '~icons/ph/arrows-out-simple-duotone';
 import ph_arrows_split_duotone from '~icons/ph/arrows-split-duotone';
 import ph_bag_simple_duotone from '~icons/ph/bag-simple-duotone';
 import ph_beer_bottle_duotone from '~icons/ph/beer-bottle-duotone';
@@ -191,6 +192,7 @@ import ph_lock_open_duotone from '~icons/ph/lock-open-duotone';
 import ph_lock_simple_duotone from '~icons/ph/lock-simple-duotone';
 import ph_lock_simple_open_duotone from '~icons/ph/lock-simple-open-duotone';
 import ph_magnifying_glass_duotone from '~icons/ph/magnifying-glass-duotone';
+import ph_magnifying_glass_plus_duotone from '~icons/ph/magnifying-glass-plus-duotone';
 import ph_map_pin_duotone from '~icons/ph/map-pin-duotone';
 import ph_map_trifold_duotone from '~icons/ph/map-trifold-duotone';
 import ph_mask_happy_duotone from '~icons/ph/mask-happy-duotone';
@@ -369,6 +371,7 @@ const icons: IconMap = {
 	'ph:arrows-out-duotone': ph_arrows_out_duotone,
 	'ph:arrows-out-cardinal-duotone': ph_arrows_out_cardinal_duotone,
 	'ph:arrows-out-line-horizontal-duotone': ph_arrows_out_line_horizontal_duotone,
+	'ph:arrows-out-simple-duotone': ph_arrows_out_simple_duotone,
 	'ph:arrows-split-duotone': ph_arrows_split_duotone,
 	'ph:bag-simple-duotone': ph_bag_simple_duotone,
 	'ph:beer-bottle-duotone': ph_beer_bottle_duotone,
@@ -533,6 +536,7 @@ const icons: IconMap = {
 	'ph:lock-simple-duotone': ph_lock_simple_duotone,
 	'ph:lock-simple-open-duotone': ph_lock_simple_open_duotone,
 	'ph:magnifying-glass-duotone': ph_magnifying_glass_duotone,
+	'ph:magnifying-glass-plus-duotone': ph_magnifying_glass_plus_duotone,
 	'ph:map-pin-duotone': ph_map_pin_duotone,
 	'ph:map-trifold-duotone': ph_map_trifold_duotone,
 	'ph:mask-happy-duotone': ph_mask_happy_duotone,

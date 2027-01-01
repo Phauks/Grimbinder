@@ -10,6 +10,7 @@ import ph_arrow_line_right from '~icons/ph/arrow-line-right';
 import ph_arrow_right from '~icons/ph/arrow-right';
 import ph_arrow_u_up_left from '~icons/ph/arrow-u-up-left';
 import ph_arrow_u_up_right from '~icons/ph/arrow-u-up-right';
+import ph_arrows_out_simple from '~icons/ph/arrows-out-simple';
 import ph_bag_simple from '~icons/ph/bag-simple';
 import ph_beer_bottle from '~icons/ph/beer-bottle';
 import ph_binoculars from '~icons/ph/binoculars';
@@ -151,6 +152,7 @@ const icons: IconMap = {
 	'ph:arrow-right': ph_arrow_right,
 	'ph:arrow-u-up-left': ph_arrow_u_up_left,
 	'ph:arrow-u-up-right': ph_arrow_u_up_right,
+	'ph:arrows-out-simple': ph_arrows_out_simple,
 	'ph:bag-simple': ph_bag_simple,
 	'ph:beer-bottle': ph_beer_bottle,
 	'ph:binoculars': ph_binoculars,

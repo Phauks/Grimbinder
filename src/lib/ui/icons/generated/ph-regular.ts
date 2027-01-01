@@ -108,6 +108,7 @@ import ph_list_magnifying_glass from '~icons/ph/list-magnifying-glass';
 import ph_lock_simple from '~icons/ph/lock-simple';
 import ph_lock_simple_open from '~icons/ph/lock-simple-open';
 import ph_magnifying_glass from '~icons/ph/magnifying-glass';
+import ph_magnifying_glass_plus from '~icons/ph/magnifying-glass-plus';
 import ph_map_pin from '~icons/ph/map-pin';
 import ph_map_trifold from '~icons/ph/map-trifold';
 import ph_mask_happy from '~icons/ph/mask-happy';
@@ -311,6 +312,7 @@ const icons: IconMap = {
 	'ph:lock-simple': ph_lock_simple,
 	'ph:lock-simple-open': ph_lock_simple_open,
 	'ph:magnifying-glass': ph_magnifying_glass,
+	'ph:magnifying-glass-plus': ph_magnifying_glass_plus,
 	'ph:map-pin': ph_map_pin,
 	'ph:map-trifold': ph_map_trifold,
 	'ph:mask-happy': ph_mask_happy,

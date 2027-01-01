@@ -17,7 +17,16 @@ export const TABLE_SIZE: Readonly<Size> = { width: 160, height: 100 };
 /** One opened from a file is as big as its pieces need, up to this. */
 export const MAX_TABLE_SIZE: Readonly<Size> = { width: 800, height: 500 };
 
-export const PIECE_SHAPES = ['card', 'token', 'board', 'bag', 'die', 'counter', 'clock'] as const;
+export const PIECE_SHAPES = [
+	'card',
+	'token',
+	'board',
+	'bag',
+	'die',
+	'tray',
+	'counter',
+	'clock'
+] as const;
 export type PieceShape = (typeof PIECE_SHAPES)[number];
 
 /** Each shape's size on the table, in its units. */
@@ -27,9 +36,13 @@ export const PIECE_SIZE: Readonly<Record<PieceShape, Size>> = {
 	board: { width: 60, height: 40 },
 	bag: { width: 12, height: 12 },
 	die: { width: 7, height: 7 },
+	tray: { width: 60, height: 42 },
 	counter: { width: 18, height: 9 },
 	clock: { width: 18, height: 9 }
 };
+
+/** How wide the sides of a dice tray are. */
+export const TRAY_RIM = 2;
 
 export const MAX_PIECES = 400;
 /** The most a pile holds, and the most pieces in a bag. */
@@ -222,7 +235,8 @@ export const handOf = (pieces: Iterable<Piece>, member: string): OwnPiece[] =>
 /** Whether a piece of this shape can be in a hand, and in a pile. */
 export const canHold = (shape: PieceShape): boolean => shape === 'card' || shape === 'token';
 /** Whether a piece of this shape can be put in a bag. */
-export const canBag = (shape: PieceShape): boolean => shape !== 'bag' && shape !== 'board';
+export const canBag = (shape: PieceShape): boolean =>
+	shape !== 'bag' && shape !== 'board' && shape !== 'tray';
 /** Whether it has another side, so it can be turned over. */
 export const hasBack = (shape: PieceShape): boolean => canHold(shape) || shape === 'board';
 /** Whether it can be turned round: a bag and a die look the same from every side. */
@@ -241,11 +255,13 @@ export function canStack(
 	);
 }
 
+/** What lies under the rest: a board, then a dice tray. */
+const UNDER: Partial<Record<PieceShape, number>> = { board: 2, tray: 1 };
 /** The order pieces are drawn in, from the bottom up. */
 export const drawnOrder = (
 	a: Pick<ShownPiece, 'shape' | 'z'>,
 	b: Pick<ShownPiece, 'shape' | 'z'>
-): number => Number(b.shape === 'board') - Number(a.shape === 'board') || a.z - b.z;
+): number => (UNDER[b.shape] ?? 0) - (UNDER[a.shape] ?? 0) || a.z - b.z;
 
 /** The piece a dropped one lands on: the topmost it can join whose middle is under it. */
 export function pileUnder(
@@ -264,6 +280,35 @@ export function pileUnder(
 		})
 		.sort(drawnOrder)
 		.at(-1);
+}
+
+/** The dice tray this place is in, the topmost of them. */
+export function trayUnder<T extends Pick<Piece, 'shape' | 'size' | 'x' | 'y' | 'z' | 'turn'>>(
+	at: { x: number; y: number },
+	pieces: Iterable<T>
+): T | undefined {
+	return [...pieces]
+		.filter((piece) => {
+			if (piece.shape !== 'tray') return false;
+			const { left, top, width, height } = insideTray(piece);
+			return at.x > left && at.x < left + width && at.y > top && at.y < top + height;
+		})
+		.sort(drawnOrder)
+		.at(-1);
+}
+
+/** The room between a dice tray's sides, as it is turned. */
+export function insideTray(
+	tray: Pick<Piece, 'shape' | 'size' | 'x' | 'y' | 'turn'>
+): Size & { left: number; top: number } {
+	const size = sizeOfPiece(tray);
+	const [across, down] = tray.turn % 2 ? [size.height, size.width] : [size.width, size.height];
+	return {
+		left: tray.x - across / 2 + TRAY_RIM,
+		top: tray.y - down / 2 + TRAY_RIM,
+		width: across - 2 * TRAY_RIM,
+		height: down - 2 * TRAY_RIM
+	};
 }
 
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);

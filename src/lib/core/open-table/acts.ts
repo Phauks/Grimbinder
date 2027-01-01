@@ -11,6 +11,7 @@ import {
 } from './live-parts.ts';
 import {
 	MAX_COPIES,
+	MAX_PIECES,
 	MAX_WORDS,
 	onTable,
 	PIECE_SHAPES,
@@ -22,6 +23,14 @@ import {
 
 /** Where a piece taken out of a pile or a bag goes: beside it, or into the hand of who took it. */
 export type TakeTo = 'table' | 'hand';
+
+/** A die after its roll number `rolls`. */
+export interface SettledDie {
+	id: string;
+	rolls: number;
+	x: number;
+	y: number;
+}
 
 export type TableAct =
 	| {
@@ -56,9 +65,12 @@ export type TableAct =
 	| { do: 'deal'; id: string }
 	/** Every hand back on the table, face down, a pile for the cards and one for the tokens. */
 	| { do: 'collect'; x: number; y: number }
-	| { do: 'roll'; id: string }
-	/** Every die on the table that isn't locked. */
-	| { do: 'roll-all' }
+	/** These dice, or every one on the table; never a locked one. A Big roll leaves them in place. */
+	| { do: 'roll'; ids?: string[]; big?: true }
+	/** Lines dice up by their sides and their numbers, those in a dice tray in there. */
+	| { do: 'sort'; ids?: string[] }
+	/** Where dice came to lie after a roll, from the device of who rolled them. */
+	| { do: 'settle'; dice: SettledDie[] }
 	/** Turns a die to this side, counted from 0. */
 	| { do: 'side'; id: string; up: number }
 	/** Adds this to a counter, so two people who press it at once both count. */
@@ -70,7 +82,7 @@ export type TableAct =
 	| { do: 'undo' };
 
 export type TableDeed =
-	| Exclude<TableAct['do'], 'undo' | 'pick' | 'add-deck' | 'roll-all' | 'clock'>
+	| Exclude<TableAct['do'], 'undo' | 'pick' | 'add-deck' | 'settle' | 'clock'>
 	| ('clock-set' | 'clock-go' | 'clock-pause')
 	| ('stack' | 'put-in' | 'draw' | 'unlock')
 	/** Nobody's act: an imported table's scripts were let run, which see every hand, or stopped. */
@@ -147,7 +159,22 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 	if (typeof raw !== 'object' || raw === null) return undefined;
 	const act = raw as Record<string, unknown>;
 	const place = isNumber(act.x) && isNumber(act.y) ? onTable(act.x, act.y, size) : undefined;
-	if (act.do === 'undo' || act.do === 'roll-all') return { do: act.do };
+	if (act.do === 'undo') return { do: act.do };
+	if (act.do === 'roll' || act.do === 'sort') {
+		const big = act.do === 'roll' && act.big === true && { big: true as const };
+		if (act.ids === undefined) return { do: act.do, ...big };
+		const ids = Array.isArray(act.ids) && act.ids.length <= MAX_PIECES ? act.ids.filter(isId) : [];
+		return ids.length ? { do: act.do, ids, ...big } : undefined;
+	}
+	if (act.do === 'settle') {
+		if (!Array.isArray(act.dice) || act.dice.length > MAX_PIECES) return undefined;
+		const dice = act.dice.flatMap((raw): SettledDie[] => {
+			const { id, rolls, x, y } = (raw ?? {}) as Record<string, unknown>;
+			if (!isId(id) || !isNumber(rolls) || !isNumber(x) || !isNumber(y)) return [];
+			return [{ id, rolls, ...onTable(x, y, size) }];
+		});
+		return dice.length ? { do: 'settle', dice } : undefined;
+	}
 	if (act.do === 'add') {
 		const { words, colour, count } = act;
 		const shape = PIECE_SHAPES.find((s) => s === act.shape);
@@ -196,7 +223,6 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 			const step = readClockStep(act.step);
 			return step && { do: 'clock', id, step };
 		}
-		case 'roll':
 		case 'turn-over':
 		case 'rotate':
 		case 'look':

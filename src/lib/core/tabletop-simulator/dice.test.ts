@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { upWords } from '../open-table/live-parts.ts';
 import { layTable, pictureCopies, withPictures } from './to-table.ts';
 import type { Json } from './save-json.ts';
 
@@ -75,6 +76,16 @@ describe('dice, counters and clocks of a Tabletop Simulator table', () => {
 			square: { columns: 3, rows: 1, at: 0 },
 			over: true
 		});
+	});
+
+	it('keep numbers of their own, such as two sides with a 1', () => {
+		const { die } = first({
+			Name: 'Die_6',
+			...sides('1', '1', '2', '2', '3', '3'),
+			...lying(0, 0)
+		});
+		expect(die?.faces?.map(({ words }) => words)).toEqual([undefined, '1', '2', '2', '3', '3']);
+		expect(upWords(die!)).toBe('1');
 	});
 
 	it('are found among models a maker brought, and in bags', () => {

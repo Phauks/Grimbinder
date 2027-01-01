@@ -1,6 +1,14 @@
-import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import {
+	expect,
+	test,
+	type Browser,
+	type Locator,
+	type Page,
+	type TestInfo
+} from '@playwright/test';
 import { expectAccessible } from './accessible.ts';
-import { openTableSession } from './table-rooms.ts';
+import { openTableSession, openTableTab } from './table-rooms.ts';
+import { openBand } from './theme.ts';
 
 /**
  * The open table (plan M204; Trevor, 2026-12-26, picked "A Table fills the screen"): pieces
@@ -94,6 +102,16 @@ async function choose(page: Page, name: string) {
 	await expect(actions).toBeVisible();
 	return actions;
 }
+/** Where each of these is on the table, in its own units. */
+const placesOf = (pieces: Locator) =>
+	pieces.evaluateAll((nodes) =>
+		nodes.map((node) => [(node as HTMLElement).style.left, (node as HTMLElement).style.top].join())
+	);
+/** Opens what can be done with the picked die: on a phone from the bar, as no pane shows it. */
+const moreOf = async (page: Page) => {
+	const more = page.getByRole('button', { name: 'More for this die' });
+	if (await more.count()) await more.tap();
+};
 const closeSheet = async (page: Page) => {
 	if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -289,6 +307,9 @@ test('dice are rolled, a counter counts and a clock runs for everyone', async ({
 	await add(page, 'Raid', { shape: 'Die', count: 2 });
 	await expect(piece(bob, 'Raid, 6')).toHaveCount(2);
 	await piece(page, 'Raid, 6').first().tap();
+	const bar = page.getByTestId('open-table-dice-bar');
+	await expect(bar.getByRole('button', { name: 'Roll 1' })).toBeEnabled();
+	await moreOf(page);
 	actions = page.getByTestId('piece-actions');
 	await actions.getByTestId('open-table-side').tap();
 	await page.getByRole('option', { name: '3', exact: true }).tap();
@@ -296,10 +317,11 @@ test('dice are rolled, a counter counts and a clock runs for everyone', async ({
 	await actions.getByRole('button', { name: 'Lock' }).tap();
 	await expect(actions.getByRole('button', { name: 'Roll', exact: true })).toBeDisabled();
 	await expectAccessible(page);
+	await closeSheet(page);
+	await expect(bar.getByRole('button', { name: 'Roll 0' })).toBeDisabled();
+	await piece(page, 'Raid, 3').tap();
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
-	await actions.getByRole('button', { name: 'Roll all dice' }).tap();
-	// On a phone the sheet is out of the way, so the roll is seen.
-	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await bar.getByRole('button', { name: 'Roll all' }).tap();
 	await expect(page.locator('[data-rolling]')).toHaveCount(1);
 	await expect(page.locator('[data-rolling]')).toHaveCount(0);
 	await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -310,4 +332,114 @@ test('dice are rolled, a counter counts and a clock runs for everyone', async ({
 		.first()
 		.tap();
 	await expect(bob.getByTestId('open-table-log')).toContainText(/rolled \d/);
+});
+
+test('dice are picked, rolled in a tray and sorted, the same for everyone', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openTable(page, 'Ann');
+	const bob = await comes(browser, testInfo, code, 'Bob');
+	await expect(bob).toHaveURL(new RegExp(`/open-table#${code}$`));
+	const bar = page.getByTestId('open-table-dice-bar');
+	// Always there, and off until there is a die.
+	await expect(bar.getByRole('button', { name: 'Roll all' })).toBeDisabled();
+	await expect(bar.getByRole('button', { name: 'Sort' })).toBeDisabled();
+
+	await add(page, 'Felt', { shape: 'Dice tray' });
+	await add(page, 'Raid', { shape: 'Die', count: 3 });
+	const raid = (on: Page) => piece(on, /^Raid, \d$/);
+	await expect(raid(bob)).toHaveCount(3);
+	// Solid ones, drawn over the table on both devices.
+	await expect(page.getByTestId('open-table-dice')).toBeVisible();
+	await expect(bob.getByTestId('open-table-dice')).toBeVisible();
+
+	// Two are picked, one of them put back, and only the other is rolled.
+	await raid(page).nth(0).tap();
+	await raid(page).nth(2).tap();
+	await expect(bar.getByRole('button', { name: 'Roll 2' })).toBeEnabled();
+	await raid(page).nth(2).tap();
+	await expect(raid(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
+	// Looked at from nearer, where a phone's dice are large enough to press for anyone.
+	const near = (await raid(page).nth(1).boundingBox())!;
+	await page.mouse.move(near.x + near.width / 2, near.y + near.height / 2);
+	await page.mouse.wheel(0, -300);
+	await expect.poll(async () => (await raid(page).nth(1).boundingBox())!.width).toBeGreaterThan(28);
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Fit the whole table' }).tap();
+	const before = await placesOf(raid(page));
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await bar.getByRole('button', { name: 'Roll 1' }).tap();
+	await expect(page.locator('[data-rolling]')).toHaveCount(1);
+	await expect(page.locator('[data-rolling]')).toHaveCount(0);
+	await expect(bar.getByRole('button', { name: 'Roll all' })).toBeEnabled();
+	const after = await placesOf(raid(page));
+	expect(after.slice(1)).toEqual(before.slice(1));
+
+	// All of them, which come to lie at the same places for both, inside the tray.
+	await bar.getByRole('button', { name: 'Roll all' }).tap();
+	await expect(page.locator('[data-rolling]')).toHaveCount(1);
+	await expect(page.locator('[data-rolling]')).toHaveCount(0);
+	await expect.poll(async () => await placesOf(raid(bob))).toEqual(await placesOf(raid(page)));
+	const felt = (await piece(page, 'Felt').boundingBox())!;
+	for (const die of await raid(page).all()) {
+		const box = (await die.boundingBox())!;
+		const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+		expect(middle.x).toBeGreaterThan(felt.x);
+		expect(middle.x).toBeLessThan(felt.x + felt.width);
+		expect(middle.y).toBeGreaterThan(felt.y);
+		expect(middle.y).toBeLessThan(felt.y + felt.height);
+	}
+
+	// Sorted, they lie in a row by their numbers.
+	await bar.getByRole('button', { name: 'Sort' }).tap();
+	const row = async (on: Page) =>
+		(
+			await raid(on).evaluateAll((dice) =>
+				dice.map((die) => ({
+					x: Number.parseFloat((die as HTMLElement).style.left.replace('calc(', '')),
+					up: Number(die.getAttribute('aria-label')!.at(-1))
+				}))
+			)
+		)
+			.sort((a, b) => a.x - b.x)
+			.map(({ up }) => up);
+	await expect
+		.poll(async () => {
+			const ups = await row(bob);
+			return ups.every((up, i) => !i || ups[i - 1] <= up);
+		})
+		.toBe(true);
+	await expect(bob.locator('[data-testid="open-table-piece"][aria-label="Felt"]')).toBeVisible();
+
+	// Up close each has a place of its own, and none of them moves on the table.
+	const lay = await placesOf(raid(page));
+	const up = page.getByTestId('open-table-big-roll');
+	await bar.getByTestId('open-table-big').tap();
+	await expect(up.getByRole('button')).toHaveCount(3);
+	const boxes = await Promise.all(
+		(await up.getByRole('button').all()).map((die) => die.boundingBox())
+	);
+	boxes.forEach((a, i) =>
+		boxes.slice(0, i).forEach((b) => {
+			const clear = Math.abs(a!.x - b!.x) >= a!.width || Math.abs(a!.y - b!.y) >= a!.height;
+			expect(clear).toBe(true);
+		})
+	);
+	await up.getByRole('button').first().tap();
+	await expectAccessible(page);
+	await bar.getByRole('button', { name: 'Roll 1' }).tap();
+	await expect(page.locator('[data-rolling]')).toHaveCount(1);
+	await expect(page.locator('[data-rolling]')).toHaveCount(0);
+	await bar.getByTestId('open-table-big').tap();
+	await expect(up).toHaveCount(0);
+	expect(await placesOf(raid(page))).toEqual(lay);
+
+	// Another look is chosen in Theme, and kept.
+	await openTableTab(page, 'Theme');
+	await openBand(page.getByTestId('theme-panel'), 'Dice');
+	await page.getByTestId('dice-looks').getByText('Marble').tap();
+	await expect(page.getByTestId('dice-looks').getByRole('radio', { name: 'Marble' })).toBeChecked();
+	await expectAccessible(page);
 });
