@@ -1,13 +1,15 @@
 /**
  * What a chat app shows for a link pasted into it (Trevor, 2026-12-22, from Discord's): a title
  * and a line or two, read from the page's `og:` tags (ogp.me). The app's page carries the app's
- * own (src/app.html); a room's, a scheduled game's or a news post's link gets these in their place. The app
+ * own (src/app.html); a room's, a scheduled game's, a news post's or an event's link gets these in their place. The app
  * reads a page once and keeps what it said, so a preview never says what changes by the hour,
  * such as how many are going.
  */
 import { SITE_URL } from '#lib/core/brand.ts';
+import { eventPicturePath, type AppEvent } from '#lib/core/events/events.ts';
 import { newsFilePath, paragraphs, type NewsContent } from '#lib/core/news/news.ts';
 import type { ScheduleDraft } from '#lib/core/schedule/schedule.ts';
+import { countryName } from '#lib/core/profile/country-names.ts';
 import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 
 export interface LinkPreview {
@@ -56,6 +58,36 @@ export function newsLinkPreview({ title, text, picture }: NewsContent): LinkPrev
 		title,
 		description: paragraphs(text)[0] ?? '',
 		...(picture && { image: SITE_URL + newsFilePath(picture) })
+	};
+}
+
+/** An event's link: its name, its days and place, and its first picture, else its logo. */
+export function eventLinkPreview({
+	id,
+	name,
+	from,
+	to,
+	place,
+	logo,
+	pictures
+}: AppEvent): LinkPreview {
+	const days = new Intl.DateTimeFormat('en-US', {
+		month: 'long',
+		day: 'numeric',
+		year: 'numeric',
+		timeZone: 'UTC'
+	});
+	const [first, last] = [from, to].map((day) => days.format(new Date(`${day}T00:00:00Z`)));
+	const picture = pictures[0] ?? logo;
+	return {
+		title: name,
+		description: [
+			from === to ? first : `${first} to ${last}`,
+			place
+				? [place.venue, place.city, countryName(`country-${place.country}`)].join(', ')
+				: 'Online'
+		].join('\n'),
+		...(picture && { image: SITE_URL + eventPicturePath(id, picture) })
 	};
 }
 

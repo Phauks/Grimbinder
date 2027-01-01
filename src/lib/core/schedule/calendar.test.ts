@@ -37,6 +37,17 @@ describe('calendarFile', () => {
 	});
 });
 
+it('marks whole days, up to the day after the last', () => {
+	const { at, repeats, ...page } = game;
+	void at;
+	void repeats;
+	const days = { ...page, from: '2027-01-30', to: '2027-01-31' };
+	const lines = calendarFile(days, 0).split('\r\n');
+	expect(lines).toContain('DTSTART;VALUE=DATE:20270130');
+	expect(lines).toContain('DTEND;VALUE=DATE:20270201');
+	expect(new URL(googleCalendarUrl(days)).searchParams.get('dates')).toBe('20270130/20270201');
+});
+
 describe('googleCalendarUrl', () => {
 	it('fills in a new event', () => {
 		const url = new URL(googleCalendarUrl(game));
