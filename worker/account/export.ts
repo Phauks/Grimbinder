@@ -20,6 +20,7 @@ import { promoBook } from '../promo/api.ts';
 import type { StoredLogLine } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { surveyBook } from '../surveys/api.ts';
 import { workshop } from '../workshop-api.ts';
+import { webhookBook } from '../webhooks/tell.ts';
 import { writtenInRooms } from '../room-chat-accounts.ts';
 import { accountRecordings } from '../record/export.ts';
 import { giftNames, withGiverNames } from './gift-names.ts';
@@ -50,6 +51,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		scheduledGames,
 		suggested,
 		gameAlert,
+		webhooks,
 		published,
 		written,
 		team,
@@ -73,6 +75,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		accountSchedule(env, userId),
 		suggestedEvents(env, userId),
 		liveGameIndex(env).alertOf(userId),
+		// Without their secrets.
+		webhookBook(env, userId).list(),
 		workshop(env)?.mine(userId, null),
 		workshop(env)?.written(userId),
 		workshop(env)?.team(userId),
@@ -131,6 +135,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		scheduledGames,
 		suggestedEvents: suggested,
 		gameAlert,
+		webhooks,
 		workshop: {
 			...(published ?? { published: [], favourites: [] }),
 			...(written ?? {

@@ -84,7 +84,11 @@
 			// Each Workshop item's draft that several people edit at once (worker/drafts/item-draft.ts).
 			{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" },
 			// Groups' voice channels while someone is in one (worker/voice-channel/).
-			{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" }
+			{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" },
+			// Each account's webhooks, and what is on its way to them (worker/webhooks/book.ts).
+			{ "name": "WEBHOOK_BOOKS", "class_name": "WebhookBook" },
+			// Who wants News at a webhook, told as a post goes live (worker/webhooks/news-list.ts).
+			{ "name": "WEBHOOK_NEWS", "class_name": "WebhookNews" }
 		]
 	},
 	"migrations": [
@@ -109,7 +113,8 @@
 		{ "tag": "v17", "deleted_classes": ["ScriptMirror"] },
 		{ "tag": "v18", "new_sqlite_classes": ["AppLine"] },
 		{ "tag": "v19", "new_sqlite_classes": ["ItemDraft"] },
-		{ "tag": "v20", "new_sqlite_classes": ["VoiceChannel"] }
+		{ "tag": "v20", "new_sqlite_classes": ["VoiceChannel"] },
+		{ "tag": "v21", "new_sqlite_classes": ["WebhookBook", "WebhookNews"] }
 	],
 	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
 	// (worker/call-days.ts). Every five minutes: whether the server keeps up
@@ -251,7 +256,11 @@
 				{ "name": "APP_LINES", "class_name": "AppLine" },
 				{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" },
 				// Groups' voice channels while someone is in one (worker/voice-channel/).
-				{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" }
+				{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" },
+				// Each account's webhooks, and what is on its way to them (worker/webhooks/book.ts).
+				{ "name": "WEBHOOK_BOOKS", "class_name": "WebhookBook" },
+				// Who wants News at a webhook, told as a post goes live (worker/webhooks/news-list.ts).
+				{ "name": "WEBHOOK_NEWS", "class_name": "WebhookNews" }
 			]
 		},
 		"ratelimits": [

@@ -476,6 +476,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/account/api-keys' }
 			},
 			{
+				id: 'webhooks',
+				icon: 'api',
+				title: 'showcase.webhooks',
+				line: 'showcase.webhooksLine',
+				target: { page: '/account/webhooks' }
+			},
+			{
 				id: 'api',
 				icon: 'api',
 				title: 'showcase.api',

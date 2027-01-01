@@ -15,6 +15,7 @@ import { promoBook } from '../promo/api.ts';
 import { surveyBook } from '../surveys/api.ts';
 import { workshop } from '../workshop-api.ts';
 import { forgetWritten } from '../room-chat-accounts.ts';
+import { webhookBook } from '../webhooks/tell.ts';
 import { emailStub, nameStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 
@@ -84,6 +85,8 @@ export async function deleteAccount(
 	await forgetSuggested(env, userId);
 	// The public games it wanted to hear about.
 	await liveGameIndex(env).setAlert(userId, null);
+	// Its webhooks, and what was on its way to them.
+	await webhookBook(env, userId).forget();
 	// What it published in the Workshop goes too, and its favourites stop counting.
 	// With the drafts of those items; it is out of the drafts of others' at once.
 	const items = await workshop(env)?.itemsWithDrafts(userId);

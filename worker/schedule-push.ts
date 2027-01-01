@@ -17,6 +17,8 @@ import type { PushKind } from '../src/lib/core/protocol/friends/friends-protocol
 import { devicesToPush } from './friends/push-devices.ts';
 import { friendBook, type FriendsEnv } from './friends/routes.ts';
 import { pushToPhones } from './push.ts';
+import type { WebhookEvent } from '../src/lib/core/protocol/account/webhooks.ts';
+import { tellWebhooks } from './webhooks/tell.ts';
 
 /** Pushes `message` once to each device of `people` that takes any of `kinds`. */
 async function tell(
@@ -47,27 +49,43 @@ async function tell(
 }
 
 /** Tells everyone going that the game is open. */
-export const pushOpen = (env: FriendsEnv, id: string, name: string, people: string[]) =>
-	tell(
+export const pushOpen = async (
+	env: FriendsEnv,
+	id: string,
+	name: string,
+	people: string[]
+): Promise<void> => {
+	await tellWebhooks(env, people, 'game.opened', { game: id });
+	await tell(
 		env,
 		people,
 		['invites', 'scheduled'],
 		scheduleOpenMessage(id, name),
 		SCHEDULE_OPEN_PUSH_TTL_SECONDS
 	);
+};
 
-export const pushNotice = (
+/** What a webhook hears of too; a reminder is one each person asked for on their devices. */
+const TO_WEBHOOKS: Partial<Record<ScheduleNotice, WebhookEvent>> = {
+	cancelled: 'game.cancelled',
+	seat: 'game.seat'
+};
+
+export const pushNotice = async (
 	env: FriendsEnv,
 	notice: ScheduleNotice,
 	game: { id: string; name: string; at: number; people: string[] }
-) =>
-	tell(
+): Promise<void> => {
+	const event = TO_WEBHOOKS[notice];
+	if (event) await tellWebhooks(env, game.people, event, { game: game.id });
+	await tell(
 		env,
 		game.people,
 		['scheduled'],
 		scheduleNoticeMessage(notice, game.id, game.name, game.at),
 		scheduleNoticeTtl(notice, game.at, Date.now())
 	);
+};
 
 /** Tells a group's members, on the devices where they asked to hear of its games, of a new one. */
 export const pushScheduled = (
