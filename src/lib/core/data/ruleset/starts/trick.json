@@ -1,0 +1,21 @@
+{
+	"trick": {
+		"setup": { "min": 3, "max": 6 },
+		"deck": {
+			"suits": [
+				{ "id": "clubs", "one": "Club", "many": "Clubs", "icon": "♣" },
+				{ "id": "diamonds", "one": "Diamond", "many": "Diamonds", "icon": "♦", "colour": "red" },
+				{ "id": "spades", "one": "Spade", "many": "Spades", "icon": "♠" },
+				{ "id": "hearts", "one": "Heart", "many": "Hearts", "icon": "♥", "colour": "red" }
+			],
+			"low": 2,
+			"high": 14,
+			"names": { "11": "J", "12": "Q", "13": "K", "14": "A" },
+			"deal": 8
+		},
+		"lead": { "by": "dealer" },
+		"play": { "trump": "spades" },
+		"points": { "trick": 1 },
+		"end": { "rounds": 4, "wins": "most" }
+	}
+}

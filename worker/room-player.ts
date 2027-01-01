@@ -70,6 +70,8 @@ export async function playerSays(
 		}
 		case 'report-picture':
 			return change(reportPicture(room, id, message.seatId, Date.now()));
+		case 'report-laurel':
+			return change(reportPicture(room, id, message.seatId, Date.now(), 'laurel'));
 		case 'message':
 			return playerMessage(live, ws, room, id, message);
 		case 'guess':

@@ -72,7 +72,7 @@ const CAMERA = /^\/(blur|face)\/|\/vision_wasm[^/]*\.(wasm|js)$|\/(segment|face)
 /** The code libraries' licences (features/about/LibraryCredits.svelte), stored once one is read. */
 const LICENCES = /\/assets\/texts\.[^/]*\.json$/;
 
-/** The grain of a look other than the book's first (ui/themes/ledger/looks.ts). */
+/** The grain of a look other than the book's first (ui/themes/ledger/grains.ts). */
 const BOOK_COVERS = /\/leather-[a-z]+\.[^/]*\.webp$/;
 
 /** True for a build file the service worker should store at install time. */

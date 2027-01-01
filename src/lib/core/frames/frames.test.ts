@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LAUREL_COLOURS, LAUREL_FACE_RADIUS, type LaurelColour } from './laurel.ts';
-import { readLaurelFile, wreathCode, type LaurelFile } from './laurel-file.ts';
+import { laurelCode, readLaurelFile, type LaurelFile } from './laurel-file.ts';
 import fixtures from './laurels.fixture.json';
 import {
 	DEFAULT_FRAME,
@@ -28,7 +28,7 @@ const olive = laurel('olive');
 const myrtle = laurel('myrtle');
 /** A laurel's frame id in a colour, and a motion when it moves. */
 const laurelId = (l: LaurelFile, colour: LaurelColour, motion = '') =>
-	`${wreathCode(l.wreath)}-${colour}${motion ? `~${motion}` : ''}`;
+	`${laurelCode(l)}-${colour}${motion ? `~${motion}` : ''}`;
 
 const colours = Object.keys(LAUREL_COLOURS) as LaurelColour[];
 

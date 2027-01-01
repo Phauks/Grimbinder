@@ -1823,7 +1823,7 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 	};
 	expect(mine.published).toEqual([expect.objectContaining({ id, version: V(2) })]);
 
-	// Favourites, people and taking down stay with the signed-in person.
+	// People and taking down stay with the signed-in person.
 	expect(mine).toMatchObject({ teams: [], invitations: [], collaborators: {} });
 	expect(
 		(
@@ -1832,9 +1832,12 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 			})
 		).status()
 	).toBe(403);
-	expect(
-		(await limited.post(`/api/workshop/items/${id}/favourite`, { data: { on: true } })).status()
-	).toBe(403);
+	// Favourites come with writing to all of Workshop, on the items the key reaches.
+	const favourite = async (item: string, on: boolean) =>
+		(await limited.post(`/api/workshop/items/${item}/favourite`, { data: { on } })).status();
+	expect(await favourite(id, true)).toBe(200);
+	expect(await favourite(id, false)).toBe(200);
+	expect(await favourite(otherId, true)).toBe(403);
 	expect((await limited.post(`/api/workshop/items/${id}/remove`)).status()).toBe(403);
 	expect((await get(author.page, `/api/workshop/items/${id}`)).status).toBe(200);
 

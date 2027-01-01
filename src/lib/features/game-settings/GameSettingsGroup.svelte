@@ -16,15 +16,17 @@
 	import type { SettingsGroup } from './settings-groups.ts';
 
 	/**
-	 * One group of a game's settings: a tab of Game settings (GameSettingsRows), or a section of
-	 * the pane's Session, set in place with the board in view (Trevor, 2026-12-23). What only
-	 * changes players' screens is apart from what changes the game (2026-12-22).
+	 * One group of a game's settings: a tab of Game settings (GameSettingsRows), or a window from
+	 * the pane's Session (Trevor, 2027-01-01). Day and votes is how the game plays; Who can come
+	 * in is its online room's.
 	 */
 	interface Props {
 		gameId: string;
 		group: SettingsGroup;
+		/** The game has begun, so what shows before it has no row. */
+		started?: boolean;
 	}
-	let { gameId, group }: Props = $props();
+	let { gameId, group, started = false }: Props = $props();
 
 	const values = $derived(gameSettings.of(gameId));
 	/** The open game's room: whether spectators may join (2026-12-23) and message (Trevor, 2026-11-16). */
@@ -34,22 +36,15 @@
 
 <div class="rows">
 	{#if group === 'day'}
+		<TimerLengthRow game />
+		<TimerShowTime game />
 		<SettingToggle
 			label={ASSIST_LABELS.trackNominations.label}
 			description={ASSIST_LABELS.trackNominations.description}
 			checked={values.trackNominations}
 			onChange={(trackNominations) => gameSettings.set(gameId, { trackNominations })}
 		/>
-		<TimerLengthRow game />
-	{:else if group === 'phones'}
-		<SettingToggle
-			label={t('day.dayForPlayers')}
-			description={t('day.dayForPlayersHelp')}
-			checked={values.dayForPlayers}
-			onChange={(dayForPlayers) => gameSettings.set(gameId, { dayForPlayers })}
-		/>
-		<TimerShowTime game />
-		<!-- Off until the game has a room, as the spectators' row below is. -->
+		<!-- Off until the game has a room, as the spectators' rows below are. -->
 		<SettingToggle
 			label={t('nomination-vote.setting')}
 			description={t('nomination-vote.settingHelp')}
@@ -58,18 +53,33 @@
 			onChange={(phoneVotes) => gameSettings.set(gameId, { phoneVotes })}
 		/>
 		<OpenWithTown game />
-		<StandInToggle {gameId} />
-		<SettingSelect
-			label={t('day.setupForPlayers')}
-			value={values.setupForPlayers}
-			options={SETUP_LOOKS.map((value) => ({
-				value,
-				label: t(`day.setupForPlayers.${value}`)
-			}))}
-			defaultValue="candles"
-			onChange={(setupForPlayers) => gameSettings.set(gameId, { setupForPlayers })}
+		<SettingToggle
+			label={t('day.dayForPlayers')}
+			description={t('day.dayForPlayersHelp')}
+			checked={values.dayForPlayers}
+			onChange={(dayForPlayers) => gameSettings.set(gameId, { dayForPlayers })}
 		/>
-		<!-- Off until the game has a room, so the row never appears later and moves the others. -->
+		{#if !started}
+			<SettingSelect
+				label={t('day.setupForPlayers')}
+				value={values.setupForPlayers}
+				options={SETUP_LOOKS.map((value) => ({
+					value,
+					label: t(`day.setupForPlayers.${value}`)
+				}))}
+				defaultValue="candles"
+				onChange={(setupForPlayers) => gameSettings.set(gameId, { setupForPlayers })}
+			/>
+		{/if}
+	{:else if group === 'room'}
+		<!-- Off until the game has a room, so no row appears later and moves the others. -->
+		<SettingToggle
+			label={t('room.waiting.setting')}
+			description={t('room.waiting.settingHelp')}
+			checked={host.waiting.on}
+			disabled={host.status !== 'open'}
+			onChange={(on) => host.waiting.set(on)}
+		/>
 		<SettingToggle
 			label={t('room.spectators.mayJoin')}
 			checked={host.spectators.allowed}
@@ -84,19 +94,12 @@
 		/>
 		<SettingToggle
 			label={t('room.follow.setting')}
-			testid="follow-setting"
 			description={t('room.follow.settingHelp')}
 			checked={host.spectators.mayFollow}
 			disabled={host.status !== 'open' || !!values.slow}
 			onChange={(on) => host.spectators.allowFollowing(on)}
 		/>
-		<SettingToggle
-			label={t('room.waiting.setting')}
-			description={t('room.waiting.settingHelp')}
-			checked={host.waiting.on}
-			disabled={host.status !== 'open'}
-			onChange={(on) => host.waiting.set(on)}
-		/>
+		<StandInToggle {gameId} />
 	{:else}
 		<BagDrawRows {values} onChange={(change) => gameSettings.set(gameId, change)} />
 	{/if}

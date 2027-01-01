@@ -83,6 +83,7 @@ describe('moved pages', () => {
 		expect(movedPage('/workshop/guide/game')).toBe('/workshop/file-guide/game');
 		expect(movedPage('/room-map/abc/')).toBe('/spaces/abc');
 		expect(movedPage('/rooms/abc')).toBe('/spaces/abc');
+		expect(movedPage('/developers/open-games')).toBe('/developer-api/open-games');
 		expect(movedPage('/scripts/')).toBe('/workshop/search');
 		expect(movedPage('/join/482913')).toBeUndefined();
 		expect(movedPage('/')).toBeUndefined();

@@ -91,9 +91,14 @@ export class PaneChoice<S extends string, V extends string> {
 		);
 	}
 
-	show(view: V): void {
+	/** A view's tab was pressed: turns to it, and opens the closed pane at it. */
+	pick(view: V): void {
 		this.turnTo(view);
-		if (!this.layout.holds(view)) this.layout.shut = false;
+		if (this.shut && !this.layout.holds(view)) this.layout.shut = false;
+	}
+
+	show(view: V): void {
+		this.pick(view);
 		this.open = true;
 	}
 

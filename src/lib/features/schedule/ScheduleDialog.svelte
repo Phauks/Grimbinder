@@ -21,6 +21,7 @@
 		SCHEDULE_LOCATIONS,
 		SCHEDULE_REPEATS,
 		draftOf,
+		scheduleCoverPath,
 		type ScheduleDraft,
 		type ScheduleView
 	} from '#lib/core/schedule/schedule.ts';
@@ -36,6 +37,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import CoverField from './CoverField.svelte';
 	import { scheduleApi, scheduleGame } from './schedule-api.ts';
 	import { dayText, refusedText, timeText } from './schedule-text.ts';
 	import {
@@ -92,6 +94,10 @@
 	let minutes = $state(0);
 	let saving = $state(false);
 	let now = $state(Date.now());
+	/** The cover picked in this sitting: a `data:` address, null taken out, undefined unchanged. */
+	let picked = $state<string | null>();
+	let asked = $state(false);
+	let reading = $state(false);
 
 	// Each time it opens: the game being edited, or a new one.
 	$effect(() => {
@@ -102,8 +108,18 @@
 			now = Date.now();
 			draft = next;
 			({ day, minutes } = partsOf(next.at));
+			picked = undefined;
+			asked = false;
 		});
 	});
+
+	const coverSrc = $derived(
+		picked !== undefined
+			? picked
+			: editing?.cover
+				? scheduleCoverPath(editing.id, editing.cover)
+				: null
+	);
 
 	/** A co-host changes all but who hosts it and who can see it (plan M240). */
 	const asCohost = $derived(!!editing && !editing.mine && editing.cohost);
@@ -155,7 +171,9 @@
 			.map((v) => ({ value: v, label: v }))
 	]);
 
-	const ready = $derived(draft.name.trim().length > 0 && draft.games.length > 0 && !!day);
+	const ready = $derived(
+		draft.name.trim().length > 0 && draft.games.length > 0 && !!day && !reading
+	);
 
 	async function save() {
 		if (!ready || saving) return;
@@ -173,6 +191,11 @@
 			if (!answer.ok) {
 				toast(refusedText(answer));
 				return;
+			}
+			// The game is saved either way; a picture that didn't go says so.
+			if (picked !== undefined && (picked !== null || editing?.cover)) {
+				const sentCover = await scheduleApi.cover(answer.id, picked).catch(() => undefined);
+				if (!sentCover?.ok) toast(t('schedule.coverFailed'));
 			}
 			open = false;
 			onSaved?.(answer.id);
@@ -234,6 +257,18 @@
 				onPlayers={(p) => (draft.players = p)}
 				onTags={(tags) => (draft.tags = tags)}
 			/>
+			<!-- The poster's alone, as who can see the game is (plan M240). -->
+			{#if !asCohost}
+				<CoverField
+					src={coverSrc}
+					waiting={picked ? asked : !!editing?.coverHeld && picked === undefined}
+					bind:reading
+					onChange={(picture, waiting) => {
+						picked = picture;
+						asked = waiting;
+					}}
+				/>
+			{/if}
 		</section>
 		<div class="column">
 			<section>

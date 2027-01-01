@@ -12,7 +12,24 @@ import type { RoundKind } from './round-games.ts';
 
 /** The round's own section: no part of the file, as its screens show parts of several. */
 export const ROUND = 'game.round';
-type SectionId = 'game.alignments' | 'game.types' | 'game.places' | typeof ROUND;
+type SectionId =
+	| 'game.alignments'
+	| 'game.types'
+	| 'game.places'
+	| 'game.deck'
+	| 'game.twists'
+	| 'game.powers'
+	| typeof ROUND;
+
+/** The parts of a file with a section of their own; what is left is on the round. */
+const OWN = [
+	'game.alignments',
+	'game.types',
+	'game.places',
+	'game.deck',
+	'game.twists',
+	'game.powers'
+] as const;
 
 /** What a role's card shows, and whose cards name each other, are on the round's first screen. */
 const ON_CARDS =
@@ -22,14 +39,19 @@ const ON_CARDS =
 export function sectionOf(path: string, kind?: RoundKind): SectionId | undefined {
 	// A game of two rooms shows its cards in their own section, not on its rounds.
 	if (kind !== 'rooms' && ON_CARDS.test(path)) return ROUND;
-	const own = (['game.alignments', 'game.types', 'game.places'] as const).find((at) =>
-		isWithin(path, at)
-	);
+	const own = OWN.find((at) => isWithin(path, at));
 	return own ?? (path.startsWith('game.') ? ROUND : undefined);
 }
 
 export function roundSections(designer: Designer, kind: RoundKind): DesignerSection[] {
 	const section = sectionsBy(designer, (path) => sectionOf(path, kind));
+	if (kind === 'trick')
+		return [
+			section('game.deck', t('trick-designer.cards'), 'copy'),
+			section('game.twists', t('trick-designer.roundCards'), 'script'),
+			section('game.powers', t('trick-designer.powers'), 'specialRule'),
+			section(ROUND, t('round-designer.round'), 'timer')
+		];
 	const teams = kind === 'ask' || kind === 'place' || kind === 'rooms';
 	const rooms = kind === 'rooms';
 	return [

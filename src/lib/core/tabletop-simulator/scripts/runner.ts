@@ -10,6 +10,7 @@ import {
 	type ButtonChange,
 	type ScriptButton
 } from '../../open-table/script-buttons.ts';
+import { ROLL_MS } from '../../open-table/live-parts.ts';
 import type { ScriptChange, ScriptFeed } from '../../open-table/script-change.ts';
 import { shownButtons, type ThingButton } from './buttons.ts';
 import { KNOWN, runCommand } from './commands.ts';
@@ -49,6 +50,8 @@ export interface RunnerOptions {
 	saved?: Record<string, string>;
 	send: (output: ScriptOutput) => void;
 	now: () => number;
+	/** The time of day, in milliseconds. */
+	time: () => number;
 	id: () => string;
 	random: () => number;
 }
@@ -71,6 +74,8 @@ export class ScriptRunner implements CommandHost {
 	#waiting: Waiting[] = [];
 	/** When each card that a script put down has landed. */
 	readonly #landing = new Map<Thing, number>();
+	/** When each die that was rolled can be read. */
+	readonly #rolling = new Map<Thing, number>();
 	#nextId = 1;
 	/** Things whose scripts are to open once the command that made them is over. */
 	#toStart: Thing[] = [];
@@ -102,6 +107,10 @@ export class ScriptRunner implements CommandHost {
 
 	get now(): number {
 		return this.#options.now() - this.#start;
+	}
+
+	get time(): number {
+		return this.#options.time();
 	}
 
 	/** Whether time passing matters: something waits, or a script wants to be told. */
@@ -172,6 +181,18 @@ export class ScriptRunner implements CommandHost {
 	started(thing: Thing): void {
 		this.#open.delete(thing.guid);
 		this.#toStart.push(thing);
+	}
+	rolled(thing: Thing, by?: string): void {
+		if (this.world.pieceOf(thing)?.die) this.#rolling.set(thing, this.now + ROLL_MS);
+		// Told once the script that did it is over, which may be the one that hears of it.
+		if (by) this.wait({ at: this.now, run: () => this.#shaken(thing, by) });
+	}
+	isRolling(thing: Thing): boolean {
+		return (this.#rolling.get(thing) ?? 0) > this.now;
+	}
+	#shaken(thing: Thing, by: string): void {
+		this.#everyone('onObjectRandomize', [{ guid: thing.guid }, by]);
+		this.#call(thing.guid, 'onRandomize', [by]);
 	}
 	wait(waiting: Omit<Waiting, 'id'>): number {
 		if (this.#waiting.length >= MAX_WAITING) throw new Error('Too many timers at once');
@@ -295,6 +316,10 @@ export class ScriptRunner implements CommandHost {
 					this.#everyone('onObjectDrop', [it.by, thing]);
 					for (const name of ['onDrop', 'onDropped']) this.#call(own, name, [it.by]);
 					break;
+				case 'shake':
+					this.rolled(it.thing);
+					this.#shaken(it.thing, it.by);
+					break;
 				case 'turn': {
 					const { y, z } = it.thing.turned;
 					this.#everyone('onObjectRotate', [thing, y, z, it.by, y, z]);
@@ -318,6 +343,7 @@ export class ScriptRunner implements CommandHost {
 		this.#open.delete(guid);
 		this.buttons.delete(guid);
 		this.#names.delete(guid);
+		this.#rolling.delete(thing);
 		this.lua.forget(guid);
 	}
 

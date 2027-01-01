@@ -105,7 +105,7 @@
 	{#if head && !choice.shut}<div class="head">{@render head()}</div>{/if}
 	{#if choice.beside && subject}
 		<RailTabs
-			bind:value={() => viewIn(subject), (value) => value && choice.show(value)}
+			bind:value={() => viewIn(subject), (value) => value && choice.pick(value)}
 			shut={choice.shut}
 			groups={subjects.map((own) => inside(own.value)).filter((group) => group.length)}
 			{label}

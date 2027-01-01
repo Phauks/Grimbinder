@@ -1,6 +1,7 @@
 import {
 	askRules,
 	goldRules,
+	heartsRules,
 	placeRules,
 	quickRules,
 	roomsRules
@@ -17,6 +18,7 @@ const GAMES: Record<string, RoundGame> = {
 	'out-of-place': { kind: 'place', game: placeRules() },
 	'under-your-hat': { kind: 'quick', game: quickRules() },
 	'fools-gold': { kind: 'bluff', game: goldRules() },
+	hearts: { kind: 'trick', game: heartsRules() },
 	'two-cabins': { kind: 'rooms', game: roomsRules(), plan: 0, chosen: 7 }
 };
 const pagesOf = (id: string, players = 7) => readPages(roundPages(GAMES[id]!, players));
@@ -42,7 +44,7 @@ describe('the pages of How it plays for a game played a round at a time', () => 
 				game.steps(page).flatMap(({ ask }) => (ask ? [game.cards(page).includes(ask.back)] : []))
 			);
 		});
-		expect(asked).toEqual([true, true, true, true, true]);
+		expect(asked).toEqual([true, true, true, true, true, true]);
 	});
 
 	it('games of questions: who is dealt what, and who is named', () => {
@@ -74,6 +76,15 @@ describe('the pages of How it plays for a game played a round at a time', () => 
 		const first = (players: number) =>
 			Number(pagesOf('fools-gold', players).rows('setup', 'turns')['Starts with']);
 		expect(first(4)).toBeGreaterThan(first(8));
+	});
+
+	it('games of tricks: what is passed, who leads and takes, and what cards are worth', () => {
+		const game = pagesOf('hearts', 4);
+		expect(game.cards('deal')).toEqual(['hand', 'pass']);
+		expect(game.step('play', 'leads')?.line).toBe('Whoever has a card');
+		expect(game.step('play', 'takes')?.line).toBe('The highest of the suit led');
+		expect(game.rows('points', 'count')).toEqual({ Hearts: '1', 'Q of Spades': '13' });
+		expect(game.step('over', 'points')?.line).toBe('Wins once someone has 100');
 	});
 
 	it('games of two rooms: hostages each round, and the cards with their own way to win', () => {

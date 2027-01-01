@@ -222,7 +222,7 @@ export const APP_ITEMS: readonly NavItem[] = [
 	place('extensions', '/extensions', 'extensions'),
 	// What other people's apps, scripts and sites may call (Trevor, 2026-12-26: "there should be a
 	// page for it here as well").
-	place('developers', '/developers', 'api'),
+	place('developers', '/developer-api', 'api'),
 	place('changelog', '/changelog', 'notes'),
 	ROADMAP_ITEM,
 	// Its own page, out of About (Trevor, 2026-10-28).

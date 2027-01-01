@@ -4,7 +4,7 @@ import { joinCall, withCallService } from './call-service.ts';
 import { chooseScript, nameStoryteller, toBoard } from './new-game.ts';
 import { addNote, expectNotes } from './notes.ts';
 import { openProfile, setPlayerName, sitInSeat, takeFirstSeat } from './player-name.ts';
-import { openPane, sessionSection } from './players.ts';
+import { openPane } from './players.ts';
 import { openNotes, openTab, playerFrame } from './tabs.ts';
 
 /**
@@ -153,7 +153,7 @@ test('a Storyteller’s whole game moves, both ways', async ({ browser }, testIn
 	await web.goto(board);
 	await nameSeat(web, 1, 'Ada');
 
-	await sessionSection(web, 'Online room');
+	await openPane(web, 'Session');
 	await follow(web, 'Open in app', app, 'First Round', 'Storyteller: Trevor · You run it', 'Setup');
 	await expect(app).toHaveURL(new RegExp(`${board}$`));
 	await expect(seatOf(app, 1, 'Ada')).toBeVisible();
@@ -195,7 +195,7 @@ test('a link from someone else’s room changes nothing until the answer', async
 	const { board } = await host(theirs);
 	const mine = await host(page);
 	await theirs.goto(board);
-	await sessionSection(theirs, 'Online room');
+	await openPane(theirs, 'Session');
 	const hash = await moveHash(theirs, 'Open in app');
 
 	// Home, where the link opens, notes for itself that this device has played; so before the link.

@@ -42,6 +42,9 @@ const allowed = [
 	// So are an open table's pieces', which look the same on every device at it.
 	'src/lib/core/open-table/piece-colours.ts',
 	'src/lib/core/profile/name-colour.test.ts',
+	// A laurel's layers may have colours of their own, picked by its maker and saved in its file.
+	'src/lib/core/frames/laurel-layers.ts',
+	'src/lib/core/frames/laurel-layers.test.ts',
 	'src/lib/core/data/image-colour.ts'
 ];
 // Token files define the shared mixes; board backgrounds, seat frames and laurels are pictures,

@@ -57,6 +57,7 @@ import ph_crop from '~icons/ph/crop';
 import ph_database from '~icons/ph/database';
 import ph_device_mobile from '~icons/ph/device-mobile';
 import ph_device_tablet from '~icons/ph/device-tablet';
+import ph_dice_five from '~icons/ph/dice-five';
 import ph_door from '~icons/ph/door';
 import ph_door_open from '~icons/ph/door-open';
 import ph_dots_nine from '~icons/ph/dots-nine';
@@ -259,6 +260,7 @@ const icons: IconMap = {
 	'ph:database': ph_database,
 	'ph:device-mobile': ph_device_mobile,
 	'ph:device-tablet': ph_device_tablet,
+	'ph:dice-five': ph_dice_five,
 	'ph:door': ph_door,
 	'ph:door-open': ph_door_open,
 	'ph:dots-nine': ph_dots_nine,

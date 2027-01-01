@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
+	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -19,16 +19,21 @@
 </script>
 
 {#if tableScripts.kept}
-	<Toggle
-		label={t('open-table.scripts.run')}
-		description={note}
-		checked={tableScripts.state === 'on' || tableScripts.state === 'starting'}
-		{disabled}
-		onChange={(on) => (on ? tableScripts.start() : tableScripts.stop())}
+	<div class="run">
+		<Toggle
+			label={t('open-table.scripts.run')}
+			description={note}
+			checked={tableScripts.state === 'on' || tableScripts.state === 'starting'}
+			{disabled}
+			onChange={(on) => (on ? tableScripts.start() : tableScripts.stop())}
+		/>
+	</div>
+	<ActionRow
+		icon="warning"
+		label={t('open-table.scripts.missing', { count })}
+		disabled={!count}
+		onclick={() => (reading = true)}
 	/>
-	<Button variant="quiet" disabled={!count} onclick={() => (reading = true)}
-		>{t('open-table.scripts.missing', { count })}</Button
-	>
 	<Dialog bind:open={reading} title={t('open-table.scripts.missingTitle')}>
 		<div class="lists">
 			<section>
@@ -52,6 +57,11 @@
 {/if}
 
 <style>
+	/* A row of the Session's list, as the ActionRows round it. */
+	.run {
+		padding: var(--space-2) var(--space-1);
+		border-bottom: 1px solid var(--border);
+	}
 	.lists {
 		display: grid;
 		gap: var(--space-4);

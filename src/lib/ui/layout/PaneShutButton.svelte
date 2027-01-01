@@ -17,6 +17,7 @@
 		label={t(shut ? 'room.pane.open' : 'room.pane.shut')}
 		outlined
 		aria-expanded={!shut}
+		data-pane-shut
 		data-testid="pane-shut"
 		disabled={choice.own.out}
 		onclick={() => (choice.layout.shut = !shut)}

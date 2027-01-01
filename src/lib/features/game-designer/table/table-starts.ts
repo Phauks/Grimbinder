@@ -10,6 +10,7 @@ import oneNight from '#lib/core/data/ruleset/starts/one-night.json';
 import place from '#lib/core/data/ruleset/starts/place.json';
 import quick from '#lib/core/data/ruleset/starts/quick.json';
 import rooms from '#lib/core/data/ruleset/starts/rooms.json';
+import trick from '#lib/core/data/ruleset/starts/trick.json';
 import word from '#lib/core/data/ruleset/starts/word.json';
 import type { TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 
@@ -22,6 +23,7 @@ export const TABLE_STARTS = {
 	place,
 	quick,
 	bluff,
+	trick,
 	rooms
 } as const satisfies Record<TableKindId, Record<string, object>>;
 

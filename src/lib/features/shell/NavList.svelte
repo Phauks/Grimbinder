@@ -17,6 +17,7 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import RailTabs from '#lib/ui/primitives/RailTabs.svelte';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import { profileDialog } from '#lib/features/player/profile-dialog.svelte.ts';
 	import NavActions from './NavActions.svelte';
 	import {
 		FORUM_ITEM,
@@ -26,14 +27,17 @@
 		MESSAGES_ITEM,
 		navHref,
 		NEWS_ITEM,
+		PROFILE_ITEM,
 		REPORTS_ITEM,
 		RULINGS_ITEM,
 		sectionOf,
 		SERVER_ITEM,
+		type NavItem,
 		type NavSection
 	} from './nav.ts';
 	import { navGroups } from './nav-groups.ts';
 	import { hasRow } from './nav-rows.ts';
+	import { showsAppShell } from './shell.ts';
 
 	interface Props {
 		/** Called after a choice, e.g. to close the drawer. */
@@ -43,6 +47,18 @@
 	let { onChoose }: Props = $props();
 
 	onMount(() => newsWaiting.check());
+
+	/**
+	 * A place is a plain link, but over a game the Profile opens as its dialog, so changing a name
+	 * or a look doesn't leave the board (Trevor, 2027-01-01: no Profile button in Settings).
+	 */
+	function choose(event: MouseEvent, item: NavItem) {
+		onChoose?.();
+		if (item.id !== PROFILE_ITEM.id || showsAppShell(page.data)) return;
+		if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+		event.preventDefault();
+		profileDialog.show();
+	}
 
 	const label = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
@@ -122,7 +138,7 @@
 								<a
 									href={navHref(item.path)}
 									aria-current={isCurrent(item, page.url.pathname) ? 'page' : undefined}
-									onclick={() => onChoose?.()}
+									onclick={(event) => choose(event, item)}
 								>
 									<span>{label(item.label)}</span>
 									{#if here && here.count > 0}<CountBadge {...here} />{/if}

@@ -9,11 +9,12 @@
 	import { showLook } from '#lib/ui/themes/look.ts';
 	import { themeColours } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import { themeOfFile } from '#lib/ui/themes/shared-theme.ts';
+	import BookThumb from './BookThumb.svelte';
 
 	/**
 	 * A theme on a small sample of the app, in its own colours, font and styles, before anyone
 	 * picks it (Library pane and Workshop page): a page with its tabs and heading, a panel with
-	 * text, a chosen row and both kinds of button, a token and a sheet. Nothing in it can be
+	 * text, a chosen row and both kinds of button, a token, a sheet and the book, if it brings one. Nothing in it can be
 	 * pressed.
 	 */
 	let { file }: { file: ThemeFile } = $props();
@@ -56,6 +57,9 @@
 		</div>
 	</div>
 	<div class="sheet">{t('themes.sampleSheet')}</div>
+	{#if theme.book}<div class="book" data-testid="theme-preview-book">
+			<BookThumb {...theme.book} />
+		</div>{/if}
 {/snippet}
 
 <style>
@@ -100,6 +104,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
+	}
+	.book {
+		width: calc(9 * var(--u));
+		margin-top: var(--space-3);
 	}
 	.sheet {
 		margin-top: var(--space-3);

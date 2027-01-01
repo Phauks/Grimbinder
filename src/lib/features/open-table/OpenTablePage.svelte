@@ -21,8 +21,9 @@
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import GuestWaitingRoom from '#lib/features/waiting-room/GuestWaitingRoom.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import ActionList from '#lib/ui/primitives/ActionList.svelte';
+	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -153,8 +154,8 @@
 	}
 	function act(what: TableAct) {
 		table?.act(what);
-		// What is inside opens in a sheet of its own.
-		if (what.do === 'look') sheet = false;
+		// What is inside opens in a sheet of its own, and a roll is seen on the table.
+		if (what.do === 'look' || what.do === 'roll' || what.do === 'roll-all') sheet = false;
 	}
 	/** New pieces go in the middle of what this person is looking at. */
 	const middle = (down = 1 / 2) => {
@@ -240,17 +241,22 @@
 {#snippet log()}<TableLog log={table?.log ?? []} said={table?.said ?? []} />{/snippet}
 {#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
 {#snippet session()}
-	<RoomSession {room}>
-		<Button icon="room" href={resolve('/room')}>{t('open-table.back')}</Button>
-		<Button
-			icon="takeInHand"
-			disabled={disabled || !Object.keys(table?.hands ?? {}).length}
-			onclick={() => table?.act({ do: 'collect', ...middle() })}>{t('open-table.collect')}</Button
-		>
-		<ScriptSwitch disabled={!online} />
-		<Button variant="quiet" disabled={!online} onclick={() => (puttingAway = true)}
-			>{t('open-table.putAway')}</Button
-		>
+	<RoomSession {room} away>
+		<ActionList title={t('room.pane.table')}>
+			<ActionRow
+				icon="takeInHand"
+				label={t('open-table.collect')}
+				disabled={disabled || !Object.keys(table?.hands ?? {}).length}
+				onclick={() => table?.act({ do: 'collect', ...middle() })}
+			/>
+			<ScriptSwitch disabled={!online} />
+			<ActionRow
+				icon="remove"
+				label={t('open-table.putAway')}
+				disabled={!online}
+				onclick={() => (puttingAway = true)}
+			/>
+		</ActionList>
 	</RoomSession>
 {/snippet}
 

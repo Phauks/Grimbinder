@@ -1,43 +1,77 @@
-import type { CssVariable } from '../types.ts';
-import type { BookLook } from './look-ids.ts';
-import oxblood from './leather.webp?url';
-import black from './leather-black.webp?url';
-import green from './leather-green.webp?url';
-import midnight from './leather-midnight.webp?url';
-import saddle from './leather-saddle.webp?url';
+/** What the book of a game's screen is made of in each look, and the colours a person can set. */
+type CssVariable = `--${string}`;
+
+/** The looks the book of a game's screen comes in, in the order Theme shows them. */
+export const BOOK_LOOKS = ['oxblood', 'saddle', 'green', 'midnight', 'black'] as const;
+export type BookLook = (typeof BOOK_LOOKS)[number];
+
+export const DEFAULT_BOOK_LOOK: BookLook = 'oxblood';
+
+/**
+ * The book's colours a person can change, over those of the look it starts from (Trevor,
+ * 2027-01-01, picked "Looks plus your own colours"). A theme file names them too, so a name here
+ * never changes.
+ */
+export const BOOK_COLORS = [
+	'cover',
+	'line',
+	'page',
+	'ink',
+	'heading',
+	'ribbon1',
+	'ribbon2',
+	'ribbon3'
+] as const;
+export type BookColor = (typeof BOOK_COLORS)[number];
+/** Each as `#rrggbb`. */
+export type BookColors = Record<BookColor, string>;
+/** The ones a person or a theme changed. */
+export type OwnBookColors = Partial<BookColors>;
+
+/** The book a theme brings: a look, by its id, and the colours changed in it. */
+export interface ThemeBook extends OwnBookColors {
+	look?: string;
+}
+
+export const isBookLook = (raw: unknown): raw is BookLook =>
+	(BOOK_LOOKS as readonly unknown[]).includes(raw);
+
+/** The colours `raw` names, each `#rrggbb`; anything else in it is left out. */
+export function knownBookColors(raw: unknown): OwnBookColors {
+	const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+	const colors: OwnBookColors = {};
+	for (const name of BOOK_COLORS) {
+		const value = input[name];
+		if (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))
+			colors[name] = value.toLowerCase();
+	}
+	return colors;
+}
 
 /**
  * What each look of the book is made of (Trevor, 2027-01-01, picked "Looks plus your own
  * colours"): the covering and its colour, the paper, and three ribbons of one depth. `bookStyles`
- * (theme.ts) works the rest out, for the book and the leather round the screen together.
+ * (book-styles.ts) works the rest out, for the book and the leather round the screen together.
  *
  * Headings keep off the good team's blue and the evil team's red where they'd read as a team.
  */
-export interface BookParts {
-	/** The covering's grain in greys (leather.css), and how wide one tile of it is, in `--u`. */
-	grain: string;
-	grainSize: number;
+export interface BookParts extends BookColors {
 	/** Light ink on a dark page. */
 	dark?: true;
-	cover: string;
 	/** Flat where there are words: a button, one that is on, a phone's bar, the tray's fields. */
 	key: string;
 	keyOn: string;
 	foot: string;
 	field: string;
-	/** The tooled line, lettering on the cover, quieter lettering, and a title there. */
-	line: string;
+	/** Lettering on the cover, quieter lettering, and a title there. */
 	letter: string;
 	letterSoft: string;
 	title: string;
 	/** The night's and the day's one main press: its light, its foot and its edge. */
 	brass: readonly [string, string, string];
-	page: string;
 	raised: string;
 	picked: string;
-	ink: string;
 	inkSoft: string;
-	heading: string;
 	/** A main action, and what has the focus. */
 	accent: string;
 	edge: string;
@@ -49,11 +83,16 @@ export interface BookParts {
 	leafLine: string;
 	bubble: string;
 	bubbleOwn: string;
-	ribbons: readonly [string, string, string];
 	/** The colour of a tab that stands straight on the cover. */
 	ribbonOnCover: string;
 	/** How much of the lettering's colour a ribbon's rim has, to stand out from the cover (3:1). */
 	rim: number;
+	/** Words on the main press; the field's colour unless set. */
+	onBrass?: string;
+	/** Words on a ribbon, first to third and on the cover; the lettering's colour unless set. */
+	ribbonInks?: readonly [string, string, string, string];
+	/** Words on a main action, and what reads on a page of an unusual colour. */
+	onPaper?: Partial<Record<CssVariable, string>>;
 	/** Set by hand where what is worked out isn't it. */
 	exact?: Partial<Record<'page' | 'book' | 'tray' | 'frame', Record<CssVariable, string>>>;
 }
@@ -70,8 +109,6 @@ const OXBLOOD_LIGHT = {
 export const BOOK_PARTS: Record<BookLook, BookParts> = {
 	// The old ledger (Trevor, 2026-12-31: "Start with A all the time").
 	oxblood: {
-		grain: oxblood,
-		grainSize: 22,
 		cover: '#6b2618',
 		key: '#48140c',
 		keyOn: '#7a2a1b',
@@ -98,7 +135,9 @@ export const BOOK_PARTS: Record<BookLook, BookParts> = {
 		leafLine: '#8a6a40',
 		bubble: '#fdf7e8',
 		bubbleOwn: '#e2c795',
-		ribbons: ['#80271e', '#4d5434', '#7f5529'],
+		ribbon1: '#80271e',
+		ribbon2: '#4d5434',
+		ribbon3: '#7f5529',
 		ribbonOnCover: '#9a3a2c',
 		rim: 0.45,
 		exact: {
@@ -129,8 +168,6 @@ export const BOOK_PARTS: Record<BookLook, BookParts> = {
 	},
 	// Tan leather, worn by hands.
 	saddle: {
-		grain: saddle,
-		grainSize: 26,
 		cover: '#58391f',
 		key: '#3c2413',
 		keyOn: '#6d4728',
@@ -156,14 +193,14 @@ export const BOOK_PARTS: Record<BookLook, BookParts> = {
 		leafLine: '#947a55',
 		bubble: '#fffbf3',
 		bubbleOwn: '#e3cfa6',
-		ribbons: ['#3d4f5c', '#74402a', '#4f5833'],
+		ribbon1: '#3d4f5c',
+		ribbon2: '#74402a',
+		ribbon3: '#4f5833',
 		ribbonOnCover: '#46596a',
 		rim: 0.52
 	},
 	// Grained leather, as law books have.
 	green: {
-		grain: green,
-		grainSize: 20,
 		cover: '#1b4332',
 		key: '#0f2b20',
 		keyOn: '#24573f',
@@ -189,14 +226,14 @@ export const BOOK_PARTS: Record<BookLook, BookParts> = {
 		leafLine: '#857a4e',
 		bubble: '#fdf9ea',
 		bubbleOwn: '#d9d5a6',
-		ribbons: ['#6b2338', '#7a5520', '#2a5d4a'],
+		ribbon1: '#6b2338',
+		ribbon2: '#7a5520',
+		ribbon3: '#2a5d4a',
 		ribbonOnCover: '#7d2c43',
 		rim: 0.45
 	},
 	// Bookbinder's cloth with a silver line, and a cool page.
 	midnight: {
-		grain: midnight,
-		grainSize: 15,
 		cover: '#1e2840',
 		key: '#121a2c',
 		keyOn: '#33435f',
@@ -222,14 +259,14 @@ export const BOOK_PARTS: Record<BookLook, BookParts> = {
 		leafLine: '#7c8798',
 		bubble: '#fbfcfd',
 		bubbleOwn: '#d3cbe0',
-		ribbons: ['#5c3a66', '#2c5c63', '#4b566c'],
+		ribbon1: '#5c3a66',
+		ribbon2: '#2c5c63',
+		ribbon3: '#4b566c',
 		ribbonOnCover: '#6a4575',
 		rim: 0.45
 	},
 	// Black suede, and the one dark page.
 	black: {
-		grain: black,
-		grainSize: 18,
 		dark: true,
 		cover: '#1b1819',
 		key: '#151214',
@@ -256,7 +293,9 @@ export const BOOK_PARTS: Record<BookLook, BookParts> = {
 		leafLine: '#171413',
 		bubble: '#211c1a',
 		bubbleOwn: '#5a4c3b',
-		ribbons: ['#74281f', '#3f5046', '#6a4f24'],
+		ribbon1: '#74281f',
+		ribbon2: '#3f5046',
+		ribbon3: '#6a4f24',
 		ribbonOnCover: '#822f25',
 		rim: 0.45
 	}

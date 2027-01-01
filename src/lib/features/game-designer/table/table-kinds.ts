@@ -38,6 +38,7 @@ import {
 	PLACE_GUIDE,
 	QUICK_GUIDE,
 	ROOMS_GUIDE,
+	TRICK_GUIDE,
 	WORD_GUIDE
 } from '#lib/core/modes/format-guide.ts';
 import type { GuideObject } from '#lib/core/modes/guide-objects.ts';
@@ -49,6 +50,7 @@ import {
 	isPlaceFile,
 	isQuickFile,
 	isRoomsFile,
+	isTrickFile,
 	isWordFile,
 	tableFileRules,
 	type AnyGameFile
@@ -60,6 +62,9 @@ import { dealtOf } from '#lib/core/word-games/ask-rules.ts';
 import { bluffDraft } from '#lib/core/word-games/bluff-edit.ts';
 import { usualTurns } from '#lib/core/word-games/bluff-rules.ts';
 import { placeDraft } from '#lib/core/word-games/place-edit.ts';
+import { TRICK_FORMS, trickPartOf } from '#lib/core/item-tests/trick-forms.ts';
+import { runTrickTests, TRICK_KIT } from '#lib/core/item-tests/trick-games.ts';
+import { trickDraft } from '#lib/core/trick-games/edit.ts';
 import { quickDraft } from '#lib/core/word-games/quick-edit.ts';
 import * as words from '#lib/core/word-games/edit.ts';
 import { oddRoles } from '#lib/core/word-games/rules.ts';
@@ -231,6 +236,23 @@ const MADE_UP: TableKind = {
 	}
 };
 
+const TRICKS: TableKind = {
+	id: 'trick',
+	is: isTrickFile,
+	like: () => 'trick',
+	guide: TRICK_GUIDE,
+	kit: TRICK_KIT,
+	formsOf: () => TRICK_FORMS,
+	firstCheck: (game) =>
+		TRICK_FORMS.checks.canPlay!.write({ players: trickDraft(game).setup.min, can: true }),
+	partOf: trickPartOf,
+	runner(built, tests) {
+		const { file } = parseItemTests(tests, TRICK_KIT);
+		if (!file || !isTrickFile(built)) return undefined;
+		return () => runTrickTests(tableFileRules(built), file);
+	}
+};
+
 const TWO_ROOMS: TableKind = {
 	id: 'rooms',
 	is: isRoomsFile,
@@ -256,6 +278,7 @@ export const TABLE_KINDS: readonly TableKind[] = [
 	PLACES,
 	QUICK,
 	MADE_UP,
+	TRICKS,
 	TWO_ROOMS
 ];
 

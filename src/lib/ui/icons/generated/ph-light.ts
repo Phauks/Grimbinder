@@ -96,6 +96,7 @@ import ph_device_mobile_light from '~icons/ph/device-mobile-light';
 import ph_device_tablet_light from '~icons/ph/device-tablet-light';
 import ph_diamond_light from '~icons/ph/diamond-light';
 import ph_dice_five_light from '~icons/ph/dice-five-light';
+import ph_dice_three_light from '~icons/ph/dice-three-light';
 import ph_discord_logo_light from '~icons/ph/discord-logo-light';
 import ph_door_light from '~icons/ph/door-light';
 import ph_door_open_light from '~icons/ph/door-open-light';
@@ -434,6 +435,7 @@ const icons: IconMap = {
 	'ph:device-tablet-light': ph_device_tablet_light,
 	'ph:diamond-light': ph_diamond_light,
 	'ph:dice-five-light': ph_dice_five_light,
+	'ph:dice-three-light': ph_dice_three_light,
 	'ph:discord-logo-light': ph_discord_logo_light,
 	'ph:door-light': ph_door_light,
 	'ph:door-open-light': ph_door_open_light,

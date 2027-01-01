@@ -349,6 +349,13 @@ export interface WorkshopDownload {
 }
 
 /** `GET /api/workshop/mine`: what the signed-in account published, works on and favourited. */
+/** `POST /api/workshop/items/<id>/favourite` answer. */
+export interface FavouriteResult {
+	favourite: boolean;
+	/** How many people have it as a favourite now. */
+	favourites: number;
+}
+
 export interface WorkshopMine {
 	published: WorkshopItem[];
 	/** Other accounts' items it works on, as a collaborator or on their team. */

@@ -12,7 +12,7 @@ async function sendReport(page: Page): Promise<Record<string, string>> {
 	await expect(form).toBeVisible();
 	const title = form.getByRole('textbox', { name: 'Title' });
 	if (!(await title.inputValue())) await title.fill('Testing a report');
-	await form.getByRole('textbox', { name: 'Post' }).fill('It broke while testing.');
+	await form.getByRole('textbox', { name: 'Details' }).fill('It broke while testing.');
 	const [request] = await Promise.all([
 		page.waitForRequest((r) => r.url().endsWith('/api/reports') && r.method() === 'POST'),
 		form.getByRole('button', { name: 'Send' }).tap()
@@ -161,8 +161,8 @@ test('an unknown address shows the logo and ways out, without reporting an error
 	await main.getByRole('button', { name: 'Submit feedback' }).tap();
 	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Page not found');
-	await form.getByRole('button', { name: 'See what’s sent' }).tap();
-	const sent = page.getByRole('dialog', { name: 'See what’s sent' });
+	await form.getByRole('button', { name: 'App Details' }).tap();
+	const sent = page.getByRole('dialog', { name: 'App Details' });
 	await expect(sent).toContainText('/no-such-page');
 	await sent.getByRole('button', { name: 'Close' }).tap();
 	await form.getByRole('button', { name: 'Cancel' }).tap();

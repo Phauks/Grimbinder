@@ -54,6 +54,8 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import JoinAsk from '#lib/features/room/JoinAsk.svelte';
+	import ActionList from '#lib/ui/primitives/ActionList.svelte';
+	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { scriptKey } from './notebook.ts';
@@ -677,21 +679,27 @@
 <!-- More's Session: a Local game's New game, and leaving the game, which asks first
      (LeaveGuard), as leaving from the drawer does. -->
 {#snippet gameSession()}
-	<div class="session">
-		{#if localGame}<Button
+	<ActionList title={t('room.pane.game')}>
+		{#if localGame}<ActionRow
 				icon="reset"
+				label={t('player.local.newGame')}
 				data-testid="local-new-game"
-				onclick={() => (newGameOpen = true)}>{t('player.local.newGame')}</Button
-			>{/if}
+				onclick={() => (newGameOpen = true)}
+			/>{/if}
 		<!-- The game is over and people gather in the Room for the next one. -->
-		{#if callRoom?.view?.lobby?.open}<Button icon="room" onclick={() => leaveWithoutAsking(toRoom)}
-				>{t('room.lobby.title')}</Button
-			>{/if}
-		{#if joinedRoom}<SwitchPlace code={joinedRoom} />{/if}
-		<Button data-testid="leave-game" onclick={() => void goto(resolve('/'))}
-			>{t('player.leaveGame')}</Button
-		>
-	</div>
+		{#if callRoom?.view?.lobby?.open}<ActionRow
+				icon="room"
+				label={t('room.session.back')}
+				onclick={() => leaveWithoutAsking(toRoom)}
+			/>{/if}
+		{#if joinedRoom}<SwitchPlace code={joinedRoom} row />{/if}
+		<ActionRow
+			icon="leave"
+			label={t('player.leaveGame')}
+			data-testid="leave-game"
+			onclick={() => void goto(resolve('/'))}
+		/>
+	</ActionList>
 {/snippet}
 <!-- The one room row, waiting here (hidden) only until a slot above takes it. -->
 <!-- Not while the script failed to load: that page has no room row. -->
@@ -787,11 +795,5 @@
 		display: flex;
 		flex-direction: column;
 		min-height: var(--screen-height);
-	}
-	.session {
-		display: grid;
-		gap: var(--space-2);
-		max-width: var(--measure);
-		padding-block: var(--space-2);
 	}
 </style>

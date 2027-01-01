@@ -395,7 +395,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
-				// Games of questions, places, quick guesses, made-up answers and two rooms, changed on
+				// Games of questions, places, quick guesses, made-up answers, tricks and two rooms, changed on
 				// the screens of a round in the Game designer.
 				id: 'round-designer',
 				icon: 'timer',
@@ -464,7 +464,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'api',
 				title: 'showcase.api',
 				line: 'showcase.apiLine',
-				target: { page: '/developers' }
+				target: { page: '/developer-api' }
 			},
 			{
 				// Discord, OBS Studio and the rest, each with its settings beside it (2026-12-31).

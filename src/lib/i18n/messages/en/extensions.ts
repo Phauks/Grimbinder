@@ -18,5 +18,5 @@ export const extensions = {
 	'extensions.own.title': 'Our API',
 	'extensions.own.use': 'Use your account',
 	'extensions.own.calls': 'Every call',
-	'extensions.own.calls.text': 'Developers lists each one, with an example to copy.'
+	'extensions.own.calls.text': 'The Developer API page lists each one, with an example to copy.'
 } as const;

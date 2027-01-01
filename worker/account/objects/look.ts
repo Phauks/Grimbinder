@@ -3,6 +3,7 @@
  * its devices sync, so nothing about it is kept twice. Who may see it is decided by the caller
  * (worker/friends/looks.ts).
  */
+import { drawnLaurel } from '../../../src/lib/core/frames/index.ts';
 import { readSharedLook, type SharedLook } from '../../../src/lib/core/profile/look.ts';
 import { fromBase64 } from '../../../src/lib/core/codes/base64.ts';
 import { MAX_AVATAR_PICTURE_BYTES } from '../../../src/lib/core/sync/room-pictures.ts';
@@ -76,14 +77,21 @@ export interface ClearedDoc {
 	body?: unknown;
 }
 
-/** The documents an admin's "Clear profile" changes: none when it has no picture or words. */
+/** The fields of a Profile that hold something they wrote or drew. */
+const madeFields = (item: Record<string, unknown>): string[] => [
+	...WRITTEN.filter((field) => item[field] !== undefined),
+	...(typeof item.frame === 'string' && drawnLaurel(item.frame) ? ['frame'] : [])
+];
+
+/** The documents an admin's "Clear profile" changes: none when it has no picture, words or drawn laurel. */
 export function lookToClear(sql: SqlStorage): ClearedDoc[] {
 	const cleared: ClearedDoc[] = [];
 	const profile = profileDoc(sql);
 	const body = profile && (JSON.parse(profile.body) as { item?: Record<string, unknown> } | null);
-	if (profile && body?.item && WRITTEN.some((field) => body.item?.[field] !== undefined)) {
+	const made = body?.item ? madeFields(body.item) : [];
+	if (profile && body?.item && made.length) {
 		const item = { ...body.item };
-		for (const field of WRITTEN) delete item[field];
+		for (const field of made) delete item[field];
 		cleared.push({ kind: 'profile', id: profile.id, rev: profile.rev, body: { ...body, item } });
 	}
 	const picture = pictureDoc(sql);

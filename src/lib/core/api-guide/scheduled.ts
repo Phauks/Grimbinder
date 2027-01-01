@@ -1,4 +1,5 @@
 /** The calls about scheduled games, and the groups they show in (Trevor, 2026-12-26). */
+import { SITE_URL } from '#lib/core/brand.ts';
 import {
 	GROUPS_API,
 	type KeyedGroup,
@@ -14,6 +15,7 @@ import {
 	MAX_SCHEDULE_SEATS,
 	MIN_SCHEDULE_SEATS,
 	PUBLIC_VISIBILITY,
+	SCHEDULE_ANSWERS,
 	SCHEDULE_API,
 	SCHEDULE_DAYS_AHEAD,
 	SCHEDULE_GROUP_API,
@@ -104,9 +106,13 @@ export const PUBLIC_SCHEDULE_CALL: ApiCall = {
 	name: 'Public games',
 	method: 'GET',
 	path: versioned(SCHEDULE_PUBLIC_API),
-	about: 'The scheduled games that everyone can see.',
-	needs: 'scheduled:read',
-	notes: [],
+	about: 'The scheduled games that everyone can see. It names nobody.',
+	needs: 'none',
+	also: [{ scope: 'scheduled:read', adds: 'your part in each game' }],
+	notes: [
+		'Without a key, role is always not and mine is always false.',
+		`A game’s page is ${SITE_URL}/scheduled/<id>, where people join.`
+	],
 	fields: LIST_FIELDS,
 	example: { path: versioned(SCHEDULE_PUBLIC_API), answer: listAnswer }
 };
@@ -329,6 +335,41 @@ export const GOING_CALL: ApiCall = {
 	example: {
 		path: versioned(scheduleActionPath(GAME, 'going')),
 		body: { going: true },
+		answer: done
+	}
+};
+
+export const ANSWER_GAME_CALL: ApiCall = {
+	id: 'scheduled-answer',
+	name: 'Say maybe or no',
+	method: 'POST',
+	path: gameCall('answer'),
+	about: 'Says you might come to a game, or can’t. It gives up your seat if you had one.',
+	needs: 'scheduled.going:write',
+	notes: [
+		ID_NOTE,
+		'A game’s host can’t answer.',
+		'To take an answer back, call “Say you’re going” with going false.',
+		'Only an account that’s 18 or over can say maybe to a public game.'
+	],
+	fields: [
+		{
+			title: 'What to send',
+			fields: [
+				{
+					name: 'answer',
+					type: 'text',
+					required: true,
+					about: 'declined is Can’t go in the app.',
+					values: SCHEDULE_ANSWERS
+				}
+			]
+		},
+		DONE
+	],
+	example: {
+		path: versioned(scheduleActionPath(GAME, 'answer')),
+		body: { answer: 'maybe' },
 		answer: done
 	}
 };

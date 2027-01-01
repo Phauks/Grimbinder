@@ -9,7 +9,14 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import WebText from '#lib/ui/primitives/WebText.svelte';
 	import { isWaiting, type ListedEvent } from './events.svelte.ts';
-	import { checkedText, countryText, daysText, siteText, weekdaysText } from './event-text.ts';
+	import {
+		checkedText,
+		countryText,
+		daysText,
+		editedText,
+		siteText,
+		weekdaysText
+	} from './event-text.ts';
 
 	/**
 	 * Everything about one event, in parts a line apart (Trevor, 2026-12-31: "better delineation
@@ -22,12 +29,14 @@
 		named: boolean;
 		/** The reader is one, so they are told what to check. */
 		admin: boolean;
+		/** The reader suggested it. */
+		mine: boolean;
 		/** The buttons beside its name. */
 		tools?: Snippet;
 		/** What may be decided about one that waits. */
 		decide?: Snippet;
 	}
-	let { event, named, admin, tools, decide }: Props = $props();
+	let { event, named, admin, mine, tools, decide }: Props = $props();
 
 	/** The picture check holds these back, so there is nothing to show. */
 	const lost = new SvelteSet<string>();
@@ -74,7 +83,16 @@
 	{#if isWaiting(event)}
 		<div class="check">
 			<div>
-				{#if admin}
+				{#if event.edited}
+					<p>{t('events.edited', { parts: editedText(event.edited) })}</p>
+					<p>
+						{mine
+							? t('events.approveText')
+							: event.by
+								? t('events.unapprovedBy', { name: event.by })
+								: t('events.unapprovedUnnamed')}
+					</p>
+				{:else if admin}
 					<p>
 						{event.by ? t('events.suggestedBy', { name: event.by }) : t('events.suggestedUnnamed')}
 					</p>

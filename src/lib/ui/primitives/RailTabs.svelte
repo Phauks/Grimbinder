@@ -39,6 +39,8 @@
 
 	let { value = $bindable(), groups, panel, label, along = 'left', shut = false }: Props = $props();
 
+	/** With no view open, the keyboard comes in at the first. */
+	const FIRST = { tabindex: 0 };
 	const views = $derived(groups.flat());
 	const keep = keepTabs<T>();
 	const panels = $derived(keep(views.map((view) => view.value)));
@@ -70,6 +72,7 @@
 		value={shut ? null : (value ?? views[0]?.value)}
 		onValueChange={(details) => (value = details.value as T)}
 		orientation={along === 'left' ? 'vertical' : 'horizontal'}
+		activationMode={shut ? 'manual' : 'automatic'}
 		lazyMount
 	>
 		<Tabs.List aria-label={label} {@attach moreGlow} {@attach followChosen}>
@@ -78,6 +81,7 @@
 					<Tabs.Trigger
 						value={view.value}
 						data-group={i}
+						{...shut && !i && !j ? FIRST : {}}
 						data-group-start={(i > 0 && j === 0) || undefined}
 					>
 						<span class="icon">
@@ -92,7 +96,7 @@
 		</Tabs.List>
 		{#each panels as { value: view, here } (view)}
 			<Tabs.Content value={view}
-				>{#if here && !shut}{@render panel(view)}{/if}</Tabs.Content
+				>{#if here}{@render panel(view)}{/if}</Tabs.Content
 			>
 		{/each}
 	</Tabs.Root>

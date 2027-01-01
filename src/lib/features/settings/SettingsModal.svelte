@@ -8,12 +8,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import {
-		groupedSections,
-		sectionLabel,
-		settingsHeaderButtons,
-		settingsSections
-	} from './registry.ts';
+	import { groupedSections, sectionLabel, settingsSections } from './registry.ts';
 	import SettingsIndex from './SettingsIndex.svelte';
 	import { settingsDialog } from './settings-dialog.svelte.ts';
 	import { installApp } from './install-app.svelte.ts';
@@ -26,7 +21,6 @@
 	// App settings first, then the games' (Trevor, 2026-12-18).
 	const groups = $derived(groupedSections(all));
 	const sections = $derived(groups.flatMap((g) => g.sections));
-	const buttons = settingsHeaderButtons();
 	// Wide screens always show a section (the first by default); narrow screens show the list
 	// until a section is picked, then drill in with a Back button.
 	const active = $derived(all.find((s) => s.id === settingsDialog.section) ?? sections[0]);
@@ -77,9 +71,6 @@
 </script>
 
 <Dialog bind:open={settingsDialog.open} title={t('settings.title')} size="full">
-	{#snippet headActions()}
-		{#each buttons as HeaderButton, index (index)}<HeaderButton />{/each}
-	{/snippet}
 	<div
 		class="layout"
 		data-view={settingsDialog.only ? 'only' : settingsDialog.section ? 'section' : 'list'}

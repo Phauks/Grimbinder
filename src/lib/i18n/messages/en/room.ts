@@ -200,7 +200,7 @@ export const room = {
 	'room.panels.moved': '{panel} moved',
 	'room.panels.width': 'Width of {panel}',
 	'room.panels.height': 'Height of {panel}',
-	'room.session.online': 'Online room',
+	'room.session.back': 'Back to the Room',
 	'room.pane.views': '{subject} views',
 	'room.notes.owner': 'Whose note',
 	'room.notes.game': 'Game',
@@ -729,6 +729,8 @@ export const room = {
 	'room.pictureReport.allow': 'Let it stand',
 	'room.pictureReport.removeNamed': "Remove {name}'s picture for this game",
 	'room.pictureReport.picture': "{name}'s picture",
+	'room.laurelReport.removeNamed': "Remove {name}'s laurel for this game",
+	'room.laurelReport.laurel': "{name}'s laurel",
 	// Players' messages to the Storyteller (Trevor, 2026-10-27), and the Storyteller's inbox.
 	'room.inbox.unread': {
 		one: '{count} new message',
@@ -741,6 +743,11 @@ export const room = {
 	'room.message.consult': 'Request a {Host} consult',
 	'room.inbox.consult': 'Consult requested',
 	'room.inbox.picture': 'Reported picture',
+	'room.inbox.laurel': 'Reported laurel',
+	'room.inbox.laurelReported': {
+		one: 'Laurel reported by {count} player',
+		other: 'Laurel reported by {count} players'
+	},
 	'room.message.delivered': 'Your message reached the {Host}',
 	'room.message.notDelivered': 'Couldn’t send your message. Try again in a moment.',
 	'room.needs.title': 'Dependencies',

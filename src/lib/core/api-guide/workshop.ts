@@ -1,6 +1,7 @@
 /** The calls that publish to the Workshop and look after what is there. */
 import { MOTION_FORMAT, MOTION_KIND } from '#lib/core/frames/motion-file.ts';
 import {
+	type FavouriteResult,
 	fitsAnyGame,
 	itemPath,
 	MAX_ABOUT,
@@ -64,7 +65,7 @@ const checksum = 'sha256-2cbd1d62cbac01dc2261edd1457034fe6067f102351a5a058c42f76
 const NEXT = nextVersion(FIRST_VERSION, 'storyteller');
 
 /** The path of what one call does to an item, as the page writes it. */
-const itemCall = (action: 'release' | 'share' | 'ai') => `${ITEMS}/<id>/${action}`;
+const itemCall = (action: 'release' | 'share' | 'ai' | 'favourite') => `${ITEMS}/<id>/${action}`;
 const ITEM_NOTE = '<id> is the item’s ID, the last part of its Workshop page’s address.';
 const VERSION = 'as one whole number: 2.4.1 is 2004001';
 const VERSION_NOTE = `A version is written ${VERSION}. Times are in milliseconds since the start of 1970.`;
@@ -741,5 +742,40 @@ export const AI_CALL: ApiCall = {
 		path: versioned(itemPath(ITEM, 'ai')),
 		body: { parts: ['words'] satisfies AiPart[] },
 		answer: { ok: true }
+	}
+};
+
+export const FAVOURITE_CALL: ApiCall = {
+	id: 'favourite',
+	name: 'Change a favourite',
+	method: 'POST',
+	path: itemCall('favourite'),
+	about: 'Adds an item to your favourites, or takes it off.',
+	needs: 'workshop.favourites:write',
+	notes: [ITEM_NOTE, '“Your items” lists your favourites, for a key that may read them.'],
+	fields: [
+		{
+			title: 'What to send',
+			fields: [
+				{
+					name: 'on',
+					type: 'true or false',
+					required: true,
+					about: 'Whether it’s a favourite from now on.'
+				}
+			]
+		},
+		{
+			title: 'The answer',
+			fields: rows<FavouriteResult>({
+				favourite: { type: 'true or false', about: 'Whether it’s a favourite now.' },
+				favourites: { type: 'number', about: 'How many people have it as a favourite.' }
+			})
+		}
+	],
+	example: {
+		path: versioned(itemPath(ITEM, 'favourite')),
+		body: { on: true },
+		answer: { favourite: true, favourites: 1 } satisfies FavouriteResult
 	}
 };

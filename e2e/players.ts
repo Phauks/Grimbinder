@@ -76,6 +76,7 @@ async function choose(pane: Locator, rail: string, name: string) {
  * bar along the bottom, then the view in the subject's own row.
  */
 export async function openPane(page: Page, tab?: PaneTab) {
+	await closeSettingsWindow(page);
 	const pane = storytellerPane(page);
 	const bar = paneBar(page);
 	// Beside the board the pane shows, on a phone the bar: whichever, once the board is up.
@@ -99,6 +100,7 @@ export function paneTab(page: Page, tab: PaneTab): Locator {
 
 /** Back to the board: a phone's Grim tab, as a phone user does; beside the board the pane stays. */
 export async function closePane(page: Page) {
+	await closeSettingsWindow(page);
 	const bar = paneBar(page);
 	if (!(await bar.isVisible())) return;
 	const grim = bar.getByRole('tab', { name: 'Grim', exact: true });
@@ -219,19 +221,35 @@ export async function paneButton(page: Page, view: PaneTab, name: string | RegEx
 }
 
 /**
- * Opens one of Session's sections (Trevor, 2026-12-23: "A: Sections you open in place"), unless
- * it is the open one, and gives back Session.
+ * Opens one of the windows of this game's settings from Session (Trevor, 2027-01-01, "One
+ * list"), and gives it back. `openPane` and `closePane`
+ * close it first.
  */
-export async function sessionSection(
+export async function settingsWindow(
 	page: Page,
-	name: 'Day' | 'Players’ devices' | 'Bag draw' | 'Online room'
+	name: 'Day and votes' | 'Who can come in'
 ): Promise<Locator> {
 	const session = (await openPane(page, 'Session')).getByTestId('pane-session');
-	const head = session.getByRole('button', { name, exact: true });
-	await expect(head).toBeVisible();
-	if ((await head.getAttribute('aria-expanded')) !== 'true') await press(head);
-	await expect(head).toHaveAttribute('aria-expanded', 'true');
-	return session;
+	await press(session.getByRole('button', { name, exact: true }));
+	const dialog = page.getByRole('dialog', { name, exact: true });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+async function closeSettingsWindow(page: Page) {
+	const settings = page.getByTestId('session-settings');
+	if (!(await settings.isVisible())) return;
+	await page.keyboard.press('Escape');
+	await expect(settings).toBeHidden();
+}
+
+/** Opens Public listing, first in Call's Room Settings (Trevor, 2027-01-01). */
+export async function openListing(page: Page): Promise<Locator> {
+	const call = await openPane(page, 'Call');
+	await press(call.getByRole('button', { name: /^Public listing/ }));
+	const dialog = page.getByRole('dialog', { name: 'Public listing' });
+	await expect(dialog).toBeVisible();
+	return dialog;
 }
 
 /**

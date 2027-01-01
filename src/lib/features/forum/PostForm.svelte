@@ -181,7 +181,7 @@
 			invalid={pressed && !draft.title.trim()}
 		/>
 		<TextField
-			label={t('forum.postText')}
+			label={t(asks ? 'forum.requestText' : 'forum.postText')}
 			bind:value={draft.text}
 			multiline
 			rows={asks ? 4 : 6}

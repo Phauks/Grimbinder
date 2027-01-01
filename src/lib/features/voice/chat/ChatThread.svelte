@@ -194,10 +194,13 @@
 	});
 	// The newest line in view as lines come in, and the chat read up to it. Only a new line moves
 	// the view: a reaction, or earlier lines, leaves it where it is.
+	// A chat behind another tab, or in a closed sidebar, is kept but has no height: not read.
+	let height = $state(0);
+	const showing = $derived(height > 0);
 	const newest = $derived(chat.lines.at(-1)?.id);
 	$effect(() => {
 		void chatId;
-		if (newest === undefined) return;
+		if (newest === undefined || !showing) return;
 		untrack(() => {
 			call.markRead(chat.id, chat.lines.at(-1)!.at);
 			requestAnimationFrame(() => list?.scrollTo({ top: list.scrollHeight }));
@@ -418,6 +421,7 @@
 		class="lines"
 		class:started={chat.lines.length || typing.length}
 		bind:this={list}
+		bind:clientHeight={height}
 		data-testid="chat-lines"
 		{@attach keepEnd}
 		{@attach moreGlow}
@@ -439,6 +443,7 @@
 				{@const pictureReport = line.report}
 				<ChatReport
 					name={nameOf(line.from)}
+					reported={pictureReport.picture}
 					src={call.desk.pictureUrl?.(pictureReport.picture)}
 					count={pictureReport.count}
 					onJudge={(allow) => call.desk?.judge?.(pictureReport.picture, allow)}

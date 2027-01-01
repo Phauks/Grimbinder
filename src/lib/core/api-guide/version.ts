@@ -9,5 +9,8 @@
 export const API_VERSION = 1;
 export const API_BASE = `/api/v${API_VERSION}`;
 
+/** The whole guide as plain text, for AI agents and scripts: the app's pages are empty to them. */
+export const API_GUIDE_TEXT = '/developer-api/guide.txt';
+
 /** The versioned address of one of the app's own (`/api/open-games` to `/api/v1/open-games`). */
 export const versioned = (path: string): string => path.replace(/^\/api(?=\/)/, API_BASE);

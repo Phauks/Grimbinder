@@ -22,6 +22,9 @@
 	import QuickRound from './QuickRound.svelte';
 	import RoomsCards from './RoomsCards.svelte';
 	import RoomsRound from './RoomsRound.svelte';
+	import TrickCards from './TrickCards.svelte';
+	import TrickDeck from './TrickDeck.svelte';
+	import TrickRound from './TrickRound.svelte';
 	import { changeAsk, changePlace, changeRooms } from './round-games.ts';
 
 	/** One section of a game played a round at a time (`round-sections.ts`), as a card. */
@@ -96,6 +99,14 @@
 		/>
 	{:else if section.id === 'game.places'}
 		<PlacesPiece {designer} />
+	{:else if section.id === 'game.deck'}
+		<TrickDeck {designer} />
+	{:else if section.id === 'game.twists'}
+		<TrickCards {designer} of="twists" />
+	{:else if section.id === 'game.powers'}
+		<TrickCards {designer} of="powers" />
+	{:else if kind === 'trick'}
+		<TrickRound {designer} />
 	{:else if kind === 'ask'}
 		<AskRound {designer} />
 	{:else if kind === 'place'}

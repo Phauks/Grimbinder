@@ -5,7 +5,7 @@
 	import ProfileView from './ProfileView.svelte';
 
 	/**
-	 * The Profile over a game (Trevor, 2026-11-15, option E), opened from Settings' header so a
+	 * The Profile over a game (Trevor, 2026-11-15, option E), opened from You in the menu so a
 	 * player changes their look or name without leaving the board. Everywhere else the Profile
 	 * is its own page (2026-12-18, A); both show the one ProfileView.
 	 */

@@ -67,6 +67,7 @@ const KIND_ICONS: Readonly<Record<TableKindId, IconSlot>> = {
 	place: 'hide',
 	bluff: 'hide',
 	quick: 'hide',
+	trick: 'deal',
 	rooms: 'home'
 };
 /** The icon of a game that left the app, until its close-up is here. */

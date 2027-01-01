@@ -128,6 +128,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'own-place-games.e2e.ts',
 			'own-rooms-game.e2e.ts',
 			'own-turn-games.e2e.ts',
+			'trick-games.e2e.ts',
 			'own-question-games.e2e.ts',
 			'sketchy-character.e2e.ts',
 			'under-your-hat.e2e.ts',

@@ -14,7 +14,8 @@ const drawLaurel = ({
 	form: string;
 	colour: keyof typeof LAUREL_COLOURS;
 	leaves?: number;
-}) => drawWreath({ ...WREATHS[form], ...(leaves ? { nodes: leaves } : {}) }, colour);
+}) =>
+	drawWreath({ ...WREATHS[form], ...(leaves ? { nodes: leaves } : {}) }, LAUREL_COLOURS[colour]);
 
 /** Every number in a shape's path, as [x, y] pairs. */
 function points(d: string): [number, number][] {

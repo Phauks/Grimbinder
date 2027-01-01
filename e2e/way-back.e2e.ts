@@ -30,7 +30,7 @@ test.afterEach(() => expect(missed).toEqual([]));
 /** Opened with made-up ids: each of these draws its page (and its hamburger) for any id. */
 const ANY_ID: Record<string, string> = {
 	'/campaigns/[campaignId]': '/campaigns/none',
-	'/developers/[call]': '/developers/open-games',
+	'/developer-api/[call]': '/developer-api/open-games',
 	'/events/[id]': '/events/none',
 	'/news/[id]': '/news/none',
 	'/forum/[n]': '/forum/1',
@@ -46,6 +46,7 @@ const ANY_ID: Record<string, string> = {
 	'/place-games/[game]': '/place-games/my-places',
 	'/bluff-games/[game]': '/bluff-games/my-answers',
 	'/quick-games/[game]': '/quick-games/my-words',
+	'/trick-games/[game]': '/trick-games/my-cards',
 	'/two-rooms/[game]': '/two-rooms/my-rooms',
 	'/scheduled/[id]': '/scheduled/aaaaaaaaaa',
 	'/surveys/[id]': '/surveys/none',
