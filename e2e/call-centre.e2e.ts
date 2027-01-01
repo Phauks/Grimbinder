@@ -25,7 +25,10 @@ const FACE = `<path d="M-60 95h120v60h-120z" fill="#d9a57c"/>
 <path d="M-6-8q-8 34-12 38q18 12 36 0q-4-4-12-38" fill="#b98a66"/>
 <path d="M-28 56q28 22 56 0q-28-10-56 0z" fill="#e00000"/>`;
 
-/** Puts the drawn face where the camera would be: `faceAt` says where its middle is across. */
+/**
+ * Puts the drawn face where the camera would be: `faceAt` says where its middle is across. The left
+ * edge of the room is blue, so a picture shows whether it reaches that far.
+ */
 async function drawnCamera(page: Page): Promise<void> {
 	await page.addInitScript((face) => {
 		const at = Object.assign(window, { faceAt: 0.75 });
@@ -51,6 +54,8 @@ async function drawnCamera(page: Page): Promise<void> {
 			const draw = () => {
 				context.fillStyle = '#7d8b88';
 				context.fillRect(0, 0, canvas.width, canvas.height);
+				context.fillStyle = '#0000e0';
+				context.fillRect(0, 0, canvas.width * 0.08, canvas.height);
 				const left = canvas.width * at.faceAt - 200 * size;
 				context.drawImage(picture, left, canvas.height * 0.3, 400 * size, 540 * size);
 			};
@@ -65,13 +70,16 @@ async function drawnCamera(page: Page): Promise<void> {
 	}, FACE);
 }
 
-/** Where the lips are across the picture this device sends, and how much of it they fill. */
-function lips(page: Page): Promise<{ across: number; share: number }> {
+/**
+ * Where the lips are across the picture this device sends, how much of it they fill, and whether
+ * the room's left edge is in it.
+ */
+function lips(page: Page): Promise<{ across: number; share: number; leftEdge: boolean }> {
 	return page.evaluate(async () => {
 		const shown = [...document.querySelectorAll('video')].find(
 			(v) => (v.srcObject as MediaStream | null)?.getVideoTracks().length
 		);
-		if (!shown) return { across: -1, share: 0 };
+		if (!shown) return { across: -1, share: 0, leftEdge: false };
 		// Its own element: a face behind a dialog is paused.
 		const video = Object.assign(document.createElement('video'), {
 			muted: true,
@@ -91,7 +99,12 @@ function lips(page: Page): Promise<{ across: number; share: number }> {
 				red++;
 				sum += (i / 4) % width;
 			}
-		return { across: sum / red / width, share: red / (width * height) };
+		const [r, g, b] = data.subarray(0, 3);
+		return {
+			across: sum / red / width,
+			share: red / (width * height),
+			leftEdge: b > 150 && r < 60 && g < 60
+		};
 	});
 }
 
@@ -117,12 +130,15 @@ test('Keep my face in the middle zooms in on a face at the side, follows it, and
 	await expect(centre).toBeChecked();
 	const middle = async () => Math.abs((await across(page)) - 0.5);
 	await expect.poll(middle, FINDER_LOADED).toBeLessThan(0.06);
-	expect((await lips(page)).share).toBeGreaterThan(before.share * 1.5);
+	const near = await lips(page);
+	expect(near.share).toBeGreaterThan(before.share * 1.5);
+	expect(near.leftEdge).toBe(false);
 	await expect(setup.getByTestId('call-problem')).toHaveText('');
 
-	// They move to the other side.
+	// They move to the other side. The picture can be there before the first look at it, so what
+	// shows that it moved is the edge now in it, not the lips being off to one side for a moment.
 	await page.evaluate(() => Object.assign(window, { faceAt: 0.3 }));
-	await expect.poll(() => across(page)).toBeLessThan(0.4);
+	await expect.poll(async () => (await lips(page)).leftEdge, FINDER_LOADED).toBe(true);
 	await expect.poll(middle, FINDER_LOADED).toBeLessThan(0.06);
 
 	// The camera itself goes with the picture made of it: its light goes out.
