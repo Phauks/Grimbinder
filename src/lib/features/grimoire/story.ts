@@ -7,7 +7,7 @@ import type { GameEvent, GameLog } from '#lib/core/engine/index.ts';
 import type { CharacterLookup, DayEntry, DayLog, Game } from '#lib/core/model/index.ts';
 import { samePhase, type GamePhase } from '#lib/core/rules/game-phase.ts';
 import { nominationLog } from '#lib/core/rules/day/nomination-log.ts';
-import type { StageStarts } from '#lib/features/board/device-notes.ts';
+import type { StageStarts } from '#lib/features/board/game-progress.ts';
 import { historyItems, historyStage, type HistoryItem } from './history.ts';
 
 export interface StoryStage {

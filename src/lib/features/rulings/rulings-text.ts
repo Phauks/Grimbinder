@@ -5,7 +5,7 @@ import { MAX_POST_TITLE, type ForumPostRequest } from '#lib/core/forum/forum.ts'
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { gamePhase, opensWithDay } from '#lib/core/rules/game-phase.ts';
 import type { SharedGrimoire } from '#lib/core/sync/room.ts';
-import { gameStarts, nightUnderway, nightViews } from '#lib/features/board/device-notes.ts';
+import { gameStarts, nightUnderway, nightViews } from '#lib/features/board/game-progress.ts';
 import { phaseText } from '#lib/features/reference/phase-text.ts';
 import { storedNotes } from '#lib/features/room/board-notes.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';

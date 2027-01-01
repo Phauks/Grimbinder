@@ -12,12 +12,8 @@
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
-	import {
-		parseReminderCopyIds,
-		parseReminderSpots,
-		parseStageStarts,
-		type EndedGame
-	} from '#lib/features/board/device-notes.ts';
+	import { parseReminderCopyIds, parseReminderSpots } from '#lib/features/board/device-notes.ts';
+	import { parseStageStarts, type EndedGame } from '#lib/features/board/game-progress.ts';
 	import { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import GrimoireBoard from '#lib/features/grimoire/GrimoireBoard.svelte';
 	import { parseAspect, parseSeatLayout } from '#lib/ui/seating/seat-layout.ts';

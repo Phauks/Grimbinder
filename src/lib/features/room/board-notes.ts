@@ -5,12 +5,11 @@ import { gameStore } from '#lib/features/game/game-store.ts';
 import {
 	parseReminderCopyIds,
 	parseReminderSpots,
-	parseStageStarts,
 	reminderCopyIds,
 	reminderSpots,
-	seatLayouts,
-	stageStarts
+	seatLayouts
 } from '#lib/features/board/device-notes.ts';
+import { parseStageStarts, stageStarts } from '#lib/features/board/game-progress.ts';
 import { parseSeatLayout } from '#lib/ui/seating/seat-layout.ts';
 
 /** The board's own notes a viewer needs to draw the grimoire as this device does. */

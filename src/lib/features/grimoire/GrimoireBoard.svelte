@@ -11,7 +11,7 @@
 	import { changedCharacters, diedToday, type ShareChoices } from '#lib/core/engine/index.ts';
 	import { liveDayTimer, timerFacts } from '#lib/features/day/day-timer.svelte.ts';
 	import AlignmentDraw from '#lib/features/grimoire/seats/AlignmentDraw.svelte';
-	import { endedGames, type EndedGame } from '#lib/features/board/device-notes.ts';
+	import { endedGames, type EndedGame } from '#lib/features/board/game-progress.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';

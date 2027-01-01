@@ -25,7 +25,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { gameStore } from '#lib/features/game/game-store.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
-	import { endedGames } from '#lib/features/board/device-notes.ts';
+	import { endedGames } from '#lib/features/board/game-progress.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
