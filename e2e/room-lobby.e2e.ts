@@ -337,8 +337,8 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	await expect(theirs).toBeDisabled();
 	await bob.keyboard.press('Escape');
 	await page.getByTestId('room-call-change').tap();
-	const hide = where.getByText('Hide my internet address');
-	const place = await hide.boundingBox();
+	const under = where.getByTestId('call-downloads');
+	const place = await under.boundingBox();
 	await where.getByText('External', { exact: true }).tap();
 	await expect(closes).toBeVisible();
 	await expect(confirm).toBeDisabled();
@@ -354,7 +354,7 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	await confirm.tap();
 	await expect(external).toBeChecked();
 	await expect(where.getByTestId('call-external')).toContainText('discord.gg/aB3xyz');
-	expect(await hide.boundingBox()).toEqual(place);
+	expect(await under.boundingBox()).toEqual(place);
 	// Another link for it closes nothing, so it doesn't warn.
 	await where.getByRole('button', { name: 'Change link' }).tap();
 	await expect(field).toHaveValue(link);
