@@ -21,7 +21,6 @@ import { self as sw } from '$app/service-worker';
 import {
 	BUILD_CACHE_PREFIX,
 	cachedOnUse,
-	HASHES_BUILD_KEY,
 	iconHashes,
 	otherBuild,
 	parseHashes,
@@ -30,6 +29,7 @@ import {
 	RUNTIME_CACHE,
 	servedPageInstead,
 	staleCaches,
+	tableOfOther,
 	unchanged,
 	type FileHashes,
 	type KeepOfflineMessage
@@ -130,6 +130,14 @@ function fetchJson(path: string): Promise<unknown> {
 		.catch(() => ({}));
 }
 
+/** One of this build's tables about its files; throws when it is another build's (tableOfOther). */
+async function fetchTable(path: string): Promise<unknown> {
+	const table = await fetchJson(path);
+	const made = tableOfOther(table, version);
+	if (made) throw new Error(`${path}: made by ${made}`);
+	return table;
+}
+
 /**
  * A stored copy of a file, from the given cache or any. A copy that is the app's page instead
  * of the file (servedPageInstead) is deleted from every cache and not returned, so a device
@@ -225,15 +233,10 @@ async function rebuiltCopy(
 async function precache(cache: Cache): Promise<void> {
 	// The build's file sizes, so the page can say "2.4 MB of 6.1 MB"; without them, files only.
 	const [sizes, hashes, chunks] = await Promise.all([
-		fetchJson(PRECACHE_SIZES_PATH).then(parseSizes),
-		fetchJson(PRECACHE_HASHES_PATH).then(parseHashes),
-		fetchJson(PRECACHE_CHUNKS_PATH).then(parseChunks)
+		fetchTable(PRECACHE_SIZES_PATH).then(parseSizes),
+		fetchTable(PRECACHE_HASHES_PATH).then(parseHashes),
+		fetchTable(PRECACHE_CHUNKS_PATH).then(parseChunks)
 	]);
-	// A table from a deploy that went live after this worker was fetched (otherBuild).
-	const tableBuild = hashes[HASHES_BUILD_KEY];
-	if (tableBuild !== undefined && tableBuild !== version) {
-		throw new Error(`${PRECACHE_HASHES_PATH}: made by ${tableBuild}`);
-	}
 	const build = { version, hashes };
 	const previousCache = await previousBuild().catch(() => undefined);
 	const previous = {

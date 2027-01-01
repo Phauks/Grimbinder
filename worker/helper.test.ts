@@ -86,7 +86,7 @@ it('answers with a draft the app reads, and counts the ask', async () => {
 	expect((await response.json()) as HelperResponse).toEqual({
 		allowed: true,
 		left: before - 1,
-		answer: { reply: 'Here.', draft: CHARACTER, byHand: [] }
+		answer: { reply: 'Here.', draft: CHARACTER, missing: [], byHand: [] }
 	});
 	// The Worker's own instructions, and nothing of who asks.
 	const [model, input, options] = run.mock.calls[0];
@@ -124,7 +124,7 @@ it('writes with the model chosen, and with the backup when that one does not ans
 	expect((await backed.response.json()) as HelperResponse).toEqual({
 		allowed: true,
 		left: before - 1,
-		answer: { reply: 'Here.', draft: CHARACTER, byHand: [] },
+		answer: { reply: 'Here.', draft: CHARACTER, missing: [], byHand: [] },
 		backup: true
 	});
 	const [, second] = backed.run.mock.calls;

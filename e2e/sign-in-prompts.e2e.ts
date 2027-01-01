@@ -26,6 +26,8 @@ const PAGES = {
 	'/accounts': 'Only admins can see accounts.',
 	'/codes': 'Only admins can see codes.',
 	'/codes/new-code': 'Only admins can see codes.',
+	'/surveys': 'Only admins can see surveys.',
+	'/surveys/new-survey': 'Only admins can see surveys.',
 	'/live-games': 'Only admins can see live games.',
 	'/game-history': 'Only admins can see the game history.',
 	'/server': 'Only admins can see this page.',

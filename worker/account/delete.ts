@@ -10,6 +10,7 @@ import { liveGameIndex } from '../live-games.ts';
 import { forgetOwned } from '../record/space.ts';
 import { forgetRecorded, recordingRooms } from '../record/recorded.ts';
 import { promoBook } from '../promo/api.ts';
+import { surveyBook } from '../surveys/api.ts';
 import { workshop } from '../workshop-api.ts';
 import { forgetWritten } from '../room-chat-accounts.ts';
 import { emailStub, nameStub, userStub } from './objects.ts';
@@ -84,6 +85,8 @@ export async function deleteAccount(
 	await checkDrafts(env, items?.others ?? []);
 	// The codes it used, which still count as used.
 	await promoBook(env)?.forget(userId);
+	// The gifts it got for a survey, and the answers it put its name to.
+	await surveyBook(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
 	await leaveRecordings(env, userId);

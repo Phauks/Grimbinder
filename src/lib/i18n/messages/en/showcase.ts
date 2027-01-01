@@ -89,6 +89,8 @@ export const showcase = {
 	'showcase.playersLine': 'All the players and devices in the room, in one list.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chat with the town, a room or one player.',
+	'showcase.savedReplies': 'Saved replies',
+	'showcase.savedRepliesLine': 'Answer a player’s private message with words you keep ready.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, and choose who can message whom.',
@@ -358,6 +360,8 @@ export const showcase = {
 	'showcase.friendsLine': 'Keep in touch with people you want to play with again.',
 	'showcase.useCode': 'Use a code',
 	'showcase.useCodeLine': 'Get the gift from a card or an event.',
+	'showcase.survey': 'Short surveys',
+	'showcase.surveyLine': 'Tell us how it’s going with one press.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine': 'Earn them by playing, and show them on your profile.',
 	'showcase.sharedThemes': 'Themes to share',

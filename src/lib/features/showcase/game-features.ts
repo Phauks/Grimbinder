@@ -362,6 +362,16 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'chat' }
 			},
 			{
+				// Over the field of the Storyteller's private chats (plan M233): a player's chat in
+				// the list, which opens on them.
+				id: 'saved-replies',
+				icon: 'reply',
+				title: 'showcase.savedReplies',
+				line: 'showcase.savedRepliesLine',
+				target: { demo: 'day', view: 'chat' },
+				spot: '[data-testid="chat-list-item"][data-chat^="sample-"]'
+			},
+			{
 				id: 'private-talks',
 				icon: 'lock',
 				title: 'showcase.privateTalks',

@@ -18,7 +18,7 @@ export interface PrecacheProgress {
 	totalBytes?: number;
 }
 
-/** The build's file sizes, path to bytes, written by vite.config.ts (precacheSizes). */
+/** The build's file sizes as sent, path to bytes, written by vite.config.ts (precacheSizes). */
 export const PRECACHE_SIZES_PATH = '/precache-sizes.json';
 
 export type PrecacheSizes = Record<string, number>;

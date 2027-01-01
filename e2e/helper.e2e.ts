@@ -86,13 +86,20 @@ test('an admin has a character and a game written, changed and undone', async ({
 	expect(forgot.ok()).toBe(true);
 	const asked = await fakeHelper(page, [
 		'The Helper isn’t answering. Try again in a minute.',
-		{ reply: 'Here is a Guardian.', draft: GUARDIAN, byHand: ['Never the same player twice'] },
+		{
+			reply: 'Here is a Guardian.',
+			draft: GUARDIAN,
+			missing: ['Never the same player twice'],
+			byHand: ['Acts when dead']
+		},
 		{
 			reply: 'Now it wakes first.',
 			draft: { ...GUARDIAN, name: 'Warden' },
+			missing: [],
 			byHand: [],
 			backup: true
-		}
+		},
+		{ reply: 'Only characters here.', missing: ['Drafting a whole script'], byHand: [] }
 	]);
 	await page.goto('/character-builder');
 	const name = page.getByTestId('character-name');
@@ -136,6 +143,20 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await expect(draft).toContainText('Protects');
 	await expect(draft).toContainText('Never the same player twice');
 	await expect(helper).toContainText('73 of 100 left');
+	// What the app can't do is asked for in the Feedback window, filled in to read before it is sent
+	// (Trevor, 2026-12-31: "B: a button on each missing thing"); a rule the app has isn't offered.
+	const feedback = page.getByRole('dialog', { name: 'Feedback' });
+	const askFor = helper.getByRole('button', { name: /^Ask for it/ });
+	await expect(draft).toContainText('Acts when dead');
+	await expect(askFor).toHaveCount(1);
+	await askFor.tap();
+	await expect(feedback.getByRole('combobox', { name: 'Ask for' })).toHaveText('A new feature');
+	await expect(feedback.getByLabel('Title')).toHaveValue('Never the same player twice');
+	await expect(feedback.getByRole('textbox', { name: 'Post' })).toHaveValue(
+		'I asked the Helper for: “A villager who saves someone each night”'
+	);
+	await feedback.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(feedback).toBeHidden();
 	// Nothing touches the form until it is used, and the sheet closes to show it.
 	await expect(draft.getByRole('button', { name: 'Undo' })).toBeDisabled();
 	await draft.getByRole('button', { name: 'Use this draft' }).tap();
@@ -172,6 +193,15 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await expect(name).toHaveValue('Warden');
 	await (await pageAction(page, 'Helper')).tap();
 	await draft.nth(1).getByRole('button', { name: 'Undo' }).tap();
+	// An answer with no draft offers it too.
+	await field.fill('Make me a whole script');
+	await send.tap();
+	await page
+		.getByTestId('helper-missing')
+		.getByRole('button', { name: /^Ask for it/ })
+		.tap();
+	await expect(feedback.getByLabel('Title')).toHaveValue('Drafting a whole script');
+	await feedback.getByRole('button', { name: 'Cancel' }).tap();
 	await page.keyboard.press('Escape');
 	await expect(name).toHaveValue('Guardian');
 	await expect(page.getByTestId('character-ability')).toHaveValue('Changed by hand.');
@@ -179,7 +209,9 @@ test('an admin has a character and a game written, changed and undone', async ({
 
 	// A laptop: a tab beside the form, in the Game designer.
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await fakeHelper(page, [{ reply: 'Here is your game.', draft: STATION, byHand: [] }]);
+	await fakeHelper(page, [
+		{ reply: 'Here is your game.', draft: STATION, missing: [], byHand: [] }
+	]);
 	await page.goto('/game-designer');
 	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
 	await page.getByRole('tab', { name: 'Helper' }).tap();
