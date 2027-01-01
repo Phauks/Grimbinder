@@ -109,7 +109,10 @@ export const MOON_MOMENTS = {
 	/** Night falls in a game; the moons stand full until day. */
 	nightFalls: 'turn-full',
 	/** Day breaks in a game. */
-	dayBreaks: 'turn-crescent'
+	dayBreaks: 'turn-crescent',
+	/** Someone presses the moons, where the logo isn't a link (Trevor, 2027-01-01: "the moon phase
+	 * cycling. Like at startup"). An Easter egg, so nothing on screen mentions it. */
+	moonsPressed: 'spin'
 } satisfies Record<string, MoonMoveId | null>;
 
 export type MoonMoment = keyof typeof MOON_MOMENTS;

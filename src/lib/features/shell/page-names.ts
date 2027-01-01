@@ -39,6 +39,7 @@ export const PAGE_NAMES = {
 	'/groups': 'groups.title',
 	'/extensions': 'extensions.title',
 	'/extensions/discord': 'extensions.discord',
+	'/extensions/twitch': 'extensions.twitch',
 	'/extensions/obs-studio': 'extensions.obs',
 	'/extensions/tabletop-simulator': 'extensions.tabletop',
 	'/extensions/your-own-app': 'extensions.own',
