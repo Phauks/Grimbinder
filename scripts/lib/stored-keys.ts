@@ -441,7 +441,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:twitch:v1': {
 		home: 'device',
-		why: 'the keys to the streamer’s Twitch account, which never leave this device'
+		why: 'the keys to the streamer’s Twitch account; the viewer panel sends our server one, which keeps none'
 	},
 	'grim-games:twitch-prediction:v1': {
 		home: 'device',

@@ -166,13 +166,15 @@ Removing the secrets stops new posts and hides the settings.
 
 ## Twitch
 
-A streamer connects their Twitch channel on Extensions, and their own device does the rest (`src/lib/features/twitch/`): it reads chat, counts who viewers think is evil and sends the room only the totals, answers `!script`, and runs predictions and stream markers. No server of ours holds a Twitch key. It is listed for admins only until `TWITCH_OPEN` (`src/lib/core/twitch/open.ts`) is true.
+A streamer connects their Twitch channel on Extensions, and their own device does the rest (`src/lib/features/twitch/`): it reads chat, counts who viewers think is evil and sends the room only the totals, answers `!script`, and runs predictions and stream markers. No server of ours keeps a Twitch key. It is listed for admins only until `TWITCH_OPEN` (`src/lib/core/twitch/open.ts`) is true.
 
 To turn it on:
 
 1. On [Twitch's developer console](https://dev.twitch.tv/console/apps), register an application (the account needs two-factor sign-in). Its redirect URL is `https://<the app's address>/extensions/twitch` and its client type is Public, which has no secret.
 2. Put its Client ID in `TWITCH_CLIENT_ID` (`src/lib/core/twitch/open.ts`). It is public.
 3. Try it on a real channel, then set `TWITCH_OPEN` with the privacy policy's lines about Twitch.
+
+The viewer panel on a channel is an extension of its own on Twitch: `programs/twitch-panel/README.md`. Extensions says nothing of it until `TWITCH_PANEL_ID` is set.
 
 ## Build info and issue reports
 

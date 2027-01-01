@@ -46,6 +46,7 @@
 		"questions:generate": "node scripts/questions.ts",
 		"bots": "node scripts/room-bots.ts",
 		"call:window": "vite build -c programs/call-host/window/vite.config.ts",
+		"twitch:panel": "node scripts/twitch-panel.ts",
 		"brand:sync": "node scripts/brand-sync.ts",
 		"moons:sync": "node scripts/moons-sync.ts",
 		"brand:pictures": "node scripts/brand-pictures.ts"

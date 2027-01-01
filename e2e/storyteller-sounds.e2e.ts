@@ -164,6 +164,8 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 	page,
 	browser
 }, testInfo) => {
+	// A whole room and a night, as above: 21 seconds here, over 30 on a busy runner.
+	test.setTimeout(60_000);
 	const { code } = await roomGame(page);
 	await musicOnPhones(page);
 	const phoneContext = await browser.newContext({

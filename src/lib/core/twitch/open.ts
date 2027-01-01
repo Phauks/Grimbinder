@@ -10,3 +10,9 @@ export const TWITCH_OPEN: boolean = false;
  * no secret (https://dev.twitch.tv/docs/authentication/register-app/). Empty until it is registered.
  */
 export const TWITCH_CLIENT_ID: string = '';
+
+/**
+ * The viewer panel (programs/twitch-panel), as Twitch's console names it. Public too: it is part of
+ * the panel's own address. Empty until it is made there, and then nothing here says there is one.
+ */
+export const TWITCH_PANEL_ID: string = '';
