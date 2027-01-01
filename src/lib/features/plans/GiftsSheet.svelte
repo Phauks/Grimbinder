@@ -123,7 +123,12 @@
 				{#snippet state()}{stateOf(gift)}{/snippet}
 				{#snippet end()}
 					{#if actions.length}
-						<Menu label={t('plans.gifts.actions', { name: nameOf(gift) })} items={actions} />
+						<Menu
+							label={gift.support
+								? t('plans.gifts.actionsOwn')
+								: t('plans.gifts.actions', { name: nameOf(gift) })}
+							items={actions}
+						/>
 					{/if}
 				{/snippet}
 			</ItemRow>

@@ -127,6 +127,7 @@ export const plans = {
 	'plans.gifts.friend': 'a friend',
 	'plans.gifts.refund': 'Refund',
 	'plans.gifts.actions': 'Actions for the gift to {name}',
+	'plans.gifts.actionsOwn': 'Actions for your support',
 	'plans.gifts.link': 'Someone with the link',
 	'plans.gifts.byEmail': 'A gift by email',
 	'plans.gifts.unused': 'Not used yet',
