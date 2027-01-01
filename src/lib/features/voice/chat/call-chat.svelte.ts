@@ -23,6 +23,8 @@ import { keepReadMarks, readMarks } from './read-marks.ts';
 import { roomBlocks, type RoomBlocks } from './room-blocks.svelte.ts';
 import { Typists } from './typists.svelte.ts';
 import type { StorytellerDesk } from './storyteller-desk.svelte.ts';
+import type { FollowedSpeaker } from './conversations.ts';
+import type { FollowSeen } from '#lib/core/sync/room.ts';
 
 /** Each chat keeps at most this many messages on the device, or a slow game's, which last weeks. */
 const CHAT_KEPT = 200;
@@ -107,6 +109,21 @@ export abstract class CallChat {
 	get privateTo(): string[] {
 		const desk = this.desk?.writeTo ?? [];
 		return [...desk, ...this.relayedTo.filter((id) => !desk.includes(id))];
+	}
+	/** The player this device follows (core/sync/room-follow.ts), whose chats it shows. */
+	follows = $state.raw<FollowedSpeaker>();
+	/** What that player got since, oldest first, private messages too. */
+	followedLines = $state<ChatLine[]>([]);
+	/** Who followed whom this game, and who does now. */
+	followLog = $state.raw<readonly FollowSeen[]>([]);
+
+	/** This device follows `player` from now, or nobody: another's lines go. */
+	follow(player: FollowedSpeaker | undefined): void {
+		if (this.follows && this.follows.id !== player?.id) {
+			this.followedLines = [];
+			this.openChat = undefined;
+		} else if (player && !this.follows) this.openChat = undefined;
+		this.follows = player;
 	}
 	/** The last private message didn't go. */
 	privateRefused = $state(false);
@@ -238,6 +255,7 @@ export abstract class CallChat {
 		for (const [who, lines] of Object.entries(this.relayedChats))
 			chats[who] = step(lines) as ChatLine[];
 		this.relayedChats = chats;
+		this.followedLines = step(this.followedLines) as ChatLine[];
 	}
 
 	/** Who this device may write to now, from the room's latest view of the call. */
@@ -253,8 +271,16 @@ export abstract class CallChat {
 			if (!this.keepsChat) this.#read = { ...readMarks(this.code), ...this.#read };
 			this.keepsChat = true;
 			// The room holds back a blocked person's private messages, as it writes to people who are away.
-			this.blocks?.tellRoom((people) => this.sendChat({ type: 'voice-chat-blocks', people }));
+			this.tellBlocks();
 		}
+	}
+
+	/** Tells the room whom this device blocked, where it holds back what they write. */
+	tellBlocks(): void {
+		this.blocks?.tellRoom(
+			(people) => this.sendChat({ type: 'voice-chat-blocks', people }),
+			this.keepsChat
+		);
 	}
 
 	get #most(): number {
@@ -312,6 +338,9 @@ export abstract class CallChat {
 			}
 			case 'voice-chat-kept':
 				this.#keptChat(chat.lines, !!chat.all);
+				return true;
+			case 'voice-chat-followed':
+				this.followedLines = catchUp(this.followedLines, chat.lines, this.#most);
 				return true;
 			case 'voice-chat-delete':
 				this.#change((lines) => deleteLine(lines, chat.id));

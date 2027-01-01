@@ -1,4 +1,6 @@
-import type { ClientMessage, HostView } from '#lib/core/sync/room.ts';
+import type { SeatId } from '#lib/core/model/index.ts';
+import type { ClientMessage, FollowSeen, HostView } from '#lib/core/sync/room.ts';
+import { followedSeats } from '#lib/core/sync/room-follow.ts';
 
 /**
  * Whether the Storyteller's room lets spectators join (core/sync/room-spectators.ts, Trevor
@@ -8,6 +10,12 @@ import type { ClientMessage, HostView } from '#lib/core/sync/room.ts';
 export class HostSpectators {
 	/** Spectators may join; true until the Storyteller turns it off. */
 	allowed = $state(true);
+	/** They may follow a player who agrees, in this game (core/sync/room-follow.ts); off at first. */
+	mayFollow = $state(false);
+	/** Who followed whom this game, and who does now. */
+	follows = $state.raw<readonly FollowSeen[]>([]);
+	/** The seats someone follows now. */
+	readonly followed = $derived<readonly SeatId[]>(followedSeats(this.follows));
 	#send: (message: ClientMessage) => boolean;
 
 	constructor(send: (message: ClientMessage) => boolean) {
@@ -20,8 +28,18 @@ export class HostSpectators {
 		this.#send({ type: 'spectators', allow });
 	}
 
+	/**
+	 * Lets spectators follow a player, or ends it. Only while the room is open: it is that game's,
+	 * so it is never sent again to a room that is back.
+	 */
+	allowFollowing(allow: boolean): void {
+		if (this.#send({ type: 'following', allow })) this.mayFollow = allow;
+	}
+
 	receive(view: HostView): void {
 		this.allowed = !view.noSpectators;
+		this.mayFollow = view.followingAllowed === true;
+		this.follows = view.follows ?? [];
 	}
 
 	/** Tells a room that is back, or new, when spectators are kept out. */
@@ -31,5 +49,7 @@ export class HostSpectators {
 
 	clear(): void {
 		this.allowed = true;
+		this.mayFollow = false;
+		this.follows = [];
 	}
 }

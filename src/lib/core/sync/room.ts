@@ -40,6 +40,13 @@ import { slowPlayView, type SlowRoomState } from './slow-room.ts';
 import { slowHostView, slowNominees } from './slow-votes.ts';
 import { standInView, type StandInRoom } from './room-stand-in.ts';
 import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
+import {
+	followedSeats,
+	followingAllowed,
+	followsSeen,
+	followView,
+	type RoomFollowing
+} from './room-follow.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
@@ -168,6 +175,8 @@ export interface RoomState extends SlowRoomState, StandInRoom {
 	feedback?: MemberFeedback[];
 	/** Spectators' guesses at who is evil, seen by nobody else until the game is over. */
 	guesses?: RoomGuesses;
+	/** Who follows which player, and whether they may (room-follow.ts); per game. */
+	following?: RoomFollowing;
 	/** Each seat's own character, for its own phone (Trevor, 2026-10-26); per game. */
 	roles?: RoomRoles;
 	/** When the Storyteller's app was built (room-version.ts). */
@@ -320,6 +329,9 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	if (chats.length) view.messages = chats;
 	if (room.spectatorsMuted) view.spectatorsMuted = true;
 	if (room.noSpectators) view.noSpectators = true;
+	if (followingAllowed(room)) view.followingAllowed = true;
+	const follows = followsSeen(room);
+	if (follows.length) view.follows = follows;
 	if (room.removed?.length) view.removed = room.removed;
 	if (room.newestBuiltAt) view.newestBuiltAt = room.newestBuiltAt;
 	if (room.seatingOpen) view.seatingOpen = true;
@@ -367,6 +379,7 @@ export function playerView(
 	const me = room.members.find((m) => m.memberId === memberId) ?? { memberId };
 	const view: PlayerView = {
 		...guessView(room, memberId),
+		...followView(room, memberId),
 		type: 'player-view',
 		me,
 		takenSeats: room.members.flatMap((m) => (m.seatId ? [m.seatId] : [])),
@@ -465,6 +478,8 @@ export function playerView(
 /** What a Public Town display sees: the public table alone (`TownView`). */
 export function townView(room: RoomState): TownView {
 	const view: TownView = { type: 'town-view' };
+	const followed = followedSeats(followsSeen(room));
+	if (followed.length) view.followed = followed;
 	if (room.public) view.public = room.public;
 	if (room.soundPacks) view.soundPacks = room.soundPacks;
 	if (room.gameId) view.gameId = room.gameId;

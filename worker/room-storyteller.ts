@@ -31,6 +31,7 @@ import {
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
+import { setFollowing } from '../src/lib/core/sync/room-follow.ts';
 import { setSpectators } from '../src/lib/core/sync/room-spectators.ts';
 import { recordGame } from './friends/routes.ts';
 import { cryptoRandom } from './random.ts';
@@ -127,6 +128,8 @@ export async function storytellerSays(
 			return save(setSpectatorMessages(room, message.allow));
 		case 'spectators':
 			return save(setSpectators(room, message.allow));
+		case 'following':
+			return save(setFollowing(room, message.allow));
 		case 'art':
 		case 'sound-packs':
 		case 'needs':

@@ -49,7 +49,7 @@ export const MAX_PASSWORD_FAILURES = 10;
  * asks every account to accept again, at its next sign-in or when the app next opens signed in
  * (`AccountUser.policyDue`), and no page shows it. The day a page shows is `POLICY_CHANGED` (policy-dates.ts), set with every change to its words.
  */
-export const PRIVACY_VERSION = '2027-02-03';
+export const PRIVACY_VERSION = '2027-02-05';
 /**
  * Name of the HttpOnly session cookie. A browser takes a `__Secure-` name only over https and
  * with `Secure` set, so nothing on a plain connection can plant one.

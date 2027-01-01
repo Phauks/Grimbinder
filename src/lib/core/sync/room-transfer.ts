@@ -9,6 +9,7 @@
  */
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import type { RoomState } from './room.ts';
+import { withoutFollowing } from './room-follow.ts';
 import { keepsPrivateChat } from './slow-chat.ts';
 
 /**
@@ -229,7 +230,7 @@ export function transferDetails(room: RoomState, standIn = false): TransferDetai
 /**
  * The room changes hands: `keyHash` (the new device's host key) is now the Storyteller's, and
  * the old key stops working. What belonged to the old Storyteller goes: Grim view (theirs to
- * give) and players' messages (written to them); in a slow game, which keeps them, each player
+ * give), following a player (theirs to allow) and players' messages (written to them); in a slow game, which keeps them, each player
  * still has their own chat, and the Storyteller too when it is the `same` person's other device.
  * The Room (room-lobby.ts) knows its new Storyteller when it was handed to one of its people, or
  * they chose one (`chosen`), and otherwise that it isn't the old one, unless it is the `same`
@@ -240,7 +241,13 @@ export function completeTransfer(
 	keyHash: string,
 	{ same, chosen }: { same?: boolean; chosen?: string } = {}
 ): RoomState {
-	const { transfer, grimViewers: _viewers, messages, lobby, ...rest } = room;
+	const {
+		transfer,
+		grimViewers: _viewers,
+		messages,
+		lobby,
+		...rest
+	} = same ? room : withoutFollowing(room);
 	void _viewers;
 	const next: RoomState = { ...rest, hostKeyHash: keyHash, formerHost: room.hostKeyHash };
 	if (messages && keepsPrivateChat(room))

@@ -170,7 +170,6 @@
 	h3 {
 		margin: 0 0 var(--space-1);
 		font-size: 1em;
-		color: var(--heading);
 	}
 	p {
 		margin: 0;

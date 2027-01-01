@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { callFaces } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
@@ -9,6 +9,8 @@
 	import CallPanel from './CallPanel.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { fullScreenPart } from '#lib/ui/full-screen.svelte.ts';
+	import { VIDEOS } from '#lib/ui/layout/arrangement.ts';
+	import { videosPlace } from '#lib/ui/layout/panel-layout.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ScreenStage from './ScreenStage.svelte';
 	import SpotlightFace from './SpotlightFace.svelte';
@@ -23,7 +25,8 @@
 	 *
 	 * A few faces are one across, so the board gets the rest of the room (Trevor's pick,
 	 * 2026-12-23: "Full bar and a wider board"). Under the board they are a row across it, never
-	 * across the pane beside it (Trevor's pick, 2026-12-31: "Under the board only").
+	 * across the pane beside it (Trevor's pick, 2026-12-31: "Under the board only"). On a wide
+	 * screen they can be moved to a panel of their own (plan M225), and the board has the room.
 	 */
 	interface Props {
 		children: Snippet;
@@ -59,7 +62,25 @@
 		else if (count > ONE_ACROSS) many = true;
 	});
 	const column = $derived(wide.current && many && !below);
+
+	const place = videosPlace();
+	/** The faces are in a panel of their own, not by the board. */
+	const out = $derived(shown && !!place()?.holds(VIDEOS));
+	$effect.pre(() => {
+		if (!shown) return;
+		const at = place();
+		return untrack(() =>
+			at?.offerVideos({
+				label: t('room.panels.videos'),
+				icon: 'camera',
+				content: videos,
+				onback: () => callSettings.update({ view: 'below' })
+			})
+		);
+	});
 </script>
+
+{#snippet videos()}{#if call}<CallPanel {call} layout="panel" />{/if}{/snippet}
 
 {#if call && screen?.shown}<ScreenStage {call} middle={inMiddle} />{/if}
 <!-- The board keeps its place and what is open on it while a screen covers it. -->
@@ -77,28 +98,29 @@
 		<div
 			class="beside"
 			class:below
-			data-faces-below={below || undefined}
-			style:--under-board={below ? `${rowHeight}px` : undefined}
+			data-faces-below={(below && !out) || undefined}
+			style:--under-board={below && !out ? `${rowHeight}px` : undefined}
 			data-testid="call-beside"
 		>
 			<div class="board">
 				{@render children()}
-				{#if !column}<SpotlightFace {call} />{/if}
+				{#if !column && !out}<SpotlightFace {call} />{/if}
 			</div>
-			<aside
-				class="faces"
-				{@attach moreGlow}
-				data-screenshot="skip"
-				class:roomy={wide.current}
-				class:column
-				bind:offsetHeight={rowHeight}
-			>
-				<CallPanel
-					{call}
-					layout={below ? 'row' : column ? 'column' : 'narrow'}
-					swiped={!wide.current}
-				/>
-			</aside>
+			{#if !out}<aside
+					class="faces"
+					data-videos
+					{@attach moreGlow}
+					data-screenshot="skip"
+					class:roomy={wide.current}
+					class:column
+					bind:offsetHeight={rowHeight}
+				>
+					<CallPanel
+						{call}
+						layout={below ? 'row' : column ? 'column' : 'narrow'}
+						swiped={!wide.current}
+					/>
+				</aside>{/if}
 		</div>
 	{:else}{@render children()}{/if}
 </div>

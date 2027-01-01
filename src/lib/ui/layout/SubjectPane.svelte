@@ -4,9 +4,6 @@
 	import { setOverlayLook } from '#lib/ui/primitives/overlay-look.ts';
 	import RailTabs from '#lib/ui/primitives/RailTabs.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
-	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { colourBar } from '#lib/ui/bar-colour.ts';
 	import { bookLook } from './book-look.svelte.ts';
 	import './book.css';
@@ -43,7 +40,7 @@
 		testid?: string;
 		/** On a phone, a subject with one view shows it alone, with no row to pick it from (TableGameScreen). */
 		hideLoneRail?: boolean;
-		/** One view alone, out of the pane in a panel of its own (PanelLayout), under its name. */
+		/** One view alone, for a panel of its own out of the pane (PanelBook). */
 		only?: V;
 		/** It starts at the top of the screen, so its cover runs on up behind the phone's status bar. */
 		atTop?: boolean;
@@ -78,43 +75,34 @@
 		const now = subjects
 			.flatMap((own) => views(own.value))
 			.filter((view) => layout.movable(view.value))
-			.map(({ value, label, icon }) => ({ value, label, icon }));
+			.map(({ value, label, icon, count, warn }) => ({ value, label, icon, count, warn }));
 		untrack(() => layout.offer(now));
 	});
 	const look = bookLook();
 	setOverlayLook(() => look.current);
-	const alone = $derived(only && layout.face(only));
 	function viewIn(subject: S): V | undefined {
 		const own = inside(subject).map((view) => view.value);
 		return own.includes(choice.views[subject]) ? choice.views[subject] : own[0];
 	}
 </script>
 
-<div
-	class="subject-pane"
-	data-look="book"
-	data-alone={!!only || undefined}
-	{...look.current}
-	data-beside={choice.beside || undefined}
-	data-testid={only ? `${testid}-${only}-panel` : testid}
->
-	{#if atTop}<div class="top-edge" aria-hidden="true" {@attach colourBar}></div>{/if}
-	{#if only}
-		<header class="name">
-			{#if alone}<Icon name={alone.icon} />
-				<h2>{alone.label}</h2>{/if}
-			<IconButton
-				icon="close"
-				label={t('room.panels.inside')}
-				onclick={() => {
-					layout.move(only, { kind: 'inside' });
-					choice.turnTo(only);
-				}}
-			/>
-		</header>
+{#if only}
+	<!-- Its frame and name are the panel's own (PanelBook). -->
+	<div class="subject-pane" data-beside="side" data-testid="{testid}-{only}-panel">
 		<div class="subject">{@render panel(only)}</div>
-	{:else}{@render rail()}{/if}
-</div>
+	</div>
+{:else}
+	<div
+		class="subject-pane"
+		data-look="book"
+		{...look.current}
+		data-beside={choice.beside || undefined}
+		data-testid={testid}
+	>
+		{#if atTop}<div class="top-edge" aria-hidden="true" {@attach colourBar}></div>{/if}
+		{@render rail()}
+	</div>
+{/if}
 
 {#snippet rail()}
 	{#if head}<div class="head">{@render head()}</div>{/if}
@@ -164,25 +152,6 @@
 		gap: var(--space-1);
 		/* Out to the bands' edge below, as the rail and the row of tabs (--band-reach). */
 		margin: 0 calc(var(--pane-gutter, 0rem) - var(--band-reach)) var(--space-2);
-	}
-	/* A panel's own name, over its view (plan M225). */
-	.name {
-		flex: none;
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		margin-bottom: var(--space-1);
-		padding-inline: var(--pane-gutter, 0rem) var(--space-1);
-		color: var(--heading);
-	}
-	.name > h2 {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		margin: 0;
-		font-size: 1.1rem;
-		white-space: nowrap;
-		text-overflow: ellipsis;
 	}
 	.head > :global(*) {
 		flex: 1;

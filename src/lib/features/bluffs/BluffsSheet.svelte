@@ -445,7 +445,6 @@
 		margin: 0 0 var(--space-2);
 		font-family: var(--font-control);
 		font-size: 1rem;
-		color: var(--heading);
 	}
 	.add {
 		display: flex;

@@ -233,7 +233,7 @@
 	});
 	/** The seat this phone sits in, for tests to read; the screen doesn't say it. */
 	const mySeat = $derived(seats.find((x) => x.seatId === mine)?.seatNumber);
-	const unseated = $derived(inRoom && !!view && seatToPick(view));
+	const unseated = $derived(inRoom && !!view && !view.following && seatToPick(view));
 	$effect(() => onSeatToPick?.(unseated));
 	/** Select seat in the status box, away from the Grim tab (Trevor, 2026-11-16). */
 	const askSeat = $derived(unseated ? selectSeat : undefined);
@@ -527,7 +527,7 @@
 			<div class="entry-column">
 				{#if lead}<div class="lead">{@render lead()}</div>{/if}
 				<form class="code-form" onsubmit={enterCode}>
-					<label for="room-code">{t('room.codeLabel')}</label>
+					<label class="like-heading" for="room-code">{t('room.codeLabel')}</label>
 					<CodeField
 						id="room-code"
 						bind:value={typed}
@@ -704,9 +704,6 @@
 	}
 	/* Styled as the section titles below it, As player and Players only (Trevor, 2026-11-15). */
 	.code-form label {
-		color: var(--heading);
-		font-family: var(--font-heading);
-		font-weight: var(--font-heading-weight);
 		font-size: var(--section-title-size);
 		letter-spacing: 0.04em;
 	}

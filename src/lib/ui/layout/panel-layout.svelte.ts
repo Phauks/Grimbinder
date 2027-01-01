@@ -1,14 +1,17 @@
+import { getContext, setContext, type Snippet } from 'svelte';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import {
 	SIDEBAR,
 	USUAL_SIZES,
+	VIDEOS,
 	columnWidths,
 	fitArrangement,
 	isUsual,
 	keepPanels,
 	movePanel,
 	panelsIn,
+	placeOf,
 	readArrangement,
 	readSizes,
 	resizeColumn,
@@ -21,6 +24,7 @@ import {
 	type Arrangement,
 	type Column,
 	type PanelId,
+	type Place,
 	type PanelSizes,
 	type Side,
 	type Spot
@@ -31,9 +35,21 @@ export interface PanelFace<V extends string> {
 	value: V;
 	label: string;
 	icon: IconSlot;
+	/** Things waiting in it, for its tab while another is in front. */
+	count?: number;
+	warn?: boolean;
 }
 
-const VERSION = 1;
+/** The call's faces, for a panel of their own (CallBeside). */
+export interface VideosPanel {
+	label: string;
+	icon: IconSlot;
+	content: Snippet;
+	/** They are to go back under the board. */
+	onback: () => void;
+}
+
+const VERSION = 2;
 
 /**
  * Where one game screen's panels are (plan M225), remembered on this device only: the
@@ -43,8 +59,11 @@ const VERSION = 1;
 export class PanelLayout<V extends string> {
 	readonly #key: string | undefined;
 	readonly #views: readonly V[];
+	readonly #back: (view: V) => void;
 	#chosen = $state.raw<Arrangement<V>>(usualArrangement());
 	#sizes = $state.raw<PanelSizes>(USUAL_SIZES);
+	/** The panels turned to, the last one first: which tab of a place is in front. */
+	#turned = $state.raw<readonly PanelId<V>[]>([]);
 	/** The screen's width in rem while the sidebar is beside the board; 0 where it isn't. */
 	room = $state(0);
 	#faces = $state.raw<readonly PanelFace<V>[]>([]);
@@ -59,22 +78,27 @@ export class PanelLayout<V extends string> {
 		this.#moving = on;
 	}
 
-	/** `views` can be taken out; without a `key` nothing is remembered. */
-	constructor(key: string | undefined, views: readonly V[]) {
+	/**
+	 * `views` can be taken out; without a `key` nothing is remembered. `back` opens the sidebar at
+	 * a view put back in it.
+	 */
+	constructor(key: string | undefined, views: readonly V[], back: (view: V) => void = () => {}) {
+		this.#back = back;
 		this.#key = key && `grim-games:panels:${key}`;
 		this.#views = views;
-		const kept = this.#key ? readStored<{ version?: number }>(this.#key) : undefined;
+		const kept = this.#key
+			? readStored<{ version?: number; turned?: unknown }>(this.#key)
+			: undefined;
 		if (kept?.version !== VERSION) return;
 		this.#chosen = readArrangement(kept, views);
 		this.#sizes = readSizes(kept, views);
+		if (Array.isArray(kept.turned)) this.#turned = kept.turned;
 	}
 
 	readonly shown = $derived.by<Arrangement<V>>(() => {
 		if (!this.room) return usualArrangement();
-		const now = keepPanels(
-			this.#chosen,
-			this.#faces.map((face) => face.value)
-		);
+		const views: PanelId<V>[] = this.#faces.map((face) => face.value);
+		const now = keepPanels(this.#chosen, this.#videos ? [...views, VIDEOS] : views);
 		return fitArrangement(now, this.room, this.#sizes);
 	});
 	readonly #out = $derived(panelsIn(this.shown));
@@ -89,9 +113,47 @@ export class PanelLayout<V extends string> {
 		if (JSON.stringify(faces) !== JSON.stringify(this.#faces)) this.#faces = faces;
 	}
 
-	/** Whether a view is out of the sidebar, in a place of its own. */
-	holds(view: V): boolean {
+	#videos = $state.raw<VideosPanel>();
+	/** The call's faces while they show by the board or in a panel; none on the seats. */
+	get videos(): VideosPanel | undefined {
+		return this.#videos;
+	}
+
+	/** Offers the videos for a panel of their own; returns what takes them away again. */
+	offerVideos(videos: VideosPanel): () => void {
+		this.#videos = videos;
+		return () => {
+			if (this.#videos === videos) this.#videos = undefined;
+		};
+	}
+
+	/** Takes the videos out of their panel, once somewhere else is picked for them. */
+	dropVideos(): void {
+		if (panelsIn(this.#chosen).includes(VIDEOS))
+			this.#keep(movePanel(this.#chosen, VIDEOS, { kind: 'inside' }));
+	}
+
+	/** Whether a view is out of the sidebar, or the videos from by the board, in a panel. */
+	holds(view: V | typeof VIDEOS): boolean {
 		return this.#out.includes(view);
+	}
+
+	/** The tab in front of a place. */
+	front(place: Place<V>): PanelId<V> {
+		return this.#turned.find((panel) => place.includes(panel)) ?? place[0];
+	}
+
+	/** Whether a view is out and shows, rather than behind another tab. */
+	fronts(view: V): boolean {
+		const place = placeOf(this.shown, view);
+		return !!place && this.front(place) === view;
+	}
+
+	/** Brings a panel's tab to the front of its place. */
+	turn(panel: PanelId<V>): void {
+		if (this.#turned[0] === panel) return;
+		this.#turned = [panel, ...this.#turned.filter((other) => other !== panel)];
+		this.#keep(this.#chosen);
 	}
 
 	/** Whether a view may be taken out at all: one that turns the board to its own use stays in. */
@@ -157,16 +219,26 @@ export class PanelLayout<V extends string> {
 
 	/** Moves a panel from what is on the screen now, so what is seen is what is kept. */
 	move(panel: PanelId<V>, spot: Spot<V>): void {
+		this.#turned = [panel, ...this.#turned.filter((other) => other !== panel)];
 		this.#keep(movePanel(this.shown, panel, spot));
+		if (panel === VIDEOS && spot.kind === 'inside') this.#videos?.onback();
+	}
+
+	/** Closes a panel: a view opens in the sidebar again, the videos go under the board. */
+	putBack(panel: PanelId<V>): void {
+		this.move(panel, { kind: 'inside' });
+		if (panel !== SIDEBAR && panel !== VIDEOS) this.#back(panel);
 	}
 
 	reset(): void {
 		this.#sizes = USUAL_SIZES;
+		this.#turned = [];
 		this.#keep(usualArrangement());
 	}
 
-	face(panel: PanelId<V>): PanelFace<V> | undefined {
-		return panel === SIDEBAR ? undefined : this.faces.find((face) => face.value === panel);
+	face(panel: PanelId<V>): Omit<PanelFace<V>, 'value'> | undefined {
+		if (panel === VIDEOS) return this.#videos;
+		return this.faces.find((face) => face.value === panel);
 	}
 
 	#keep(next: Arrangement<V>): void {
@@ -174,7 +246,21 @@ export class PanelLayout<V extends string> {
 		if (this.#key)
 			writeStored(
 				this.#key,
-				this.usual ? undefined : { version: VERSION, ...next, ...this.#sizes }
+				this.usual ? undefined : { version: VERSION, ...next, ...this.#sizes, turned: this.#turned }
 			);
 	}
+}
+
+/** What the videos need of the layout they are in, whichever views it has. */
+export type VideosPlace = Pick<PanelLayout<never>, 'offerVideos' | 'dropVideos' | 'holds'>;
+const KEY = Symbol('panel-layout');
+
+/** Called by the game's screen, so its board can put the call's faces in a panel. */
+export function setVideosPlace(place: () => VideosPlace | undefined): void {
+	setContext(KEY, place);
+}
+
+/** Called by the board while it is set up; none where panels can't be moved. */
+export function videosPlace(): () => VideosPlace | undefined {
+	return getContext<(() => VideosPlace | undefined) | undefined>(KEY) ?? (() => undefined);
 }

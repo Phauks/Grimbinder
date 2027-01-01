@@ -14,6 +14,7 @@ import { twoWay } from '#lib/core/sync/storyteller-chat.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { gameModeOf } from '#lib/features/modes/game-mode.ts';
+import { tellFollowed } from '#lib/features/voice/chat/followed-chats.svelte.ts';
 import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 import { followGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
 import { keepRecordingTimeline } from '#lib/features/voice/recording-timeline.svelte.ts';
@@ -111,6 +112,10 @@ export function followHostCall(
 	$effect(() => {
 		gameCall.spelling = [...(open()?.characters.values() ?? [])].map((c) => c.name);
 	});
+	tellFollowed(
+		() => gameCall.main,
+		() => host.spectators.follows
+	);
 	watchModeration(() => gameCall.call);
 	// A recording of the call gets the game's timeline beside its voices.
 	keepRecordingTimeline(

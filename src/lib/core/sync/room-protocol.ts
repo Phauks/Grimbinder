@@ -176,6 +176,12 @@ export type ClientMessage =
 	| { type: 'feedback'; gameId: string; feedback: GameFeedback }
 	/** A spectator's guess at who is evil, for the night or day it is now (room-guesses.ts). */
 	| { type: 'guess'; gameId: string; picks: SeatId[]; lead?: SeatId }
+	/** A spectator follows the player in this seat, or with no seat stops (room-follow.ts). */
+	| { type: 'follow'; seatId?: SeatId }
+	/** A seated player lets spectators follow them, or no longer does. */
+	| { type: 'followers'; on: boolean }
+	/** That player sends one follower away, by member id. */
+	| { type: 'follower-stop'; memberId: string }
 	/** The Storyteller is away: this person offers to run the game, or no longer does. */
 	| { type: 'stand-in'; on: boolean }
 	/** A player agrees to the one of this name running it, or no longer does (room-stand-in.ts). */
@@ -384,6 +390,8 @@ export type ClientMessage =
 	| { type: 'spectator-messages'; allow: boolean }
 	/** Lets spectators join, or keeps new ones out (room-spectators.ts, Trevor 2026-12-23). */
 	| { type: 'spectators'; allow: boolean }
+	/** Lets spectators follow a player who agrees, in this game (room-follow.ts). */
+	| { type: 'following'; allow: boolean }
 	// The character art pack offered to phones (room-art.ts), or null for none.
 	| { type: 'art'; art: RoomArt | null }
 	// The sound packs the game's moments play (room-sound-packs.ts), uploaded; empty for none.
@@ -455,6 +463,8 @@ export interface HostView {
 	messages?: PlayerMessage[]; // Players' messages this game, oldest first.
 	spectatorsMuted?: true; // Spectators may not message the Storyteller (room-messages.ts).
 	noSpectators?: true; // New spectators are kept out (room-spectators.ts).
+	followingAllowed?: true; // Spectators may follow a player who agrees (room-follow.ts).
+	follows?: FollowSeen[]; // Who followed whom this game, and who does now.
 	transfer?: TransferStatus; // The room transfer this device has open.
 	removed?: RemovedMember[]; // Phones removed from the room this game (plan J37).
 	seatingOpen?: true; // Phones may move their own seat (plan J38).
@@ -502,6 +512,12 @@ export interface PlayerView {
 	feedback?: GameFeedback;
 	guesses?: Guess[]; // This spectator's own guesses, while it may guess (room-guesses.ts).
 	guessed?: GuessResult[]; // Every spectator's, once the game is over.
+	/** Who followed whom this game, and who does now (room-follow.ts): everyone is told. */
+	follows?: FollowSeen[];
+	/** The player this spectator follows, as that player's own device sees the game. */
+	following?: FollowedView;
+	mayFollow?: SeatId[]; // The seats this spectator may choose to follow.
+	followers?: boolean; // This player lets spectators follow them; absent where nobody may.
 	/** The Storyteller has been away too long (room-stand-in.ts). */
 	standIn?: StandInView;
 	/**
@@ -559,6 +575,29 @@ export interface PlayerView {
 	needs?: RoomNeed[]; // The Workshop items the game uses (room-needs.ts).
 }
 
+/** One time a spectator followed a player in this game (room-follow.ts), as everyone is told. */
+export interface FollowSeen {
+	/** Both by member id. */
+	follower: string;
+	player: string;
+	name?: string; // The follower's.
+	seatId?: SeatId; // The player's, while they are followed.
+	since: number;
+	until?: number;
+}
+
+/** A followed player's own part of the game, for their follower to see (room-follow.ts). */
+export interface FollowedView extends Pick<
+	PlayerView,
+	'role' | 'roleUntil' | 'nightInfo' | 'nominationVote' | 'stats' | 'messages'
+> {
+	memberId: string;
+	seatId: SeatId;
+	name?: string;
+	/** Since when they are followed (epoch ms, the room's clock). */
+	since: number;
+}
+
 /**
  * What a Public Town display sees (Trevor, 2026-10-26): a tablet in the middle of the table
  * showing the town as everyone there knows it, and nothing else. It is not a member, so it
@@ -575,6 +614,7 @@ export interface TownView {
 	/** The vote on a nomination, as the whole table sees it. */
 	nominationVote?: NominationVoteView;
 	soundPacks?: RoomSoundPack[];
+	followed?: SeatId[]; // The seats someone follows now (room-follow.ts).
 }
 
 /** The game's script, sent to a phone when it joins and whenever the Storyteller changes it. */
@@ -639,6 +679,8 @@ export type ServerMessage =
 	 * games (plan J31), or stop; older apps ignore it.
 	 */
 	| { type: 'grimoire-wanted'; on: boolean }
+	/** To a spectator: they can't follow the player they chose (worker/room-follow.ts). */
+	| { type: 'follow-refused' }
 	/** To a device taking over: the code is right, and this comes with the room. */
 	| { type: 'transfer'; details: TransferDetails }
 	/** To a device taking over: wrong code, or no transfer open (`triesLeft` 0). */

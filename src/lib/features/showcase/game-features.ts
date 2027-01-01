@@ -173,6 +173,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="spectator-guesses"]'
 			},
 			{
+				// The Storyteller's switch is there; a spectator then finds Follow on a player's seat.
+				id: 'follow-player',
+				icon: 'watchers',
+				title: 'showcase.followPlayer',
+				line: 'showcase.followPlayerLine',
+				target: { demo: 'day', view: 'session' },
+				spot: 'section:has([data-testid="follow-setting"])'
+			},
+			{
 				id: 'narrator',
 				icon: 'soundPlay',
 				title: 'showcase.narrator',

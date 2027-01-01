@@ -339,7 +339,6 @@
 	}
 	h2 {
 		margin: 0 0 var(--space-1);
-		color: var(--heading);
 		font-size: 1.25rem;
 	}
 	p {

@@ -21,14 +21,14 @@
 	 * faces beside the board, your own last, and a tap
 	 * shows one big above them, with Back to small (on a phone, over the board: SpotlightFace). `column` where there is room, two across;
 	 * `narrow` on a phone, one across, scrolling; `row` under the board (call-row.ts), its big
-	 * face over the board as on a phone.
+	 * face over the board as on a phone; `panel` in a panel of its own, as many across as fit.
 	 *
 	 * Shown only while the room's call is on: the Storyteller starts and ends it with the Voice
 	 * and Video switches in the pane's Call view (CallSwitch).
 	 */
 	interface Props {
 		call: VoiceCall;
-		layout: 'narrow' | 'column' | 'row';
+		layout: 'narrow' | 'column' | 'row' | 'panel';
 		/** A `row` swiped sideways rather than put on two lines. */
 		swiped?: boolean;
 	}
@@ -86,7 +86,7 @@
 		{:else if unavailable}
 			<NoneState as="div" text={call.problem ?? ''} testid="call-problem" />
 		{:else}
-			{#if spotlit && layout === 'column'}
+			{#if spotlit && (layout === 'column' || layout === 'panel')}
 				<div class="spot" data-testid="call-spotlight">
 					<div class="big">
 						<CallFaceView
@@ -152,6 +152,9 @@
 	}
 	.column .tiles {
 		grid-template-columns: repeat(2, 1fr);
+	}
+	.panel .tiles {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
 	}
 	.narrow .tiles {
 		grid-template-columns: 1fr;

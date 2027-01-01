@@ -158,6 +158,9 @@
 		color: var(--heading);
 		letter-spacing: 0.03em;
 	}
+	:global(:where(:root[data-quiet-headings])) .label:where(:not(:global([data-board-colours] *))) {
+		color: var(--on-surface);
+	}
 	/* The label's own size and colour (Trevor, 2026-10-16), with an invisible full-size tap
 	   area around it so it stays easy to hit. */
 	.reset {

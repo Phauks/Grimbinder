@@ -15,6 +15,7 @@ import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
 import { stoppedInMessage } from '../src/lib/core/sync/room-words.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
+import { settleFollowing } from '../src/lib/core/sync/room-follow.ts';
 import { storytellerLeft } from '../src/lib/core/sync/room-stand-in.ts';
 import { roomIdleMs } from '../src/lib/core/sync/slow-game.ts';
 import { roomFile } from './room-files.ts';
@@ -462,7 +463,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** Stores the room and sends every device its updated view. */
 	private async save(given: RoomState): Promise<void> {
-		const room = await dropOldCopy(given, this.ctx.storage);
+		const room = settleFollowing(await dropOldCopy(given, this.ctx.storage), Date.now());
 		const before = room.public?.slow && (await this.load());
 		await this.ctx.storage.put('room', room);
 		await this.table.follow(room);
