@@ -36,7 +36,7 @@ import {
 	scriptChange,
 	type ScriptFeed
 } from '../src/lib/core/open-table/script-change.ts';
-import { actAtTable } from '../src/lib/core/open-table/play.ts';
+import { actAtTable, type TableFull } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
@@ -178,7 +178,7 @@ export class RoomTable {
 				random
 			});
 		// The device showed it done already, so it is told how the table really stands.
-		if (!change) return this.#tellAll(ws, by, id);
+		if (!change || change === 'full') return this.#tellAll(ws, by, id, change);
 		const next = changedTable(this.#table, change);
 		await this.#store(id, next, change);
 		this.#tellChange(by, before, next, change);
@@ -548,7 +548,8 @@ export class RoomTable {
 			await this.#ctx.storage.delete(keys.slice(i, i + KEYS_AT_ONCE));
 	}
 
-	#tellAll(ws: WebSocket, member: string, table: string): void {
+	/** `full`: what this person just did had no room. */
+	#tellAll(ws: WebSocket, member: string, table: string, full?: TableFull): void {
 		const { seq, name, size, pieces, log } = this.#table;
 		send(ws, {
 			type: 'table-all',
@@ -561,7 +562,8 @@ export class RoomTable {
 			hands: handCounts(this.#table),
 			hand: handOf(pieces.values(), member),
 			...(this.#buttons.length ? { buttons: this.#buttons } : {}),
-			...(this.#scripts === undefined ? {} : { scripts: true as const })
+			...(this.#scripts === undefined ? {} : { scripts: true as const }),
+			...(full ? { full: true as const } : {})
 		});
 	}
 

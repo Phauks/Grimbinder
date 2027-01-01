@@ -57,6 +57,8 @@ export type TableServerMessage =
 			buttons?: ScriptButton[];
 			/** Its scripts run, so the device that runs the room is sent every hand. */
 			scripts?: true;
+			/** What this person just did would have put more on it than it holds. */
+			full?: true;
 	  }
 	| ({ type: 'table-buttons' } & ButtonChange)
 	/** What the table's scripts tell this device's person; `loud` is not to be missed. */
@@ -97,7 +99,7 @@ export const isForTheTable = (message: { type: string }): message is TableServer
  * A table opened from a file (core/open-table/loaded.ts), put in the room by the device that runs
  * it: its pictures one by one, each named by the SHA-256 of its bytes, then its pieces.
  */
-export const MAX_TABLE_FILE_BYTES = 4_000_000;
+export const MAX_TABLE_FILE_BYTES = 10_000_000;
 export const MAX_TABLE_PICTURE_BYTES = 1_500_000;
 /** A sheet of 70 cards is up to 16 of them; the most any mod tried needs is 138. */
 export const MAX_TABLE_PICTURES = 240;

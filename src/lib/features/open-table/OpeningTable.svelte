@@ -48,6 +48,7 @@
 		if (missing === undefined)
 			return void toast(t('open-table.openFailed'), t('open-table.openFailedLine'));
 		const lines = [
+			layout.lostCards ? t('open-table.lostCards', { count: layout.lostCards }) : '',
 			missing ? t('open-table.noPictures', { count: missing }) : '',
 			layout.leftOut ? t('open-table.leftOut', { count: layout.leftOut }) : ''
 		];

@@ -75,6 +75,7 @@
 		if (!player) return;
 		const link = new TableLink(player);
 		link.onSaid = (words) => toast(words);
+		link.onFull = () => toast(t('open-table.full'), t('open-table.fullLine'));
 		table = link;
 		return () => {
 			link.stop();
@@ -137,7 +138,7 @@
 	}
 
 	$effect.pre(() => {
-		view.table = table?.size ?? TABLE_SIZE;
+		view.show(table?.size ?? TABLE_SIZE, table?.opens);
 	});
 
 	const piece = $derived(chosen === undefined ? undefined : table?.pieces?.get(chosen));

@@ -17,7 +17,8 @@ function table(...chance: number[]) {
 			id: () => `id-${++ids}`,
 			random: () => chance.shift() ?? 0
 		});
-		if (change) out = changedTable(out, change);
+		if (!change || change === 'full') return undefined;
+		out = changedTable(out, change);
 		return change;
 	};
 	const add = (shape: 'die' | 'counter' | 'clock' | 'bag', more = {}) => {

@@ -124,6 +124,12 @@ export const openTable = {
 		one: "Couldn't copy {count} picture, so those pieces show their name.",
 		other: "Couldn't copy {count} pictures, so those pieces show their name."
 	},
+	'open-table.lostCards': {
+		one: "{count} card didn't fit, so this game is short of it.",
+		other: "{count} cards didn't fit, so this game is short of them."
+	},
+	'open-table.full': 'The table is full',
+	'open-table.fullLine': 'Stack some pieces or put them in a bag first.',
 	'open-table.leftOut': {
 		one: '{count} piece was left out, such as scenery.',
 		other: '{count} pieces were left out, such as scenery.'

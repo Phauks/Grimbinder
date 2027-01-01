@@ -4,6 +4,7 @@
  * stands; when the room turned it down, it sends the whole table again.
  */
 import { MAX_LOG, type TableAct, type TableLine } from '#lib/core/open-table/acts.ts';
+import { busyArea, type Area } from '#lib/core/open-table/busy-area.ts';
 import {
 	TABLE_SIZE,
 	type OwnPiece,
@@ -43,6 +44,8 @@ export class TableLink {
 	/** How big it is, and what it was opened from, when it was. */
 	size = $state.raw<Size>(TABLE_SIZE);
 	name = $state<string>();
+	/** The part of it to open with in view, as its pieces lay when it came. */
+	opens = $state.raw<Area>();
 	/** The oldest line first. */
 	log = $state.raw<readonly TableLine[]>([]);
 	held = $state.raw<Readonly<Record<string, Held>>>({});
@@ -58,6 +61,8 @@ export class TableLink {
 	scripts = $state(false);
 	/** Hears what they say that nobody is to miss. */
 	onSaid: ((words: string) => void) | undefined;
+	/** Hears that what this person just did had no room on the table. */
+	onFull: (() => void) | undefined;
 	/** Who did something just now, by member id. */
 	acting = $state<string>();
 	#seq = 0;
@@ -109,9 +114,13 @@ export class TableLink {
 	#receive(message: TableServerMessage): void {
 		if (message.type === 'table-all') {
 			this.#seq = message.seq;
+			const { name, size } = message;
+			const same = name === this.name && size.width === this.size.width;
+			if (!this.pieces || !same || size.height !== this.size.height)
+				this.opens = busyArea(message.pieces, size);
 			this.pieces = asMap(message.pieces);
-			this.size = message.size;
-			this.name = message.name;
+			this.size = size;
+			this.name = name;
 			this.log = message.log;
 			this.hand = message.hand;
 			this.hands = message.hands;
@@ -120,6 +129,7 @@ export class TableLink {
 			this.scripts = !!message.scripts;
 			// What was seen inside may be out of date now.
 			this.inside = undefined;
+			if (message.full) this.onFull?.();
 			return;
 		}
 		if (message.type === 'table-inside') {

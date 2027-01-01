@@ -14,7 +14,7 @@
 	import ScriptButtons from './ScriptButtons.svelte';
 	import { cornersOf } from './piece-look.ts';
 	import { pieceName } from './piece-words.ts';
-	import type { SurfaceView } from './surface-view.svelte.ts';
+	import { DRAWN, type SurfaceView } from './surface-view.svelte.ts';
 	import type { TableLink } from './table-link.svelte.ts';
 
 	/**
@@ -93,6 +93,29 @@
 	});
 	const placeOf = (piece: ShownPiece) =>
 		dragged?.id === piece.id ? dragged : (table.held[piece.id] ?? piece);
+
+	// Where a held piece is changes many times a second, so it is moved on its own element, and the
+	// hundreds that lie still aren't looked at.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing is drawn from it
+	const nodes = new Map<string, HTMLElement>();
+	$effect(() => {
+		const held = Object.keys(table.held).filter((id) => !dragged && id);
+		const moved = (dragged ? [...Object.keys(table.held), dragged.id] : held).flatMap((id) => {
+			const [node, piece] = [nodes.get(id), table.pieces?.get(id)];
+			if (!node || !piece) return [];
+			const { x, y } = placeOf(piece);
+			node.style.translate = `${(x - piece.x) * DRAWN}px ${(y - piece.y) * DRAWN}px`;
+			node.toggleAttribute(dragged?.id === id ? 'data-dragged' : 'data-moving', true);
+			return node;
+		});
+		return () => {
+			for (const node of moved) {
+				node.style.translate = '';
+				node.removeAttribute('data-dragged');
+				node.removeAttribute('data-moving');
+			}
+		};
+	});
 
 	const point = (event: { clientX: number; clientY: number }) => {
 		const box = view.element!.getBoundingClientRect();
@@ -228,27 +251,30 @@
 		class="felt"
 		role="group"
 		aria-label={t('open-table.surface')}
-		style:--unit="{view.scale}px"
-		style:left="{view.left}px"
-		style:top="{view.top}px"
-		style:width="{view.table.width * view.scale}px"
-		style:height="{view.table.height * view.scale}px"
+		style:--unit="{DRAWN}px"
+		style:translate="{view.left}px {view.top}px"
+		style:scale={view.scale / DRAWN}
+		style:width="{view.table.width * DRAWN}px"
+		style:height="{view.table.height * DRAWN}px"
+		data-moving={view.moving || undefined}
 	>
 		{#each pieces as piece (piece.id)}
-			{@const place = placeOf(piece)}
 			{@const size = sizeOfPiece(piece)}
 			<button
 				type="button"
 				class="piece"
-				style:left="calc({place.x} * var(--unit))"
-				style:top="calc({place.y} * var(--unit))"
-				style:--piece-width="calc({size.width} * var(--unit))"
-				style:height="calc({size.height} * var(--unit))"
-				style:rotate="{piece.turn * 90}deg"
+				style:left="{(piece.x - size.width / 2) * DRAWN}px"
+				style:top="{(piece.y - size.height / 2) * DRAWN}px"
+				style:--piece-width="{size.width * DRAWN}px"
+				style:height="{size.height * DRAWN}px"
+				style:rotate={piece.turn ? `${piece.turn * 90}deg` : undefined}
+				style:--far={chosen === piece.id || onto === piece.id ? DRAWN / view.scale : undefined}
+				{@attach (node) => {
+					nodes.set(piece.id, node);
+					return () => nodes.delete(piece.id);
+				}}
 				data-piece={piece.id}
 				data-shape={cornersOf(piece)}
-				data-moving={(!dragged && !!table.held[piece.id]) || undefined}
-				data-dragged={dragged?.id === piece.id || undefined}
 				data-onto={onto === piece.id || undefined}
 				data-locked={piece.locked || undefined}
 				aria-pressed={chosen === piece.id}
@@ -256,12 +282,18 @@
 				onkeydown={(event) => keydown(event, piece)}
 				data-testid="open-table-piece"
 			>
-				<PieceFace {piece} steps={!offline && size.width * view.scale >= STEPS_FROM} />
+				<PieceFace
+					{piece}
+					steps={piece.counter !== undefined &&
+						!offline &&
+						size.width * view.restScale >= STEPS_FROM}
+				/>
 				{#if piece.count > 1}<span
 						class="count"
-						style:rotate="{piece.turn * -90}deg"
-						style:--near={Math.min(1, (size.width * view.scale) / NEAR)}
-						><CountBadge count={piece.count} times /></span
+						style:rotate={piece.turn ? `${piece.turn * -90}deg` : undefined}
+						style:--size={(Math.min(Math.max((size.width * view.restScale) / NEAR, 0.5), 1) *
+							DRAWN) /
+							view.restScale}><CountBadge count={piece.count} times /></span
 					>{/if}
 			</button>
 		{/each}
@@ -290,9 +322,17 @@
 	}
 	.felt {
 		position: absolute;
+		transform-origin: 0 0;
 		border-radius: calc(2 * var(--unit));
 		background: var(--open-table);
 		box-shadow: var(--button-ring);
+	}
+	/* Kept as one picture while it moves. Not on an iPhone or an iPad, where a layer this large is
+	   untried (platform-gaps.md): it is drawn anew for each step there. */
+	@supports not (-webkit-touch-callout: none) {
+		.felt[data-moving] {
+			will-change: transform;
+		}
 	}
 	.piece {
 		position: absolute;
@@ -300,7 +340,6 @@
 		/* As big as it is on the table, however small that is from here. */
 		min-width: 0;
 		min-height: 0;
-		translate: -50% -50%;
 		padding: 0;
 		border: 0;
 		border-radius: calc(var(--piece-width) * 0.08);
@@ -314,22 +353,22 @@
 	.piece[data-locked] {
 		cursor: pointer;
 	}
-	/* Someone else has it in hand: it follows their finger between the places the room sends. */
-	.piece[data-moving] {
+	/* Both are marked on the element (`nodes`). Someone else has this one in hand: it follows their
+	   finger between the places the room sends. */
+	.piece:global([data-moving]) {
 		z-index: var(--z-above);
-		transition:
-			left var(--duration-fast) linear,
-			top var(--duration-fast) linear;
+		transition: translate var(--duration-fast) linear;
 	}
-	.piece[data-dragged] {
+	.piece:global([data-dragged]) {
 		z-index: var(--z-above);
 		cursor: grabbing;
 		opacity: 0.85;
 	}
 	.piece[aria-pressed='true'],
 	.piece[data-onto] {
-		outline: calc(0.2 * var(--u)) solid var(--accent);
-		outline-offset: calc(0.2 * var(--u));
+		/* As thick on the screen from near and far. */
+		outline: calc(0.2 * var(--u) * var(--far)) solid var(--accent);
+		outline-offset: calc(0.2 * var(--u) * var(--far));
 	}
 	.piece[data-onto] {
 		outline-style: dashed;
@@ -337,9 +376,9 @@
 	/* Smaller on a piece seen from far off, so it never hides it. */
 	.count {
 		position: absolute;
-		right: -0.4rem;
-		bottom: -0.4rem;
-		scale: max(var(--near), 0.5);
+		right: -0.4em;
+		bottom: -0.4em;
+		font-size: calc(1rem * var(--size));
 	}
 	.none {
 		position: absolute;

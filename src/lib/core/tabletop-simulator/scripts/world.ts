@@ -12,7 +12,9 @@ import {
 	canBag,
 	canHold,
 	cutOf,
+	facesIn,
 	hasBack,
+	MAX_FACES,
 	MAX_PILE,
 	onTable,
 	sizeOfPiece,
@@ -667,6 +669,7 @@ export class World {
 		const [onto, piece] = [this.pieceOf(container), this.pieceOf(thing)];
 		if (!onto || !piece || onto.id === piece.id || !canBag(piece.shape)) return false;
 		if (countAll(onto) + piece.pile.length > MAX_PILE) return false;
+		if (facesIn(onto) + facesIn(piece) > MAX_FACES) return false;
 		if (onto.shape === 'bag') {
 			const item: BagItem = {
 				shape: piece.shape as BagItem['shape'],

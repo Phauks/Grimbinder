@@ -67,7 +67,6 @@
 		place-items: center;
 		width: 100%;
 		height: 100%;
-		overflow: hidden;
 		padding: calc(var(--piece-width) * 0.06);
 		border-radius: calc(var(--piece-width) * 0.08);
 		box-shadow: var(--piece-shadow);
@@ -75,6 +74,10 @@
 		font-weight: 600;
 		line-height: 1.15;
 		text-align: center;
+	}
+	/* Only words can run over, and a table of hundreds of pieces moves slower for each edge cut. */
+	.face:not([data-picture]) {
+		overflow: hidden;
 	}
 	[data-shape='token'] {
 		border-radius: 50%;

@@ -21,8 +21,10 @@ import {
 	canStack,
 	countOf,
 	cutOf,
+	facesIn,
 	faceUp,
 	hasBack,
+	MAX_FACES,
 	MAX_PIECES,
 	MAX_PILE,
 	onTable,
@@ -95,15 +97,18 @@ function beside(piece: Piece, table: Size): { x: number; y: number } {
 	return right.x - x < width ? onTable(x - width * 1.1, y, table) : right;
 }
 
+/** What an act comes to that would put more on the table than it holds (`MAX_PIECES`). */
+export type TableFull = 'full';
+
 /**
  * The table after `act`, or none where it changes nothing: a piece that has gone, a locked one, a
- * piece in someone else's hand, a table that is full.
+ * piece in someone else's hand.
  */
 export function actAtTable(
 	table: OpenTable,
 	act: TableAct,
 	{ member, name, people, id, now, random }: TableActor
-): TableChange | undefined {
+): TableChange | TableFull | undefined {
 	if (act.do === 'undo') {
 		const last = table.log.findLast(canUndo);
 		return last && { set: last.before, gone: last.added, undone: last.id };
@@ -156,7 +161,7 @@ export function actAtTable(
 
 	if (act.do === 'add' && act.shape === 'die') {
 		// Dice never make a pile, so several lie in a row.
-		if (!roomFor(act.count)) return undefined;
+		if (!roomFor(act.count)) return 'full';
 		const apart = sizeOfPiece({ shape: 'die' }).width * 1.2;
 		const set = Array.from({ length: act.count }, (_, i): Piece => ({
 			id: id(),
@@ -171,7 +176,7 @@ export function actAtTable(
 	}
 
 	if (act.do === 'add' || act.do === 'add-deck') {
-		if (!roomFor(1)) return undefined;
+		if (!roomFor(1)) return 'full';
 		const { x, y } = act;
 		const base = { id: id(), x, y, z: top, turn: 0 };
 		const deck = () => shuffled(playingCards(), random);
@@ -234,7 +239,12 @@ export function actAtTable(
 		{ gone, added }: { gone: string[]; added: string[] }
 	): TableChange => {
 		const onto = ontoId === undefined ? undefined : table.pieces.get(ontoId);
-		if (!onto || onto.holder !== undefined || !canStack(sizeOf(held), sizeOf(onto)))
+		if (
+			!onto ||
+			onto.holder !== undefined ||
+			!canStack(sizeOf(held), sizeOf(onto)) ||
+			facesIn(onto) + facesIn(held) > MAX_FACES
+		)
 			return done(alone, held, { before, set: [{ ...held, x, y, z: top }], gone, added });
 		if (onto.shape === 'bag') {
 			const item: BagItem = {
@@ -310,11 +320,11 @@ export function actAtTable(
 		holder,
 		pile: item.pile
 	});
-	const takeOut = (at: number, to: 'table' | 'hand'): TableChange | undefined => {
+	const takeOut = (at: number, to: 'table' | 'hand'): TableChange | TableFull | undefined => {
 		const { left, out } = without([at]);
 		const [item] = out;
-		if (!roomFor(left ? 1 : 0)) return undefined;
 		if (to === 'hand' && !(canHold(item.shape) && item.pile.length === 1)) return undefined;
+		if (!roomFor(left ? 1 : 0)) return 'full';
 		const one: Piece =
 			to === 'hand'
 				? inHand(item, member, top)
@@ -410,7 +420,8 @@ export function actAtTable(
 			if (piece.shape === 'board') return undefined;
 			const from = places(people.length, true);
 			const { left, out } = without(from);
-			if (!out.length || !roomFor(out.length)) return undefined;
+			if (!out.length) return undefined;
+			if (!roomFor(out.length)) return 'full';
 			const dealt = out.map((item, i) => inHand(item, people[i], top + i));
 			return done('deal', piece, {
 				before,

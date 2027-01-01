@@ -10,6 +10,7 @@ import {
 	hasBack,
 	MAX_PIECES,
 	MAX_PILE,
+	MAX_SIDES,
 	MAX_SQUARES,
 	MAX_TABLE_SIZE,
 	MAX_WORDS,
@@ -29,11 +30,9 @@ export interface LoadedTable {
 	pieces: Piece[];
 }
 
-/** Every card in every deck and bag of it; the largest mod tried has about 4,000. */
-const MAX_SIDES = 10_000;
 const MAX_NAME = 60;
-/** Of one piece with all that is in it: stored whole, beside a copy of it in the log to undo. */
-const MAX_PIECE_LENGTH = 800_000;
+/** Of one piece with all that is in it, as JSON (`MAX_FACES`). */
+const MAX_PIECE_LENGTH = 900_000;
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>

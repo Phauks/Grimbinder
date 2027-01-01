@@ -15,7 +15,7 @@ export interface Size {
 /** How big a table is, in its own units; a place on it is a piece's middle. */
 export const TABLE_SIZE: Readonly<Size> = { width: 160, height: 100 };
 /** One opened from a file is as big as its pieces need, up to this. */
-export const MAX_TABLE_SIZE: Readonly<Size> = { width: 800, height: 500 };
+export const MAX_TABLE_SIZE: Readonly<Size> = { width: 2100, height: 2100 };
 
 export const PIECE_SHAPES = ['card', 'token', 'board', 'bag', 'die', 'counter', 'clock'] as const;
 export type PieceShape = (typeof PIECE_SHAPES)[number];
@@ -31,9 +31,21 @@ export const PIECE_SIZE: Readonly<Record<PieceShape, Size>> = {
 	clock: { width: 18, height: 9 }
 };
 
-export const MAX_PIECES = 400;
+/**
+ * On the table and in hands. With 1,000 a slow phone still moves and zooms the table (Chromium at a
+ * quarter of its speed, 2027-01-01: about 20 ms of work for each picture).
+ */
+export const MAX_PIECES = 1000;
 /** The most a pile holds, and the most pieces in a bag. */
-export const MAX_PILE = 200;
+export const MAX_PILE = 1000;
+/** Every card in every deck and bag of a table opened from a file; the most one had is 16,874. */
+export const MAX_SIDES = 20_000;
+/**
+ * The most sides (`facesOf`) one piece has with all that is in it. It is stored whole, and a line
+ * of the log that undoes putting one on another holds two, in the 2 MB a room keeps as one value
+ * (https://developers.cloudflare.com/durable-objects/platform/limits/).
+ */
+export const MAX_FACES = 3_400;
 /** The most of one piece added at once. */
 export const MAX_COPIES = 20;
 export const MAX_WORDS = 40;
@@ -168,6 +180,13 @@ export const facesOf = ({ pile, die }: Pick<Piece, 'pile' | 'die'>): PieceFace[]
 	...pile.flatMap(({ front, back }) => [front, back]),
 	...(die?.faces ?? [])
 ];
+
+/** How many sides a piece has with all that is in it: at most `MAX_FACES`. */
+export const facesIn = (piece: Pick<Piece, 'pile' | 'die' | 'inside'>): number =>
+	[piece, ...(piece.inside ?? [])].reduce(
+		(sum, { pile, die }) => sum + 2 * pile.length + (die?.faces?.length ?? 0),
+		0
+	);
 
 /** An allow-list, so nothing under the side that is up ever reaches a device. */
 export function shownPiece(piece: Piece): ShownPiece {
