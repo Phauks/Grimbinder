@@ -330,7 +330,6 @@
 	h3 {
 		margin: 0;
 		font-family: var(--font-heading);
-		color: var(--heading);
 		font-size: 1rem;
 	}
 	.pair {

@@ -152,6 +152,7 @@
 	/** The call's faces on the seats (online play, the On the seats view). */
 	const gameCall = gameCallOf();
 	const slow = $derived(!!gameCall?.slowSeats.includes(seat.seatId));
+	const followed = $derived(roomHost().spectators.followed.includes(seat.seatId));
 	/** What the seated player has sent that the Storyteller hasn't read (plan M86). */
 	const messages = $derived.by(() => {
 		const host = roomHost();
@@ -192,6 +193,7 @@
 			pretends ? `fake ${pretends.name}` : '',
 			...custom.map((words) => `also has ${words}`),
 			slow ? t('common.slowConnection').toLowerCase() : '',
+			followed ? t('room.follow.followed').toLowerCase() : '',
 			messages ? 'new message' : '',
 			seat.notes?.length ? 'has a note' : '',
 			seat.reminders.length
@@ -381,6 +383,7 @@
 		{mark}
 		{pronouns}
 		{slow}
+		{followed}
 		{stats}
 		pressStats={!!onStats}
 		{role}

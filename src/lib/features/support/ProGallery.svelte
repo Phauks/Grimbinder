@@ -75,7 +75,6 @@
 		margin: 0;
 		font-family: var(--font-heading);
 		font-size: 1.1rem;
-		color: var(--heading);
 	}
 	.strip {
 		overflow-x: auto;

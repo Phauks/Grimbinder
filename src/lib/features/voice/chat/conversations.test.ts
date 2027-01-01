@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_COMMUNICATION, STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
+import type { PlayerName } from '#lib/core/data/index.ts';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import {
 	conversationsOf,
+	followWords,
 	latestFirst,
 	lineWords,
 	unreadCount,
@@ -145,5 +147,62 @@ describe('someone you blocked in a game (Trevor, 2026-12-25: "Covered, press to 
 		const withBen = chats.find((c) => c.id === 'ben')!;
 		expect(withBen.lines.map((l) => !!l.covered)).toEqual([true, false]);
 		expect(withBen.canSend).toBe(true);
+	});
+});
+
+describe('someone follows a player (plan M235)', () => {
+	const follow = { follower: 'dee', name: 'Dee', player: 'ben', since: 6 };
+	const said = (from: string, to: string, at: number): ChatLine => ({
+		...line(`${from}${at}`, from, at),
+		scope: 'private',
+		to
+	});
+	const chats = {
+		ben: [said('ann', 'ben', 5), said('ben', 'ann', 9)],
+		cal: [said('cal', 'ann', 5)]
+	};
+	const list = (more: Partial<ChatSource>) =>
+		conversationsOf({ ...source, privateChats: chats, ...more });
+	const chat = (id: string, more: Partial<ChatSource>) => list(more).find((c) => c.id === id)!;
+	const says = (id: string, more: Partial<ChatSource>) =>
+		chat(id, more).lines.map((l) => (l.event ? followWords({ ...source, ...more }, l) : l.id));
+
+	it('says so in every private chat with that player, where it started and ended', () => {
+		const followLog = [follow];
+		expect(chat('ben', { followLog }).subtitle).toMatch(/spectator reads it too/);
+		expect(chat('cal', { followLog }).subtitle).toBe('Private');
+		expect(says('ben', { followLog })).toEqual([
+			'ann5',
+			'Dee follows Ben, and reads this chat too',
+			'ben9'
+		]);
+		expect(says('cal', { followLog })).toEqual(['cal5']);
+		const over = [{ ...follow, until: 12 }];
+		expect(chat('ben', { followLog: over }).subtitle).toBe('Private');
+		expect(says('ben', { followLog: over }).at(-1)).toBe('Dee stopped following Ben');
+		// It isn't a message to read.
+		expect(chat('ben', { followLog }).unread).toBe(1);
+	});
+
+	it('says so to that player in all of theirs', () => {
+		const followLog = [{ ...follow, player: 'ann' }];
+		for (const id of ['ben', 'cal'])
+			expect(says(id, { followLog })).toContain('Dee follows you, and reads this chat too');
+	});
+
+	it('shows the follower that player’s chats from then on, to read only', () => {
+		const shown = list({
+			you: 'dee',
+			privateChats: { cal: [said('cal', 'dee', 5)] },
+			follows: { id: 'ben', name: 'Ben' as PlayerName, since: 6 },
+			followedLines: [said('ben', 'ann', 9), said('ann', 'ben', 10), line('t', 'cal', 11)]
+		});
+		expect(shown.map((c) => [c.title, c.canSend, c.readAs, c.closed])).toEqual([
+			['Town', false, 'ben', 'Only Ben can write here'],
+			['Ann', false, 'ben', 'Only Ben can write here']
+		]);
+		expect(shown[1].lines.map((l) => l.id)).toEqual(['ben9', 'ann10']);
+		// Town's from before is what this device had; a private one of its own waits.
+		expect(shown[0].lines.map((l) => l.id)).toEqual(['t']);
 	});
 });

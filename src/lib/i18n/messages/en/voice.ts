@@ -445,6 +445,13 @@ export const voice = {
 	'voice.chat.private': 'Private',
 	// A slow game's room keeps its chat for weeks, and says so where it is written (plan M198).
 	'voice.chat.privateKept': 'Kept until a week after the game. Only you and {name} can read it.',
+	// Someone follows one of the two, or whose chat it is (plan M235).
+	'voice.chat.privateFollowed': 'Private, but a spectator reads it too',
+	'voice.chat.follows': '{follower} follows {name}, and reads this chat too',
+	'voice.chat.follows.you': '{follower} follows you, and reads this chat too',
+	'voice.chat.unfollows': '{follower} stopped following {name}',
+	'voice.chat.unfollows.you': '{follower} stopped following you',
+	'voice.chat.followedOnly': 'Only {name} can write here',
 	'voice.chat.townKept': 'Everyone in Town. Kept until a week after the game.',
 	'voice.chat.off.title': 'Turn off chat?',
 	'voice.chat.off.text':

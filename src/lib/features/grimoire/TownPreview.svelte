@@ -39,7 +39,10 @@
 						storytellerName: town.storytellerName,
 						storyteller: town.storyteller,
 						corner: town.corner,
+						block: town.block,
 						look: source.look,
+						picture: source.picture,
+						layers: source.layers,
 						roomCode: roomHost().code,
 						profiles: seatWords(roomHost().members)
 					}}
@@ -68,5 +71,8 @@
 	.fit {
 		min-height: 0;
 		overflow: hidden;
+		/* The town takes all the room under the caption, as a display's fills its screen. */
+		--panel-room: 100%;
+		--board-floor: 0rem;
 	}
 </style>

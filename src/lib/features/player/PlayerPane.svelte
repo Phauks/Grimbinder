@@ -51,6 +51,7 @@
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
+	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
 	import { gameHasNights, phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import HideGuessesButton from './HideGuessesButton.svelte';
@@ -123,6 +124,8 @@
 	/** The name this phone shows in its room, which the Settings cog says (YouButton). */
 	const room = $derived(joinedRoom.player);
 	const me = $derived(room?.view?.me.name);
+	/** The player this device follows (plan M235), on their own screen. */
+	const following = $derived(!!room?.view?.following);
 	/** Someone watching has guesses to make, or the game is over and there are some to see. */
 	const guessing = $derived(
 		!!(room?.view?.guesses ?? room?.view?.guessed) &&
@@ -140,6 +143,13 @@
 	let height = $state(0);
 	/** Inside a dialog (the Storyteller's player view), which keeps clear of the safe area. */
 	const gameCall = gameCallOf();
+	/**
+	 * Your microphone and camera: not while you follow someone, on their screen, unless you may
+	 * speak yourself, as you must be able to mute.
+	 */
+	const controls = $derived(
+		gameCall?.call?.reachable && (!following || gameCall.call.maySend) ? gameCall.call : undefined
+	);
 	const inDialog = $derived(!!screen?.closest('[role="dialog"]'));
 	// A dialog's room under its header is too short to share between the grim and a pane under
 	// it, so there the grim keeps the whole room, with the bar along the bottom.
@@ -280,7 +290,7 @@
 		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
 		wide={widened}
 		foot={gameCall?.captioned && !inDialog ? captions : undefined}
-		barMiddle={!inDialog && gameCall?.call?.reachable ? callButtons : undefined}
+		barMiddle={!inDialog && (controls || following) ? callButtons : undefined}
 		testid="player-screen"
 		{notice}
 		{pane}
@@ -292,11 +302,10 @@
 					     own X is its way back. -->
 					{#if !inDialog}<GameLead /><GameLogo fixed {night} />{/if}
 					<span class="status">{@render status?.()}</span>
+					{#if room && following && placement && !inDialog}{@render followPill(room, false)}{/if}
 					<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22); the
 					     Storyteller's look at a player's screen has its own on the board. -->
-					{#if placement && !inDialog && gameCall?.call?.reachable}<CallControls
-							call={gameCall.call}
-						/>{/if}
+					{#if placement && !inDialog && controls}<CallControls call={controls} />{/if}
 					<!-- The eye first among the buttons (Trevor, 2026-12-18: option A). -->
 					<HideGuessesButton />
 					{@render actions?.()}
@@ -321,12 +330,24 @@
 </div>
 
 {#snippet captions()}{#if gameCall?.call}<CaptionsStrip call={gameCall.call} />{/if}{/snippet}
-{#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
+{#snippet callButtons()}{#if controls}<CallControls
+			call={controls}
+			bar
+		/>{:else if room && following}{@render followPill(room, true)}{/if}{/snippet}
+
+<!-- Downloaded by the spectators who follow someone, not by every game. -->
+{#snippet followPill(
+	player: RoomPlayer,
+	bar: boolean
+)}{#await import('./FollowPill.svelte') then { default: FollowPill }}<FollowPill
+			{player}
+			{bar}
+		/>{/await}{/snippet}
 
 {#snippet pane(only?: View)}
 	<div
 		class="side-pane"
-		data-at={only ? 'side' : choice.own.out ? 'window' : widened ? 'over' : (placement ?? 'over')}
+		data-at={only ? 'panel' : choice.own.out ? 'window' : widened ? 'over' : (placement ?? 'over')}
 	>
 		<SubjectPane
 			{choice}
@@ -477,6 +498,10 @@
 	/* Beside the grim its inset is the gutter's, the same on both sides. */
 	.side-pane[data-at='side'] {
 		margin-inline-start: calc(-1 * var(--space-3));
+	}
+	/* A page of a panel's own is inset already (PanelBook). */
+	.side-pane[data-at='panel'] {
+		padding-top: 0;
 	}
 	/* Each view scrolls on its own; the sheets reach out into its gutter (PlayerSheet). */
 	.view {

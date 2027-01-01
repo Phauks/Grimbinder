@@ -5,7 +5,10 @@
  * message or has messages with. Built from what the call holds; nothing is stored.
  */
 import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
-import { coverBlocked, type ChatLine } from '#lib/core/sync/chat-lines.ts';
+import { coverBlocked, privatePartner, type ChatLine } from '#lib/core/sync/chat-lines.ts';
+import { PRIVATE } from '#lib/core/sync/room-chat.ts';
+import type { PlayerName } from '#lib/core/data/index.ts';
+import type { FollowSeen } from '#lib/core/sync/room.ts';
 import { STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -58,6 +61,8 @@ export interface Conversation {
 	call?: VoiceCall;
 	/** Why this device can't write in it, in place of "Chat is closed now". */
 	closed?: string;
+	/** Read as this speaker's, whom this device follows: their lines on the right, nothing to change. */
+	readAs?: string;
 }
 
 /**
@@ -108,6 +113,15 @@ export function chatTime(at: number, now = Date.now()): string {
 	});
 }
 
+/** The player this device follows (core/sync/room-follow.ts), whose chats show in place of its own. */
+export interface FollowedSpeaker {
+	/** Their speaker id. */
+	id: string;
+	name: PlayerName;
+	/** Since when, by the room's clock. */
+	since: number;
+}
+
 /** What the chat list is built from: the call's own state. */
 export interface ChatSource {
 	you?: string;
@@ -131,6 +145,11 @@ export interface ChatSource {
 	blocked?: ReadonlySet<string>;
 	/** A slow game's room keeps Town's chat and the private ones (core/sync/slow-chat.ts). */
 	keepsChat?: boolean;
+	/** Whose chats these are, for a follower, and the lines that player got since. */
+	follows?: FollowedSpeaker;
+	followedLines?: readonly ChatLine[];
+	/** Who followed whom this game: what is written to a followed player is read by more. */
+	followLog?: readonly FollowSeen[];
 }
 
 /** When this device last read each chat, by chat id, in ms since the epoch. */
@@ -223,8 +242,121 @@ export function conversationsOf(source: ChatSource, read: ReadMarks = {}): Conve
 	return [...first, ...second, ...rest];
 }
 
+/** Who reads the private chat with `id`: whoever follows one of its two as well. */
+function privateSubtitle(source: ChatSource, id: string): string {
+	const now = source.followLog?.some(
+		({ player, until }) => until === undefined && (player === id || player === source.you)
+	);
+	if (now) return t('voice.chat.privateFollowed');
+	return source.keepsChat
+		? t('voice.chat.privateKept', { name: speakerName(source, id) })
+		: t('voice.chat.private');
+}
+
+/**
+ * A private chat's `lines` with one where someone started to read along or stopped: someone
+ * follows whoever it is `with`, or `you` (core/sync/room-follow.ts).
+ */
+function withFollows(
+	source: ChatSource,
+	id: string,
+	lines: readonly ChatLine[]
+): readonly ChatLine[] {
+	const follows = source.followLog?.filter((f) => f.player === id || f.player === source.you);
+	if (!follows?.length || !lines.length) return lines;
+	const events = follows.flatMap(({ follower, player, name, since, until }): ChatLine[] => {
+		const line = (kind: 'follows' | 'unfollows', at: number): ChatLine => ({
+			id: `${kind}:${follower}:${at}`,
+			from: follower,
+			text: name ?? t('voice.chat.someone'),
+			at,
+			scope: PRIVATE,
+			event: { kind, who: [player] }
+		});
+		return [line('follows', since), ...(until === undefined ? [] : [line('unfollows', until)])];
+	});
+	return [...lines, ...events].sort((a, b) => a.at - b.at);
+}
+
+/** What a line says happened in a game's chat: someone follows a player, or stopped. */
+export function followWords(source: Pick<ChatSource, 'names' | 'you'>, line: ChatLine): string {
+	const player = line.event?.who?.[0] ?? '';
+	const yours = player === source.you;
+	const words = { follower: line.text, name: yours ? '' : speakerName(source, player) };
+	return line.event?.kind === 'follows'
+		? t(yours ? 'voice.chat.follows.you' : 'voice.chat.follows', words)
+		: t(yours ? 'voice.chat.unfollows.you' : 'voice.chat.unfollows', words);
+}
+
+/** A followed player's chat's id: never one of this device's own, so each is read on its own. */
+export const followedChat = (id: string): string => `followed:${id}`;
+
+/**
+ * The chats of the player this device follows, as that player's own device has them, to read
+ * only: Town, the Storyteller, then everyone they have private messages with.
+ */
+function followedConversations(
+	source: ChatSource,
+	{ id: player, name, since }: FollowedSpeaker,
+	read: ReadMarks
+): Conversation[] {
+	// eslint-disable-next-line grim/names-as-badges -- the writing field's placeholder, which holds only text
+	const closed = t('voice.chat.followedOnly', { name });
+	const rest = { canSend: false, closed, readAs: player };
+	const unread = (id: string, lines: readonly ChatLine[]) =>
+		unreadIn(lines, player, read[followedChat(id)]);
+	const list: Conversation[] = [];
+	const lines = coverBlocked(source.followedLines ?? [], source.blocked);
+	if (hasRoomChat(source.view) || lines.length) {
+		// Town's from before they followed is this device's own.
+		const before = source.chat.filter((line) => line.at < since && line.scope === TOWN);
+		const said = lines.filter((line) => line.scope !== PRIVATE);
+		const ids = new Set(said.map((line) => line.id));
+		const all = [
+			...coverBlocked(before, source.blocked).filter((line) => !ids.has(line.id)),
+			...said
+		];
+		list.push({
+			id: followedChat(ROOM_CHAT),
+			kind: 'room',
+			title: t(source.noStoryteller ? 'voice.chat.room' : 'voice.call.town'),
+			subtitle: t(source.noStoryteller ? 'voice.chat.roomWho' : 'voice.chat.townWho'),
+			lines: all,
+			unread: unread(ROOM_CHAT, all),
+			people: [],
+			...rest
+		});
+	}
+	const chats = new Map<string, ChatLine[]>();
+	if (source.privateChats[STORYTELLER])
+		chats.set(STORYTELLER, [...source.privateChats[STORYTELLER]]);
+	for (const line of lines) {
+		const partner = line.scope === PRIVATE ? privatePartner(line, player) : undefined;
+		if (partner) chats.set(partner, [...(chats.get(partner) ?? []), line]);
+	}
+	const nameOf = (id: string) => speakerName(source, id);
+	const others = [...chats].sort(([a], [b]) =>
+		a === STORYTELLER ? -1 : b === STORYTELLER ? 1 : nameOf(a).localeCompare(nameOf(b))
+	);
+	for (const [id, said] of others)
+		list.push({
+			id: followedChat(id),
+			kind: 'private',
+			title: nameOf(id),
+			subtitle: t('voice.chat.private'),
+			lines: said,
+			unread: unread(id, said),
+			people: [],
+			with: id,
+			colour: source.colours?.[id],
+			...rest
+		});
+	return list;
+}
+
 /** The chats of one call. */
 function ownConversations(source: ChatSource, read: ReadMarks): Conversation[] {
+	if (source.follows) return followedConversations(source, source.follows, read);
 	const list: Conversation[] = [];
 	const { you } = source;
 	const roomLines = coverBlocked(source.chat, source.blocked);
@@ -264,10 +396,8 @@ function ownConversations(source: ChatSource, read: ReadMarks): Conversation[] {
 			id,
 			kind: 'private',
 			title: nameOf(id),
-			subtitle: source.keepsChat
-				? t('voice.chat.privateKept', { name: nameOf(id) })
-				: t('voice.chat.private'),
-			lines,
+			subtitle: privateSubtitle(source, id),
+			lines: withFollows(source, id, lines),
 			canSend: source.privateTo.includes(id),
 			unread: unreadIn(lines, you, read[id]),
 			people: [id],

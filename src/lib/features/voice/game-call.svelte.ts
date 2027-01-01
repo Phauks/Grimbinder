@@ -32,6 +32,7 @@ import { placeLayers } from './places/place-looks.svelte.ts';
 import { awaySeats, placeOf } from './places/where.ts';
 import { talkNow } from './talks/talk-now.ts';
 import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
+import { followChats } from './chat/followed-chats.svelte.ts';
 
 const NONE: ReadonlyMap<string, CallFace> = new Map();
 const NOBODY: ReadonlySet<string> = new Set();
@@ -314,6 +315,7 @@ export function followGameCall(
 		inChat = now;
 		if (view) untrack(() => held.player?.sounds.privateChat(now));
 	});
+	followChats(held);
 	writeTranscript(held, table ?? (() => tableOf(held.player)));
 	// Captions, read and of your own voice, are each person's choice on this device, for every
 	// room it joins (Trevor, 2026-12-22: "enabled per user"). Its owner may agree to theirs on a

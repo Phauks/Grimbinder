@@ -27,7 +27,7 @@ export class NightPick {
 	/** Takes the tap on `seatId` while a question is open; false leaves it to the grim. */
 	tap(seatId: SeatId): boolean {
 		const asked = this.#asked;
-		if (!asked) return false;
+		if (!asked || this.#player()?.view?.following) return false;
 		const on = this.seats;
 		const seats = on.includes(seatId)
 			? on.filter((s) => s !== seatId)

@@ -13,7 +13,7 @@ const teller = () => vi.fn<(people: string[]) => boolean>(() => true);
 it('tells the room nobody is blocked only after an unblock', async () => {
 	const tell = teller();
 	const blocks = new RoomBlocks(SLOW);
-	blocks.tellRoom(tell);
+	blocks.tellRoom(tell, true);
 	expect(tell).not.toHaveBeenCalled();
 	await blocks.set('ann', true);
 	expect(tell).toHaveBeenLastCalledWith(['ann']);
@@ -22,7 +22,7 @@ it('tells the room nobody is blocked only after an unblock', async () => {
 
 	// Opened again later, it has nothing to say.
 	const later = teller();
-	new RoomBlocks(SLOW).tellRoom(later);
+	new RoomBlocks(SLOW).tellRoom(later, true);
 	expect(later).not.toHaveBeenCalled();
 });
 
@@ -30,16 +30,16 @@ it('says it again when the room couldn’t be told', async () => {
 	const tell = teller().mockReturnValueOnce(false);
 	const blocks = new RoomBlocks(SLOW);
 	await blocks.set('ann', true);
-	blocks.tellRoom(tell);
-	blocks.tellRoom(tell);
-	blocks.tellRoom(tell);
+	blocks.tellRoom(tell, true);
+	blocks.tellRoom(tell, true);
+	blocks.tellRoom(tell, true);
 	expect(tell.mock.calls).toEqual([[['ann']], [['ann']]]);
 });
 
 it('keeps a slow game’s blocks however many other games follow', async () => {
 	const slow = new RoomBlocks(SLOW);
 	await slow.set('ann', true);
-	slow.tellRoom(teller());
+	slow.tellRoom(teller(), true);
 	const codes = [1, 2, 3, 4, 5, 6, 7].map((n) => `12345${n}`);
 	for (const code of codes) await new RoomBlocks(code).set('bob', true);
 	expect([...new RoomBlocks(SLOW).people]).toEqual(['ann']);

@@ -78,7 +78,8 @@ export const showcase = {
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.movePanels': 'Panels you can move',
-	'showcase.movePanelsLine': 'Keep chat, notes or the night list beside the board, on either side.',
+	'showcase.movePanelsLine':
+		'Keep chat, notes or a call’s videos beside the board, on either side.',
 	'showcase.paneWindow': 'Sidebar in its own window',
 	'showcase.paneWindowLine':
 		'Put the sidebar on a second screen, and give the board the whole window.',
@@ -145,6 +146,9 @@ export const showcase = {
 	'showcase.spectatorGuesses': 'Spectator guesses',
 	'showcase.spectatorGuessesLine':
 		'People watching guess who is evil. Everyone sees the guesses at the end.',
+	'showcase.followPlayer': 'Follow a player',
+	'showcase.followPlayerLine':
+		'Someone watching sees one player’s screen and messages, if that player agrees.',
 	'showcase.replay': 'Replay',
 	'showcase.replayLine': 'Go back through a finished game on its board, step by step.',
 	'showcase.room': 'Room',

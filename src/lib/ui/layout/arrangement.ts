@@ -2,25 +2,37 @@
  * Where a game's panels sit round its board on a wide screen (plan M225; Trevor, 2026-12-31:
  * "Panels you can move should be first item"). A panel is the sidebar, or one of its views taken
  * out to be always in sight (chat, notes). Each side of the board has columns of one or two
- * panels; the board takes what is left, so a panel never covers it. A phone, or a tablet held
+ * places, and a place holds a panel, or several as tabs of one page (Trevor, 2026-12-31: "allow
+ * multiple tabs on opened panels"). The board takes what is left, so a panel never covers it. A phone, or a tablet held
  * upright, has no room for this and keeps the one sidebar.
  */
 export const SIDEBAR = 'sidebar';
+/** The call's faces: not a view of the sidebar, they are by the board until they are moved. */
+export const VIDEOS = 'videos';
 
-/** A panel: the sidebar, or the view it is. */
-export type PanelId<V extends string> = V | typeof SIDEBAR;
+/** A panel: the sidebar, the videos, or the view it is. */
+export type PanelId<V extends string> = V | typeof SIDEBAR | typeof VIDEOS;
 export type Side = 'left' | 'right';
+/** The panels in one place, as tabs in this order; the sidebar has tabs of its own, so is alone. */
+export type Place<V extends string> = readonly PanelId<V>[];
 /** From top to bottom. */
-export type Column<V extends string> = readonly PanelId<V>[];
+export type Column<V extends string> = readonly Place<V>[];
 /** Each side's columns, in the order they are on the screen, from left to right. */
 export type Arrangement<V extends string> = Readonly<Record<Side, readonly Column<V>[]>>;
 
-/** Somewhere a panel can go: a column of its own by the board, half of another's, or back in. */
+/**
+ * Somewhere a panel can go: a column of its own by the board, half of another's, a tab with
+ * another, or back in.
+ */
 export type Spot<V extends string> =
-	{ kind: 'side'; side: Side } | { kind: 'over' | 'under'; panel: PanelId<V> } | { kind: 'inside' };
+	| { kind: 'side'; side: Side }
+	| { kind: 'over' | 'under' | 'with'; panel: PanelId<V> }
+	| { kind: 'inside' };
 
 const SIDES: readonly Side[] = ['left', 'right'];
 const MOST_IN_COLUMN = 2;
+/** More tabs than this don't fit the narrowest column, beside the page's X. */
+const MOST_TABS = 4;
 
 /** The widths the columns share out, in rem. */
 const PANEL_WIDTH = 20;
@@ -60,7 +72,7 @@ export function roomToMove(room: number): boolean {
 
 /** The screen as it is until someone moves a panel. */
 export function usualArrangement<V extends string>(): Arrangement<V> {
-	return { left: [], right: [[SIDEBAR]] };
+	return { left: [], right: [[[SIDEBAR]]] };
 }
 
 export function isUsual(arrangement: Arrangement<string>): boolean {
@@ -69,7 +81,17 @@ export function isUsual(arrangement: Arrangement<string>): boolean {
 
 /** Every panel out on the screen, the sidebar's too. */
 export function panelsIn<V extends string>(arrangement: Arrangement<V>): PanelId<V>[] {
-	return SIDES.flatMap((side) => arrangement[side].flat());
+	return SIDES.flatMap((side) => arrangement[side].flat(2));
+}
+
+const inColumn = (column: Column<string>, panel: string) => column.flat().includes(panel);
+
+/** The place `panel` has, with whatever shares it; none while it isn't out. */
+export function placeOf<V extends string>(
+	arrangement: Arrangement<V>,
+	panel: PanelId<V>
+): Place<V> | undefined {
+	return SIDES.flatMap((side) => arrangement[side].flat()).find((place) => place.includes(panel));
 }
 
 function without<V extends string>(
@@ -78,7 +100,11 @@ function without<V extends string>(
 ): Arrangement<V> {
 	const kept = (side: Side) =>
 		arrangement[side]
-			.map((column) => column.filter((panel) => !gone.includes(panel)))
+			.map((column) =>
+				column
+					.map((place) => place.filter((panel) => !gone.includes(panel)))
+					.filter((place) => place.length)
+			)
 			.filter((column) => column.length);
 	return { left: kept('left'), right: kept('right') };
 }
@@ -95,24 +121,34 @@ export function movePanel<V extends string>(
 	// A new column goes by the board, inside any there already.
 	if (spot.kind === 'side')
 		return spot.side === 'left'
-			? { ...rest, left: [...rest.left, [panel]] }
-			: { ...rest, right: [[panel], ...rest.right] };
+			? { ...rest, left: [...rest.left, [[panel]]] }
+			: { ...rest, right: [[[panel]], ...rest.right] };
 	const { kind, panel: beside } = spot;
+	// The sidebar's own tabs are its views.
+	if (kind === 'with' && [panel, beside].includes(SIDEBAR)) return arrangement;
 	let placed = false;
 	const joined = (side: Side) =>
 		rest[side].map((column) => {
-			if (!column.includes(beside) || column.length >= MOST_IN_COLUMN) return column;
+			if (!inColumn(column, beside)) return column;
+			if (kind === 'with') {
+				return column.map((place) => {
+					if (!place.includes(beside) || place.length >= MOST_TABS) return place;
+					placed = true;
+					return [...place, panel];
+				});
+			}
+			if (column.length >= MOST_IN_COLUMN) return column;
 			placed = true;
-			return kind === 'over' ? [panel, ...column] : [...column, panel];
+			return kind === 'over' ? [[panel], ...column] : [...column, [panel]];
 		});
 	const next = { left: joined('left'), right: joined('right') };
 	return placed ? next : arrangement;
 }
 
-/** Only the panels a screen has now: the sidebar, and `views`. */
+/** Only the panels a screen has now: the sidebar, and `views` (the videos while there are any). */
 export function keepPanels<V extends string>(
 	arrangement: Arrangement<V>,
-	views: readonly V[]
+	views: readonly PanelId<V>[]
 ): Arrangement<V> {
 	const gone = panelsIn(arrangement).filter((panel) => panel !== SIDEBAR && !views.includes(panel));
 	return gone.length ? without(arrangement, gone) : arrangement;
@@ -120,13 +156,16 @@ export function keepPanels<V extends string>(
 
 /** The width a column has until it is resized, in rem. */
 export function columnWidth(column: Column<string>, room: number): number {
-	return column.includes(SIDEBAR) ? sidebarWidth(room) : PANEL_WIDTH;
+	return inColumn(column, SIDEBAR) ? sidebarWidth(room) : PANEL_WIDTH;
 }
 
 /** The width someone gave a column, which goes by the sidebar where it is in it. */
 function chosenWidth(column: Column<string>, sizes: PanelSizes): number | undefined {
-	if (column.includes(SIDEBAR)) return sizes.widths[SIDEBAR];
-	return column.map((panel) => sizes.widths[panel]).find((width) => width !== undefined);
+	if (inColumn(column, SIDEBAR)) return sizes.widths[SIDEBAR];
+	return column
+		.flat()
+		.map((panel) => sizes.widths[panel])
+		.find((width) => width !== undefined);
 }
 
 /** What a column can do with at least: a wide one gives way before any panel has to go. */
@@ -174,7 +213,7 @@ export function widthLimits(
 	);
 	const now = widths[at];
 	const usual = columnWidth(columns[at], room);
-	const least = Math.min(columns[at].includes(SIDEBAR) ? LEAST_SIDEBAR : LEAST_WIDTH, usual);
+	const least = Math.min(inColumn(columns[at], SIDEBAR) ? LEAST_SIDEBAR : LEAST_WIDTH, usual);
 	return { now, least, most: Math.max(now, now + spareRoom(widths, room)) };
 }
 
@@ -185,7 +224,7 @@ export function resizeColumn(
 	width: number | undefined
 ): PanelSizes {
 	const widths = { ...sizes.widths };
-	for (const panel of column) {
+	for (const panel of column.flat()) {
 		if (width === undefined) delete widths[panel];
 		else widths[panel] = width;
 	}
@@ -194,7 +233,7 @@ export function resizeColumn(
 
 /** The share of a shared column's height its top panel has. */
 export function topShare(column: Column<string>, sizes: PanelSizes): number {
-	return sizes.shares[column[0]] ?? 0.5;
+	return column[0].map((panel) => sizes.shares[panel]).find((share) => share !== undefined) ?? 0.5;
 }
 
 /** The sizes with a shared column split elsewhere; without a share, in the middle again. */
@@ -204,8 +243,10 @@ export function splitColumn(
 	share: number | undefined
 ): PanelSizes {
 	const shares = { ...sizes.shares };
-	if (share === undefined) delete shares[column[0]];
-	else shares[column[0]] = Math.min(1 - LEAST_SHARE, Math.max(LEAST_SHARE, share));
+	for (const panel of column[0]) {
+		if (share === undefined) delete shares[panel];
+		else shares[panel] = Math.min(1 - LEAST_SHARE, Math.max(LEAST_SHARE, share));
+	}
 	return { ...sizes, shares };
 }
 
@@ -224,10 +265,10 @@ export function fitArrangement<V extends string>(
 		const least = columnsOf(shown).map((column) => leastWidth(column, room, sizes));
 		if (spareRoom(least, room) >= 0) return shown;
 		const spare = [...shown.right, ...shown.left.toReversed()].find(
-			(column) => !column.includes(SIDEBAR)
+			(column) => !inColumn(column, SIDEBAR)
 		);
 		if (!spare) return shown;
-		shown = without(shown, spare);
+		shown = without(shown, spare.flat());
 	}
 }
 
@@ -239,12 +280,17 @@ export function spotsFor<V extends string>(
 	sizes: PanelSizes = USUAL_SIZES
 ): Spot<V>[] {
 	const now = JSON.stringify(arrangement);
-	const others = panelsIn(arrangement).filter((other) => other !== panel);
+	const place = placeOf(arrangement, panel);
+	// One name for each place, which is where the panel goes over, under or in with.
+	const others = SIDES.flatMap((side) => arrangement[side].flat()).flatMap((place) =>
+		place.filter((other) => other !== panel).slice(0, 1)
+	);
 	const all: Spot<V>[] = [
 		...SIDES.map((side) => ({ kind: 'side' as const, side })),
 		...others.flatMap((other) => [
 			{ kind: 'over' as const, panel: other },
-			{ kind: 'under' as const, panel: other }
+			{ kind: 'under' as const, panel: other },
+			...(place?.includes(other) ? [] : [{ kind: 'with' as const, panel: other }])
 		]),
 		{ kind: 'inside' }
 	];
@@ -267,16 +313,14 @@ export function readArrangement<V extends string>(
 	if (typeof raw !== 'object' || raw === null) return usual;
 	const { left, right } = raw as Record<Side, unknown>;
 	const known = (panel: unknown): panel is PanelId<V> =>
-		panel === SIDEBAR || views.includes(panel as V);
-	const columns = (value: unknown): value is PanelId<V>[][] =>
-		Array.isArray(value) &&
-		value.every(
-			(column) =>
-				Array.isArray(column) &&
-				column.length > 0 &&
-				column.length <= MOST_IN_COLUMN &&
-				column.every(known)
-		);
+		panel === SIDEBAR || panel === VIDEOS || views.includes(panel as V);
+	const list = <T>(value: unknown, is: (item: unknown) => item is T): value is T[] =>
+		Array.isArray(value) && value.every(is);
+	const place = (value: unknown): value is PanelId<V>[] =>
+		list(value, known) && value.length > 0 && (value.length === 1 || !value.includes(SIDEBAR));
+	const column = (value: unknown): value is PanelId<V>[][] =>
+		list(value, place) && value.length > 0 && value.length <= MOST_IN_COLUMN;
+	const columns = (value: unknown): value is PanelId<V>[][][] => list(value, column);
 	if (!columns(left) || !columns(right)) return usual;
 	const panels = panelsIn({ left, right });
 	if (!panels.includes(SIDEBAR) || new Set(panels).size !== panels.length) return usual;
@@ -290,7 +334,7 @@ export function readSizes<V extends string>(raw: unknown, views: readonly V[]): 
 		Object.fromEntries(
 			Object.entries(value ?? {}).filter(
 				([panel, size]) =>
-					(panel === SIDEBAR || views.includes(panel as V)) &&
+					(panel === SIDEBAR || panel === VIDEOS || views.includes(panel as V)) &&
 					typeof size === 'number' &&
 					size >= least &&
 					size <= most
