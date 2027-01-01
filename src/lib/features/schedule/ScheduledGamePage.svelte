@@ -136,6 +136,8 @@
 
 	/** Your own games, for warning of a clash (plan M242). */
 	let mine = $state<ScheduleSummary[]>([]);
+	/** Done once your own games are read, or couldn't be: saying Going waits for it. */
+	let mineRead: Promise<void> = Promise.resolve();
 	$effect(() => {
 		if (account.status !== 'signed-in') {
 			mine = [];
@@ -143,8 +145,8 @@
 		}
 		untrack(() => {
 			void friends.load();
-			void myScheduled()
-				.then((games) => (mine = games))
+			mineRead = myScheduled()
+				.then((games) => void (mine = games))
 				.catch(() => {});
 		});
 	});
@@ -152,9 +154,17 @@
 	let askingClash = $state(false);
 
 	const give = (value: Answer | '') => change(() => giveAnswer(id, value, full));
-	function answer(value: Answer | '') {
-		if (value === 'going' && clash) askingClash = true;
-		else return give(value);
+	async function answer(value: Answer | '') {
+		if (value === 'going') {
+			busy = true;
+			await mineRead;
+			busy = false;
+			if (clash) {
+				askingClash = true;
+				return;
+			}
+		}
+		await give(value);
 	}
 
 	const friendIds = $derived(new Set(friends.data?.friends.map((each) => each.id)));

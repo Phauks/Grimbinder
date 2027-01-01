@@ -52,7 +52,7 @@
 	/** Still finding out whether this device is signed in: a tap now would wrongly ask to sign in. */
 	const checking = $derived(account.status === 'checking');
 
-	async function load() {
+	async function read() {
 		try {
 			if (list === 'public') games = await publicScheduled();
 			else if (account.status !== 'signed-in') games = [];
@@ -64,6 +64,10 @@
 		if (list !== 'mine')
 			mine = account.status === 'signed-in' ? await myScheduled().catch(() => mine) : [];
 	}
+
+	/** The last reading of the lists: saying Going waits for it, as your own games come last. */
+	let reading: Promise<void> = Promise.resolve();
+	const load = () => (reading = read());
 
 	const own = $derived(list === 'mine' ? (games ?? []) : mine);
 
@@ -90,14 +94,17 @@
 
 	async function answer(game: ScheduleSummary, value: Answer | '', asked = false) {
 		if (!(await ensureSignedIn(t('schedule.signInBody')))) return;
-		const clash = value === 'going' && !asked ? clashingGame(game, own) : undefined;
-		if (value && clash) {
-			asking = { game, value, clash };
-			askingOpen = true;
-			return;
-		}
 		busy[game.id] = true;
 		try {
+			if (value === 'going' && !asked) {
+				await reading;
+				const clash = clashingGame(game, own);
+				if (clash) {
+					asking = { game, value, clash };
+					askingOpen = true;
+					return;
+				}
+			}
 			const full = game.role !== 'going' && game.going >= game.seats;
 			const change = await giveAnswer(game.id, value, full);
 			if (!change.ok) toast(refusedText(change));

@@ -219,10 +219,16 @@ test('going to two games at about the same time asks first', async ({ browser })
 	await player.page.goto(paths[0]);
 	await answers.getByText('Going', { exact: true }).tap();
 	await expect(answers.getByRole('radio', { name: 'Going' })).toBeChecked();
+	// Your own games come late here: an answer waits for them, so it never skips the question.
+	await player.page.route('**/api/scheduled', async (route) => {
+		await new Promise((done) => setTimeout(done, 2000));
+		await route.continue();
+	});
 	await player.page.goto(paths[1]);
 	const dialog = player.page.getByRole('alertdialog', { name: 'Go to both?' });
 	await answers.getByText('Going', { exact: true }).tap();
 	await expect(dialog).toContainText(`You’re also going to ${first} at`);
+	await player.page.unroute('**/api/scheduled');
 	await dialog.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(answers.getByRole('radio', { name: 'Going' })).not.toBeChecked();
 	await answers.getByText('Maybe', { exact: true }).tap();
