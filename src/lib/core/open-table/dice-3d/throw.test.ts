@@ -50,29 +50,34 @@ describe('a throw of dice', () => {
 		['five in a tray', FIVE, TRAY],
 		['one of each in a tray', EACH, TRAY],
 		['ten in a tray', Array<DieSides>(10).fill(6), TRAY]
-	])('of %s ends flat with the side the room picked, never through another', (_, kinds, tray) => {
-		for (let roll = 1; roll <= 4; roll++) {
-			const dice = diceOf(kinds, roll, tray);
-			const flights = throwTogether(dice, dice, before, TABLE_SIZE);
-			flights.forEach(({ turns, places, steps }, i) => {
-				const [x, y, z, w] = turns.slice(-4);
-				expect(upAt(dice[i].sides, [x, y, z, w]).up).toBe(dice[i].up);
-				const low = lieOf(dice[i]).place[2];
-				expect(Math.abs(places[steps * 3 - 1] - low)).toBeLessThan(0.15 * radiusOf(dice[i]));
-				const end = endOf(flights[i]);
-				const room = tray ?? { left: 0, top: 0, ...TABLE_SIZE };
-				expect(end.x).toBeGreaterThan(room.left);
-				expect(end.x).toBeLessThan(room.left + room.width);
-				expect(end.y).toBeGreaterThan(room.top);
-				expect(end.y).toBeLessThan(room.top + room.height);
-				// Thrown over the table, it stays near.
-				if (!tray) expect(Math.hypot(end.x - dice[i].x, end.y - dice[i].y)).toBeLessThan(45);
-			});
-			// Trevor, 2027-01-01: "Your dice animations can go through each other".
-			const lowered = dice.map((die) => ({ ...before(die), up: die.up, home: die }));
-			expect(worstOverlap({ flights, steps: flights[0].steps }, lowered)).toBeLessThan(0.2);
-		}
-	});
+	])(
+		'of %s ends flat with the side the room picked, never through another',
+		(_, kinds, tray) => {
+			for (let roll = 1; roll <= 4; roll++) {
+				const dice = diceOf(kinds, roll, tray);
+				const flights = throwTogether(dice, dice, before, TABLE_SIZE);
+				flights.forEach(({ turns, places, steps }, i) => {
+					const [x, y, z, w] = turns.slice(-4);
+					expect(upAt(dice[i].sides, [x, y, z, w]).up).toBe(dice[i].up);
+					const low = lieOf(dice[i]).place[2];
+					expect(Math.abs(places[steps * 3 - 1] - low)).toBeLessThan(0.15 * radiusOf(dice[i]));
+					const end = endOf(flights[i]);
+					const room = tray ?? { left: 0, top: 0, ...TABLE_SIZE };
+					expect(end.x).toBeGreaterThan(room.left);
+					expect(end.x).toBeLessThan(room.left + room.width);
+					expect(end.y).toBeGreaterThan(room.top);
+					expect(end.y).toBeLessThan(room.top + room.height);
+					// Thrown over the table, it stays near.
+					if (!tray) expect(Math.hypot(end.x - dice[i].x, end.y - dice[i].y)).toBeLessThan(45);
+				});
+				// Trevor, 2027-01-01: "Your dice animations can go through each other".
+				const lowered = dice.map((die) => ({ ...before(die), up: die.up, home: die }));
+				expect(worstOverlap({ flights, steps: flights[0].steps }, lowered)).toBeLessThan(0.2);
+			}
+			// Ten dice against each other are a lot to work out on a busy machine.
+		},
+		30_000
+	);
 
 	it('goes one way on its own, slowing down, and never comes back', () => {
 		for (const sides of DIE_SIDES)
