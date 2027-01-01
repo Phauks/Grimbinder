@@ -71,6 +71,10 @@ describe('account keys', () => {
 
 	it('lets a category scope cover every part of it, apart for reading and writing', () => {
 		expect(scopesAllow(['workshop:write'], 'workshop.versions:write')).toBe(true);
+		// What posts words under the account's name is never brought by the category.
+		expect(scopesAllow(['workshop:write'], 'workshop.issues:write')).toBe(false);
+		expect(scopesAllow(['workshop:write'], 'workshop.issues:read')).toBe(true);
+		expect(scopesAllow(['workshop.issues:write'], 'workshop.issues:write')).toBe(true);
 		// Write includes read, so a key can always see what it changes.
 		expect(scopesAllow(['workshop:write'], 'workshop.versions:read')).toBe(true);
 		expect(scopesAllow(['library.scripts:write'], 'library.scripts:read')).toBe(true);

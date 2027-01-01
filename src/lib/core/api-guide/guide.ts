@@ -59,6 +59,7 @@ export interface ApiCallGroup {
 		| 'profile'
 		| 'library'
 		| 'workshop'
+		| 'issues'
 		| 'admin';
 	calls: readonly ApiCall[];
 }
