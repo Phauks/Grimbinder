@@ -3,6 +3,7 @@
 	import type { ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
 	import type { NightRules } from '#lib/core/data/ruleset/read-night.ts';
 	import type { PlaceParts } from '#lib/core/data/ruleset/read-place.ts';
+	import { suitOf, wholeDeck, type TrickRules } from '#lib/core/data/ruleset/read-trick.ts';
 	import type { RoomsParts } from '#lib/core/data/ruleset/read-rooms.ts';
 	import type { WordRules } from '#lib/core/data/ruleset/read-word.ts';
 	import { tableKindOf } from '#lib/core/data/ruleset/table-kinds.ts';
@@ -15,6 +16,7 @@
 	import RoleCard from '#lib/features/one-night/RoleCard.svelte';
 	import RoomsCardFace from '#lib/features/two-rooms/CardFace.svelte';
 	import AskCard from '#lib/features/word-games/AskCard.svelte';
+	import PlayingCard from '#lib/features/trick-games/PlayingCard.svelte';
 	import CardFace from '#lib/features/word-games/CardFace.svelte';
 	import PlaceCard from '#lib/features/word-games/PlaceCard.svelte';
 	import WordCard from '#lib/features/word-games/WordCard.svelte';
@@ -54,6 +56,11 @@
 			i < 2 && results[i] ? { ...quest, result: results[i] } : quest
 		);
 	}
+	/** The highest card of each of its first suits, fanned as in a hand. */
+	const highest = (tricks: TrickRules) =>
+		wholeDeck(tricks)
+			.filter((card, i, all) => suitOf(all[i + 1] ?? '') !== suitOf(card))
+			.slice(0, 5);
 	/** The role with the most to do. */
 	const busiest = (night: NightRules) =>
 		night.types.toSorted((a, b) => (b.ability?.length ?? 0) - (a.ability?.length ?? 0))[0].id;
@@ -131,6 +138,11 @@
 			<li>{t('workshop.closeUp.fake.two')}<span>{PLAYERS[2]}</span></li>
 		</ul>
 	</div>
+{:else if kind === 'trick'}
+	{@const tricks = rules as TrickRules}
+	<div class="fan">
+		{#each highest(tricks) as card (card)}<span><PlayingCard rules={tricks} {card} /></span>{/each}
+	</div>
 {:else if kind === 'quick'}
 	<div class="forehead">
 		<span class="top"
@@ -151,6 +163,20 @@
 		height: 100%;
 		padding: var(--space-3) var(--space-4);
 		color: var(--on-surface);
+	}
+	/* Cards side by side, each over the last when there are many. */
+	.fan {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		height: 100%;
+		padding: var(--space-3) var(--space-4);
+	}
+	.fan span {
+		flex: 0 1 5.5rem;
+		min-width: 0;
+		margin-inline: var(--space-1);
 	}
 	p {
 		margin: 0;

@@ -17,3 +17,4 @@ export * from './place-guide.ts';
 export * from './bluff-guide.ts';
 export * from './rooms-guide.ts';
 export * from './quick-guide.ts';
+export * from './trick-guide.ts';

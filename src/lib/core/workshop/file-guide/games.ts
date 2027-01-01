@@ -5,6 +5,7 @@ import { BLUFF_GUIDE } from '#lib/core/modes/bluff-guide.ts';
 import { ELECTION_GUIDE } from '#lib/core/modes/election-guide.ts';
 import { specObjects } from '#lib/core/modes/guide-objects.ts';
 import { NIGHT_GUIDE } from '#lib/core/modes/night-guide.ts';
+import { TRICK_GUIDE } from '#lib/core/modes/trick-guide.ts';
 import { WORD_GUIDE } from '#lib/core/modes/word-guide.ts';
 import { PLACE_GUIDE } from '#lib/core/modes/place-guide.ts';
 import { QUICK_GUIDE } from '#lib/core/modes/quick-guide.ts';
@@ -139,7 +140,7 @@ export const GAME_GUIDE: FileGuide = {
 	notes: [
 		SAME,
 		'A part that isn’t required can be left out, and then plays as its default.',
-		'The app runs a game itself when it sets game.election, night.cards, night.dice, game.clues, game.ending, game.places, game.answers, game.words or game.rooms. These have no setup, rules, characters, scripts or info tokens.',
+		'The app runs a game itself when it sets game.election, night.cards, night.dice, game.clues, game.ending, game.places, game.answers, game.words, game.rooms or game.deck. These have no setup, rules, characters, scripts or info tokens.',
 		'The Workshop also keeps a game’s own tests beside it, and Publish sends them.',
 		SECTION_NOTE,
 		KEPT
@@ -157,7 +158,8 @@ export const GAME_GUIDE: FileGuide = {
 		...written(PLACE_GUIDE, 'places'),
 		...written(BLUFF_GUIDE, 'made-up answers'),
 		...written(QUICK_GUIDE, 'quick guessing'),
-		...written(ROOMS_GUIDE, 'two rooms')
+		...written(ROOMS_GUIDE, 'two rooms'),
+		...written(TRICK_GUIDE, 'trick-taking')
 	],
 	example: {
 		kind: 'game',

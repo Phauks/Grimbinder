@@ -328,7 +328,7 @@ export const showcase = {
 		'Start from a plain one night game, then change its roles and how each side wins.',
 	'showcase.roundDesigner': 'Make a game of questions',
 	'showcase.roundDesignerLine':
-		'Change each screen of a round, for games like Moonword and Two Cabins.',
+		'Change each screen of a round, for games like Moonword and Hearts.',
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
 		'Start from a plain word game, then change its cards, clues, vote and points.',

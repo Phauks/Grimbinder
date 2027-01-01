@@ -14,6 +14,7 @@ import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { PLACE_KIT, runPlaceTests } from '#lib/core/item-tests/place-games.ts';
 import { QUICK_KIT, runQuickTests } from '#lib/core/item-tests/quick-games.ts';
+import { runTrickTests, TRICK_KIT } from '#lib/core/item-tests/trick-games.ts';
 import { ROOMS_KIT, runRoomsTests } from '#lib/core/item-tests/rooms-games.ts';
 import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import {
@@ -22,6 +23,7 @@ import {
 	isPlaceFile,
 	isQuickFile,
 	isRoomsFile,
+	isTrickFile,
 	isElectionFile,
 	isNightFile,
 	isTableFile,
@@ -75,6 +77,8 @@ function tableTests(file: unknown, tests: unknown): PublishTests {
 		return kitTests(tests, BLUFF_KIT, (read) => runBluffTests(tableFileRules(game), read));
 	if (isQuickFile(game))
 		return kitTests(tests, QUICK_KIT, (read) => runQuickTests(tableFileRules(game), read));
+	if (isTrickFile(game))
+		return kitTests(tests, TRICK_KIT, (read) => runTrickTests(tableFileRules(game), read));
 	if (isRoomsFile(game))
 		return kitTests(tests, ROOMS_KIT, (read) => runRoomsTests(tableFileRules(game), read));
 	return { state: 'none' };

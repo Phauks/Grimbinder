@@ -8,6 +8,7 @@ import type { AskParts } from '#lib/core/data/ruleset/read-ask.ts';
 import type { BluffParts } from '#lib/core/data/ruleset/read-bluff.ts';
 import type { PlaceParts } from '#lib/core/data/ruleset/read-place.ts';
 import type { QuickParts } from '#lib/core/data/ruleset/read-quick.ts';
+import type { TrickParts } from '#lib/core/data/ruleset/read-trick.ts';
 import { cardOf, extraCards } from '#lib/core/two-rooms/rules.ts';
 import { deck } from '#lib/core/two-rooms/two-rooms.ts';
 import { dealtOf, type AskSearch } from '#lib/core/word-games/ask-rules.ts';
@@ -15,7 +16,9 @@ import { bluffingRole, honestRole, usualTurns } from '#lib/core/word-games/bluff
 import { insideRole, outsideRole } from '#lib/core/word-games/place-rules.ts';
 import { formatClock } from '#lib/features/word-games/clock-text.ts';
 import { wordSources } from '#lib/features/word-games/word-sources.svelte.ts';
-import { t } from '#lib/i18n/locale.svelte.ts';
+import { fieldLabel, modeLabel } from '#lib/features/modes/labels.ts';
+import { cardName, suitBy } from '#lib/features/trick-games/trick-words.ts';
+import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { FlowPage, SubStep } from '../flow-pages.ts';
 import {
@@ -386,6 +389,98 @@ function quickSteps(game: QuickParts): Steps {
 	};
 }
 
+function trickSteps(game: TrickParts): Steps {
+	const { deck, pass, lead, play, points, twists, powers } = game;
+	const deal = 'game.deal';
+	const tricks = 'game.play';
+	const suits = (ids: readonly string[]) =>
+		intl.list(ids.map((id) => suitBy(game, id)?.many ?? id));
+	return {
+		setup: [
+			deviceStep(),
+			seatsStep(deal, game.setup),
+			...(powers.cards.length
+				? [
+						step(
+							'powers',
+							'game.powers',
+							'specialRule',
+							t('trick-designer.keepPower'),
+							t('trick-designer.keepPowerLine')
+						)
+					]
+				: [])
+		],
+		screens: {
+			deal: [
+				...(twists.length
+					? [
+							step(
+								'twist',
+								'game.twists',
+								'script',
+								t('trick-designer.turnCard'),
+								t('trick-designer.turnCardLine')
+							)
+						]
+					: []),
+				step(
+					'hand',
+					'game.deck',
+					'deal',
+					t('trick-designer.dealLine'),
+					deck.deal === undefined
+						? t('trick-designer.dealAll')
+						: t('trick-designer.dealSome', { count: deck.deal })
+				),
+				...(pass.some((sends) => sends.length)
+					? [step('pass', deal, 'forward', t('trick-designer.pass'), t('trick-designer.passLine'))]
+					: [])
+			],
+			play: [
+				step('leads', deal, 'players', t('trick-designer.leads'), modeLabel('value', lead.by)),
+				step('follow', tricks, 'vote', t('trick-designer.follow'), t('trick-designer.followLine'), [
+					...(play.closed?.length
+						? [{ label: fieldLabel('play', 'closed'), value: suits(play.closed) }]
+						: [])
+				]),
+				step(
+					'takes',
+					tricks,
+					'achievement',
+					t('trick-designer.takes'),
+					modeLabel('value', play.wins ?? 'highest'),
+					play.trump === undefined
+						? undefined
+						: [{ label: fieldLabel('play', 'trump'), value: suits([play.trump]) }]
+				),
+				{
+					id: 'again',
+					path: tricks,
+					title: t('trick-designer.again'),
+					ask: { back: 'leads', loop: 'yes' }
+				}
+			],
+			points: [
+				step('count', 'game.points', 'achievement', t('trick-designer.count'), undefined, [
+					...Object.entries(points.suits ?? {}).map(([id, n]) => ({
+						label: suits([id]),
+						value: String(n)
+					})),
+					...Object.entries(points.cards ?? {}).map(([card, n]) => ({
+						label: cardName(game, card),
+						value: String(n)
+					})),
+					...(points.trick === undefined
+						? []
+						: [{ label: fieldLabel('points', 'trick'), value: String(points.trick) }])
+				]),
+				step('next', NOWHERE, 'countOff', t('trick-designer.next'))
+			]
+		}
+	};
+}
+
 function bluffSteps(game: BluffParts, players: number): Steps {
 	const { answers, turns, points } = game;
 	const { one: guesser } = answers.guesser;
@@ -609,6 +704,8 @@ function stepsOf(round: RoundGame, players: number): Steps {
 			return quickSteps(round.game);
 		case 'bluff':
 			return bluffSteps(round.game, players);
+		case 'trick':
+			return trickSteps(round.game);
 		case 'rooms':
 			return roomsSteps(round);
 	}

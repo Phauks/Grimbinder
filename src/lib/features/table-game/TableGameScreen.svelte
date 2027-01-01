@@ -11,6 +11,8 @@
 		content: Snippet;
 		/** Only beside a wide table; a phone shows it under the ring instead. */
 		wideOnly?: boolean;
+		/** Only on a phone; beside a wide table it is part of the turn. */
+		phoneOnly?: boolean;
 	}
 
 	/** A player in the ring. */
@@ -94,6 +96,15 @@
 		 * nothing scrolls. The turn is then only the pane's, beside a wide one.
 		 */
 		board?: Snippet<[wide: boolean]>;
+		/**
+		 * This player's own cards, along the foot of the table on every screen (Trevor, 2027-01-01,
+		 * picked "A. Along the foot of the board"). The ring takes the room they leave, so nothing
+		 * scrolls, and the turn is then only the pane's, beside a wide one.
+		 */
+		hand?: Snippet<[wide: boolean]>;
+		/** What a seat has put down in front of it, and how wide (SeatRing's `down`). */
+		down?: Snippet<[seat: number]>;
+		downWide?: number;
 		/** The game's own buttons in the top bar. */
 		tools?: Snippet;
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
@@ -124,6 +135,9 @@
 		screenInCentre = false,
 		stage,
 		board,
+		hand,
+		down,
+		downWide,
 		tools,
 		turn,
 		views = [],
@@ -181,7 +195,9 @@
 			: seats
 	);
 
-	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
+	/** The table fits its room, and nothing on it scrolls. */
+	const fits = $derived(!!board || !!hand);
+	const shownViews = $derived(views.filter((v) => (wide ? !v.phoneOnly : !v.wideOnly)));
 
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
@@ -335,13 +351,13 @@
 		value={choice.tab}
 		onChoose={(tab) => choice.choose(tab)}
 		overTop="var(--board-toolbar-height)"
-		scroll={!board}
+		scroll={!fits}
 		{pane}
 		foot={gameCall?.captioned ? captions : undefined}
 		barMiddle={call?.reachable ? callButtons : undefined}
 		testid="{testid}-screen"
 	>
-		<div class="table" class:fits={!!board}>
+		<div class="table" class:fits>
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
 				{#if wide}<GameLogo fixed {night} />{/if}
@@ -366,6 +382,8 @@
 									seats={shownSeats}
 									{onseat}
 									face={faces ? seatFace : undefined}
+									{down}
+									{downWide}
 									testid="table-seat"
 								>
 									{#if call && screenInCentre && gameCall?.screenInMiddle}
@@ -377,7 +395,8 @@
 							</CallBeside>
 						</div>
 					{/if}
-					{#if !wide && !board}<div class="turn under words">{@render turn(false)}</div>{/if}
+					{#if hand}<div class="hand">{@render hand(wide)}</div>
+					{:else if !wide && !board}<div class="turn under words">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>
 			</div>
 		</div>
@@ -450,6 +469,13 @@
 	/* A call's faces in a row under the ring add their height, so its seats keep theirs. */
 	.ring:has(:global([data-faces-below])) {
 		min-height: min-content;
+	}
+	/* Over a hand of cards the ring fits what is left, however short the screen. */
+	.fits .ring {
+		min-height: 0;
+	}
+	.hand {
+		flex: none;
 	}
 	.stage {
 		display: grid;
