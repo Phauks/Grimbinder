@@ -95,6 +95,13 @@ export const shell = {
 	'shell.townCredit.by': 'Print by Grafton T. Brown · Library of Congress',
 	'shell.moreTownsCredit': 'Downieville, 1856, and Oregon, 1858',
 	'shell.moreTownsCredit.by': 'Prints by Kuchel & Dresel · Amon Carter Museum',
+	'shell.androidCredit': 'Android’s robot',
+	// Google's own words, which it asks for (developer.android.com, Brand guidelines).
+	'shell.androidCredit.by':
+		'The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.',
+	'shell.browserCredit': 'Browser logos',
+	'shell.browserCredit.by':
+		'Drawn by browser-logos · Trademarks of Google, Microsoft, the Mozilla Foundation and Apple',
 	'shell.voiceCredit': 'Narrator',
 	'shell.voiceCredit.by': 'Bella of Kokoro-82M by hexgrad · Apache License 2.0',
 	'shell.noiseCredit': 'Strong noise removal',

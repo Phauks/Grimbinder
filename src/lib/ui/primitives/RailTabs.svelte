@@ -64,7 +64,11 @@
 		<Tabs.List aria-label={label} {@attach moreGlow} {@attach followChosen}>
 			{#each groups as group, i (i)}
 				{#each group as view, j (view.value)}
-					<Tabs.Trigger value={view.value} data-group-start={(i > 0 && j === 0) || undefined}>
+					<Tabs.Trigger
+						value={view.value}
+						data-group={i}
+						data-group-start={(i > 0 && j === 0) || undefined}
+					>
 						<span class="icon">
 							<Icon name={view.icon} weight={view.value === value ? 'fill' : undefined} />
 						</span><span>{view.label}</span>{#if view.count}<span class="count"

@@ -38,7 +38,8 @@ import {
 import { dropOldFiles, saveWorkshop, type ItemSummary } from './copies/workshop.ts';
 import type { ItemsWithDrafts, WorkshopApi, WorkshopWritten, WorksOn } from './workshop-api.ts';
 import { listedGameNames, type NamesRead } from './workshop-game-names.ts';
-import { closeUpAt } from './workshop-close-up.ts';
+import type { WorkshopCloseUp } from '../src/lib/core/workshop/close-up-kinds.ts';
+import { closeUpVersion, keepCloseUp, type CloseUpVersion } from './workshop-close-up.ts';
 import { listedOutside, type OutsideRead } from './workshop-outside.ts';
 import { itemIds, madeBy, namedItems, type NamedItem, writtenBy } from './workshop-written.ts';
 import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
@@ -61,6 +62,7 @@ import {
 	openStores,
 	putBackCopied,
 	readPicture,
+	readVersion,
 	readSent,
 	retireOldVersions,
 	retirePictures,
@@ -93,14 +95,11 @@ import {
 	whoRefused,
 	type FoundAccount
 } from './workshop-credited.ts';
-import { creditsAt, creditsTakenOff, takeOff } from './workshop-credits.ts';
+import { creditsTakenOff, takeOff } from './workshop-credits.ts';
 import { fileKey } from './workshop-tables.ts';
 import { FIRST_VERSION, nextVersion } from '../src/lib/core/workshop/workshop-version.ts';
 import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
-import {
-	type ItemLanguages,
-	withWords
-} from '../src/lib/core/workshop/languages/item-languages.ts';
+import { withWords } from '../src/lib/core/workshop/languages/item-languages.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import {
 	answerInvitation,
@@ -257,6 +256,14 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		};
 	}
 
+	/** An item and the version of it that `reader` may read the file of. */
+	private readable(id: string, version: number | undefined, reader: Reader) {
+		const row = this.row(id);
+		const may = this.open(row, reader);
+		const found = row && may && keptVersion(this.sql, id, version, may.tester);
+		return found && { row, found };
+	}
+
 	/**
 	 * The newest version's file, or a kept older one's, counted as a download; `held` when the
 	 * device already had the item.
@@ -300,40 +307,23 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		version?: number,
 		reader: Reader = {}
 	): Promise<WorkshopDownload | undefined> {
-		const row = this.row(id);
-		const may = this.open(row, reader);
-		if (!row || !may) return undefined;
-		const found = keptVersion(this.sql, id, version, may.tester);
-		if (!found) return undefined;
-		const stored = await this.files.get(fileKey(id, found.version));
-		if (!stored) return undefined;
-		const { file, tests, languages } = (await stored.json()) as {
-			file: unknown;
-			tests?: unknown;
-			languages?: ItemLanguages;
-		};
-		return {
-			id,
-			version: found.version,
-			file,
-			...(tests === undefined ? {} : { tests }),
-			...(languages ? { languages } : {}),
-			...creditsAt(this.sql, row, found.version),
-			...(found.limited ? { limited: true as const } : {}),
-			checksum: found.checksum
-		};
+		const seen = this.readable(id, version, reader);
+		return seen && readVersion(this.stores, seen.row, seen.found);
 	}
 
-	/** What a version's picture shows of it in use, for whoever may look at its file. */
-	async closeUp(
+	/** The version whose picture shows it in use (`closeUpFor`), for whoever may look at its file. */
+	async closeUpVersion(
 		id: string,
 		version?: number,
 		reader: Reader = {}
-	): ReturnType<WorkshopApi['closeUp']> {
-		const row = this.row(id);
-		const may = this.open(row, reader);
-		const found = row && may && keptVersion(this.sql, id, version, may.tester);
-		return found && closeUpAt(this.sql, this.files, row, found.version);
+	): Promise<CloseUpVersion | undefined> {
+		const seen = this.readable(id, version, reader);
+		return seen && closeUpVersion(this.sql, seen.row, seen.found.version);
+	}
+
+	/** Not for one deleted since. */
+	async keepCloseUp(id: string, version: number, shown: WorkshopCloseUp): Promise<void> {
+		if (this.row(id)) keepCloseUp(this.sql, id, version, shown);
 	}
 
 	/**

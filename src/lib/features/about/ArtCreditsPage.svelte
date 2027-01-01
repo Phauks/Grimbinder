@@ -45,6 +45,18 @@
 				name: t('shell.moreTownsCredit'),
 				line: t('shell.moreTownsCredit.by'),
 				href: 'https://www.cartermuseum.org/artists/charles-conrad-kuchel'
+			},
+			{
+				icon: 'photo',
+				name: t('shell.androidCredit'),
+				line: t('shell.androidCredit.by'),
+				href: 'https://developer.android.com/distribute/marketing-tools/brand-guidelines'
+			},
+			{
+				icon: 'openBrowser',
+				name: t('shell.browserCredit'),
+				line: t('shell.browserCredit.by'),
+				href: 'https://github.com/alrra/browser-logos'
 			}
 		]}
 	/>
