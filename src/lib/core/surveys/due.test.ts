@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { dueSurvey, SURVEY_GAP_MS, waitingSurvey, type SurveyFacts } from './due.ts';
+import { dueSurvey, SURVEY_REST_MS, waitingSurvey, type SurveyFacts } from './due.ts';
 import {
 	AWAY_MS,
 	opened,
 	readSurveyRecord,
+	SURVEY_AGAIN_MS,
 	withMoment,
 	withoutOld,
 	type MySurvey,
@@ -55,12 +56,27 @@ const did = (change: Partial<Extract<SurveyWhen, { kind: 'did' }>> = {}): Survey
 });
 
 describe('the survey a device shows', () => {
-	it('is one it never showed, at most every two weeks', () => {
+	it('is never the same one within two weeks, or once it was answered', () => {
+		const again = (ago: number, change: Partial<MySurvey> = {}) =>
+			due(survey(), record({ mine: { s: mine({ shown: NOW - ago, ...change }) } }));
 		expect(due(survey())).toBe(true);
-		expect(due(survey(), record({ mine: { s: mine({ shown: 1 }) } }))).toBe(false);
+		expect(again(SURVEY_AGAIN_MS - 1)).toBe(false);
+		expect(again(SURVEY_AGAIN_MS)).toBe(true);
+		// One star is a whole answer, though other questions are left.
+		expect(again(SURVEY_AGAIN_MS, { token: 'a'.repeat(24), answers: { easy: 4 } })).toBe(false);
+		expect(again(SURVEY_AGAIN_MS, { done: true })).toBe(false);
+	});
+
+	it('can be a different one in those two weeks, only not straight after', () => {
 		const other = (ago: number) => record({ mine: { other: mine({ shown: NOW - ago }) } });
-		expect(due(survey(), other(SURVEY_GAP_MS - 1))).toBe(false);
-		expect(due(survey(), other(SURVEY_GAP_MS))).toBe(true);
+		expect(due(survey(), other(SURVEY_REST_MS - 1))).toBe(false);
+		expect(due(survey(), other(SURVEY_REST_MS))).toBe(true);
+	});
+
+	it('is a new one before one they closed', () => {
+		const closed = record({ mine: { closed: mine({ shown: NOW - SURVEY_AGAIN_MS }) } });
+		const both = [survey({}, 'closed'), survey({}, 'new')];
+		expect(dueSurvey(both, closed, facts(), NOW)?.id).toBe('new');
 	});
 
 	it('runs now', () => {
@@ -159,16 +175,17 @@ describe('what a device keeps about surveys', () => {
 		expect(readSurveyRecord(null)).toBeUndefined();
 	});
 
-	it('forgets surveys that are over, but not a gift or when it last asked', () => {
+	it('forgets surveys that are over, but not a gift or one shown lately', () => {
 		const full = record({
 			mine: {
 				over: mine({ shown: 1 }),
 				gift: mine({ shown: 2, done: true, gift: true }),
 				live: mine({ shown: 3 }),
-				last: mine({ shown: 4 })
+				late: mine({ shown: NOW - SURVEY_AGAIN_MS + 1 })
 			}
 		});
-		expect(Object.keys(withoutOld(full, [{ id: 'live' }]).mine)).toEqual(['gift', 'live', 'last']);
+		const kept = withoutOld(full, [{ id: 'live' }], NOW);
+		expect(Object.keys(kept.mine)).toEqual(['gift', 'live', 'late']);
 	});
 
 	it('keeps one that was closed waiting until its last day', () => {

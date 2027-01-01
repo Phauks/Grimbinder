@@ -2,12 +2,13 @@
 	import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 	import type { Alignment } from '#lib/core/data/types.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
-	import { ownWinners, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+	import { ownWinners } from '#lib/core/rules/game-end/end-reason.ts';
+	import type { EndReason } from '#lib/core/rules/game-end/saved-end-reason.ts';
 	import { tick } from 'svelte';
 	import { winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
-	import { endedGames, type EndedGame } from '#lib/features/board/device-notes.ts';
+	import { endedGames, type EndedGame } from '#lib/features/board/game-progress.ts';
 	import { endGameRequest } from './end-game-request.svelte.ts';
 	import EndGameFields from './EndGameFields.svelte';
 	import GameEndPrompt from './GameEndPrompt.svelte';

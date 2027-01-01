@@ -7,6 +7,7 @@ import {
 	type Preferences
 } from '#lib/ui/preferences.ts';
 import { tokenVariables } from '#lib/ui/token/token-appearance.ts';
+import { setBarSurface } from '#lib/ui/bar-colour.ts';
 import { colorFor } from './colors.ts';
 import type { CssVariable, Theme } from './types.ts';
 
@@ -50,6 +51,7 @@ export function applyAppearance(
 	written = Object.keys(variables) as CssVariable[];
 
 	root.dataset.theme = theme.id;
+	root.toggleAttribute('data-quiet-headings', !!theme.quietHeadings && !prefs.colors['--heading']);
 	root.toggleAttribute('data-sign-titles', title === TITLE_FONT);
 	root.dataset.textAlign = prefs.textAlign;
 	root.toggleAttribute('data-letter-spacing', prefs.letterSpacing > 0);
@@ -58,9 +60,7 @@ export function applyAppearance(
 	// For styles that differ on light and dark themes: CSS `light-dark()` can't be used, as the
 	// build rewrites it to follow only a `color-scheme` set in a stylesheet.
 	root.dataset.colorScheme = theme.colorScheme;
-	// The phone's status bar (and an installed app's title bar) takes the surface colour.
-	const themeColor = root.ownerDocument.querySelector('meta[name="theme-color"]');
-	themeColor?.setAttribute('content', colorFor(theme, prefs.colors, '--surface'));
+	setBarSurface(colorFor(theme, prefs.colors, '--surface'), root.ownerDocument);
 	// Only the fonts in use are fetched; Settings loads the rest for its previews.
 	for (const font of new Set([title, ...Object.values(fonts)])) void loadFont(font);
 }

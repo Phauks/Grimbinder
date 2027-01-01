@@ -78,7 +78,8 @@ export const showcase = {
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.movePanels': 'Panels you can move',
-	'showcase.movePanelsLine': 'Keep chat, notes or the night list beside the board, on either side.',
+	'showcase.movePanelsLine':
+		'Keep chat, notes or a call’s videos beside the board, on either side.',
 	'showcase.paneWindow': 'Sidebar in its own window',
 	'showcase.paneWindowLine':
 		'Put the sidebar on a second screen, and give the board the whole window.',
@@ -89,6 +90,8 @@ export const showcase = {
 	'showcase.playersLine': 'All the players and devices in the room, in one list.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chat with the town, a room or one player.',
+	'showcase.savedReplies': 'Saved replies',
+	'showcase.savedRepliesLine': 'Answer a player’s private message with words you keep ready.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, and choose who can message whom.',
@@ -140,6 +143,9 @@ export const showcase = {
 	'showcase.spectatorGuesses': 'Spectator guesses',
 	'showcase.spectatorGuessesLine':
 		'People watching guess who is evil. Everyone sees the guesses at the end.',
+	'showcase.followPlayer': 'Follow a player',
+	'showcase.followPlayerLine':
+		'Someone watching sees one player’s screen and messages, if that player agrees.',
 	'showcase.replay': 'Replay',
 	'showcase.replayLine': 'Go back through a finished game on its board, step by step.',
 	'showcase.room': 'Room',
@@ -164,6 +170,8 @@ export const showcase = {
 	'showcase.howToWinLine': 'How each team wins, and which characters and rules can change it.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups with games to join, where the owner approves new members.',
+	'showcase.events': 'Events',
+	'showcase.eventsLine': 'Conventions and other events to go to, by date and country.',
 	'showcase.groupChannels': 'Channels in groups',
 	'showcase.groupChannelsLine': 'Channels to chat in, sorted under headings the owner chooses.',
 	'showcase.groupThreads': 'Threads in groups',

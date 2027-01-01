@@ -107,7 +107,6 @@
 		margin: 0;
 	}
 	h2 {
-		color: var(--heading);
 		font-size: 1.9rem;
 		line-height: calc(1.15 * var(--line-spacing));
 		text-wrap: balance;

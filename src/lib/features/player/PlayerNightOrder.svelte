@@ -3,6 +3,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { MARKER_TEXT, isNightMarker } from '#lib/core/rules/night/night-order.ts';
 	import NightText from '#lib/features/reference/NightText.svelte';
+	import OutOfNightTag from '#lib/features/grimoire/night/OutOfNightTag.svelte';
 	import StepPiece from '#lib/features/grimoire/night/StepPiece.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
@@ -27,14 +28,13 @@
 		{#snippet list()}
 			<ol>
 				{#each n.entries as entry, i (i)}
-					{#snippet why()}<span class="why">{entry.out}</span>{/snippet}
+					{#snippet why()}{#if entry.out}<OutOfNightTag why={entry.out} />{/if}{/snippet}
 					<!-- Each step as the character row, its night text where the ability goes, and
 					     Dusk, Dawn and the info steps the same row with their picture; no numbers
 					     (Trevor, 2026-11-05: "just don't include numbers"). -->
 					<li
 						data-step={entry.kind === 'marker' ? entry.id : entry.character.id}
 						data-place="{n.night}:{entry.kind === 'marker' ? entry.id : entry.character.id}"
-						class:out={entry.out}
 					>
 						{#if entry.kind === 'marker'}
 							{@const said =
@@ -100,7 +100,6 @@
 	h2 {
 		margin: 0 0 var(--space-2);
 		font-size: 1.1rem;
-		color: var(--heading);
 		border-bottom: 1px solid var(--border);
 		padding-bottom: var(--space-1);
 	}
@@ -113,14 +112,6 @@
 	}
 	ol {
 		gap: 0;
-	}
-	.out {
-		opacity: 0.55;
-	}
-	.why {
-		font-size: 0.8em;
-		font-weight: var(--text-weight);
-		font-style: italic;
 	}
 	/* A clear line between steps (Trevor, 2026-10-19), with room above and below it. */
 	li {

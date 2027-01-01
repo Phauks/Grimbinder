@@ -252,6 +252,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'show-records.e2e.ts',
 			'show-to-player.e2e.ts',
 			'soundboard.e2e.ts',
+			'follow-player.e2e.ts',
 			'spectator-guesses.e2e.ts',
 			'spectator-messages.e2e.ts',
 			'storyteller-chat.e2e.ts',
@@ -342,6 +343,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'moving-backgrounds.e2e.ts',
 			'navigation.e2e.ts',
 			'news.e2e.ts',
+			'events.e2e.ts',
 			'no-sideways-scroll.e2e.ts',
 			'none-state.e2e.ts',
 			'keyboard.e2e.ts',
@@ -373,6 +375,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'developers',
 			'downloads',
 			'news',
+			'events',
 			'plans',
 			'reports',
 			'maintenance'

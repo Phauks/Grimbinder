@@ -5,7 +5,7 @@ import type { GameFile } from '#lib/core/modes/index.ts';
 import { DEMO_SEATS, demoGameSteps, demoScript } from '#lib/core/demo/demo-game.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
 import { testGameData } from '#lib/core/testing/game-data.ts';
-import type { StageStarts } from '#lib/features/board/device-notes.ts';
+import type { StageStarts } from '#lib/features/board/game-progress.ts';
 import type { HistoryItem } from './history.ts';
 import { gameStory, hasStory, type StoryStage } from './story.ts';
 

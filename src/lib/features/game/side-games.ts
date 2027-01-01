@@ -1,5 +1,5 @@
 import type { GameId } from '#lib/core/model/index.ts';
-import { labGameId } from '#lib/features/character-lab/lab-store.svelte.ts';
+import { labGameId } from '#lib/features/character-lab/lab-game-id.ts';
 import { demoGameIds } from '#lib/features/showcase/demo-game-ids.ts';
 
 /**

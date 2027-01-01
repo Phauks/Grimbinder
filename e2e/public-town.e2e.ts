@@ -23,6 +23,9 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 	page,
 	browser
 }, testInfo) => {
+	// A new game and a second device, each drawing a whole background: close to the usual 30
+	// seconds on a machine with no graphics card.
+	test.setTimeout(60_000);
 	const board = await startGame(page);
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
@@ -155,8 +158,26 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 
 	// What the Storyteller does in front of the town shows on it.
 	await page.getByRole('link', { name: 'Binder' }).tap();
-	// The board's corner, line for line, with the code so anyone at the table can join.
+	// The board's info, on one line along the town's foot as under the board's bank (Trevor,
+	// 2026-12-31), clear of every seat, with the code so anyone at the table can join.
 	await expect(town.getByTestId('board-room-code')).toContainText(code.slice(3));
+	await expect(town.getByTestId('board-game-clock')).toContainText('0:00');
+	const line = (await town.getByTestId('script-title').boundingBox())!;
+	const foot = (await town.boundingBox())!;
+	expect(line.height).toBeLessThan(30);
+	expect(line.width).toBeGreaterThan(foot.width * 0.9);
+	expect(line.y + line.height).toBeLessThanOrEqual(foot.y + foot.height);
+	const cogBox = (await cog.boundingBox())!;
+	const boxes = await seats.evaluateAll((all) =>
+		all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect)
+	);
+	for (const { x, y, width, height } of boxes) {
+		// Nor is one under the settings cog: both are round, so by how far apart they are.
+		const across = x + width / 2 - (cogBox.x + cogBox.width / 2);
+		const down = y + width / 2 - (cogBox.y + cogBox.height / 2);
+		expect(Math.hypot(across, down)).toBeGreaterThan((width + cogBox.width) / 2);
+		expect(y + height).toBeLessThanOrEqual(line.y + 1);
+	}
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	await page
 		.locator('[data-scope="drawer"][data-part="content"]')
@@ -184,6 +205,9 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 	page,
 	browser
 }, testInfo) => {
+	// A new game and a second device, each drawing a whole background: close to the usual 30
+	// seconds on a machine with no graphics card.
+	test.setTimeout(60_000);
 	// Trevor, 2026-12-18: "Public Town will need some sort of name, for example, if there were
 	// two. Or a quick way to add a public town from this part of the screen"; "move trash into a
 	// ... menu".
@@ -235,6 +259,8 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 	await row.getByRole('button', { name: 'See as Town' }).tap();
 	const preview = page.getByTestId('town-preview');
 	await expect(preview.getByTestId('grim-seat')).toHaveCount(8);
+	// With the board's line of game info (Trevor, 2026-12-31).
+	await expect(preview.getByTestId('board-room-code')).toContainText(code.slice(3));
 	await expect(preview.getByRole('button')).toHaveCount(0);
 	const toolbarToggle = page.getByTestId('see-as-town');
 	await expect(toolbarToggle).toHaveAttribute('aria-pressed', 'true');
@@ -361,9 +387,20 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await page.getByRole('link', { name: 'Binder' }).tap();
+	// See as Town, on the Storyteller's own device, has it too (Trevor, 2026-12-31).
+	await page.getByTestId('see-as-town').tap();
+	const preview = page.getByTestId('town-preview');
+	await expect(preview.getByTestId('preview-background')).toHaveAttribute('data-layers', '1');
+	await page.getByTestId('see-as-town').tap();
+	await expect(preview).toBeHidden();
 
 	// The tablet's own sheet background is parchment, which themes its whole screen.
-	const tabletContext = await browser.newContext({ ...testInfo.project.use });
+	// It holds the snow still: which background it has is checked, and moving one over a whole
+	// tablet takes a machine with no graphics card most of its time.
+	const tabletContext = await browser.newContext({
+		...testInfo.project.use,
+		reducedMotion: 'reduce'
+	});
 	await tabletContext.addInitScript(() =>
 		localStorage.setItem(
 			'grim-games:player-settings:v1',
@@ -374,8 +411,12 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 	await tablet.goto(`/town/${code}`);
 	const town = tablet.getByTestId('player-grim');
 	await expect(town.getByTestId('grim-seat')).toHaveCount(8);
-	await expect(town.getByTestId('preview-background')).toHaveAttribute('data-layers', '1');
-	await expect(town.getByTestId('preview-vignette')).toBeAttached();
+	await expect(town.getByTestId('board-background')).toHaveAttribute('data-layers', '1');
+	// Behind the whole screen, as on the board, not in a frame (Trevor, 2026-12-31: "make sure it
+	// gets the same background").
+	const behind = (await town.getByTestId('board-background').boundingBox())!;
+	expect(behind).toEqual({ x: 0, y: 0, ...tablet.viewportSize()! });
+	await expect(town.getByTestId('vignette')).toBeAttached();
 	// The town keeps the board's colours, not the parchment around it.
 	const colours = await town.evaluate((el) => ({
 		town: getComputedStyle(el).getPropertyValue('--surface').trim(),
@@ -395,7 +436,7 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 	await settings
 		.getByLabel('Background image file')
 		.setInputFiles({ name: 'table.png', mimeType: 'image/png', buffer: png });
-	const picture = town.getByTestId('preview-background');
+	const picture = town.getByTestId('board-background');
 	await expect(picture).toHaveAttribute(
 		'style',
 		new RegExp(`/api/room/${code}/image/[0-9a-f]{64}`)
@@ -421,7 +462,7 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 	expect(refused).toBe(403);
 	// One made of layers goes up as a file of the room, which the look names (M201).
 	await settings.getByRole('button', { name: 'Night snow' }).tap();
-	await expect(town.getByTestId('preview-background')).toHaveAttribute('data-layers', '2');
+	await expect(town.getByTestId('board-background')).toHaveAttribute('data-layers', '2');
 	await tabletContext.close();
 });
 

@@ -164,6 +164,16 @@ To turn it on:
 
 Removing the secrets stops new posts and hides the settings.
 
+## Twitch
+
+A streamer connects their Twitch channel on Extensions, and their own device does the rest (`src/lib/features/twitch/`): it reads chat, counts who viewers think is evil and sends the room only the totals, answers `!script`, and runs predictions and stream markers. No server of ours holds a Twitch key. It is listed for admins only until `TWITCH_OPEN` (`src/lib/core/twitch/open.ts`) is true.
+
+To turn it on:
+
+1. On [Twitch's developer console](https://dev.twitch.tv/console/apps), register an application (the account needs two-factor sign-in). Its redirect URL is `https://<the app's address>/extensions/twitch` and its client type is Public, which has no secret.
+2. Put its Client ID in `TWITCH_CLIENT_ID` (`src/lib/core/twitch/open.ts`). It is public.
+3. Try it on a real channel, then set `TWITCH_OPEN` with the privacy policy's lines about Twitch.
+
 ## Build info and issue reports
 
 Every page footer shows the version, commit, branch, channel (`production`, `preview` or `local`) and build time, read at build time by `build-info.ts` from Workers Builds' `WORKERS_CI_*` variables (or git locally). **Submit feedback** opens the GitHub bug-report form with the build, page and device prefilled. Issue forms live in `.github/ISSUE_TEMPLATE/`.
@@ -177,6 +187,8 @@ The main game is one file, `src/lib/core/data/games/last-orders.game.json`, in t
 ## News
 
 Admins write the News page (`/news`) in the app, with no release: + on the page adds a post, which goes live now, on a date, or not yet. The posts are one file, `news/posts.json`, and their videos, captions and pictures sit under `news/file/`, all in the `grim-games-build-files` bucket (`worker/news/`). A scheduled post shows once its time has passed, checked as the page is read, so there is no timer. Replacing or removing a post's file deletes the old one; one that was sent and never saved in a post stays in the bucket. Previews have no bucket, so no news.
+
+The Events page (`/events`) lists conventions and other events people run outside the app. Anyone signed in suggests one, and it waits at the top of the page for an admin, who presses Add, Edit or Decline. What an admin adds shows at once. The events are one file, `events/events.json`, and their logos and pictures sit under `events/picture/`, in the same bucket (`worker/events/`). An event leaves the list once it is over, and the nightly job deletes it with its pictures, as it does a suggestion that waited 90 days.
 
 ## Licence
 

@@ -23,7 +23,8 @@ describe('the moves of the logo’s moons', () => {
 		['appStillLoading', false],
 		['menuOpens', false],
 		['nightFalls', true],
-		['dayBreaks', false]
+		['dayBreaks', false],
+		['moonsPressed', false]
 	] as const)('what %s plays ends as the moons then stand', (moment, night) => {
 		const move = moveAt(moment);
 		if (!move) return;

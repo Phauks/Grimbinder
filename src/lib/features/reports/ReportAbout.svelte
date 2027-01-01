@@ -25,7 +25,8 @@
 		game: 'players',
 		group: 'groups',
 		item: 'library',
-		post: 'forum'
+		post: 'forum',
+		event: 'events'
 	};
 	const about = $derived(report.about);
 	const name = $derived(subjectName(report));
@@ -54,6 +55,7 @@
 		if (kind === 'group') return moderator ? undefined : resolve('/groups/[code]', { code: id });
 		if (kind === 'item') return resolve('/workshop/[id]', { id });
 		if (kind === 'post') return resolve('/forum/[n]', { n: id });
+		if (kind === 'event') return resolve('/events/[id]', { id });
 		if (kind === 'account')
 			return account?.id && (`${resolve('/accounts')}#${account.id}` as ResolvedPathname);
 		return moderator ? undefined : resolve('/live-games/[code]', { code: id });

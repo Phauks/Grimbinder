@@ -25,7 +25,6 @@
 <style>
 	h2 {
 		margin: var(--space-5) 0 var(--space-2);
-		color: var(--heading);
 		font-size: 1.1rem;
 	}
 </style>

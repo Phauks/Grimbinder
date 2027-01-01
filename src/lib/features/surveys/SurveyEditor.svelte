@@ -9,7 +9,6 @@
 		type Question,
 		type QuestionKind
 	} from '#lib/core/surveys/questions.ts';
-	import type { SurveyDid } from '#lib/core/surveys/record.ts';
 	import {
 		liveSurvey,
 		MAX_ANSWERS,
@@ -24,7 +23,7 @@
 		SURVEY_WHO,
 		type SurveyWhen
 	} from '#lib/core/surveys/survey.ts';
-	import { SURVEY_GAP_MS } from '#lib/core/surveys/due.ts';
+	import { DAY_MS, SURVEY_AGAIN_MS, type SurveyDid } from '#lib/core/surveys/record.ts';
 	import AdminGate from '#lib/features/account/AdminGate.svelte';
 	import { adminAccess } from '#lib/features/account/admin-access.svelte.ts';
 	import { dayOf, endOfDay, startOfDay } from '#lib/features/codes/code-draft.ts';
@@ -353,7 +352,7 @@
 					onchange={(n) => (when.seconds = n)}
 				/>
 			{/if}
-			<p class="hint">{t('surveys.rules', { days: SURVEY_GAP_MS / 86_400_000 })}</p>
+			<p class="hint">{t('surveys.rules', { days: SURVEY_AGAIN_MS / DAY_MS })}</p>
 		{:else if shownTab === 'people'}
 			<Select
 				label={t('surveys.who')}
@@ -491,7 +490,6 @@
 	}
 	h2 {
 		margin: 0 0 var(--space-2);
-		color: var(--heading);
 		font-size: 1rem;
 	}
 	.over h2 {

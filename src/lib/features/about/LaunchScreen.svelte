@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { BRAND } from '#lib/core/brand.ts';
-	import AppName from '#lib/features/shell/AppName.svelte';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -26,6 +24,19 @@
 
 	onMount(() => launchUpdate.start({ gamePage: () => gamePage, signingIn: () => signingIn }));
 	$effect(() => launchUpdate.follow(updateCheck.result, updateCheck.ready));
+
+	// The loading screen's town and logo (src/app.html) stay behind the panel, so nothing jumps
+	// between loading and updating.
+	$effect.pre(() => {
+		if (!launchUpdate.showing) return;
+		const town = document.getElementById('boot-loading');
+		town?.setAttribute('data-launch', '');
+		town?.setAttribute('aria-hidden', 'true');
+		return () => {
+			town?.removeAttribute('data-launch');
+			town?.removeAttribute('aria-hidden');
+		};
+	});
 
 	const only = $derived(launchUpdate.only);
 	const items = $derived(launchUpdate.withItems ? startItems.items : []);
@@ -55,8 +66,6 @@
 		data-holds-update={launchUpdate.held ? '' : undefined}
 	>
 		<div class="column">
-			<img src={BRAND.icons.large} alt="" />
-			<p class="name"><AppName /></p>
 			<div class="progress">
 				<div
 					class="bar"
@@ -140,29 +149,33 @@
 		inset: 0;
 		z-index: var(--z-popover);
 		display: grid;
-		place-items: center;
+		justify-items: center;
 		overflow-y: auto;
-		padding: max(var(--space-5), env(safe-area-inset-top)) var(--space-5)
-			max(var(--space-5), env(safe-area-inset-bottom));
-		background: radial-gradient(circle at 50% 40%, var(--surface-raised), var(--surface) 70%);
+		padding: env(safe-area-inset-top) var(--space-3)
+			max(var(--space-3), 2.5vh, env(safe-area-inset-bottom));
 		color: var(--on-surface);
 	}
 	.column {
 		display: grid;
 		justify-items: center;
-		gap: var(--space-4);
+		gap: var(--space-3);
 		width: min(100%, calc(34 * var(--u)));
+		/* At the bottom, under the logo; from the top once it is taller than the screen. */
+		margin-top: auto;
+		padding: var(--space-4);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--surface);
 	}
-	/* Its height too, so the list below doesn't move when the picture arrives. */
-	img {
-		width: calc(4.5 * var(--u));
-		height: calc(4.5 * var(--u));
-	}
-	.name {
-		margin: 0;
-		font-size: 1.7rem;
-		line-height: calc(1.2 * var(--line-spacing));
-		text-align: center;
+	/* A phone on its side: beside the logo, which src/app.html moves to the left. */
+	@media (max-height: 34rem) and (orientation: landscape) {
+		.screen {
+			justify-items: end;
+		}
+		.column {
+			width: 50%;
+			margin-block: auto;
+		}
 	}
 	.progress {
 		display: grid;
@@ -202,19 +215,25 @@
 		position: relative;
 	}
 	.list {
-		height: min(30dvh, calc(22 * var(--u)));
+		/* As much as leaves the logo clear on a short screen. */
+		height: clamp(3 * var(--u), 54dvh - 17 * var(--u), 9 * var(--u));
 		overflow-y: auto;
 		padding-inline: var(--space-3);
 		font-size: 0.95rem;
 	}
-	/* While it asks: the logo alone, then "Checking…" if the answer is slow. All keep their
-	   place, so nothing moves when a build is found. */
+	@media (max-height: 34rem) and (orientation: landscape) {
+		.list {
+			height: 22dvh;
+		}
+	}
+	/* While it asks: the town and logo alone, then "Checking…" if the answer is slow. All keep
+	   their place, so nothing moves when a build is found. */
 	.screen[data-checking] .news,
 	.screen[data-checking] .auto,
 	.screen[data-checking] .column > :global(button) {
 		visibility: hidden;
 	}
-	.screen[data-checking] .progress {
+	.screen[data-checking] .column {
 		animation: shown 0s 0.6s both;
 	}
 	@keyframes shown {

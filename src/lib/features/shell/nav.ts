@@ -196,6 +196,9 @@ const ADMIN_LOG_ITEM: NavItem = place('admin-log', '/admin-log', 'history');
 /** Who the admins are, in the Admin group; only owners change it (Trevor, 2026-12-27). */
 const TEAM_ITEM: NavItem = place('team', '/team', 'protected');
 
+/** Conventions and other events people run (plan M229; Trevor, 2026-12-31), under Social. */
+export const EVENTS_ITEM: NavItem = place('events', '/events', 'events');
+
 /** Posts and videos from the admins, second under App (plan M211; Trevor, 2026-12-27). */
 export const NEWS_ITEM: NavItem = place('news', '/news', 'news');
 
@@ -283,6 +286,7 @@ export function menuGroups(
 					MESSAGES_ITEM,
 					FRIENDS_ITEM,
 					GROUPS_ITEM,
+					EVENTS_ITEM,
 					RULINGS_ITEM,
 					...(open.forum ? [FORUM_ITEM] : [])
 				]

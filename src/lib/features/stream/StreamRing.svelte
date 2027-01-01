@@ -12,6 +12,7 @@
 		parseSeatLayout,
 		seatPoints
 	} from '#lib/ui/seating/seat-layout.ts';
+	import ChatShare from './ChatShare.svelte';
 	import StreamFace from './StreamFace.svelte';
 	import { officeOf, rulesOf, type Shown } from './stream-people.ts';
 
@@ -88,6 +89,7 @@
 							vote={view.party ? undefined : one.seat.ghostVote === 'used' ? 'used' : 'unused'}
 						/></span
 					>{/if}
+				<span class="chat"><ChatShare chat={view.chat} seatId={one.key} /></span>
 				<span class="name">{one.name}</span>
 				{#if office}<span class="office">{office}</span>{/if}
 			</div>{/if}
@@ -186,6 +188,13 @@
 		font-weight: 700;
 		line-height: calc(1.3 * var(--line-spacing));
 		white-space: nowrap;
+	}
+	.chat {
+		position: absolute;
+		inset-inline-start: 86%;
+		inset-block-start: 14%;
+		translate: -50% -50%;
+		z-index: var(--z-above);
 	}
 	.votes {
 		position: absolute;

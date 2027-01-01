@@ -58,7 +58,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { scriptKey } from './notebook.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
-	import { roomScript } from '#lib/features/room/room-script.svelte.ts';
+	import { roomScript } from '#lib/features/room/followed-script.svelte.ts';
 	import PlayerScriptActions from './PlayerScriptActions.svelte';
 	import { scriptVersion } from './player-script.ts';
 	import ScriptByline from './ScriptByline.svelte';
@@ -668,7 +668,9 @@
 <!-- How was the game, once it ends (Trevor, 2026-12-23), and a slow game whose Storyteller is away. -->
 {#snippet notices()}{#if held.player}<RateCard player={held.player} /><StandInCard
 			player={held.player}
-		/>{/if}{/snippet}
+		/>{#if held.player.view?.followers === false}{#await import('#lib/features/room/FollowersCard.svelte') then { default: FollowersCard }}<FollowersCard
+					player={held.player}
+				/>{/await}{/if}{/if}{/snippet}
 
 <!-- More's Session: a Local game's New game, and leaving the game, which asks first
      (LeaveGuard), as leaving from the drawer does. -->

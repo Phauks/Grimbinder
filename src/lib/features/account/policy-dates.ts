@@ -9,8 +9,8 @@
  * page shows.
  */
 export const POLICY_CHANGED = {
-	privacy: '2026-12-31T23:49Z',
-	terms: '2026-12-27T23:51Z'
+	privacy: '2027-01-01T03:47Z',
+	terms: '2027-01-01T03:26Z'
 } as const;
 
 /**

@@ -410,6 +410,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:report-outbox': { home: 'device', why: 'reports waiting to be sent' },
 	'grim-games:room-recent': { home: 'device', why: 'rooms this device joined' },
+	'grim-games:followers-asked': {
+		home: 'device',
+		why: 'the game this device was asked in whether spectators may follow its player'
+	},
 	'grim-games:room-blocks:v1': {
 		home: 'device',
 		why: 'people blocked in rooms this device joined, who have no account to block'
@@ -431,6 +435,15 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'the private link of the stream this device started (test builds)'
 	},
+	'grim-games:twitch:v1': {
+		home: 'device',
+		why: 'the keys to the streamer’s Twitch account, which never leave this device'
+	},
+	'grim-games:twitch-prediction:v1': {
+		home: 'device',
+		why: 'the prediction this device runs on Twitch, to settle when the game ends'
+	},
+	'grim-games:twitch-sign-in:v1': { home: 'device', why: 'coming back from Twitch’s sign-in' },
 	'grim-games:scratch-pad-shape': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scratch-sizes': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scripts:quick-play': { home: 'device', why: 'the script last played here' },

@@ -4,6 +4,7 @@ import { page } from '$app/state';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 import {
 	APP_ITEMS,
+	EVENTS_ITEM,
 	FORUM_ITEM,
 	FRIENDS_ITEM,
 	GROUPS_ITEM,
@@ -112,6 +113,7 @@ const PAGES: ReadonlySet<string> = new Set(
 		FORUM_ITEM,
 		FRIENDS_ITEM,
 		GROUPS_ITEM,
+		EVENTS_ITEM,
 		HISTORY_ITEM,
 		...APP_ITEMS,
 		...HELP_ITEMS,

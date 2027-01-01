@@ -62,6 +62,7 @@
 	import { nominationsTracked } from '#lib/features/nomination-vote/phone-votes.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import FollowerNames from '#lib/features/room/FollowerNames.svelte';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 
 	const call = gameCallOf();
@@ -440,6 +441,14 @@
 			{/if}
 
 			<StatRows {grimoire} seatId={seat.seatId} />
+
+			<!-- Who follows this player, where the game lets spectators (plan M235). -->
+			{#if roomHost().spectators.mayFollow}
+				<div class="row" data-testid="sheet-followers">
+					<span class="label">{t('room.follow.label')}</span>
+					<FollowerNames follows={roomHost().spectators.follows} seatId={seat.seatId} />
+				</div>
+			{/if}
 
 			<!-- Who the Storyteller fakes this player as, any time in the game (Trevor, 2026-11-02),
 			     on every seat while the game has the Atheist's fake evil team (M26). -->

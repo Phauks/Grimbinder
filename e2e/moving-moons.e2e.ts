@@ -31,6 +31,23 @@ test('the logo shows while the app loads, its moons rising', async ({ page }) =>
 	await expect.poll(() => bootMoon(page)).not.toEqual(first);
 });
 
+test('an old town passes behind the logo while the app loads', async ({ page }) => {
+	await withMotion(page);
+	await openSlowly(page);
+	// One of the three, whose pictures are really there.
+	const town = await page.locator('html').getAttribute('data-town');
+	expect(['virginia-city', 'downieville', 'oregon']).toContain(town);
+	for (const picture of [`${town}-1`, `${town}-2`])
+		expect((await page.request.get(`/towns/${picture}.webp`)).headers()['content-type']).toBe(
+			'image/webp'
+		);
+	const shops = page.locator('#boot-loading .shops').first();
+	await expect(shops).toHaveCSS('background-image', new RegExp(`/towns/${town}-1\\.webp`));
+	const at = () => shops.evaluate((row) => row.getBoundingClientRect().x);
+	const first = await at();
+	await expect.poll(at).toBeLessThan(first);
+});
+
 /** Counts, from before the page loads, how often a logo of the app starts to move. */
 async function countMoves(page: Page): Promise<() => Promise<number>> {
 	await page.addInitScript(() => {
@@ -61,10 +78,15 @@ test("the app's own logo finishes the opening, once", async ({ page }) => {
 	expect(await moves()).toBe(before);
 });
 
-test('with animations off the logo stands still while the app loads', async ({ page }) => {
+test('with animations off the logo and the town stand still while the app loads', async ({
+	page
+}) => {
 	const moving = () =>
 		page.evaluate(
-			() => document.querySelector('#boot-loading > svg')!.getAnimations({ subtree: true }).length
+			() =>
+				// All but the whole screen's own fade in.
+				[...document.querySelectorAll('#boot-loading *')].flatMap((part) => part.getAnimations())
+					.length
 		);
 	await openSlowly(page);
 	expect(await moving()).toBe(0);
@@ -88,6 +110,30 @@ test("the menu's moons swing as it opens, then hang still", async ({ page }) => 
 
 	await withMotion(page);
 	await openMenu(page);
+	await expect(menuLogo).toHaveAttribute('data-moving');
+	await expect(menuLogo).not.toHaveAttribute('data-moving');
+});
+
+test('pressing the moons takes them through their phases', async ({ page }) => {
+	await page.goto('/');
+	const title = page.getByRole('heading', { level: 1 }).locator('svg');
+	const moons = title.getByTestId('press-moons');
+	const box = (await moons.boundingBox())!;
+	expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+	// Animations are off in tests unless one turns them on: a press does nothing.
+	await moons.tap();
+	await expect(title).not.toHaveAttribute('data-moving');
+
+	await withMotion(page);
+	await moons.tap();
+	await expect(title).toHaveAttribute('data-moving');
+	await expect(title).not.toHaveAttribute('data-moving');
+
+	// In the menu too, over the swing it opens with.
+	const menuLogo = (await openMenu(page)).locator('svg[data-moons]');
+	await expect(menuLogo).toHaveAttribute('data-moving');
+	await expect(menuLogo).not.toHaveAttribute('data-moving');
+	await menuLogo.getByTestId('press-moons').tap();
 	await expect(menuLogo).toHaveAttribute('data-moving');
 	await expect(menuLogo).not.toHaveAttribute('data-moving');
 });

@@ -314,6 +314,9 @@
 		cursor: pointer;
 		touch-action: manipulation;
 	}
+	:global(:where(:root[data-quiet-headings])) .toggle:where(:not(:global([data-board-colours] *))) {
+		color: var(--collapsible-heading, var(--on-surface));
+	}
 	.label.sign-title {
 		font-size: var(--section-sign-size);
 	}

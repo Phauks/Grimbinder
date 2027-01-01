@@ -140,12 +140,19 @@ describe('navigation', () => {
 		// Gone once everything is open.
 		expect(ids(true, true, 'alpha')).toBeUndefined();
 		expect(ids(false, false, 'app')).not.toContain('plans');
-		expect(ids(false, false, 'social')).toEqual(['messages', 'friends', 'groups', 'rulings']);
+		expect(ids(false, false, 'social')).toEqual([
+			'messages',
+			'friends',
+			'groups',
+			'events',
+			'rulings'
+		]);
 		expect(ids(false, true, 'app')?.slice(0, 2)).toEqual(['plans', 'support']);
 		expect(ids(false, true, 'social')).toEqual([
 			'messages',
 			'friends',
 			'groups',
+			'events',
 			'rulings',
 			'forum'
 		]);

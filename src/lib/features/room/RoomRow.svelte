@@ -7,6 +7,7 @@
 	import PlayerTravellerPick from './PlayerTravellerPick.svelte';
 	import YourCharacter from './YourCharacter.svelte';
 	import type { RoomPlayer } from './player.svelte.ts';
+	import { followedName } from './followed-view.ts';
 	import { roomCharacters } from './room-script.svelte.ts';
 
 	/**
@@ -27,6 +28,7 @@
 	let { player, balloting, onRate, ...row }: Props = $props();
 
 	const view = $derived(player.view);
+	const followed = $derived(followedName(view));
 	let yourCharacter = $state<ReturnType<typeof YourCharacter>>();
 </script>
 
@@ -40,12 +42,14 @@
 	rate={view?.endedGameId ? onRate : undefined}
 	character={view?.role ? () => yourCharacter?.show() : undefined}
 	characterUntil={view?.roleUntil}
+	characterOf={followed}
 	presence={parseSeatPresence(view?.presence)}
 />
 <PlayerNews table={view?.public} gameId={view?.gameId} mySeat={row.mySeat} />
 <YourCharacter
 	bind:this={yourCharacter}
 	role={view?.role}
+	name={followed}
 	characters={roomCharacters(player.code)}
 	onSeen={() => player.roleSeen()}
 />

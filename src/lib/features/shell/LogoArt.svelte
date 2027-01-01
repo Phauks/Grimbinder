@@ -34,10 +34,14 @@
 		night?: boolean;
 		/** What this logo's coming on screen means, which its moons play (moons/moves.ts). */
 		moment?: Extract<MoonMoment, 'appOpens' | 'menuOpens' | 'errorOpens'>;
+		/** Pressing the moons plays a move. Only where the logo isn't a link. */
+		pressable?: boolean;
 	}
 
-	let { moons = false, night = false, moment }: Props = $props();
+	let { moons = false, night = false, moment, pressable = false }: Props = $props();
 	const foot = $props.id();
+	/** In the logo's own units: 46px where the logo is 40px high, as on Home and in the menu. */
+	const PRESS_HEIGHT = LOGO_ART.height * 1.15;
 	const { left, top, width, height } = LOGO_ART.moonsBox;
 	const viewBox = $derived(
 		moons ? `${left} ${top} ${width} ${height}` : `0 0 ${LOGO_ART.width} ${LOGO_ART.height}`
@@ -48,18 +52,27 @@
 	const poses = $derived(moving ?? LOGO_ART.moons.map((moon) => standing(night, moon)));
 
 	let frame = 0;
+	let playing: MoonMoment | undefined;
 	function play(what: MoonMoment, from = performance.now()) {
 		cancelAnimationFrame(frame);
 		moving = undefined;
+		playing = undefined;
 		const move = moveAt(what);
 		if (!move || !animationsOn()) return;
+		playing = what;
 		const draw = () => {
 			const ms = performance.now() - from;
 			const over = ms >= lengthOf(move) || !animationsOn();
 			moving = over ? undefined : LOGO_ART.moons.map((_, index) => poseAt(move, ms, index));
-			if (!over) frame = requestAnimationFrame(draw);
+			if (over) playing = undefined;
+			else frame = requestAnimationFrame(draw);
 		};
 		draw();
+	}
+
+	/** Another press while the moons go round changes nothing, so they never jump back. */
+	function press() {
+		if (playing !== 'moonsPressed') play('moonsPressed');
 	}
 
 	// Read before this logo is on the page, which ends the loading screen.
@@ -99,6 +112,19 @@
 		{/each}
 	</g>
 	{#if !moons}<path d={LOGO_ART.letters} />{/if}
+	<!-- Taller than the logo, so the moons are big enough to press where it is small. -->
+	{#if pressable}
+		<rect
+			class="press"
+			role="presentation"
+			data-testid="press-moons"
+			x={left}
+			y={(LOGO_ART.height - PRESS_HEIGHT) / 2}
+			{width}
+			height={PRESS_HEIGHT}
+			onclick={press}
+		/>
+	{/if}
 </svg>
 
 <style>
@@ -110,5 +136,14 @@
 	}
 	.disc {
 		opacity: 0.28;
+	}
+	svg:has(.press) {
+		overflow: visible;
+	}
+	.press {
+		fill: none;
+		pointer-events: all;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
 	}
 </style>

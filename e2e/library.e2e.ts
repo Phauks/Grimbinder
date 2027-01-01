@@ -11,6 +11,7 @@ import {
 import { pageAction } from './page-actions.ts';
 import { pickOption } from './new-game.ts';
 import { botcHas } from './script-sites.ts';
+import { addGameFiles } from './game-files.ts';
 
 // Trevor (2026-10-16): a Library tab with every script the user has saved or made, folders and
 // tags for them ("favorite", "wanna try", "stupid fun"). Trevor (2026-10-18): held like files in
@@ -1188,4 +1189,14 @@ test('game mode and special rule files are Library items, added and opened like 
 		.tap();
 	await expect(row(page, 'Tiny Mode')).toHaveCount(0);
 	await expect(row(page, 'Quiet Rule')).toBeVisible();
+});
+
+test('Play on a game in the Library starts a game of it', async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
+	await page.goto('/library');
+	await (await rowAction(page, 'Werewolf', 'Play')).tap();
+	await expect(page.getByTestId('new-game-game')).toHaveText('Werewolf');
+	await expect(page.getByTestId('script-choice')).toHaveText('Classic Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 });

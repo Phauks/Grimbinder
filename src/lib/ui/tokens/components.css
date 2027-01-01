@@ -187,6 +187,8 @@
 
 	--card-background: var(--surface-raised);
 	--card-border: 1px solid var(--border);
+	/* A quiet edge round cards and fields, a little stronger than the lines between rows. */
+	--quiet-line: color-mix(in srgb, var(--on-surface) 22%, transparent);
 	--card-radius: var(--radius-md);
 	/* A group of settings on its own card: a faint wash of the text colour, so it shows on a
 	   page and on a dialog alike (Trevor, 2026-11-06: print settings as cards). */
@@ -297,6 +299,7 @@
 	--plan-mark: rgb(226 189 98); /* colour-ok: the label looks the same on every theme */
 	--on-plan-mark: rgb(43 26 8); /* colour-ok: dark on that gold */
 	--discord-mark: rgb(88 101 242); /* colour-ok: Discord's own colour */
+	--twitch-mark: rgb(145 70 255); /* colour-ok: Twitch's own colour */
 	--on-service-mark: rgb(255 255 255); /* colour-ok: a service's mark on its own colour */
 	/* The microphone's level (Sensitivity): a bar at rest, one loud enough to be sent, one lit. */
 	--level-bar: color-mix(in srgb, var(--on-surface) 14%, var(--dialog-background));

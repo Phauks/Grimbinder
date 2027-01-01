@@ -1,6 +1,6 @@
 /** What the room tells everyone in the call that this device only shows. */
 import type { ChannelFace } from '#lib/core/sync/voice-channel.ts';
-import type { StreamStatus } from '#lib/core/stream/stream-protocol.ts';
+import type { StreamGame, StreamNews, StreamStatus } from '#lib/core/stream/stream-protocol.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
@@ -31,16 +31,19 @@ export abstract class CallNotices extends CallChat {
 	recording = $state(noRecording());
 	/** The game's live stream; none on a server that can't. */
 	stream = $state.raw<StreamStatus>();
+	/** The game as its stream shows it, while this device streams it (features/twitch). */
+	streamGame = $state.raw<StreamGame>();
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);
 	/** People whose connection is slow, yours too (signal bars by their name), by speaker id. */
 	slow = $state.raw<readonly string[]>([]);
 
 	/** Takes `message` if it is one of these. */
-	protected noticed(message: VoiceServerMessage | ModerationServerMessage | StreamStatus): boolean {
+	protected noticed(message: VoiceServerMessage | ModerationServerMessage | StreamNews): boolean {
 		if (message.type === 'voice-history') this.moves = message.moves;
 		else if (message.type === 'voice-recording') this.recording = heardRecording(message);
 		else if (message.type === 'stream-status') this.stream = message;
+		else if (message.type === 'stream-game') this.streamGame = message;
 		else if (message.type === 'voice-mirrors') this.mirrored = message.speakers;
 		else if (message.type === 'voice-servers') this.servers.receive(message);
 		else if (message.type === 'voice-slows') this.slow = message.speakers;

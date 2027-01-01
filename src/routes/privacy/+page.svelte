@@ -17,6 +17,7 @@
 	import MessagesSection from './MessagesSection.svelte';
 	import OtherSitesSection from './OtherSitesSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
+	import PublicGamesSection from './PublicGamesSection.svelte';
 	import RightsSection from './RightsSection.svelte';
 	import RoomNotifications from './RoomNotifications.svelte';
 	import RulingsSection from './RulingsSection.svelte';
@@ -364,17 +365,29 @@
 			when you take it back or leave.
 		</p>
 		<p>
-			Room chat goes through the room to the same people who would hear you speak at that moment.
-			Our server passes each message on. Of these it keeps only the last 200 written to everyone in
-			Town, with who wrote each, when, its reactions and who it was for, so people who lose their
-			connection or close the app get the ones they missed. They are deleted when the game ends or a
-			new one starts, when the Storyteller turns Chat off or closes the room, and after a day with
-			nobody in it, and leave Cloudflare's own history of our storage within 30 days. Except in a
-			slow game (below), our server keeps no other room chat, and your device keeps the messages
-			only while you stay where they were said, and forgets them when you move to another room, join
-			or leave the Storyteller's call, or close the app. While you write, the people who would get
-			your message see that you are typing, not what. We don't keep that. The same goes for a quick
-			emoji you send in a call: it shows for a few seconds and we don't keep it.
+			Room chat goes through the room to the same people who would hear you speak at that moment,
+			and, in Town, to a spectator who follows one of them (below). Our server passes each message
+			on. Of these it keeps only the last 200 written to everyone in Town, with who wrote each,
+			when, its reactions and who it was for, so people who lose their connection or close the app
+			get the ones they missed. They are deleted when the game ends or a new one starts, when the
+			Storyteller turns Chat off or closes the room, and after a day with nobody in it, and leave
+			Cloudflare's own history of our storage within 30 days. Except in a slow game (below), our
+			server keeps no other room chat, and your device keeps the messages only while you stay where
+			they were said, and forgets them when you move to another room, join or leave the
+			Storyteller's call, or close the app. While you write, the people who would get your message
+			see that you are typing, not what. We don't keep that. The same goes for a quick emoji you
+			send in a call: it shows for a few seconds and we don't keep it.
+		</p>
+		<p>
+			If the Storyteller allows it, a player can let spectators follow them for one game. A follower
+			is sent what that player's device is: their character, what the Storyteller shows them, their
+			votes, and the messages they send and get, private ones too, from when the follow starts. So
+			if you write to a followed player, the follower reads it. An eye by the player's name, and a
+			line where you write, tell you before you send. Followers can't write as the player, and don't
+			get their notes or guesses, or hear their private talks, or read what is typed in one, in a
+			place away from Town or in the Storyteller's call. The player can stop it at any time, but
+			what was already read can't be taken back. The room keeps who said yes and who follows whom,
+			with the time, until the next game or until the room is deleted.
 		</p>
 		<ul>
 			<li>
@@ -496,41 +509,7 @@
 			are younger.
 		</p>
 	</PageSection>
-	<PageSection title="Public and scheduled games">
-		<ul>
-			<li>
-				A Storyteller can list their live room in Public games. Anyone can then see, without an
-				account, what the Storyteller wrote (its name, description, tags, language and rules), their
-				username, their Storyteller rating if they show one, the script's name, how far the game is,
-				each seat's player name, and the country the room was opened from, which Cloudflare
-				estimates from the Storyteller's IP address. Only signed-in people who said they are 18 or
-				over can join. Taking the game off the list, or closing the room, removes all of it.
-			</li>
-			<li>
-				A scheduled game keeps what the person who posted it wrote (its name, description, place,
-				date and time, their time zone, seats and games), who posted it, who hosts it, who is going,
-				who is waiting for a seat, and when each of them last had its page open. Anyone with its
-				link can see the game and the usernames and profile icons of the people going and waiting,
-				so don't write a home address in one you share widely. An app you paste the link into can
-				show its name, games, seats and start. It also shows in the groups the poster picks, and to
-				anyone if they make it public.
-			</li>
-			<li>
-				If you pick a time under "Remind me", the game keeps it until the start, and your account
-				keeps that device's push address (up to 5 devices) to send you reminders and tell you of a
-				cancelled game or a free seat. The same goes for a device that already gets game invites
-				when you say you are going. It stops once that device gets no game invites and no game has a
-				reminder of yours. "Add to calendar" gives your own calendar the game's name, description,
-				place, start and link: with Google Calendar, Google gets them.
-			</li>
-			<li>
-				The room's code goes only to the people going. A scheduled game is deleted six hours after
-				it starts. One its poster cancels says so to the people who were going or waiting for up to
-				seven days, then is deleted. One that repeats moves to its next date and forgets everyone
-				going or waiting but its host.
-			</li>
-		</ul>
-	</PageSection>
+	<PublicGamesSection />
 	<PageSection title="Friends">
 		<ul>
 			<li>

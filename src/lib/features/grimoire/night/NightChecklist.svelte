@@ -27,6 +27,7 @@
 	import NightProgress from './NightProgress.svelte';
 	import { nightList } from './night-list.svelte.ts';
 	import NightListButton from './NightListButton.svelte';
+	import OutOfNightTag from './OutOfNightTag.svelte';
 	import StepHead from './StepHead.svelte';
 	import StepPiece from './StepPiece.svelte';
 	import { isBookend, outOfNight, seatName, stepName } from './night-steps.ts';
@@ -41,7 +42,8 @@
 	 * moves as the night is run.
 	 *
 	 * The head's icon lists the whole script instead (NightListButton): the characters who don't
-	 * wake tonight join in their place, faint, with why and nothing to tick. The night, its count
+	 * wake tonight join in their place, in full colour (Trevor, 2026-12-31), with a badge saying why
+	 * and nothing to tick. The night, its count
 	 * and End night stay tonight's own.
 	 */
 	interface Props {
@@ -110,47 +112,51 @@
 			{@const out = outOfNight(state)}
 			{@const holders = stepHolders(game, step, characters)}
 			{@const one = !step.storytellerAbility && holders.length === 1 ? holders[0] : undefined}
+			<!-- The player goes under the character where the band has no room for both names. -->
+			{@const under = narrow || !!out}
 			{@const ticked = grimoire.isNightStepDone(night, step)}
 			{@const token = out ? undefined : tokenOf(step)}
-			<li data-step-row={stepName(step)} data-place={step.id} class:out>
+			<li data-step-row={stepName(step)} data-place={step.id}>
 				{#if out}<span></span>{:else}<TickButton
 						label={t('day.nightStepDone', { step: stepName(step) })}
 						checked={ticked}
 						disabled={grimoire.open.viewOnly}
 						onChange={() => walk.tick(step) || onDone()}
 					/>{/if}
-				<span class="piece" class:ticked>
+				{#snippet why()}{#if out}<OutOfNightTag why={out} />{/if}{/snippet}
+				<span class="piece" class:ticked class:out>
 					<StepPiece
 						{step}
 						template="name"
 						alignment={one && step.character ? alignmentOf(game, one) : undefined}
-						playerName={one && !narrow ? seatName(game, one) : undefined}
+						playerName={one && !under ? seatName(game, one) : undefined}
 						info={!!out}
+						tags={out ? why : undefined}
 						onclick={out ? undefined : () => walk.openStep(step)}
 					>
 						{#if step.storytellerAbility}<span class="who">{t('day.storyteller')}</span
-							>{:else if holders.length > (narrow ? 0 : 1)}<span class="who"
+							>{:else if holders.length > (under ? 0 : 1)}<span class="who"
 								>{#each holders as seatId (seatId)}<PlayerBadge
 										name={seatName(game, seatId)}
 									/>{/each}</span
 							>{/if}
 					</StepPiece>
 				</span>
-				<span class="token" class:off={token && !token.at}
-					>{#if out}<span class="why">{out}</span>{:else if token}{@const reminder = {
-							characterId: token.character.id,
-							label: token.label
-						}}<BoardReminder
-							label={token.label}
-							character={token.character}
-							alignment={placingAlignment(game, token.character.id, characters)}
-							ariaLabel={`${token.label} token`}
-							disabled={grimoire.open.viewOnly}
-							onTap={() => onPlace(step, reminder, token.at)}
-							onDrag={onDrag && ((x, y, end) => onDrag(reminder, token.at, x, y, end))}
-							onCancel={onDrag && (() => onDrag(reminder, token.at, 0, 0, 'cancel'))}
-						/>{/if}</span
-				>
+				{#if !out}<span class="token" class:off={token && !token.at}
+						>{#if token}{@const reminder = {
+								characterId: token.character.id,
+								label: token.label
+							}}<BoardReminder
+								label={token.label}
+								character={token.character}
+								alignment={placingAlignment(game, token.character.id, characters)}
+								ariaLabel={`${token.label} token`}
+								disabled={grimoire.open.viewOnly}
+								onTap={() => onPlace(step, reminder, token.at)}
+								onDrag={onDrag && ((x, y, end) => onDrag(reminder, token.at, x, y, end))}
+								onCancel={onDrag && (() => onDrag(reminder, token.at, 0, 0, 'cancel'))}
+							/>{/if}</span
+					>{/if}
 				{#if list === 'script'}<p class="text">
 						{#if step.reminder && step.character}<NightText
 								text={step.reminder}
@@ -204,8 +210,10 @@
 		border-bottom: var(--card-border);
 		--character-ring: var(--tap-target);
 	}
-	.out .piece,
-	.out .text,
+	/* No token to place: the band has its column too, room for the badge beside the name. */
+	.out {
+		grid-column: 2 / -1;
+	}
 	.ticked,
 	.off {
 		opacity: 0.55;
@@ -213,13 +221,6 @@
 	.token {
 		display: grid;
 		justify-items: center;
-	}
-	/* Why a character of the script isn't in tonight's list, where its token would be. */
-	.why {
-		color: var(--on-surface-muted);
-		font-size: 0.8rem;
-		font-style: italic;
-		text-align: center;
 	}
 	/* Under the row, as wide as the character and its token together. */
 	.text {

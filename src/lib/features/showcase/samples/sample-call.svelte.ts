@@ -13,6 +13,7 @@ import {
 	voiceView,
 	type MediaKind
 } from '#lib/core/sync/room-voice.ts';
+import { PRIVATE } from '#lib/core/sync/room-chat.ts';
 import type { Written } from '#lib/features/voice/captions/voice-listener.ts';
 import {
 	VoiceCall,
@@ -45,6 +46,15 @@ const TYPED: readonly (readonly [seat: number, text: string])[] = [
 	[6, 'I am typing because my neighbors are asleep.']
 ];
 
+/** One player's private chat with the Storyteller, last night. */
+const ASKED: readonly (readonly [who: 'player' | 'storyteller', text: string])[] = [
+	['player', 'I choose Gus and Hal tonight.'],
+	['storyteller', 'No'],
+	['player', 'Is that all for me?']
+];
+/** Whose chat it is: a seat by its place, from 0. */
+const ASKER = 2;
+
 const speakerOf = (seat: SampleSeat): string => `sample-${seat.id}`;
 
 /** A room's side of the call, on this device alone. */
@@ -69,8 +79,8 @@ class SampleSocket implements VoiceSocket {
 	/** Passes on what a room would: words typed, and whether your voice may be captioned. */
 	send = (raw: ClientMessage): boolean => {
 		const message = raw as unknown as VoiceClientMessage;
-		if (message.type === 'voice-chat' && !message.to)
-			this.#type(STORYTELLER, message.text, Date.now(), message.replyTo);
+		if (message.type === 'voice-chat')
+			this.#type(STORYTELLER, message.text, Date.now(), message.replyTo, message.to);
 		if (message.type === 'voice-chat-react')
 			this.#tell?.({ ...message, from: STORYTELLER } as VoiceServerMessage);
 		if (message.type === 'voice-transcribe-me') this.#caption(message.on);
@@ -99,6 +109,7 @@ class SampleSocket implements VoiceSocket {
 			seats: Object.fromEntries(this.#seats.map((seat) => [speakerOf(seat), seat.id])),
 			you: STORYTELLER,
 			chat: true,
+			privateTo: this.#seats.map(speakerOf),
 			...(hand ? { hands: [hand] } : {})
 		});
 		// Whose sound dropped, in what is typed below.
@@ -109,12 +120,20 @@ class SampleSocket implements VoiceSocket {
 			const from = this.#speaker(place);
 			if (from) this.#type(from, text, Date.now() - (TYPED.length - at) * MINUTE);
 		});
+		const asker = this.#speaker(ASKER);
+		if (asker)
+			ASKED.forEach(([who, text], at) => {
+				const [from, to] = who === 'player' ? [asker, STORYTELLER] : [STORYTELLER, asker];
+				this.#type(from, text, Date.now() - (ASKED.length - at) * MINUTE, undefined, to);
+			});
 		this.#tell?.({ type: 'voice-joined' });
 	}
 
-	#type(from: string, text: string, at: number, replyTo?: string): void {
+	/** `text` typed in Town, or privately to `to` alone. */
+	#type(from: string, text: string, at: number, replyTo?: string, to?: string): void {
 		const id = `sample-said-${++this.#made}`;
-		const message = { id, from, text, at, scope: TOWN, ...(replyTo ? { replyTo } : {}) };
+		const scope = to ? { scope: PRIVATE, to } : { scope: TOWN };
+		const message = { id, from, text, at, ...scope, ...(replyTo ? { replyTo } : {}) };
 		this.#tell?.({ type: 'voice-chat', message });
 	}
 

@@ -410,6 +410,13 @@ export const voice = {
 	'voice.chat.private': 'Private',
 	// A slow game's room keeps its chat for weeks, and says so where it is written (plan M198).
 	'voice.chat.privateKept': 'Kept until a week after the game. Only you and {name} can read it.',
+	// Someone follows one of the two, or whose chat it is (plan M235).
+	'voice.chat.privateFollowed': 'Private, but a spectator reads it too',
+	'voice.chat.follows': '{follower} follows {name}, and reads this chat too',
+	'voice.chat.follows.you': '{follower} follows you, and reads this chat too',
+	'voice.chat.unfollows': '{follower} stopped following {name}',
+	'voice.chat.unfollows.you': '{follower} stopped following you',
+	'voice.chat.followedOnly': 'Only {name} can write here',
 	'voice.chat.townKept': 'Everyone in Town. Kept until a week after the game.',
 	'voice.chat.off.title': 'Turn off chat?',
 	'voice.chat.off.text':
@@ -461,6 +468,17 @@ export const voice = {
 	'voice.chat.history': 'Edit history',
 	'voice.chat.historyNow': '{time}, now',
 	'voice.chat.historySent': '{time}, sent',
+	// The Storyteller's saved replies (plan M233), and the five they start with.
+	'voice.chat.saved': 'Saved replies',
+	'voice.chat.saved.edit': 'Edit saved replies',
+	'voice.chat.saved.one': 'Reply {number}',
+	'voice.chat.saved.remove': 'Delete reply {number}',
+	'voice.chat.saved.add': 'Add a reply',
+	'voice.chat.saved.who': 'Who do you choose tonight?',
+	'voice.chat.saved.nothing': 'Nothing for you tonight.',
+	'voice.chat.saved.yes': 'Yes',
+	'voice.chat.saved.no': 'No',
+	'voice.chat.saved.night': 'Good night',
 	'voice.chat.attach': 'Send something else',
 	'voice.chat.card.script': 'Script',
 	'voice.chat.card.invite': 'Game invite',

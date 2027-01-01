@@ -51,7 +51,7 @@ export const noteMoment = (did: SurveyDid): void =>
 
 /**
  * Settings, Data. Off forgets what was noted; what this device answered stays, so a gift still
- * comes and no survey shows twice. The time off doesn't count as being away.
+ * comes and no survey shows again too soon. The time off doesn't count as being away.
  */
 export function turnSurveys(on: boolean): void {
 	surveySwitch.set(on);

@@ -91,7 +91,7 @@
      the version, contact and links beside it (Trevor, 2026-12-23: option A, "Front page"). -->
 <Page>
 	<div class="front">
-		<div class="logo"><AppName /></div>
+		<div class="logo"><AppName pressable /></div>
 		<div class="intro">
 			<p class="lead">{t('about.intro')}</p>
 			<p class="muted" data-testid="about-maker">{t('about.madeBy')}</p>

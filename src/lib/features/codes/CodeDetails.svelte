@@ -224,7 +224,6 @@
 		color: var(--on-surface-muted);
 	}
 	h3 {
-		color: var(--heading);
 		font-size: 1.05rem;
 	}
 	.count,
