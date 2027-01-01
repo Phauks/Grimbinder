@@ -5,7 +5,7 @@ import { BRAND } from '#lib/core/brand.ts';
  * change it in the same PR as the feature it describes, as on the FAQ.
  */
 export const about = {
-	'about.intro': 'Play games with your friends, around a table or far apart.',
+	'about.intro': BRAND.tagline,
 	'about.madeBy': `Made by ${BRAND.maker}`,
 	'about.features': 'See the features',
 	'about.questions': 'Common questions',
