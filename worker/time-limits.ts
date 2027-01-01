@@ -29,7 +29,8 @@ import { reportBox } from './report-box.ts';
 import { surveyBook } from './surveys/api.ts';
 import { workshop } from './workshop-api.ts';
 
-const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_MS = 30 * DAY_MS;
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 export async function endOldData(env: Env, now: number): Promise<void> {
@@ -48,6 +49,8 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		// A year from reporting it to the authorities, which may be some days after locking it.
 		['pictures locked', reportBox(env).dropLockedPictures(now - YEAR_MS - MONTH_MS)],
 		['gifts left behind', reportBox(env).dropLeftGifts(now - MONTH_MS)],
+		// A day early, so an address is gone within the 30 days its email says.
+		['gifts by link', reportBox(env).dropOldOpenGifts(now - MONTH_MS + DAY_MS)],
 		['accounts', endUnusedAccounts(env, now)],
 		['closed', eraseClosed(env, now)]
 	];

@@ -33,6 +33,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/credits/voice-and-video': 'about the app, not a feature of it',
 	'/credits/code': 'about the app, not a feature of it',
 	'/plans': 'about the app, not a feature of it',
+	'/your-gift': 'Pro someone bought you, opened from its link; Plans sells it',
 	'/support-us': 'about the app, not a feature of it',
 	'/changelog': 'about the app, not a feature of it',
 	'/roadmap': 'about the app, not a feature of it',

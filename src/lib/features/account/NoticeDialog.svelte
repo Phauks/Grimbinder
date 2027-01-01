@@ -154,6 +154,7 @@
 						})}
 					</p>
 				{:else if notice.months}
+					{#if notice.message}<p>“{notice.message}”</p>{/if}
 					<dl>
 						<dt>{t('account.notice.howLong')}</dt>
 						<dd>
