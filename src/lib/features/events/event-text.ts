@@ -9,9 +9,22 @@ type Days = Pick<EventContent, 'from' | 'to'>;
 const day = (at: EventDay, format: Intl.DateTimeFormatOptions) =>
 	intl.date(Date.parse(at), { ...format, timeZone: 'UTC' });
 
+const PART_NAMES = {
+	name: 'events.name',
+	when: 'events.when',
+	where: 'events.where',
+	tickets: 'events.tickets',
+	ages: 'events.ages',
+	site: 'events.site',
+	about: 'events.about',
+	pictures: 'events.pictures',
+	conduct: 'events.conduct',
+	links: 'events.links'
+} as const satisfies Record<EventPart, string>;
+
 /** What an admin changed: "Tickets, Ages, and Links". */
 export const editedText = (parts: readonly EventPart[]) =>
-	intl.list(parts.map((part) => t(`events.${part}`)));
+	intl.list(parts.map((part) => t(PART_NAMES[part])));
 
 /** The heading it is listed under: "July 2027". */
 export const monthOf = ({ from }: Days) => day(from, { month: 'long', year: 'numeric' });
