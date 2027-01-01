@@ -147,6 +147,7 @@ export function parseCharacter(
 		if (almanac) character.almanac = almanac;
 		const credit = readCredit(raw.credit);
 		if (credit) character.credit = credit;
+		if (raw.ai === true) character.ai = true;
 	}
 	if (otherNight !== undefined) character.otherNight = otherNight;
 	return character;

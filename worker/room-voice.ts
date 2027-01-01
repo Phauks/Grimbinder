@@ -48,7 +48,7 @@ import {
 	tellProgram,
 	tellServers
 } from './call-computers.ts';
-import { changed } from './room-voice-changes.ts';
+import { changed } from '../src/lib/core/sync/room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
 import { isScreenMessage, screenChange } from './room-screens.ts';
 import { settleScreen, stopScreen } from '../src/lib/core/sync/room-screens.ts';
@@ -321,7 +321,7 @@ export function voiceMessage(
 				resync: async () => {
 					const voice = await loadVoice(host.ctx);
 					if (voice?.talks || voice?.screens)
-						await tellViews(host.ctx, await settledTalks(host.ctx, rosterOf(room), voice), room);
+						await tellViews(host.ctx, await settledTalks(host, rosterOf(room), voice), room);
 					if (sfu) await syncAll(host, sfu, room);
 				}
 			});
@@ -330,7 +330,7 @@ export function voiceMessage(
 	const talk = parseTalkMessage(raw);
 	if (talk) {
 		return serial(host.ctx, async () => {
-			const next = await talkMessage(host.ctx, rosterOf(room), speaker, talk);
+			const next = await talkMessage(host, rosterOf(room), speaker, talk);
 			if (!next) return;
 			await tellViews(host.ctx, next, room);
 			const sfu = callSfu(host);
@@ -426,7 +426,7 @@ async function changeVoice(
 	if (change === voice) return;
 	const { ctx } = host;
 	await ctx.storage.put(VOICE_KEY, change);
-	const next = await settledTalks(ctx, rosterOf(room), change);
+	const next = await settledTalks(host, rosterOf(room), change);
 	await tellViews(ctx, next, room);
 	const moves = movesBetween(voice, next, Date.now(), by);
 	if (moves.length) {
@@ -707,7 +707,7 @@ export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<vo
 	return serial(host.ctx, async () => {
 		await followStream(host, room);
 		const saved = await loadVoice(host.ctx);
-		const voice = saved && (await settledTalks(host.ctx, rosterOf(room), saved));
+		const voice = saved && (await settledTalks(host, rosterOf(room), saved));
 		await tellViews(host.ctx, voice, room);
 		const sfu = callSfu(host);
 		const regame = await followRecordGame(host.ctx, host.env, room);

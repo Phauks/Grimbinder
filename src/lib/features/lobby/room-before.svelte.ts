@@ -204,7 +204,7 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 			return playing;
 		},
 		setPlace(to) {
-			roomSetup.update({ place: to });
+			roomSetup.update({ place: to, ...(to !== 'online' && { ownDevices: to === 'phones' }) });
 			if (to === 'person') return;
 			whenReady(() => {
 				const now = roomSetup.current.place;

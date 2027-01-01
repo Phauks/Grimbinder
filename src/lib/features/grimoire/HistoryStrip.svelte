@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import { bookLook } from '#lib/ui/layout/book-look.svelte.ts';
+	import { setOverlayLook } from '#lib/ui/primitives/overlay-look.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
@@ -20,6 +22,9 @@
 	}
 
 	let { grimoire }: Props = $props();
+	// A leaf of the book beside the board (Trevor, 2027-01-01).
+	const look = bookLook();
+	setOverlayLook(() => look.current);
 
 	const open = $derived(grimoire.open);
 	const cursor = $derived(open.session.log.cursor);
@@ -39,7 +44,14 @@
 </script>
 
 <!-- Left out of Export's picture, which is the board and its game info (Trevor, 2026-11-01). -->
-<section class="strip" aria-label="Game history" data-testid="history-strip" data-screenshot="skip">
+<section
+	class="strip"
+	{...look.current}
+	data-frame="leaf"
+	aria-label="Game history"
+	data-testid="history-strip"
+	data-screenshot="skip"
+>
 	<IconButton
 		icon="stageBack"
 		label={t('history.stageBefore')}
@@ -86,9 +98,6 @@
 		height: var(--tray-h);
 		box-sizing: border-box;
 		padding: var(--space-1);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		background: var(--board-bar-background);
 	}
 	/* Fixed height: a long change scrolls inside, so stepping never moves anything. The box that
 	   scrolls is the strip's own height, so its glow is at the foot of the strip and a badge's
@@ -112,7 +121,7 @@
 	}
 	.stage {
 		margin-inline-end: var(--space-2);
-		color: var(--accent);
+		color: var(--heading);
 	}
 	.count {
 		margin-inline-end: var(--space-2);

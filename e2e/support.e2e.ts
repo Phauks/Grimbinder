@@ -115,7 +115,8 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 	await page.getByRole('button', { name: 'Gifts' }).click();
 	const list = page.getByTestId('gifts-given');
 	await expect(list).toContainText('$60.00');
-	await list.getByRole('button', { name: 'Refund your support' }).first().click();
+	await list.getByRole('button', { name: 'Actions for your support' }).first().click();
+	await page.getByRole('menuitem', { name: 'Refund' }).click();
 	await page
 		.getByRole('alertdialog', { name: 'Refund your support?' })
 		.getByRole('button', { name: 'Confirm' })

@@ -54,6 +54,7 @@ export const resets = {
 				'timerMinutes',
 				'timerShowTime',
 				'nominationsWithTown',
+				'standIn',
 				'coverPin',
 				'qrCentre',
 				'qrPictureWhole',

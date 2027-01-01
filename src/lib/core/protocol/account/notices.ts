@@ -58,6 +58,8 @@ export type NewNotice =
 			support?: true;
 			/** With a gift: how many months of Pro it is. */
 			months?: number;
+			/** With a gift: what the friend wrote with it. */
+			message?: string;
 			/** With `give-pro`: from a code they used, whose Pro waited until now. */
 			fromCode?: true;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */
@@ -82,7 +84,9 @@ export type NewNotice =
 	 */
 	| { at: number; picture: 'held' | 'removed'; item?: string; table?: true; rule?: ReportRule }
 	/** A group they were in that an admin deleted, never why or whose fault. */
-	| { at: number; closedGroup: string };
+	| { at: number; closedGroup: string }
+	/** An event they suggested, by its name; `added` is its id once it is on the Events page. */
+	| { at: number; event: string; added?: string };
 export type AccountNotice = NewNotice & { id: number };
 
 /** `POST` with `{ id }`: they read the notice, and it goes. */

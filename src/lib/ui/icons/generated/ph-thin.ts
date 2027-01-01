@@ -46,7 +46,9 @@ import ph_broadcast_thin from '~icons/ph/broadcast-thin';
 import ph_bug_thin from '~icons/ph/bug-thin';
 import ph_butterfly_thin from '~icons/ph/butterfly-thin';
 import ph_calculator_thin from '~icons/ph/calculator-thin';
+import ph_calendar_dots_thin from '~icons/ph/calendar-dots-thin';
 import ph_calendar_plus_thin from '~icons/ph/calendar-plus-thin';
+import ph_calendar_star_thin from '~icons/ph/calendar-star-thin';
 import ph_camera_thin from '~icons/ph/camera-thin';
 import ph_camera_plus_thin from '~icons/ph/camera-plus-thin';
 import ph_campfire_thin from '~icons/ph/campfire-thin';
@@ -258,6 +260,7 @@ import ph_shuffle_thin from '~icons/ph/shuffle-thin';
 import ph_sidebar_simple_thin from '~icons/ph/sidebar-simple-thin';
 import ph_sign_in_thin from '~icons/ph/sign-in-thin';
 import ph_sign_out_thin from '~icons/ph/sign-out-thin';
+import ph_signpost_thin from '~icons/ph/signpost-thin';
 import ph_skull_thin from '~icons/ph/skull-thin';
 import ph_sliders_thin from '~icons/ph/sliders-thin';
 import ph_sliders_horizontal_thin from '~icons/ph/sliders-horizontal-thin';
@@ -381,7 +384,9 @@ const icons: IconMap = {
 	'ph:bug-thin': ph_bug_thin,
 	'ph:butterfly-thin': ph_butterfly_thin,
 	'ph:calculator-thin': ph_calculator_thin,
+	'ph:calendar-dots-thin': ph_calendar_dots_thin,
 	'ph:calendar-plus-thin': ph_calendar_plus_thin,
+	'ph:calendar-star-thin': ph_calendar_star_thin,
 	'ph:camera-thin': ph_camera_thin,
 	'ph:camera-plus-thin': ph_camera_plus_thin,
 	'ph:campfire-thin': ph_campfire_thin,
@@ -593,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-thin': ph_sidebar_simple_thin,
 	'ph:sign-in-thin': ph_sign_in_thin,
 	'ph:sign-out-thin': ph_sign_out_thin,
+	'ph:signpost-thin': ph_signpost_thin,
 	'ph:skull-thin': ph_skull_thin,
 	'ph:sliders-thin': ph_sliders_thin,
 	'ph:sliders-horizontal-thin': ph_sliders_horizontal_thin,

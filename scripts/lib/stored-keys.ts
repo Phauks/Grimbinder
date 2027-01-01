@@ -242,6 +242,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'whether it said who sees a game started from a voice channel'
 	},
+	'grim-games:stand-in-told:v1': {
+		home: 'device',
+		why: 'whether it said that players can choose someone to run the game'
+	},
 	'grim-games:item-call-told:v1': {
 		home: 'device',
 		why: "whether it said who sees you in a Workshop item's call"
@@ -437,7 +441,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:twitch:v1': {
 		home: 'device',
-		why: 'the keys to the streamer’s Twitch account, which never leave this device'
+		why: 'the keys to the streamer’s Twitch account; the viewer panel sends our server one, which keeps none'
 	},
 	'grim-games:twitch-prediction:v1': {
 		home: 'device',

@@ -46,7 +46,9 @@ import ph_broadcast_bold from '~icons/ph/broadcast-bold';
 import ph_bug_bold from '~icons/ph/bug-bold';
 import ph_butterfly_bold from '~icons/ph/butterfly-bold';
 import ph_calculator_bold from '~icons/ph/calculator-bold';
+import ph_calendar_dots_bold from '~icons/ph/calendar-dots-bold';
 import ph_calendar_plus_bold from '~icons/ph/calendar-plus-bold';
+import ph_calendar_star_bold from '~icons/ph/calendar-star-bold';
 import ph_camera_bold from '~icons/ph/camera-bold';
 import ph_camera_plus_bold from '~icons/ph/camera-plus-bold';
 import ph_campfire_bold from '~icons/ph/campfire-bold';
@@ -258,6 +260,7 @@ import ph_shuffle_bold from '~icons/ph/shuffle-bold';
 import ph_sidebar_simple_bold from '~icons/ph/sidebar-simple-bold';
 import ph_sign_in_bold from '~icons/ph/sign-in-bold';
 import ph_sign_out_bold from '~icons/ph/sign-out-bold';
+import ph_signpost_bold from '~icons/ph/signpost-bold';
 import ph_skull_bold from '~icons/ph/skull-bold';
 import ph_sliders_bold from '~icons/ph/sliders-bold';
 import ph_sliders_horizontal_bold from '~icons/ph/sliders-horizontal-bold';
@@ -381,7 +384,9 @@ const icons: IconMap = {
 	'ph:bug-bold': ph_bug_bold,
 	'ph:butterfly-bold': ph_butterfly_bold,
 	'ph:calculator-bold': ph_calculator_bold,
+	'ph:calendar-dots-bold': ph_calendar_dots_bold,
 	'ph:calendar-plus-bold': ph_calendar_plus_bold,
+	'ph:calendar-star-bold': ph_calendar_star_bold,
 	'ph:camera-bold': ph_camera_bold,
 	'ph:camera-plus-bold': ph_camera_plus_bold,
 	'ph:campfire-bold': ph_campfire_bold,
@@ -593,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-bold': ph_sidebar_simple_bold,
 	'ph:sign-in-bold': ph_sign_in_bold,
 	'ph:sign-out-bold': ph_sign_out_bold,
+	'ph:signpost-bold': ph_signpost_bold,
 	'ph:skull-bold': ph_skull_bold,
 	'ph:sliders-bold': ph_sliders_bold,
 	'ph:sliders-horizontal-bold': ph_sliders_horizontal_bold,

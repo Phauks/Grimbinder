@@ -27,6 +27,7 @@ import ph_bookmarks_simple from '~icons/ph/bookmarks-simple';
 import ph_books from '~icons/ph/books';
 import ph_broadcast from '~icons/ph/broadcast';
 import ph_bug from '~icons/ph/bug';
+import ph_calendar_star from '~icons/ph/calendar-star';
 import ph_camera from '~icons/ph/camera';
 import ph_camera_plus from '~icons/ph/camera-plus';
 import ph_caret_double_left from '~icons/ph/caret-double-left';
@@ -155,6 +156,7 @@ import ph_shuffle from '~icons/ph/shuffle';
 import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
 import ph_sign_out from '~icons/ph/sign-out';
+import ph_signpost from '~icons/ph/signpost';
 import ph_skull from '~icons/ph/skull';
 import ph_sliders_horizontal from '~icons/ph/sliders-horizontal';
 import ph_smiley from '~icons/ph/smiley';
@@ -225,6 +227,7 @@ const icons: IconMap = {
 	'ph:books': ph_books,
 	'ph:broadcast': ph_broadcast,
 	'ph:bug': ph_bug,
+	'ph:calendar-star': ph_calendar_star,
 	'ph:camera': ph_camera,
 	'ph:camera-plus': ph_camera_plus,
 	'ph:caret-double-left': ph_caret_double_left,
@@ -353,6 +356,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple': ph_sidebar_simple,
 	'ph:sign-in': ph_sign_in,
 	'ph:sign-out': ph_sign_out,
+	'ph:signpost': ph_signpost,
 	'ph:skull': ph_skull,
 	'ph:sliders-horizontal': ph_sliders_horizontal,
 	'ph:smiley': ph_smiley,

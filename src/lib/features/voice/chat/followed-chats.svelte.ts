@@ -32,7 +32,15 @@ export function followChats(held: {
 		const following = view?.following;
 		const name = followedName(view);
 		untrack(() =>
-			main.follow(following && name && { id: following.memberId, name, since: following.since })
+			main.follow(
+				following &&
+					name && {
+						id: following.memberId,
+						name,
+						since: following.since,
+						reads: following.shares.includes('messages')
+					}
+			)
 		);
 	});
 	tellFollowed(

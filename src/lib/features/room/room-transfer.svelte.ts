@@ -244,6 +244,7 @@ export class RoomClaim {
 			this.details = undefined;
 			this.problem =
 				message.triesLeft > 0 ? { kind: 'wrong', triesLeft: message.triesLeft } : { kind: 'none' };
+			this.#denied?.(new Error('Refused'));
 		} else if (message.type === 'transfer-denied') {
 			// The code still works, so the details stay and Take over can ask again.
 			this.taking = false;
@@ -257,5 +258,20 @@ export class RoomClaim {
 			roomHost().adopt(this.#roomCode, this.#key, slow ? gameId : undefined);
 			this.#taken?.(gameId);
 		}
+	}
+}
+
+/** Takes the claimed room and opens its game, or New game without one; false when it couldn't. */
+export async function takeRoom(claim: RoomClaim): Promise<boolean> {
+	try {
+		const gameId = await claim.take();
+		const to = gameId ? resolve('/game/[gameId]', { gameId }) : resolve('/new-game');
+		// Taken over from a player's screen (plan F14): its leave guard doesn't ask, as this device
+		// runs the room now.
+		leaveWithoutAsking(() => void goto(to));
+		return true;
+	} catch {
+		if (!claim.problem) toast(t('room.transfer.takeFailed'));
+		return false;
 	}
 }

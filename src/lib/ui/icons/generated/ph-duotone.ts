@@ -46,7 +46,9 @@ import ph_broadcast_duotone from '~icons/ph/broadcast-duotone';
 import ph_bug_duotone from '~icons/ph/bug-duotone';
 import ph_butterfly_duotone from '~icons/ph/butterfly-duotone';
 import ph_calculator_duotone from '~icons/ph/calculator-duotone';
+import ph_calendar_dots_duotone from '~icons/ph/calendar-dots-duotone';
 import ph_calendar_plus_duotone from '~icons/ph/calendar-plus-duotone';
+import ph_calendar_star_duotone from '~icons/ph/calendar-star-duotone';
 import ph_camera_duotone from '~icons/ph/camera-duotone';
 import ph_camera_plus_duotone from '~icons/ph/camera-plus-duotone';
 import ph_campfire_duotone from '~icons/ph/campfire-duotone';
@@ -258,6 +260,7 @@ import ph_shuffle_duotone from '~icons/ph/shuffle-duotone';
 import ph_sidebar_simple_duotone from '~icons/ph/sidebar-simple-duotone';
 import ph_sign_in_duotone from '~icons/ph/sign-in-duotone';
 import ph_sign_out_duotone from '~icons/ph/sign-out-duotone';
+import ph_signpost_duotone from '~icons/ph/signpost-duotone';
 import ph_skull_duotone from '~icons/ph/skull-duotone';
 import ph_sliders_duotone from '~icons/ph/sliders-duotone';
 import ph_sliders_horizontal_duotone from '~icons/ph/sliders-horizontal-duotone';
@@ -381,7 +384,9 @@ const icons: IconMap = {
 	'ph:bug-duotone': ph_bug_duotone,
 	'ph:butterfly-duotone': ph_butterfly_duotone,
 	'ph:calculator-duotone': ph_calculator_duotone,
+	'ph:calendar-dots-duotone': ph_calendar_dots_duotone,
 	'ph:calendar-plus-duotone': ph_calendar_plus_duotone,
+	'ph:calendar-star-duotone': ph_calendar_star_duotone,
 	'ph:camera-duotone': ph_camera_duotone,
 	'ph:camera-plus-duotone': ph_camera_plus_duotone,
 	'ph:campfire-duotone': ph_campfire_duotone,
@@ -593,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-duotone': ph_sidebar_simple_duotone,
 	'ph:sign-in-duotone': ph_sign_in_duotone,
 	'ph:sign-out-duotone': ph_sign_out_duotone,
+	'ph:signpost-duotone': ph_signpost_duotone,
 	'ph:skull-duotone': ph_skull_duotone,
 	'ph:sliders-duotone': ph_sliders_duotone,
 	'ph:sliders-horizontal-duotone': ph_sliders_horizontal_duotone,

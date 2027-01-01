@@ -214,6 +214,8 @@ export interface Character {
 	almanac?: CharacterAlmanac;
 	/** Only from custom scripts (an app extension): who made it. */
 	credit?: CharacterCredit;
+	/** Only from custom scripts (an app extension): the Helper, an AI, wrote some of it. */
+	ai?: true;
 }
 
 /** One jinx between two characters, in the order TPI lists them (`jinxes.json`). */

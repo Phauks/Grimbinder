@@ -4,8 +4,8 @@
 	import { setOverlayLook } from '#lib/ui/primitives/overlay-look.ts';
 	import RailTabs from '#lib/ui/primitives/RailTabs.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
-	import { colourBar } from '#lib/ui/bar-colour.ts';
 	import { bookLook } from './book-look.svelte.ts';
+	import '#lib/ui/themes/ledger/leather.css';
 	import './book.css';
 	import type { PaneChoice } from './pane-choice.svelte.ts';
 
@@ -42,8 +42,6 @@
 		hideLoneRail?: boolean;
 		/** One view alone, for a panel of its own out of the pane (PanelBook). */
 		only?: V;
-		/** It starts at the top of the screen, so its cover runs on up behind the phone's status bar. */
-		atTop?: boolean;
 	}
 
 	let {
@@ -56,8 +54,7 @@
 		panel,
 		testid,
 		hideLoneRail = false,
-		only,
-		atTop = false
+		only
 	}: Props = $props();
 
 	// A subject this pane hasn't (a spectator's Players): the first in its place, the store
@@ -99,7 +96,6 @@
 		data-beside={choice.beside || undefined}
 		data-testid={testid}
 	>
-		{#if atTop}<div class="top-edge" aria-hidden="true" {@attach colourBar}></div>{/if}
 		{@render rail()}
 	</div>
 {/if}

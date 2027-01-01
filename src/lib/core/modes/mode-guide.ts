@@ -82,6 +82,12 @@ export const GUIDE_TOP: GuideField[] = [
 			'Who made the mode: each { "title": name, "url": a page that names them as its author }. Leave it out when no page does.'
 	},
 	{
+		name: 'ai',
+		type: 'true or false',
+		required: false,
+		about: 'The app’s Helper wrote some of it, so Publish says AI helped.'
+	},
+	{
 		name: 'unconfirmed',
 		type: 'list of setup section names',
 		required: false,

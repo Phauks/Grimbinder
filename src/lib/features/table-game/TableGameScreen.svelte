@@ -36,13 +36,11 @@
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import { callTrouble } from '#lib/features/voice/call-state.ts';
-	import CallView from '#lib/features/voice/CallView.svelte';
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { provideOpenChat } from '#lib/features/voice/chat/open-chat.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import ScreenMiddle from '#lib/features/voice/ScreenMiddle.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -306,10 +304,14 @@
 					{:else if view === 'chat'}
 						<ChatHere bind:open={chatWith} />
 					{:else if view === 'transcript'}
-						<TranscriptView />
+						{#await import('#lib/features/voice/TranscriptView.svelte') then { default: TranscriptView }}
+							<TranscriptView />
+						{/await}
 					{:else if view === 'call'}
 						<!-- Off until the room is there to be told: a switch pressed sooner would be lost. -->
-						<CallView offline={!!gameCall?.holdsSwitches && host.status !== 'open'} />
+						{#await import('#lib/features/voice/CallView.svelte') then { default: CallView }}
+							<CallView offline={!!gameCall?.holdsSwitches && host.status !== 'open'} />
+						{/await}
 					{:else}
 						{@render views.find((v) => v.value === view)?.content()}
 					{/if}
@@ -343,7 +345,7 @@
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
 				{#if wide}<GameLogo fixed {night} />{/if}
-				<div class="title" class:wide>
+				<div class="title" class:wide data-frame="words">
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>

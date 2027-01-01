@@ -67,7 +67,7 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 }, testInfo) => {
 	test.setTimeout(120_000);
 	const code = await openRoom(page, 'Ann');
-	await expect(page.getByTestId('room-place')).toContainText('Online');
+	await expect(page.getByTestId('room-place').getByRole('radio', { name: 'Online' })).toBeChecked();
 	// Share works once the room has its code, and has a name where only its icon shows.
 	await expect(page.getByRole('button', { name: 'Share', exact: true }).first()).toBeEnabled();
 	await expectAccessible(page);
@@ -425,8 +425,12 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	const bob = await joins(browser, testInfo, code, 'Bob');
 	await startRoomCall(page);
 	const place = page.getByTestId('room-place');
-	await place.tap();
-	await page.getByRole('option', { name: 'In person with devices' }).tap();
+	const ownDevices = page.getByRole('checkbox', { name: 'Players use their own devices' });
+	await expect(ownDevices).toBeChecked();
+	await expect(ownDevices).toBeDisabled();
+	await place.getByText('In person', { exact: true }).tap();
+	await expect(ownDevices).toBeEnabled();
+	await expect(ownDevices).toBeChecked();
 	// Off for everyone, and Random seats with it: people sit where they sit.
 	await expect(page.getByRole('checkbox', { name: 'Random seats' })).toBeDisabled();
 	await toRoomCall(page);
@@ -446,6 +450,35 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	await expect(bob).toHaveURL(new RegExp(`/two-rooms/wildheart-two-cabins#${code}$`));
 	for (const name of ['Ann', 'Bob'])
 		await expect(page.getByTestId('two-rooms-lobby')).toContainText(name);
+});
+
+test('Location comes first, and remembers whether players bring their own devices', async ({
+	page
+}) => {
+	await openRoom(page, 'Ann');
+	const place = page.getByTestId('room-place');
+	const online = place.getByRole('radio', { name: 'Online' });
+	const ownDevices = page.getByRole('checkbox', { name: 'Players use their own devices' });
+	const above = await place.boundingBox();
+	const game = await page.getByTestId('room-choose-game').boundingBox();
+	expect(above!.y + above!.height).toBeLessThanOrEqual(game!.y);
+
+	// One device passed round needs no room, so there is no code to join with.
+	await place.getByText('In person', { exact: true }).tap();
+	await expect(ownDevices).toBeEnabled();
+	await place.getByText('Players use their own devices').tap();
+	await expect(ownDevices).not.toBeChecked();
+	await expect(page.getByTestId('room-code')).toHaveCount(0);
+
+	// Online, everyone is on their own device; back in person, it is as it was.
+	await place.getByText('Online', { exact: true }).tap();
+	await expect(online).toBeChecked();
+	await expect(ownDevices).toBeChecked();
+	await expect(ownDevices).toBeDisabled();
+	await expect(page.getByTestId('room-code').first()).toHaveText(/^\s*\d{3} \d{3}\s*$/);
+	await place.getByText('In person', { exact: true }).tap();
+	await expect(ownDevices).toBeEnabled();
+	await expect(ownDevices).not.toBeChecked();
 });
 
 test('a game on its own screen goes back to the Room, with it still picked', async ({ page }) => {

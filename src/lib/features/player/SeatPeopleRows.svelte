@@ -29,6 +29,7 @@
 	const own = $derived(!!seat && view?.me.seatId === seat.seatId);
 	const followable = $derived(!!seat && !!view?.mayFollow?.includes(seat.seatId));
 	let asking = $state(false);
+	let choosing = $state(false);
 </script>
 
 <TalkRow seatId={seat?.seatId} {onsent} />
@@ -41,12 +42,20 @@
 		onChange={(on) => player.send({ type: 'followers', on })}
 	/>
 	<SeatSheetRow label={t('room.follow.label')} testid="followers-row">
-		<FollowerNames
-			follows={view.follows}
-			seatId={seat.seatId}
-			onStop={(memberId) => player.send({ type: 'follower-stop', memberId })}
-		/>
+		<span class="follow">
+			<FollowerNames
+				follows={view.follows}
+				seatId={seat.seatId}
+				onStop={(memberId) => player.send({ type: 'follower-stop', memberId })}
+			/>
+			<Button icon="settings" onclick={() => (choosing = true)}>{t('room.follow.choose')}</Button>
+		</span>
 	</SeatSheetRow>
+	<LazyDialog
+		load={() => import('#lib/features/room/FollowerChoices.svelte')}
+		bind:open={choosing}
+		{player}
+	/>
 {:else if player && seat && (followable || followersIn(view?.follows, seat.seatId).length)}
 	<SeatSheetRow label={t('room.follow.label')} testid="follow-row">
 		<span class="follow">

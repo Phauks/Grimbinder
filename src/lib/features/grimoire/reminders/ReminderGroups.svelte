@@ -70,13 +70,14 @@
 		display: grid;
 		gap: var(--space-1);
 	}
-	/* The bank's caption pill (ReminderBank .caption), at the start of its rows. */
+	/* The tray's paper label (ReminderTray .caption), at the start of its rows. */
 	.caption {
 		justify-self: start;
 		padding: 0 var(--space-2);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-full);
-		color: var(--on-surface-muted);
+		border: 1px solid var(--label-edge);
+		border-radius: calc(0.15 * var(--u));
+		background: var(--label-paper);
+		color: var(--label-ink);
 		font: 600 0.65rem / 1.6 var(--font-control);
 	}
 	ul {

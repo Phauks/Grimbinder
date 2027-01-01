@@ -53,7 +53,7 @@ function play(LuaScript: string, ObjectStates: Json[] = [DECK, BLOCK], saved = {
 	const out: ScriptOutput[] = [];
 	let [time, ids, seed] = [0, 0, 1];
 	const runner = new ScriptRunner({
-		source: { json, size: layout.size, origin: layout.origin },
+		source: { json, size: layout.size, origin: layout.origin, far: layout.far },
 		saved,
 		now: () => time,
 		id: () => `new-${ids++}`,
@@ -289,5 +289,107 @@ describe("a table's scripts", () => {
 		expect(hasScripts({ LuaScript: ' ', ObjectStates: [DECK] })).toBe(false);
 		const inBag = { ...BLOCK, Name: 'Bag', ContainedObjects: [{ ...BLOCK, LuaScript: 'x = 1' }] };
 		expect(hasScripts({ ObjectStates: [inBag] })).toBe(true);
+	});
+
+	it('are told every colour of the table, taken or not', () => {
+		const { said } = play(`
+			function onLoad()
+				for _, color in ipairs(Player.getAvailableColors()) do
+					printToAll(color .. ' ' .. tostring(Player[color].seated))
+				end
+			end`);
+		expect(said()).toEqual(['White true', 'Red true']);
+	});
+
+	it('lay a card on its face about either axis', () => {
+		const { said, named } = play(
+			`function onLoad()
+				local card = getObjectFromGUID('card01')
+				card.setRotation({180, 0, 0})
+				printToAll(tostring(card.is_face_down))
+				getObjectFromGUID('card02').setRotation({180, 0, 180})
+				printToAll(tostring(getObjectFromGUID('card02').is_face_down))
+			end`,
+			[card(1), card(2, { Transform: at(10, 0) })]
+		);
+		expect(said()).toEqual(['true', 'false']);
+		expect(named('Card 1')).toMatchObject({ down: true, turn: 0 });
+		expect(named('Card 2').down).toBeUndefined();
+	});
+
+	it('put cards back on a deck by letting them fall on it', () => {
+		const { pieces, said, wait } = play(
+			`function onLoad()
+				local deck = getObjectFromGUID('deck01')
+				local card = deck.takeObject({ position = {10, 1, 0} })
+				Wait.time(function()
+					card.setPositionSmooth({0, 3, 0})
+					card.setRotationSmooth({180, 0, 0})
+					getObjectFromGUID('card04').setPosition({0.1, 3, 0})
+				end, 1)
+			end
+			function onObjectEnterContainer(box, thing)
+				printToAll(box.getGUID() .. ' ' .. box.getQuantity())
+			end`,
+			[DECK, card(4, { Transform: at(-10, 0) })]
+		);
+		expect(pieces.size).toBe(3);
+		wait(2000);
+		// The one that lies face up stays beside them.
+		expect([...pieces.values()].map(({ pile }) => pile.length).toSorted()).toEqual([1, 3]);
+		expect(said()).toEqual(['deck01 3']);
+	});
+
+	it('make a deck of two cards that fall on each other', () => {
+		const { pieces, said, wait } = play(
+			`function onLoad()
+				getObjectFromGUID('card01').setPosition({5, 2, 5})
+				getObjectFromGUID('card02').setPosition({5, 2, 5})
+			end
+			function onObjectSpawn(thing)
+				printToAll(thing.tag .. ' ' .. thing.getQuantity() .. ' ' .. tostring(thing.isDestroyed()))
+			end`,
+			[card(1), card(2, { Transform: at(10, 0) })]
+		);
+		wait(1000);
+		expect([...pieces.values()].map(({ pile }) => pile.length)).toEqual([2]);
+		expect(said()).toEqual(['Deck 2 false']);
+	});
+
+	it('show a table from the far side when people sit there', () => {
+		const far = { ...hand('White', 8), Transform: at(8, 20, { scaleX: 10, scaleZ: 5 }) };
+		const json: Json = {
+			LuaScript: `function onLoad()
+				self = getObjectFromGUID('card01')
+				self.createButton({ label = 'Go', width = 500, height = 500, position = {1, 0, 0} })
+				self.setPosition({5, 1, 10})
+			end`,
+			ObjectStates: [
+				card(1, { Transform: at(0, 10, { rotY: 0 }) }),
+				far,
+				{ ...far, FogColor: 'Red', GUID: 'handRe' },
+				{ ...hand('Blue', 0), Transform: at(20, 0, { rotY: 270 }) }
+			]
+		};
+		const layout = layTable(json, 'A table');
+		const [piece] = withPictures(layout, new Map());
+		expect(piece).toMatchObject({ turn: 0 });
+		expect(piece.y).toBeGreaterThan(layout.origin.y);
+		const out: ScriptOutput[] = [];
+		const runner = new ScriptRunner({
+			source: { json, size: layout.size, origin: layout.origin, far: layout.far },
+			now: () => 0,
+			id: () => 'new',
+			random: () => 0.5,
+			send: (output) => void out.push(output)
+		});
+		runner.receive({ type: 'people', people: PEOPLE });
+		runner.receive({ type: 'all', turn: 1, pieces: [piece] });
+		const moved = out.flatMap((o) => (o.type === 'change' ? o.change.set : []))[0].piece;
+		expect(moved.turn).toBe(0);
+		expect(moved.x).toBeLessThan(piece.x);
+		expect(moved.y).toBe(piece.y);
+		const button = out.flatMap((o) => (o.type === 'buttons' ? (o.set ?? []) : []))[0];
+		expect(button).toMatchObject({ turn: 0, y: 0 });
 	});
 });

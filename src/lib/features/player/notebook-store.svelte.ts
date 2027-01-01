@@ -59,6 +59,11 @@ async function read(key: string): Promise<unknown> {
 	});
 }
 
+/** Told after each change is stored here, from this device or another of the account's. */
+// Not shown anywhere, so not reactive.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const onStored = new Set<() => void>();
+
 async function put(book: PlayerNotebook): Promise<void> {
 	const tx = (await open()).transaction(NOTEBOOKS, 'readwrite');
 	tx.objectStore(NOTEBOOKS).put(book);
@@ -66,6 +71,7 @@ async function put(book: PlayerNotebook): Promise<void> {
 		tx.oncomplete = () => resolve();
 		tx.onerror = () => reject(tx.error);
 	});
+	for (const told of onStored) told();
 }
 
 let onWrite: ((book: PlayerNotebook) => void) | undefined;
@@ -100,6 +106,11 @@ export const notebooks = {
 	/** Runs `listener` after every change made here is stored. */
 	onChange(listener: (book: PlayerNotebook) => void): void {
 		onWrite = listener;
+	},
+	/** Runs `listener` after any notebook here changes; returns what stops it. */
+	onStored(listener: () => void): () => void {
+		onStored.add(listener);
+		return () => void onStored.delete(listener);
 	},
 	/** Stores and shows the account's notebook in place of `before`, what this device had. */
 	async show(book: PlayerNotebook, before: PlayerNotebook | undefined): Promise<void> {

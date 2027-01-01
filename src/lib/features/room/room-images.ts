@@ -5,7 +5,11 @@ import {
 	readPictureAnswer,
 	type PictureState
 } from '#lib/core/protocol/pictures/picture-check.ts';
-import { readRoomBackground, roomBackgroundPath } from '#lib/core/sync/room-background.ts';
+import {
+	placeLookPath,
+	readRoomBackground,
+	roomBackgroundPath
+} from '#lib/core/sync/room-background.ts';
 import {
 	isRoomImageType,
 	MAX_ROOM_IMAGE_BYTES,
@@ -42,7 +46,11 @@ export const uploadRoomImage = (code: string, key: string, image: Blob): Promise
 
 /** Uploads a layered background's file (core/sync/room-background.ts) the same way. */
 export const uploadRoomLayers = (code: string, key: string, file: Blob): Promise<string> =>
-	oncePerRoom(code, file, () => sendLayers(code, key, file));
+	oncePerRoom(code, file, () => sendLayers(roomBackgroundPath, code, key, file));
+
+/** Uploads the background of one of the room's places (core/sync/room-voice.ts), by itself. */
+export const uploadPlaceLook = (code: string, key: string, file: Blob): Promise<string> =>
+	sendLayers(placeLookPath, code, key, file);
 
 function oncePerRoom(code: string, file: Blob, go: () => Promise<string>): Promise<string> {
 	const byRoom = uploads.get(file) ?? new Map<string, Promise<string>>();
@@ -61,7 +69,12 @@ function oncePerRoom(code: string, file: Blob, go: () => Promise<string>): Promi
 	return upload;
 }
 
-async function sendLayers(code: string, key: string, file: Blob): Promise<string> {
+async function sendLayers(
+	path: (code: string, hash: string) => string,
+	code: string,
+	key: string,
+	file: Blob
+): Promise<string> {
 	const bytes = new Uint8Array(await file.arrayBuffer());
 	const layers = readRoomBackground(JSON.parse(new TextDecoder().decode(bytes))) ?? [];
 	const refused = (await Promise.all(layers.map(refusedPicture))).filter((r) => r !== undefined);
@@ -69,7 +82,7 @@ async function sendLayers(code: string, key: string, file: Blob): Promise<string
 	const first = refused.find(({ state }) => state !== 'asked') ?? refused[0];
 	if (first) throw first;
 	const hash = await sha256Hex(bytes);
-	if (!(await uploadRoomFile(roomBackgroundPath(code, hash), key, bytes)))
+	if (!(await uploadRoomFile(path(code, hash), key, bytes)))
 		throw new Error('The room did not take the background');
 	return hash;
 }

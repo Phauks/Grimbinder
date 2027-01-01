@@ -39,6 +39,14 @@ describe('parseCharacterDraft', () => {
 		expect(draft.fields).not.toHaveProperty('firstNight');
 		expect(draft.fields.setup).toBe(true);
 	});
+
+	it('keeps who made the character, its almanac and that the Helper wrote some of it', () => {
+		const about = { almanac: { overview: 'Lit.' }, credit: { by: 'Sam' }, ai: true };
+		const stored = JSON.parse(
+			JSON.stringify({ version: 1, fields: { ...emptyCharacterDraft().fields, ...about } })
+		);
+		expect(parseCharacterDraft(stored).fields).toMatchObject(about);
+	});
 });
 
 // Trevor, 2026-12-18: the Character builder chooses the game it is built for.

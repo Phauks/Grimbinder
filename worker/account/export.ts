@@ -9,6 +9,7 @@
  * used to get in.
  */
 import { contents, describe, friendBook } from '../friends/routes.ts';
+import { suggestedEvents } from '../events/routes.ts';
 import { accountGroups } from '../friends/groups.ts';
 import { exportPolls } from '../friends/poll-routes.ts';
 import { reportBox } from '../report-box.ts';
@@ -47,6 +48,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	const [
 		groups,
 		scheduledGames,
+		suggested,
 		gameAlert,
 		published,
 		written,
@@ -64,10 +66,12 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		slowGames,
 		codesUsed,
 		surveys,
-		usage
+		usage,
+		byLink
 	] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
+		suggestedEvents(env, userId),
 		liveGameIndex(env).alertOf(userId),
 		workshop(env)?.mine(userId, null),
 		workshop(env)?.written(userId),
@@ -85,7 +89,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		writtenInRooms(env, userId),
 		promoBook(env)?.usedBy(userId),
 		surveyBook(env)?.keptOf(userId),
-		directoryStub(env)?.usageOf(userId)
+		directoryStub(env)?.usageOf(userId),
+		reportBox(env).openGiftsFrom(userId)
 	]);
 	const names = await giftNames(env, userId, [
 		...account.gifts.received.map(({ from }) => from),
@@ -98,6 +103,10 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		user: account.user && (await withGiverNames(env, account.user)),
 		gifts: {
 			given: account.gifts.given,
+			/** Those behind a link: who for, what it wrote and whether it was used, never by whom. */
+			byLink: byLink.map(({ way, forWhom, message, at, months, usedBy }) => {
+				return { way, for: forWhom, message, at, months, used: usedBy !== null };
+			}),
 			received: account.gifts.received.map(named)
 		},
 		creditsName: creditsName ?? null,
@@ -120,6 +129,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		groups,
 		polls,
 		scheduledGames,
+		suggestedEvents: suggested,
 		gameAlert,
 		workshop: {
 			...(published ?? { published: [], favourites: [] }),

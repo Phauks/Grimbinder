@@ -6,9 +6,11 @@ import { setTwoWay } from './storyteller-chat.ts';
 import type { PublicGameState } from './public-projection.ts';
 import {
 	agreeToFollowers,
+	chooseShare,
 	follow,
 	followedBy,
 	followersOf,
+	goesAlongWith,
 	refuseFollower,
 	setFollowing,
 	settleFollowing,
@@ -100,12 +102,14 @@ describe('following a player', () => {
 				(view) => view.follows
 			);
 		const now = { follower: 'dana', name: 'dana', player: 'ana', since: 5 };
-		for (const follows of told(r)) expect(follows).toEqual([{ ...now, seatId: S1 }]);
+		const reads = [{ since: 5 }];
+		for (const follows of told(r)) expect(follows).toEqual([{ ...now, reads, seatId: S1 }]);
 		expect(townView(r).followed).toEqual([S1]);
 		expect(followersOf(r, 'ana')).toEqual(['dana']);
 
 		const over = leaveRoom(stopFollowing(r, 'dana', 8), 'dana');
-		for (const follows of told(over)) expect(follows).toEqual([{ ...now, until: 8 }]);
+		for (const follows of told(over))
+			expect(follows).toEqual([{ ...now, until: 8, reads: [{ since: 5, until: 8 }] }]);
 		expect(townView(over).followed).toBeUndefined();
 	});
 
@@ -115,6 +119,32 @@ describe('following a player', () => {
 		r = addMessage(follow(r, 'dana', S1, 5), 'ana', 'Read along', 6, 'm2');
 		expect(playerView(r, 'dana').following?.messages?.map((m) => m.text)).toEqual(['Read along']);
 		expect(playerView(r, 'ana').messages).toHaveLength(2);
+	});
+
+	it('sends only what the player chose, and says when messages were read', () => {
+		let r = setTwoWay(danaFollowsAna(), true);
+		expect(playerView(r, 'ana').followerShares).toEqual(['messages']);
+		expect(followersOf(r, 'ana', 'notes')).toEqual([]);
+		expect(goesAlongWith(r, 'dana')).toBeUndefined();
+		r = chooseShare(chooseShare(r, 'ana', 'notes', true), 'ana', 'talks', true);
+		expect(playerView(r, 'dana').following?.shares).toEqual(['messages', 'notes', 'talks']);
+		expect(followersOf(r, 'ana', 'notes')).toEqual(['dana']);
+		expect(goesAlongWith(r, 'dana')).toBe('ana');
+		// Theirs alone to choose, and only what there is.
+		expect(chooseShare(r, 'dana', 'notes', true)).toBe(r);
+		expect(chooseShare(r, 'ana', 'role', true)).toBe(r);
+
+		r = addMessage(r, 'ana', 'Read', 6, 'm1');
+		r = settleFollowing(chooseShare(r, 'ana', 'messages', false), 7);
+		expect(playerView(r, 'dana').following?.messages).toBeUndefined();
+		r = addMessage(r, 'ana', 'For the Storyteller alone', 8, 'm2');
+		r = settleFollowing(chooseShare(r, 'ana', 'messages', true), 9);
+		r = addMessage(r, 'ana', 'Read again', 10, 'm3');
+		const messages = playerView(r, 'dana').following?.messages;
+		expect(messages?.map((m) => m.text)).toEqual(['Read', 'Read again']);
+		expect(playerView(r, 'ben').follows).toMatchObject([
+			{ since: 5, reads: [{ since: 5, until: 7 }, { since: 9 }] }
+		]);
 	});
 
 	it('is not there in a slow game', () => {

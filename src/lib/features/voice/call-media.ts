@@ -10,7 +10,6 @@ import {
 } from '#lib/core/sync/call-devices.ts';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
-import { blurredCamera } from './blur/blurred-camera.ts';
 import type { Lines } from '#lib/core/sync/call-upload.ts';
 import { cameraSize } from './call-pictures.ts';
 import { callSettings } from './call-settings.svelte.ts';
@@ -78,8 +77,8 @@ async function audioConstraints(mic: string | undefined): Promise<MediaTrackCons
 	};
 }
 
-function sizeConstraints(lines: Lines): MediaTrackConstraints {
-	const { width, height, fps } = cameraSize(lines);
+function sizeConstraints(lines: Lines, fps = cameraSize(lines).fps): MediaTrackConstraints {
+	const { width, height } = cameraSize(lines);
 	return {
 		width: { ideal: width },
 		height: { ideal: height },
@@ -93,18 +92,24 @@ export async function resizeCamera(camera: MediaStreamTrack, lines: Lines): Prom
 }
 
 function videoConstraints(camera: string | undefined, pro = false): MediaTrackConstraints {
+	const { fps } = cameraSize(pro ? 720 : 480);
+	// Part of a picture with a face in its middle has to have the lines of a whole one.
+	const lines = pro || callSettings.current.centre ? 720 : 480;
 	return {
-		...sizeConstraints(pro ? 720 : 480),
+		...sizeConstraints(lines, fps),
 		...(camera ? { deviceId: { exact: camera } } : { facingMode: 'user' })
 	};
 }
 
-/** The stream with its camera's background blurred, while this device asks for that. */
-async function blurred(stream: MediaStream): Promise<MediaStream> {
+/** The stream with its camera's picture changed as this device asks. */
+async function changed(stream: MediaStream): Promise<MediaStream> {
 	const [camera] = stream.getVideoTracks();
-	if (!camera || !callSettings.current.blur) return stream;
+	const { blur, centre } = callSettings.current;
+	if (!camera || !(blur || centre)) return stream;
 	try {
-		return new MediaStream([...stream.getAudioTracks(), await blurredCamera(camera)]);
+		const { changeAsAsked } = await import('./camera/change-as-asked.ts');
+		const track = await changeAsAsked(camera, { blur, centre });
+		return new MediaStream([...stream.getAudioTracks(), track]);
 	} catch (error) {
 		// Never the sharp room in its place: nothing opens.
 		for (const track of stream.getTracks()) track.stop();
@@ -122,7 +127,7 @@ async function open(wanted: MediaWanted): Promise<MediaStream> {
 			audio: wanted.audio ? await audioConstraints(wanted.mic) : false,
 			video: wanted.video ? videoConstraints(wanted.camera, wanted.pro) : false
 		});
-		return await blurred(stream);
+		return await changed(stream);
 	} catch (error) {
 		const { name, message } = error instanceof Error ? error : { name: undefined, message: '' };
 		throw new MediaOpenError(mediaProblem(name, message), kinds, error);

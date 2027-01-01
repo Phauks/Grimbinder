@@ -46,7 +46,9 @@ import ph_broadcast_fill from '~icons/ph/broadcast-fill';
 import ph_bug_fill from '~icons/ph/bug-fill';
 import ph_butterfly_fill from '~icons/ph/butterfly-fill';
 import ph_calculator_fill from '~icons/ph/calculator-fill';
+import ph_calendar_dots_fill from '~icons/ph/calendar-dots-fill';
 import ph_calendar_plus_fill from '~icons/ph/calendar-plus-fill';
+import ph_calendar_star_fill from '~icons/ph/calendar-star-fill';
 import ph_camera_fill from '~icons/ph/camera-fill';
 import ph_camera_plus_fill from '~icons/ph/camera-plus-fill';
 import ph_campfire_fill from '~icons/ph/campfire-fill';
@@ -258,6 +260,7 @@ import ph_shuffle_fill from '~icons/ph/shuffle-fill';
 import ph_sidebar_simple_fill from '~icons/ph/sidebar-simple-fill';
 import ph_sign_in_fill from '~icons/ph/sign-in-fill';
 import ph_sign_out_fill from '~icons/ph/sign-out-fill';
+import ph_signpost_fill from '~icons/ph/signpost-fill';
 import ph_skull_fill from '~icons/ph/skull-fill';
 import ph_sliders_fill from '~icons/ph/sliders-fill';
 import ph_sliders_horizontal_fill from '~icons/ph/sliders-horizontal-fill';
@@ -381,7 +384,9 @@ const icons: IconMap = {
 	'ph:bug-fill': ph_bug_fill,
 	'ph:butterfly-fill': ph_butterfly_fill,
 	'ph:calculator-fill': ph_calculator_fill,
+	'ph:calendar-dots-fill': ph_calendar_dots_fill,
 	'ph:calendar-plus-fill': ph_calendar_plus_fill,
+	'ph:calendar-star-fill': ph_calendar_star_fill,
 	'ph:camera-fill': ph_camera_fill,
 	'ph:camera-plus-fill': ph_camera_plus_fill,
 	'ph:campfire-fill': ph_campfire_fill,
@@ -593,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-fill': ph_sidebar_simple_fill,
 	'ph:sign-in-fill': ph_sign_in_fill,
 	'ph:sign-out-fill': ph_sign_out_fill,
+	'ph:signpost-fill': ph_signpost_fill,
 	'ph:skull-fill': ph_skull_fill,
 	'ph:sliders-fill': ph_sliders_fill,
 	'ph:sliders-horizontal-fill': ph_sliders_horizontal_fill,

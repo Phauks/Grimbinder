@@ -1008,7 +1008,7 @@ test('seats can be arranged: dragged anywhere, kept through a rotation, distribu
 	await menu(page, 'Seating');
 	await (await distributeButton(page)).tap();
 	await expect(await distributeButton(page)).toBeDisabled();
-	if (await page.getByRole('dialog', { name: 'Room map' }).count())
+	if (await page.getByRole('dialog', { name: 'Space map' }).count())
 		await page.keyboard.press('Escape');
 	const spread = await centre(1);
 	expect(Math.abs(spread.x - from.x)).toBeLessThan(4);
@@ -6059,8 +6059,8 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 		'Add seat',
 		'Count off',
 		// It opens by itself for a game round a table (Trevor, 2026-12-23), here since 2026-12-28.
-		'Room map',
-		'Set up your room'
+		'Space map',
+		'Set up your space'
 	]);
 	// Turning the seats is only where they show: a phone's is in the board's bar (Trevor,
 	// 2026-12-28: "users cannot see what they are rotating").

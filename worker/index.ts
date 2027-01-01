@@ -28,6 +28,7 @@ import { handlePromos, type PromoEnv } from './promo/routes.ts';
 import { handleAdminSurveys } from './surveys/admin.ts';
 import { handleSurveys, type SurveyEnv } from './surveys/routes.ts';
 import { handleNews } from './news/routes.ts';
+import { handleEvents } from './events/routes.ts';
 import { handleTablePicture } from './table-pictures.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleDrafts } from './drafts/routes.ts';
@@ -57,6 +58,7 @@ import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
 import { handleSpeed, type SpeedEnv } from './speed.ts';
+import { handleTwitchPanel, type TwitchPanelEnv } from './twitch-panel.ts';
 import { endOldData } from './time-limits.ts';
 import type { MessagesRoutesEnv } from './messages/lines.ts';
 import { countLimited } from './usage/limited.ts';
@@ -96,6 +98,7 @@ export interface Env
 		VoiceRoutesEnv,
 		PromoEnv,
 		SurveyEnv,
+		TwitchPanelEnv,
 		SiteStatusEnv,
 		SpeedEnv,
 		ApiVersionEnv {
@@ -176,6 +179,8 @@ async function route(
 	if (surveys) return surveys;
 	const news = await handleNews(request, env, url);
 	if (news) return news;
+	const events = await handleEvents(request, env, url);
+	if (events) return events;
 	const load = await handleLoad(request, env, url);
 	if (load) return load;
 	const callDays = await handleCallDays(request, env, url);
@@ -215,6 +220,8 @@ async function route(
 	const schedule = isKeyRequest(request) ? handleKeySchedule : handleSchedule;
 	const scheduled = await schedule(request, env, url, (p) => ctx.waitUntil(p));
 	if (scheduled) return scheduled;
+	const twitchPanel = await handleTwitchPanel(request, env, url);
+	if (twitchPanel) return twitchPanel;
 	const discord = await handleDiscord(request, env, url);
 	if (discord) return discord;
 	const profile = await handleProfiles(request, env, url);

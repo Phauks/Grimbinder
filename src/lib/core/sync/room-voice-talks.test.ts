@@ -3,12 +3,16 @@ import { canChat, chatRecipients, chatScope } from './room-chat.ts';
 import {
 	allToTown,
 	DEFAULT_COMMUNICATION,
+	moveTo,
 	newVoiceState,
+	openRoom,
+	roomOf,
 	receives,
 	setCall,
 	setPhase,
 	STORYTELLER,
 	switchCall,
+	TOWN,
 	voiceView,
 	type VoiceMember,
 	type VoiceState
@@ -106,6 +110,16 @@ describe('private talks', () => {
 		// Nothing a hidden game tells another player may name the talk or its people as talking.
 		expect(talksView(hidden, members, 'cat')).toEqual({ may: true });
 		expect(voiceView(hidden, members, 'cat')).toEqual(voiceView(game('hidden'), members, 'cat'));
+	});
+
+	it('shows its people on camera, without sound, where the game says so', () => {
+		const voice = anaAndBen(game('video'));
+		expect(talksView(voice, members, 'cat')?.others?.[0].people).toEqual(['ana', 'ben']);
+		for (const who of ['cat', 'sam', STORYTELLER]) {
+			expect(receives(voice, members, who, 'ana', 'video')).toBe(true);
+			expect(receives(voice, members, who, 'ana', 'audio')).toBe(false);
+		}
+		expect(receives(voice, members, 'ana', 'cat', 'video')).toBe(false);
 	});
 
 	it('lets someone ask to join a talk the table sees, and no hidden one', () => {
@@ -229,6 +243,64 @@ describe('private talks', () => {
 		const sat = members.map((m) => ({ ...m, seated: true }));
 		for (const roster of [sat, members.filter((m) => m.memberId !== 'sam')])
 			expect(settleTalks(voice, roster).talks![1].watching).toBeUndefined();
+	});
+
+	it('takes a player’s follower along, whom everyone is told of before they join', () => {
+		const people = members.map((m) => (m.memberId === 'sam' ? { ...m, along: 'ben' } : m));
+		const asked = act(game(), 'ana', { do: 'invite', members: ['ben'] });
+		expect(talksView(asked, people, 'ana')?.mine?.coming).toEqual(['sam']);
+		expect(talksView(asked, people, 'ben')?.invites?.[0].watching).toEqual(['sam']);
+		const joined = act(asked, 'ben', { do: 'join', talk: idOf(asked) });
+		const on = settleTalks(joined, people);
+		expect(hears(on, 'sam')).toEqual(['ana', 'ben']);
+		expect(talksView(on, people, 'ana')?.mine?.watching).toEqual(['sam']);
+		expect(talksView(on, people, 'ana')?.mine).not.toHaveProperty('coming');
+		expect(talksView(on, people, 'sam')).toMatchObject({ along: true, watching: idOf(on) });
+		// Where they go is the player's choice, not theirs.
+		const at = { id: 'talk-x', now: 1 };
+		expect(applyTalk(on, people, 'sam', { do: 'leave' }, at)).toBe(on);
+		expect(talksView(on, people, 'sam')).not.toHaveProperty('mayWatch');
+
+		// Ben goes back to Town, or no longer takes anyone along.
+		const gone = settleTalks(act(on, 'ben', { do: 'leave' }), people);
+		expect(hears(gone, 'sam')).toEqual(['ana', 'ben', 'cat', 'dev', STORYTELLER]);
+		expect(settleTalks(on, members).talks![0].watching).toBeUndefined();
+
+		// Nor with someone who blocked them.
+		const apart = { ...asked, apart: { sam: ['ana'] } };
+		expect(talksView(apart, people, 'ben')?.invites?.[0]).not.toHaveProperty('watching');
+		const without = act(apart, 'ben', { do: 'join', talk: idOf(apart) });
+		const talking = settleTalks(without, people);
+		expect(talking.talks![0].watching).toBeUndefined();
+		// Who blocked whom is kept only while there is a talk.
+		expect(talking.apart).toEqual({ sam: ['ana'] });
+		expect(act(talking, 'ben', { do: 'leave' })).not.toHaveProperty('apart');
+		expect(allToTown(talking)).not.toHaveProperty('apart');
+	});
+
+	it('tells someone who asks to join who watches, and who would come along with them', () => {
+		const quiet = anaAndBen();
+		const on = act(quiet, 'sam', { do: 'watch', talk: idOf(quiet) });
+		const seen = (voice: VoiceState, who: string, people = members) =>
+			talksView(voice, people, who)?.others?.[0].watching;
+		const asking = act(on, 'cat', { do: 'ask', talk: idOf(on) });
+		expect(seen(asking, 'cat')).toEqual(['sam']);
+		// Someone who didn't ask isn't told.
+		expect(seen(asking, 'dev')).toBeUndefined();
+
+		const people = [...members, { memberId: 'tia', seated: false, along: 'cat' }];
+		expect(seen(asking, 'cat', people)).toEqual(['sam', 'tia']);
+		expect(seen({ ...asking, apart: { tia: ['ben'] } }, 'cat', people)).toEqual(['sam']);
+	});
+
+	it('is left by going to a place, or back to Town from one', () => {
+		const talk = openRoom(anaAndBen(), 'porch', 'Porch');
+		const gone = moveTo(talk, members, 'ana', 'porch');
+		expect(gone.talks).toBeUndefined();
+		expect(roomOf(gone, 'ana')).toBe('porch');
+		expect(hears(gone, 'ben')).toEqual(['cat', 'dev', STORYTELLER]);
+		// Already in Town, so only the talk is left.
+		expect(moveTo(talk, members, 'ben', TOWN).talks).toBeUndefined();
 	});
 
 	it('ends at dusk, at dawn and when everyone is called back to Town', () => {

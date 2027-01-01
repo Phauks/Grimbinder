@@ -8,17 +8,16 @@
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import TextListField from '#lib/ui/primitives/TextListField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { picksFor } from './answer-kinds.ts';
+	import AnswerKindTiles from './AnswerKindTiles.svelte';
 	import { draftFor, rememberGame } from './ask-draft.svelte.ts';
 	import RulingPeople from './RulingPeople.svelte';
 	import {
 		cleanPicks,
 		cleanRulingText,
 		MAX_BOARD,
-		MAX_PICK,
-		MAX_PICKS,
 		MAX_QUESTION
 	} from '#lib/core/protocol/rulings/rulings-protocol.ts';
 	import { boardToSend, forumPost, gameFacts } from './rulings-text.ts';
@@ -31,7 +30,11 @@
 	const facts = $derived(gameFacts(game));
 	const board = $derived(boardToSend(game));
 	const tooBig = $derived(board.length > MAX_BOARD);
-	const picks = $derived(cleanPicks(draft.picks));
+	const picks = $derived(
+		cleanPicks(picksFor(draft.kind, game, { own: draft.own, withBoard: draft.grim && !tooBig }))
+	);
+	/** The seats or the script's characters would fill a post; its board isn't there to go with them. */
+	const toPost = $derived(draft.kind === 'yes-no' || draft.kind === 'list' ? (picks ?? []) : []);
 	let choosing = $state(false);
 	let posting = $state(false);
 	let busy = $state(false);
@@ -84,16 +87,7 @@
 		maxlength={MAX_QUESTION}
 		bind:value={draft.text}
 	/>
-	<TextListField
-		label={t('rulings.picks')}
-		values={draft.picks}
-		maxlength={MAX_PICK}
-		max={MAX_PICKS}
-		onChange={(values) => (draft.picks = values)}
-		rowLabel={(number) => t('rulings.pick', { number })}
-		removeLabel={(number) => t('rulings.pick.remove', { number })}
-		addLabel={t('rulings.pick.add')}
-	/>
+	<AnswerKindTiles {draft} {game} />
 	<Toggle
 		label={t('rulings.grim')}
 		description={t(tooBig ? 'rulings.grim.tooBig' : 'rulings.grim.line')}
@@ -140,7 +134,7 @@
 <LazyDialog
 	load={() => import('./RulingForumPost.svelte')}
 	bind:open={posting}
-	start={forumPost(draft.text, picks ?? [], facts)}
+	start={forumPost(draft.text, toPost, facts)}
 	onPosted={() => draft.clear()}
 />
 

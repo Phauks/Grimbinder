@@ -144,6 +144,8 @@ export interface RoomState extends SlowRoomState, StandInRoom {
 	schemaVersion?: number;
 	/** SHA-256 (hex) of the Storyteller's host key. */
 	hostKeyHash: string;
+	/** The one before it, when the room changed hands: that device is told so as it comes back. */
+	formerHost?: string;
 	/** The game whose public state is shown; a new game clears everyone's seat. */
 	gameId?: string;
 	public?: PublicGameState;
@@ -421,7 +423,7 @@ export function playerView(
 	if (travellers) view.travellerPick = travellers;
 	const nightInfo = nightInfoPlayerView(room, memberId);
 	if (nightInfo) view.nightInfo = nightInfo;
-	const standIn = standInView(room, memberId, Date.now());
+	const standIn = standInView(room, memberId, Date.now(), present);
 	if (standIn) view.standIn = standIn;
 	const role = memberRole(room, memberId);
 	if (role) view.role = role;
@@ -697,7 +699,7 @@ export function messageFits(length: number, type: string, host: boolean): boolea
 	if (type === 'voice-answer') return length <= MAX_HOST_MESSAGE_BYTES;
 	if (!host) return length <= MAX_MESSAGE_BYTES;
 	if (type === 'script') return length <= MAX_SCRIPT_BYTES;
-	if (type === 'grimoire') return length <= MAX_WHOLE_GAME_BYTES;
+	if (type === 'grimoire' || type === 'stand-in-grimoire') return length <= MAX_WHOLE_GAME_BYTES;
 	return length <= (GRIMOIRE_MESSAGES.includes(type) ? MAX_GRIMOIRE_BYTES : MAX_HOST_MESSAGE_BYTES);
 }
 

@@ -4,6 +4,7 @@
 	import {
 		CANCEL_HASH,
 		GAVE_HASH,
+		GAVE_LINK_HASH,
 		PAID_HASH,
 		THANKS_HASH,
 		type GiftsStatus,
@@ -14,6 +15,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -34,6 +36,13 @@
 	/** What it bought for friends (Trevor, 2026-12-24). */
 	let gifts = $state.raw<GiftsStatus>();
 	let showingGifts = $state(false);
+	/** The gift behind a link whose card shows: the one just paid for, or picked under Gifts. */
+	let carded = $state.raw<GiftsStatus['given'][number]>();
+	let showingCard = $state(false);
+	function showCard(gift: GiftsStatus['given'][number]): void {
+		carded = gift;
+		showingCard = true;
+	}
 	let sharing = $state(false);
 	let leaving = $state(false);
 
@@ -108,7 +117,11 @@
 		const paid = location.hash.startsWith(PAID_HASH);
 		const gave = location.hash.startsWith(GAVE_HASH);
 		const thanks = location.hash.startsWith(THANKS_HASH);
-		if (gave) toast(t('plans.gifts.paid'));
+		/** Our own id for a gift by link that was just paid for, whose card opens once it is there. */
+		let awaited = location.hash.startsWith(GAVE_LINK_HASH)
+			? location.hash.slice(GAVE_LINK_HASH.length).split('/')[0]
+			: undefined;
+		if (gave) toast(t(awaited ? 'plans.gifts.paidLink' : 'plans.gifts.paid'));
 		if (thanks) toast(t('support.paid'));
 		const cancels = location.hash === CANCEL_HASH;
 		if (paid || gave || thanks || cancels)
@@ -132,6 +145,11 @@
 			const newest = await payments.gifts().catch(() => undefined);
 			if (gone) return;
 			gifts = newest ?? gifts;
+			const ready = awaited && gifts?.given.find((gift) => gift.open?.order === awaited);
+			if (ready) {
+				awaited = undefined;
+				showCard(ready);
+			}
 			// The Pro it gives is the account's own.
 			if (thanks) await account.refresh().catch(() => undefined);
 			if (!waits.length) return;
@@ -280,7 +298,15 @@
 	bind:open={showingGifts}
 	given={gifts?.given ?? []}
 	onDone={(newest) => (gifts = newest)}
+	onCard={showCard}
 />
+{#if carded}
+	<LazyDialog
+		load={() => import('./GiftReadySheet.svelte')}
+		bind:open={showingCard}
+		gift={carded}
+	/>
+{/if}
 {#if status?.shared}
 	<SharePlanSheet bind:open={sharing} shared={status.shared} onDone={take} />
 {/if}

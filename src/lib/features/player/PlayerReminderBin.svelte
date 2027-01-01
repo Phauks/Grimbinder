@@ -46,6 +46,8 @@
 		characters: readonly Character[];
 		/** Characters the player guessed on any seat, or knows (a Traveller): first. */
 		guessed: readonly CharacterId[];
+		/** Those guesses are a followed player's (plan M235). */
+		theirs?: boolean;
 		/**
 		 * What the tray does with a finger: the Storyteller bank's own (tray-gestures.svelte.ts),
 		 * with this player's tokens (player-tray-places.ts). Its token in hand is `gestures.hand`.
@@ -67,6 +69,7 @@
 	let {
 		characters,
 		guessed,
+		theirs = false,
 		gestures,
 		town,
 		chip,
@@ -80,11 +83,11 @@
 	const lookup = $derived(new Map(characters.map((c) => [c.id, c])));
 	$effect(() => reminders.atPhase(now));
 
-	const CAPTIONS: Partial<Record<BankGroup, string>> = {
-		guesses: t('player.grim.yourGuesses'),
+	const CAPTIONS: Partial<Record<BankGroup, string>> = $derived({
+		guesses: theirs ? t('player.grim.theirGuesses') : t('player.grim.yourGuesses'),
 		reminders: t('player.grim.onTheScript'),
 		generic: '∞'
-	};
+	});
 	let query = $state('');
 	const items = $derived(playerBankItems(characters, guessed, reminders.tokens, query));
 	const groups = $derived(

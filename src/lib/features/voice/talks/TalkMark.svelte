@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '#lib/ui/icons/Icon.svelte';
+	import AwayMark from '../places/AwayMark.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import { talkName } from './talk-names.ts';
 
@@ -13,31 +13,7 @@
 		others: readonly string[];
 	}
 	let { call, others }: Props = $props();
+	const more = $derived(others.length > 1 ? ` +${others.length - 1}` : '');
 </script>
 
-<span class="mark" data-testid="talk-mark"
-	><Icon name="messages" />{talkName(call, others[0])}{others.length > 1
-		? ` +${others.length - 1}`
-		: ''}</span
->
-
-<style>
-	.mark {
-		position: absolute;
-		inset-block-start: -8%;
-		inset-inline-start: 50%;
-		translate: -50% 0;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.2em;
-		padding: 0.15em 0.55em;
-		border-radius: var(--radius-full);
-		background: var(--heading);
-		color: var(--surface);
-		font-size: 0.8rem;
-		font-weight: 700;
-		line-height: 1.3;
-		white-space: nowrap;
-		box-shadow: var(--shadow);
-	}
-</style>
+<AwayMark icon="messages" text="{talkName(call, others[0])}{more}" testid="talk-mark" />

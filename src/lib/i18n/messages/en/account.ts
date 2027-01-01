@@ -472,6 +472,11 @@ export const account = {
 		'An admin removed one of your Tabletop Simulator pictures because it breaks our terms. If you think that’s wrong, write to us.',
 	'account.notice.pictureRemovedText':
 		'An admin removed your picture because it breaks our terms. If you think that’s wrong, write to us.',
+	'account.notice.eventAdded': 'Your event is on the Events page',
+	'account.notice.eventAddedText': 'Thanks for suggesting {name}.',
+	'account.notice.eventDeclined': 'We didn’t add your event',
+	'account.notice.eventDeclinedText': '{name} isn’t on the Events page.',
+	'account.notice.eventSee': 'See it',
 	'account.notice.groupClosed': 'A group you were in was closed',
 	'account.notice.groupClosedText': '{name} was closed, and its chat and polls were deleted.',
 	'account.notice.reportActed': 'We acted on your report',

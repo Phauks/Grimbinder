@@ -46,7 +46,9 @@ import ph_broadcast_light from '~icons/ph/broadcast-light';
 import ph_bug_light from '~icons/ph/bug-light';
 import ph_butterfly_light from '~icons/ph/butterfly-light';
 import ph_calculator_light from '~icons/ph/calculator-light';
+import ph_calendar_dots_light from '~icons/ph/calendar-dots-light';
 import ph_calendar_plus_light from '~icons/ph/calendar-plus-light';
+import ph_calendar_star_light from '~icons/ph/calendar-star-light';
 import ph_camera_light from '~icons/ph/camera-light';
 import ph_camera_plus_light from '~icons/ph/camera-plus-light';
 import ph_campfire_light from '~icons/ph/campfire-light';
@@ -258,6 +260,7 @@ import ph_shuffle_light from '~icons/ph/shuffle-light';
 import ph_sidebar_simple_light from '~icons/ph/sidebar-simple-light';
 import ph_sign_in_light from '~icons/ph/sign-in-light';
 import ph_sign_out_light from '~icons/ph/sign-out-light';
+import ph_signpost_light from '~icons/ph/signpost-light';
 import ph_skull_light from '~icons/ph/skull-light';
 import ph_sliders_light from '~icons/ph/sliders-light';
 import ph_sliders_horizontal_light from '~icons/ph/sliders-horizontal-light';
@@ -381,7 +384,9 @@ const icons: IconMap = {
 	'ph:bug-light': ph_bug_light,
 	'ph:butterfly-light': ph_butterfly_light,
 	'ph:calculator-light': ph_calculator_light,
+	'ph:calendar-dots-light': ph_calendar_dots_light,
 	'ph:calendar-plus-light': ph_calendar_plus_light,
+	'ph:calendar-star-light': ph_calendar_star_light,
 	'ph:camera-light': ph_camera_light,
 	'ph:camera-plus-light': ph_camera_plus_light,
 	'ph:campfire-light': ph_campfire_light,
@@ -593,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-light': ph_sidebar_simple_light,
 	'ph:sign-in-light': ph_sign_in_light,
 	'ph:sign-out-light': ph_sign_out_light,
+	'ph:signpost-light': ph_signpost_light,
 	'ph:skull-light': ph_skull_light,
 	'ph:sliders-light': ph_sliders_light,
 	'ph:sliders-horizontal-light': ph_sliders_horizontal_light,

@@ -21,6 +21,7 @@ import { parseTownSound } from '#lib/core/sync/room-sound.ts';
 import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import type { PlanDoes } from '#lib/core/sync/slow-plans.ts';
 import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
+import type { FollowedNotes } from '#lib/core/sync/follow-notes.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { isForTheTable, type TableServerMessage } from '#lib/core/sync/room-table.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
@@ -59,6 +60,8 @@ import {
 	type OwnFile
 } from '#lib/core/sync/own-files.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
+
+const NO_NOTES: FollowedNotes = { notes: [], guesses: {} };
 
 export class RoomPlayer {
 	view = $state.raw<PlayerView>();
@@ -120,6 +123,17 @@ export class RoomPlayer {
 		return sent && { ...sent, grimoire: this.#whole(sent.grimoire) };
 	});
 	#nightGrimoire = $state.raw<{ id: string; grimoire: SharedGrimoire }>();
+	/**
+	 * The notes and guesses of the player this device follows, where they let it
+	 * (core/sync/follow-notes.ts): kept in memory alone, and none before they arrive.
+	 */
+	readonly followedNotes = $derived.by(() =>
+		this.view?.following?.shares.includes('notes') ? (this.#followedNotes ?? NO_NOTES) : undefined
+	);
+	#followedNotes = $state.raw<FollowedNotes>();
+	#askedNotes = false;
+	/** Times a follower's device asked for this player's notes (player/pass-notes.svelte.ts). */
+	notesWanted = $state(0);
 	/**
 	 * Times the Storyteller handed this phone's account the room (plan F14): each one opens
 	 * Room transfer with no code (JoinPanel).
@@ -236,6 +250,7 @@ export class RoomPlayer {
 						);
 					}
 					this.view = asFollowed(m);
+					this.#askNotes();
 					news.saw(!!m.public?.slow);
 					noteSlowRoom(code, !!m.public?.slow);
 					if (joining && m.me?.name) {
@@ -290,8 +305,14 @@ export class RoomPlayer {
 				} else if (m.type === 'town-sound') {
 					const command = parseTownSound(m);
 					if (command) this.sounds.hear(command);
+				} else if (m.type === 'stand-in-refused') {
+					toast(t('room.standIn.adults'));
 				} else if (m.type === 'follow-refused') {
 					toast(t('room.follow.refused'));
+				} else if (m.type === 'follow-notes') {
+					if (this.followedNotes) this.#followedNotes = m.notes;
+				} else if (m.type === 'follow-notes-wanted') {
+					this.notesWanted++;
 				} else if (m.type === 'transfer-offer') {
 					this.transferOffers++;
 				} else if (m.type === 'message-delivered') {
@@ -303,6 +324,7 @@ export class RoomPlayer {
 			},
 			() => {
 				this.#lastLook = undefined;
+				this.#askedNotes = false;
 				void this.sendLook();
 				this.#sendShowing();
 				news.opened();
@@ -326,6 +348,15 @@ export class RoomPlayer {
 			stopListening();
 			news.stop();
 		};
+	}
+
+	/** The room keeps no notes, so a follower's device asks the player's; they go when it may not. */
+	#askNotes(): void {
+		if (!this.followedNotes) {
+			this.#followedNotes = undefined;
+			this.#askedNotes = false;
+		} else if (!this.#askedNotes)
+			this.#askedNotes = this.#socket.send({ type: 'follow-notes-wanted' });
 	}
 
 	/** No name in this room yet: the Profile's name goes, once. */

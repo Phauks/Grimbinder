@@ -138,7 +138,7 @@ People can choose to cover the payment fees, which is a second, higher price for
 
 A plan shared by 4 people (`src/lib/core/payments/shared-plan.ts`) is two more prices, $14.00 a month and $140.00 a year ($15.39 and $151.02 with the fees covered), named with how many it is for: `monthly-4=price_.../price_...,yearly-4=price_.../price_...`. Left out, it isn't offered. Whoever pays chooses the friends on it, up to 9 times in 30 days, and Pro ends for them with the plan. It has no free trial and can't be a gift.
 
-Pro for a friend (`src/lib/core/payments/gifts.ts`) is one payment at the same plan's price, so it needs no price of its own. `STRIPE_GIFT_FEES` is what Stripe takes from it, `6.4%+30`: the same without the 0.7% for subscriptions. Left out, covering the fees isn't offered on gifts.
+Pro for a friend (`src/lib/core/payments/gifts.ts`) is one payment at the same plan's price, so it needs no price of its own. `STRIPE_GIFT_FEES` is what Stripe takes from it, `6.4%+30`: the same without the 0.7% for subscriptions. Left out, covering the fees isn't offered on gifts. A gift by email or as a link (`src/lib/core/payments/open-gifts.ts`) is the same payment: it waits for whoever opens its link first, `/your-gift#...`, and Stripe is never told the address.
 
 Supporting the app (`src/lib/core/payments/support.ts`, the Support page) is one more monthly price for each amount, named with it in dollars: `support-10=price_...,support-25=price_...,support-50=price_...`. The amount at Stripe must be the one in the name, or it isn't offered. Giving once is one payment for any amount on the product of the first of them, handled as a gift to oneself. Left out, neither can be paid for.
 
@@ -166,13 +166,15 @@ Removing the secrets stops new posts and hides the settings.
 
 ## Twitch
 
-A streamer connects their Twitch channel on Extensions, and their own device does the rest (`src/lib/features/twitch/`): it reads chat, counts who viewers think is evil and sends the room only the totals, answers `!script`, and runs predictions and stream markers. No server of ours holds a Twitch key. It is listed for admins only until `TWITCH_OPEN` (`src/lib/core/twitch/open.ts`) is true.
+A streamer connects their Twitch channel on Extensions, and their own device does the rest (`src/lib/features/twitch/`): it reads chat, counts who viewers think is evil and sends the room only the totals, answers `!script`, and runs predictions and stream markers. No server of ours keeps a Twitch key. It is listed for admins only until `TWITCH_OPEN` (`src/lib/core/twitch/open.ts`) is true.
 
 To turn it on:
 
 1. On [Twitch's developer console](https://dev.twitch.tv/console/apps), register an application (the account needs two-factor sign-in). Its redirect URL is `https://<the app's address>/extensions/twitch` and its client type is Public, which has no secret.
 2. Put its Client ID in `TWITCH_CLIENT_ID` (`src/lib/core/twitch/open.ts`). It is public.
 3. Try it on a real channel, then set `TWITCH_OPEN` with the privacy policy's lines about Twitch.
+
+The viewer panel on a channel is an extension of its own on Twitch: `programs/twitch-panel/README.md`. Extensions says nothing of it until `TWITCH_PANEL_ID` is set.
 
 ## Build info and issue reports
 
@@ -187,6 +189,8 @@ The main game is one file, `src/lib/core/data/games/last-orders.game.json`, in t
 ## News
 
 Admins write the News page (`/news`) in the app, with no release: + on the page adds a post, which goes live now, on a date, or not yet. The posts are one file, `news/posts.json`, and their videos, captions and pictures sit under `news/file/`, all in the `grim-games-build-files` bucket (`worker/news/`). A scheduled post shows once its time has passed, checked as the page is read, so there is no timer. Replacing or removing a post's file deletes the old one; one that was sent and never saved in a post stays in the bucket. Previews have no bucket, so no news.
+
+The Events page (`/events`) lists conventions and other events people run outside the app. Anyone signed in suggests one, and it waits at the top of the page for an admin, who presses Add, Edit or Decline. What an admin adds shows at once. The events are one file, `events/events.json`, and their logos and pictures sit under `events/picture/`, in the same bucket (`worker/events/`). An event leaves the list once it is over, and the nightly job deletes it with its pictures, as it does a suggestion that waited 90 days.
 
 ## Licence
 

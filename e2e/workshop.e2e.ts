@@ -936,6 +936,8 @@ test('a background is tried on its page, then used on the board from the Library
 test('anyone reports an item, an admin hides it, its author takes it down by typing its name', async ({
 	browser
 }, testInfo) => {
+	// Three people sign in: 14 s on its own, and past 30 on a busy runner.
+	test.slow();
 	const author = await signedIn(browser, 'reported');
 	const name = `Loud Wolves ${Date.now() % 100000}`;
 	const published = await post(author.page, '/api/workshop/publish', { ...game, name });

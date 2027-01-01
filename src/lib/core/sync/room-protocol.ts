@@ -17,6 +17,8 @@ import type { SoundFor, TownSoundCommand } from './room-sound.ts';
 import type { FeedbackView } from './room-feedback.ts';
 import type { Guess, GuessResult } from './room-guesses.ts';
 import type { StandInView } from './room-stand-in.ts';
+import type { FollowShare, Span } from './room-follow.ts';
+import type { FollowedNotes } from './follow-notes.ts';
 import type { SlowGame } from './slow-game.ts';
 import type { PlanMessage } from './slow-plans.ts';
 import type { SlowStage } from './slow-stage.ts';
@@ -180,9 +182,15 @@ export type ClientMessage =
 	| { type: 'follow'; seatId?: SeatId }
 	/** A seated player lets spectators follow them, or no longer does. */
 	| { type: 'followers'; on: boolean }
+	/** That player chooses whether their followers get one part of theirs (`FollowShare`). */
+	| { type: 'follower-share'; what: FollowShare; on: boolean }
+	/** Their notes and guesses, for the followers who get them (follow-notes.ts). */
+	| { type: 'follow-notes'; notes: FollowedNotes }
+	/** A follower's device asks for those, as the room keeps none. */
+	| { type: 'follow-notes-wanted' }
 	/** That player sends one follower away, by member id. */
 	| { type: 'follower-stop'; memberId: string }
-	/** A slow game's Storyteller is away: this spectator offers to run it, or no longer does. */
+	/** The Storyteller is away: this person offers to run the game, or no longer does. */
 	| { type: 'stand-in'; on: boolean }
 	/** A player agrees to the one of this name running it, or no longer does (room-stand-in.ts). */
 	| { type: 'stand-in-agree'; to: string; on: boolean }
@@ -316,6 +324,11 @@ export type ClientMessage =
 	| { type: 'grim-viewers'; members: string[] }
 	/** The whole grimoire, for admins watching from Live games and a transfer bringing it. */
 	| { type: 'grimoire'; grimoire: SharedGrimoire }
+	/**
+	 * The grimoire for whoever the players choose while the Storyteller is away (room-stand-in.ts):
+	 * kept and shown to nobody. In a game played in an evening, without the Storyteller's notes.
+	 */
+	| { type: 'stand-in-grimoire'; grimoire: SharedGrimoire }
 	/** The grimoire as the members with Grim view get it: what the Storyteller chose to share. */
 	| { type: 'grim-view'; grimoire: SharedGrimoire }
 	/** The game `gameId` is over (protocol 2). */
@@ -513,7 +526,8 @@ export interface PlayerView {
 	following?: FollowedView;
 	mayFollow?: SeatId[]; // The seats this spectator may choose to follow.
 	followers?: boolean; // This player lets spectators follow them; absent where nobody may.
-	/** A slow game's Storyteller has been away too long (room-stand-in.ts). */
+	followerShares?: FollowShare[]; // What they let those who do have, beside it.
+	/** The Storyteller has been away too long (room-stand-in.ts). */
 	standIn?: StandInView;
 	/**
 	 * The game that ended, for the feedback a phone sends on it. It stays while the Storyteller
@@ -579,6 +593,7 @@ export interface FollowSeen {
 	seatId?: SeatId; // The player's, while they are followed.
 	since: number;
 	until?: number;
+	reads?: Span[]; // When they read the player's private messages.
 }
 
 /** A followed player's own part of the game, for their follower to see (room-follow.ts). */
@@ -591,6 +606,7 @@ export interface FollowedView extends Pick<
 	name?: string;
 	/** Since when they are followed (epoch ms, the room's clock). */
 	since: number;
+	shares: FollowShare[]; // What the player lets them have.
 }
 
 /**
@@ -676,6 +692,10 @@ export type ServerMessage =
 	| { type: 'grimoire-wanted'; on: boolean }
 	/** To a spectator: they can't follow the player they chose (worker/room-follow.ts). */
 	| { type: 'follow-refused' }
+	/** To a follower: the player's notes and guesses as they are now (follow-notes.ts). */
+	| { type: 'follow-notes'; notes: FollowedNotes }
+	/** To a followed player's device: a follower who gets those has none yet. */
+	| { type: 'follow-notes-wanted' }
 	/** To a device taking over: the code is right, and this comes with the room. */
 	| { type: 'transfer'; details: TransferDetails }
 	/** To a device taking over: wrong code, or no transfer open (`triesLeft` 0). */
@@ -703,6 +723,8 @@ export type ServerMessage =
 	| { type: 'transfer-offer' }
 	/** To the Storyteller's device: that friend can't be handed the room (gone, or not a friend). */
 	| { type: 'transfer-offer-refused' }
+	/** To a device that offered to run a game in Public games: only an adult's account may. */
+	| { type: 'stand-in-refused' }
 	/**
 	 * To the phone that sent a message to the Storyteller: whether the room took it (Trevor,
 	 * 2026-10-28). Says nothing of what was sent; older apps ignore it.

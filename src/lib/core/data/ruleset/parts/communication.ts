@@ -16,6 +16,14 @@ export type NightWay = (typeof NIGHT_WAYS)[number];
 export const PRIVATE_WITH = ['none', 'neighbours', 'anyone'] as const;
 export type PrivateWith = (typeof PRIVATE_WITH)[number];
 
+/**
+ * What people outside a private talk or a place see of those in it (Trevor, 2026-12-31: "controls
+ * on what information is shared for those outside private rooms"): their cameras without sound,
+ * who they are, or nothing.
+ */
+export const SEEN_OUTSIDE = ['video', 'shown', 'hidden'] as const;
+export type SeenOutside = (typeof SEEN_OUTSIDE)[number];
+
 const channel = (what: string) =>
 	about(
 		`${what}: \`open\`, with everyone in the same room; \`call\`, only the people in the Storyteller's call; or \`off\`.`,
@@ -38,10 +46,17 @@ const phase = (when: string) =>
 
 const talks = (when: string) =>
 	about(
-		`Private talks ${when}, where players talk apart in the call: \`shown\`, everyone sees who is talking; \`hidden\`, only the Storyteller does; or \`off\` (the default).`,
+		`Private talks ${when}, where players talk apart in the call: \`video\`, everyone sees their cameras without sound; \`shown\`, who is talking; \`hidden\`, only the Storyteller does; or \`off\` (the default).`,
 		worded(
-			{ names: { shown: 'Everyone sees who is talking', hidden: 'Hidden', off: 'Off' } },
-			oneOf(['shown', 'hidden', 'off'])
+			{
+				names: {
+					video: 'Everyone sees them, without sound',
+					shown: 'Everyone sees who is talking',
+					hidden: 'Hidden',
+					off: 'Off'
+				}
+			},
+			oneOf([...SEEN_OUTSIDE, 'off'])
 		)
 	);
 
@@ -53,6 +68,21 @@ export const COMMUNICATION = gamePart(
 			night: phase('at night'),
 			talksDay: opt(talks('by day')),
 			talksNight: opt(talks('at night')),
+			placesSeen: opt(
+				about(
+					'What others see of people in one of the places besides Town: `video`, their cameras without sound; `shown`, who is there (the default); or `hidden`, only the Storyteller sees.',
+					worded(
+						{
+							names: {
+								video: 'Everyone sees them, without sound',
+								shown: 'Everyone sees who is there',
+								hidden: 'Hidden'
+							}
+						},
+						oneOf(SEEN_OUTSIDE)
+					)
+				)
+			),
 			nightChoices: opt(
 				about(
 					'What the Storyteller may change about talking at night: any of `voice`, `video`, `chat`, `private` and `talks` the game has. Left out, all; an empty list, none.',

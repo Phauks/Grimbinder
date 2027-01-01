@@ -147,7 +147,6 @@
 {#snippet paneBody(only?: PaneView)}
 	<StorytellerPane
 		{only}
-		atTop={!beside && !boxHeight}
 		game={grimoire.open}
 		run={(command) => grimoire.run(command)}
 		{day}

@@ -28,6 +28,7 @@ import * as requests from './requests.ts';
 import { recordsBetween } from './usage/reported.ts';
 import type { AccountRecord } from '../src/lib/core/protocol/admin/usage-protocol.ts';
 import { addLine, ADMIN_LOG_TABLE, dropLines, readLines } from './admin-log.ts';
+import * as openGifts from './payments/open-gifts.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
 import * as opened from './open-reports.ts';
@@ -135,6 +136,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		this.sql.exec(trials.TRIAL_RECORD_TABLES);
+		this.sql.exec(openGifts.OPEN_GIFT_TABLE);
 		pictures.openPictureTables(this.sql);
 		// Gifts of Pro not paid for yet when their buyer's account went, by our own random id for
 		// the order and nothing else, for a month (account/delete.ts, payments/gifts.ts).
@@ -236,6 +238,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	 */
 	async forget(userId: string): Promise<void> {
 		trials.endTrial(this.sql, userId);
+		openGifts.forgetInOpenGifts(this.sql, userId);
 		this.sql.exec(
 			`DELETE FROM reports WHERE user_id = ?
 			 AND (kind NOT IN ('workshop', 'removal') OR status IN ('done', 'declined'))`,
@@ -497,6 +500,54 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 
 	async dropLeftGifts(before: number): Promise<void> {
 		this.sql.exec('DELETE FROM gift_left WHERE at < ?', before);
+	}
+
+	async orderOpenGift(gift: openGifts.NewOpenGift): Promise<void> {
+		openGifts.orderOpenGift(this.sql, gift);
+	}
+
+	async openGiftPaid(order: string, id: string, months: number): Promise<void> {
+		openGifts.openGiftPaid(this.sql, order, id, months);
+	}
+
+	async openGiftByOrder(order: string): Promise<openGifts.OpenGift | undefined> {
+		return openGifts.openGiftByOrder(this.sql, order);
+	}
+
+	async openGiftBySecret(secret: string): Promise<openGifts.OpenGift | undefined> {
+		return openGifts.openGiftBySecret(this.sql, secret);
+	}
+
+	async openGiftsFrom(giverId: string): Promise<openGifts.OpenGift[]> {
+		return openGifts.openGiftsFrom(this.sql, giverId);
+	}
+
+	async useOpenGift(secret: string, account: string): Promise<openGifts.OpenGift | undefined> {
+		return openGifts.useOpenGift(this.sql, secret, account);
+	}
+
+	async endOpenGift(order: string): Promise<string | undefined> {
+		return openGifts.endOpenGift(this.sql, order);
+	}
+
+	async takeGiftEmail(order: string, first: boolean): Promise<openGifts.OpenGift | undefined> {
+		return openGifts.takeGiftEmail(this.sql, order, first);
+	}
+
+	async giftEmailSent(order: string): Promise<void> {
+		openGifts.giftEmailSent(this.sql, order);
+	}
+
+	async friendMessage(order: string): Promise<string> {
+		return openGifts.friendMessage(this.sql, order);
+	}
+
+	async dropFriendMessage(order: string): Promise<void> {
+		openGifts.dropFriendMessage(this.sql, order);
+	}
+
+	async dropOldOpenGifts(before: number): Promise<void> {
+		openGifts.dropOldOpenGifts(this.sql, before);
 	}
 
 	async addLog(line: StoredLogLine): Promise<void> {

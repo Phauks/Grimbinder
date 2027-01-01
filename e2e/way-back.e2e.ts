@@ -31,6 +31,7 @@ test.afterEach(() => expect(missed).toEqual([]));
 const ANY_ID: Record<string, string> = {
 	'/campaigns/[campaignId]': '/campaigns/none',
 	'/developers/[call]': '/developers/open-games',
+	'/events/[id]': '/events/none',
 	'/news/[id]': '/news/none',
 	'/forum/[n]': '/forum/1',
 	'/forum/request/[id]': '/forum/request/1',
@@ -50,7 +51,7 @@ const ANY_ID: Record<string, string> = {
 	'/surveys/[id]': '/surveys/none',
 	'/recap/[id]': '/recap/none',
 	'/recordings/[id]': '/recordings/none',
-	'/rooms/[id]': '/rooms/none',
+	'/spaces/[id]': '/spaces/none',
 	'/town/[code]': '/town/000000',
 	'/towns/[groupId]': '/towns/none',
 	'/towns/[groupId]/draw': '/towns/none/draw',
@@ -130,7 +131,7 @@ async function startGame(page: Page): Promise<string> {
 
 test('an old address opens the page where it is now, with its hash', async ({ page }) => {
 	await page.goto('/room-map');
-	await expect(page).toHaveURL(/\/rooms$/);
+	await expect(page).toHaveURL(/\/spaces$/);
 	await page.goto('/scripts#kind=theme');
 	await expect(page).toHaveURL(/\/workshop\/search#kind=theme$/);
 	await expectItsName(page, '/workshop/search');

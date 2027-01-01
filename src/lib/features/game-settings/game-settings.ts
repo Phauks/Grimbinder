@@ -19,6 +19,7 @@ import {
 import {
 	cleanNightChoices,
 	cleanPrivateWith,
+	cleanSeen,
 	type TalkChoices
 } from '#lib/core/sync/night-talk.ts';
 import { parseSlowGame, type SlowGame } from '#lib/core/sync/slow-game.ts';
@@ -42,6 +43,11 @@ export interface GameSettings extends TalkChoices {
 	phoneVotes?: boolean;
 	/** Calling the town opens the day's nominations on players' devices too. */
 	nominationsWithTown: boolean;
+	/**
+	 * Played online, the players may choose someone to run the game once its Storyteller has been
+	 * away for a few minutes (core/sync/room-stand-in.ts). A slow game has its own (`slow`).
+	 */
+	standIn: boolean;
 	/** The day timer's starting seconds per living player. */
 	timerPerPlayer: number;
 	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
@@ -74,6 +80,7 @@ export function settingsFrom(prefs: Preferences): GameSettings {
 		setupForPlayers: prefs.setupForPlayers,
 		dayForPlayers: prefs.dayForPlayers,
 		nominationsWithTown: prefs.nominationsWithTown,
+		standIn: prefs.standIn,
 		timerPerPlayer: prefs.timerPerPlayer,
 		timerMinutes: prefs.timerMinutes,
 		timerShowTime: prefs.timerShowTime,
@@ -91,7 +98,8 @@ export function asPreferences(
 	prefs: Preferences
 ): Partial<Preferences> {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- one game's own, never Settings'
-	const { trackNominations, narrated, slow, phoneVotes, atNight, privateWith, ...rest } = change;
+	const { trackNominations, narrated, slow, phoneVotes, atNight, privateWith, seen, ...rest } =
+		change;
 	return {
 		...rest,
 		...(trackNominations === undefined
@@ -108,6 +116,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 	const seconds = r.timerPerPlayer;
 	const atNight = cleanNightChoices(r.atNight);
 	const privateWith = cleanPrivateWith(r.privateWith);
+	const seen = cleanSeen(r.seen);
 	const slow = parseSlowGame(r.slow);
 	return {
 		trackNominations: bool(r.trackNominations, fallback.trackNominations),
@@ -118,7 +127,9 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 		...(typeof r.phoneVotes === 'boolean' ? { phoneVotes: r.phoneVotes } : {}),
 		...(atNight ? { atNight } : {}),
 		...(privateWith ? { privateWith } : {}),
+		...(seen ? { seen } : {}),
 		nominationsWithTown: bool(r.nominationsWithTown, fallback.nominationsWithTown),
+		standIn: bool(r.standIn, fallback.standIn),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&
 			(seconds as number) >= DAY_SECONDS_PER_ALIVE_MIN &&

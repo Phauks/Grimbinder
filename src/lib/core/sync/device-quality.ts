@@ -41,7 +41,7 @@ export function enough(
 }
 
 /** What keeps a picture from being larger. `call`: where the call runs. */
-export type Held = DevicePart | 'browser' | 'blur' | 'call';
+export type Held = DevicePart | 'browser' | 'blur' | 'centre' | 'call';
 
 export interface Quality {
 	lines: Lines;
@@ -49,18 +49,22 @@ export interface Quality {
 	held?: Held;
 }
 
-/** What else holds a picture back: the most lines where the call runs, and a blurred background. */
+/** What else holds a picture back: the most lines where the call runs, and what is done to it. */
 export interface Around {
 	people: number;
 	call?: Lines;
+	/** The background is blurred. */
 	blur?: boolean;
+	/** The face is kept in the middle. */
+	centre?: boolean;
 }
 
 function heldAt(found: DeviceFound, lines: Lines, around: Around): Held | undefined {
 	if (around.call !== undefined && around.call < lines) return 'call';
 	const part = DEVICE_PARTS.find((one) => enough(found, one, lines, around.people) === false);
 	if (part) return part === 'processor' && found.processor === 'unknown' ? 'browser' : part;
-	return around.blur && lines > 720 ? 'blur' : undefined;
+	if (lines <= 720) return undefined;
+	return around.blur ? 'blur' : around.centre ? 'centre' : undefined;
 }
 
 /** The most lines this device's own picture has in a call, once everything was tested. */

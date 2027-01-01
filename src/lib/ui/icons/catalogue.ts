@@ -109,6 +109,8 @@ export const ICON_SLOTS = {
 	recordingPause: { label: 'Pause recording', choices: ['ph:pause', 'ph:pause-circle'] },
 	/** A scheduled game into the person's own calendar (plan M171). */
 	calendarAdd: { label: 'Add to calendar', choices: ['ph:calendar-plus'], later: true },
+	/** Conventions and other events outside the app (plan M229). */
+	events: { label: 'Events', choices: ['ph:calendar-star', 'ph:calendar-dots'] },
 	alerts: { label: 'Game alerts', choices: ['ph:bell'] },
 	follow: { label: 'Follow', choices: ['ph:user-plus'] },
 	home: { label: 'Home', choices: ['ph:house', 'ph:house-simple'] },
@@ -348,12 +350,14 @@ export const ICON_SLOTS = {
 	rotateClockwise: { label: 'Rotate clockwise', choices: ['ph:arrow-arc-right'] },
 	spread: { label: 'Distribute', choices: ['ph:circle-dashed', 'ph:dots-three-circle'] },
 	/** The room map (plan M105): seat spots and blockers. */
-	roomMap: { label: 'Room map', choices: ['ph:map-trifold', 'ph:armchair'] },
+	roomMap: { label: 'Space map', choices: ['ph:map-trifold', 'ph:armchair'] },
 	seatSpot: { label: 'Seat spot', choices: ['ph:map-pin', 'ph:user-circle-plus'] },
 	blocker: { label: 'Blocker', choices: ['ph:square', 'ph:rectangle'] },
 	drawOutline: { label: 'Draw a blocker', choices: ['ph:polygon', 'ph:pencil-simple-line'] },
 	/** The room before a game, where people gather (Trevor, 2026-12-22). */
 	room: { label: 'Room', choices: ['ph:door-open', 'ph:armchair'] },
+	/** Places to talk apart by day (plan M231). */
+	places: { label: 'Rooms by day', choices: ['ph:signpost', 'ph:map-pin'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
 	/** Sites a profile's links lead to (Trevor, 2026-12-23), each by its own mark. */
@@ -370,6 +374,8 @@ export const ICON_SLOTS = {
 	siteGithub: { label: 'GitHub', choices: ['ph:github-logo'], later: true },
 	/** The other services the app works with (Trevor, 2026-12-31). */
 	extensions: { label: 'Extensions', choices: ['ph:puzzle-piece', 'ph:plug'] },
+	/** Playing online, not round one table (Trevor, 2027-01-01). */
+	online: { label: 'Online', choices: ['ph:globe-simple', 'ph:globe'], later: true },
 	/** A link to any other site. */
 	website: { label: 'Website', choices: ['ph:globe-simple'], later: true },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

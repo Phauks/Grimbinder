@@ -12,6 +12,7 @@
 		"scripts/*.ts",
 		"programs/call-host/window/main.ts!",
 		"programs/call-host/window/vite.config.ts",
+		"programs/twitch-panel/{viewer,config}.ts!",
 		"scripts/lint/*.js",
 		"e2e/**/*.ts"
 	],
@@ -23,7 +24,8 @@
 		"!worker/testing/**!",
 		"scripts/**/*.{ts,js}",
 		"e2e/**/*.ts",
-		"programs/call-host/window/*.{ts,svelte}!"
+		"programs/call-host/window/*.{ts,svelte}!",
+		"programs/twitch-panel/!(vite.config).ts!"
 	],
 	// Written by `npm run cf-typegen` when the Worker is checked.
 	"ignoreUnresolved": ["./worker-configuration.d.ts"],

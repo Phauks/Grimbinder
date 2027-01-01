@@ -45,6 +45,7 @@ import { isAdmin, type AdminsEnv } from '../admins.ts';
 import type { BookEnv } from '../friends/routes.ts';
 import { followShared } from '../friends/shared-plan.ts';
 import { noStore, text } from '../http.ts';
+import type { LimitsEnv } from '../rate-limits.ts';
 import type { ReportBoxEnv } from '../report-box.ts';
 import {
 	creditAfterMoneyBack,
@@ -53,6 +54,7 @@ import {
 	publicCredits
 } from './credits.ts';
 import { handleGifts, takeGiftNotice } from './gifts.ts';
+import { handleOpenGift } from './open-gift-routes.ts';
 import { adminsOnly, onSale, paymentProviders, type PaymentEnv } from './providers.ts';
 import { changeShared, sharedOf } from './shared.ts';
 import { settleTrial, trialOffer, type TrialEnv } from './trials.ts';
@@ -63,7 +65,8 @@ export type PaymentRoutesEnv = AccountEnv &
 	TrialEnv &
 	EmailEnv &
 	ReportBoxEnv &
-	BookEnv & { PAYMENT_STARTS?: RateLimit };
+	LimitsEnv &
+	BookEnv & { PAYMENT_STARTS?: RateLimit; PROMO_TRIES: RateLimit };
 
 /** More than any provider's notice; Stripe's are a few KB. */
 const MAX_NOTICE_BYTES = 256_000;
@@ -98,6 +101,8 @@ export async function handlePayments(
 		}
 		const credits = await publicCredits(request, env, url);
 		if (credits) return credits;
+		const openGift = await handleOpenGift(request, env, url);
+		if (openGift) return openGift;
 		return await handleAccountPayments(request, env, url, providers);
 	} catch (error) {
 		// A provider that gets an error sends its notice again later.

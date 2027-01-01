@@ -220,8 +220,8 @@ export const GROUPED: Record<string, Command> = {
 	'Player.getPlayers': people,
 	'Player.getSpectators': () => [],
 	'Player.getColors': () => [...SEAT_COLORS, 'Grey', 'Black'],
-	'Player.getAvailableColors': (host) =>
-		host.world.colors.filter((name) => !host.world.seatOf(name)),
+	// Every colour that can be sat at here, taken or not.
+	'Player.getAvailableColors': (host) => host.world.colors,
 
 	'JSON.encode': (_host, [value]) => JSON.stringify(plain(value)) ?? '',
 	'JSON.encode_pretty': (_host, [value]) => JSON.stringify(plain(value), null, 2) ?? '',
@@ -346,6 +346,7 @@ export function runCommand(host: CommandHost, name: string, args: LuaValue[]): L
 		}
 		if (!thing) {
 			// One that has gone answers nothing, as makers' own checks for it expect.
+			if (command === 'isDestroyed') return true;
 			return command === 'getGUID' ? first.guid : undefined;
 		}
 		if (command === 'set') {

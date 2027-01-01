@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { TransferDetails } from '#lib/core/sync/room.ts';
 	import { TRANSFER_CODE_LENGTH } from '#lib/core/sync/room-transfer.ts';
@@ -9,10 +7,8 @@
 	import CodeField from '#lib/ui/primitives/CodeField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
-	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import { RoomClaim } from './room-transfer.svelte.ts';
+	import { RoomClaim, takeRoom } from './room-transfer.svelte.ts';
 
 	/**
 	 * Room transfer, the side taking over (Trevor, 2026-10-28): on Join game, with the room code
@@ -28,11 +24,9 @@
 		open: boolean;
 		roomCode: string;
 		offered?: boolean;
-		/** The players chose this device while the Storyteller is away (room-stand-in.ts). */
-		standIn?: boolean;
 	}
 
-	let { open = $bindable(), roomCode, offered = false, standIn = false }: Props = $props();
+	let { open = $bindable(), roomCode, offered = false }: Props = $props();
 
 	let code = $state('');
 	let claim = $state.raw<RoomClaim>();
@@ -57,18 +51,8 @@
 	}
 
 	async function take() {
-		if (!claim) return;
-		try {
-			const gameId = await claim.take();
-			open = false;
-			const to = gameId ? resolve('/game/[gameId]', { gameId }) : resolve('/new-game');
-			// Taken over from a player's screen (plan F14): its leave guard doesn't ask, as
-			// this device runs the room now.
-			leaveWithoutAsking(() => void goto(to));
-		} catch {
-			// A turned-down or refused ask says so on the status line.
-			if (!claim.problem) toast(t('room.transfer.takeFailed'));
-		}
+		// A turned-down or refused ask says so on the status line.
+		if (claim && (await takeRoom(claim))) open = false;
 	}
 
 	const problem = $derived(claim?.problem);
@@ -85,7 +69,7 @@
 		}}
 	>
 		{#if offered}
-			<p class="offered">{t(standIn ? 'room.standIn.yours' : 'room.transfer.offeredTo')}</p>
+			<p class="offered">{t('room.transfer.offeredTo')}</p>
 		{:else}
 			<label for="transfer-code">{t('room.transfer.code')}</label>
 			<CodeField
