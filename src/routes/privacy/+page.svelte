@@ -329,8 +329,14 @@
 				which of the two you are in.
 			</li>
 			<li>
-				A room is deleted when the Storyteller closes it, or 24 hours after it was last used. A slow
-				game's room is deleted 14 days after it was last used.
+				A room is deleted when the Storyteller closes it, or 24 hours after it was last used (14
+				days for a slow game). If its game had begun and isn't finished, the room keeps only that
+				game, for 30 days after it was last used, so your group can go on with it: names and seats,
+				the table with the cards people hold, the hidden parts of a game with no Storyteller, and
+				the script with its art and sounds. Chat, profiles, pictures of players and any copy of the
+				grimoire are deleted first. Only devices that were in the game can open it. Leaving the room
+				takes your name out, and deleting your account doesn't, because by then the room no longer
+				knows whose it was.
 			</li>
 			<li>The room code appears in our request logs; the room's contents don't.</li>
 			<li>

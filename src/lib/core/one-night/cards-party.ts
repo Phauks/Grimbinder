@@ -274,5 +274,6 @@ export const cardParty = (rules: NightRules): CardParty => ({
 	act: (game, by, action, _random, now) => cardAct(game, by, action, now),
 	seatView: (game, seat) => cardSeatView(game, seat),
 	tableView: (game, now) => cardTableView(game, now),
+	over: (game) => game.phase === 'done',
 	waitingOn: (game) => nightWaitingOn(game)
 });

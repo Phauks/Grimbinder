@@ -361,5 +361,6 @@ export const askParty = (rules: AskRules): AskParty => ({
 	act: askAct,
 	seatView: askSeatView,
 	tableView: askTableView,
+	over: ({ game }) => game.round.phase === 'done',
 	waitingOn: (table) => askWaitingOn(table)
 });
