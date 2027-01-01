@@ -6,7 +6,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 </script>
 
-<!-- What other people's apps can do with ours; the calls themselves are on Developers. -->
+<!-- What other people's apps can do with ours; the calls themselves are on Developer API. -->
 <PageSection title={t('extensions.own.title')}>
 	<FactList
 		facts={[
@@ -15,7 +15,7 @@
 		]}
 	/>
 	<div class="row">
-		<Button variant="accent" icon="api" href={resolve('/developers')}
+		<Button variant="accent" icon="api" href={resolve('/developer-api')}
 			>{t('developers.title')}</Button
 		>
 		<Button icon="account" href={resolve('/account/api-keys')}>{t('developers.keys')}</Button>

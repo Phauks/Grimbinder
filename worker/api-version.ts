@@ -24,29 +24,40 @@ const CALLS = ALL_API_CALLS.flatMap(({ calls }) => calls).map(({ method, path, o
 	)
 }));
 
-/**
- * The request as the app's own routes take it, when it is for a versioned address; an answer when
- * that address has no such call; undefined for every other address.
- */
+/** A request for a versioned address. */
+interface Versioned {
+	/** The request as the app's own routes take it, or why it isn't taken. */
+	request: Request | Response;
+	/**
+	 * Any site's page may read the answer: the call needs no key and was sent none. A page that
+	 * sends a key asks first (an OPTIONS, which no call takes), so keys stay out of web pages.
+	 */
+	anySite: boolean;
+}
+
+/** What a request for a versioned address is; undefined for every other address. */
 export async function versionedRequest(
 	request: Request,
 	env: ApiVersionEnv,
 	url: URL
-): Promise<Request | Response | undefined> {
+): Promise<Versioned | undefined> {
 	if (!VERSIONED.test(url.pathname)) return undefined;
 	const here = CALLS.filter(({ paths }) => paths.some((path) => path.test(url.pathname)));
-	if (!here.length) return fail(404, 'The API has no such call.');
 	const call = here.find(({ method }) => method === request.method);
-	if (!call) return fail(405, 'Method not allowed');
+	const keyed = isKeyRequest(request);
+	const anySite = call?.needs === 'none' && !keyed;
+	const refuse = (status: number, error: string) => ({ request: fail(status, error), anySite });
+	if (!here.length) return refuse(404, 'The API has no such call.');
+	if (!call) return refuse(405, 'Method not allowed');
 	if (!(await allowed(env, env.API_USES, clientAddress(request)))) {
-		return fail(429, 'Too many calls. Wait a minute, then try again.');
+		return refuse(429, 'Too many calls. Wait a minute, then try again.');
 	}
 	// The app's own pages use their own addresses, so a session's cookie counts for nothing here:
 	// it is taken off below.
-	if (call.needs !== 'none' && !isKeyRequest(request)) return fail(401, 'This call needs a key.');
+	if (call.needs !== 'none' && !keyed) return refuse(401, 'This call needs a key.');
 	const own = new URL(url);
 	own.pathname = `/api${url.pathname.slice(API_BASE.length)}`;
 	const asked = new Request(own, request);
 	asked.headers.delete('Cookie');
-	return asked;
+	return { request: asked, anySite };
 }

@@ -17,7 +17,7 @@ export interface CallFields {
 export type CallNeed = 'none' | 'key' | KeyScope;
 
 export interface ApiCall {
-	/** Its page: `/developers/<id>`. */
+	/** Its page: `/developer-api/<id>`. */
 	id: string;
 	name: string;
 	method: 'GET' | 'POST' | 'PUT' | 'PATCH';

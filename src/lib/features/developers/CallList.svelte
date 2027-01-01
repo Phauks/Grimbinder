@@ -18,7 +18,7 @@
 	let { current }: Props = $props();
 	/** Beside a call, the list opens at that call's row, however far down it is. */
 	const inView = (row: HTMLElement) => row.scrollIntoView({ block: 'nearest' });
-	const href = (call: string) => resolve('/developers/[call]', { call });
+	const href = (call: string) => resolve('/developer-api/[call]', { call });
 </script>
 
 <!-- Where a row opens a page of its own, not beside the list. -->

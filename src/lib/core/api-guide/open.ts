@@ -12,9 +12,17 @@ import {
 	type OpenGamesFeed
 } from '#lib/core/sync/open-games-feed.ts';
 import { rows } from '#lib/core/workshop/file-guide/guide.ts';
+import {
+	NEWS_API,
+	newsFilePath,
+	type NewsList,
+	type NewsPost,
+	type NewsVideo
+} from '#lib/core/news/news.ts';
 import type { ApiCall } from './guide.ts';
 import { versioned } from './version.ts';
 
+const AT = 1798243200000;
 const GAME_URL = `${SITE_URL}/public-games/482913`;
 
 const FEED_PROPERTIES: Record<FeedProperty['propertyID'], { type: string; about: string }> = {
@@ -67,8 +75,7 @@ export const OPEN_GAMES_CALL: ApiCall = {
 	needs: 'none',
 	notes: [
 		'Each game is a schema.org Event, a format many tools already read.',
-		'The list is up to a minute old, so there’s no use asking more often than that.',
-		'A page on any site can ask for it from the browser.'
+		'The list is up to a minute old, so there’s no use asking more often than that.'
 	],
 	fields: [
 		{
@@ -125,6 +132,87 @@ export const OPEN_GAMES_CALL: ApiCall = {
 		}
 	],
 	example: { path: versioned(OPEN_GAMES_API), answer: openGamesAnswer }
+};
+
+const NEWS_PICTURE = '0123456789abcdef0123456789abcdef.jpg';
+
+export const NEWS_CALL: ApiCall = {
+	id: 'news',
+	name: 'News',
+	method: 'GET',
+	path: versioned(NEWS_API),
+	about: 'The posts on the News page, newest first.',
+	needs: 'none',
+	notes: [
+		`A post’s page is ${SITE_URL}/news/<id>.`,
+		'The list is up to a minute old, so there’s no use asking more often than that.'
+	],
+	fields: [
+		{
+			title: 'The answer',
+			fields: rows<NewsList>({ posts: { type: 'list of posts', about: 'Newest first.' } })
+		},
+		{
+			title: 'Each post',
+			fields: rows<NewsPost>({
+				id: { type: 'text', about: 'The last part of its page’s address.' },
+				at: {
+					type: 'time',
+					about: 'When it was posted, in milliseconds since the start of 1970.'
+				},
+				title: { type: 'text', about: 'Its title.' },
+				text: { type: 'text', about: 'Its words, with an empty line between paragraphs.' },
+				video: { type: 'video', optional: true, about: 'Its video, as below.' },
+				picture: {
+					type: 'file name',
+					optional: true,
+					about: 'Its picture, or a still from its video. “A file from News” gives it.'
+				}
+			})
+		},
+		{
+			title: 'A video',
+			fields: rows<NewsVideo>({
+				file: { type: 'file name', about: 'The video, an MP4.' },
+				seconds: { type: 'number', about: 'How long it is.' },
+				small: {
+					type: 'file name',
+					optional: true,
+					about: 'A smaller copy, for slow connections.'
+				},
+				captions: { type: 'file name', optional: true, about: 'Its captions, as WebVTT.' }
+			})
+		}
+	],
+	example: {
+		path: versioned(NEWS_API),
+		answer: {
+			posts: [
+				{
+					id: 'version-1-is-out',
+					title: 'Version 1 is out',
+					text: 'Thank you to everyone who tested it.',
+					picture: NEWS_PICTURE,
+					at: AT
+				}
+			]
+		} satisfies NewsList
+	}
+};
+
+export const NEWS_FILE_CALL: ApiCall = {
+	id: 'news-file',
+	name: 'A file from News',
+	method: 'GET',
+	path: versioned(newsFilePath('<file>')),
+	about: 'A post’s picture, video or captions.',
+	needs: 'none',
+	notes: [
+		'<file> is a file name from “News”.',
+		'The answer is the file itself, not JSON. You can ask for part of it with a Range header.'
+	],
+	fields: [],
+	example: { path: versioned(newsFilePath(NEWS_PICTURE)) }
 };
 
 const keyAnswer: KeySelfResponse = {

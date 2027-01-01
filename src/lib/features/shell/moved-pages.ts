@@ -32,12 +32,13 @@ export const MOVED_PAGES: Readonly<Record<string, string>> = {
 	'/previous-games': '/history',
 	'/reference': '/character-analyzer',
 	'/character-lab': '/character-analyzer',
+	'/developers': '/developer-api',
 	// Its page and Ko-fi link went (Trevor, 2026-12-23).
 	'/support': '/about'
 };
 
 /** Old addresses whose pages under them moved too. `/join/<code>` stays where it is. */
-const WITH_PAGES_UNDER = ['/workshop/guide', '/room-map', '/rooms'];
+const WITH_PAGES_UNDER = ['/workshop/guide', '/room-map', '/rooms', '/developers'];
 
 /** Where the page at `pathname` is now; undefined when it hasn't moved. */
 export function movedPage(pathname: string): string | undefined {

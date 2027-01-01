@@ -56,7 +56,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/surveys': 'admins only',
 	'/surveys/new-survey': 'admins only',
 	'/surveys/[id]': 'admins only',
-	'/developers/[call]': 'one call, opened from the API page, which is shown',
+	'/developer-api/[call]': 'one call, opened from the API page, which is shown',
 	'/server': 'admins only',
 	'/admin-log': 'admins only',
 	'/team': 'admins only',

@@ -6,6 +6,8 @@ import { EVENTS_API, type EventsAnswer, type SavedEvent } from '../src/lib/core/
 import type { CreateKeyResponse, KeyScope } from '../src/lib/core/protocol/account/account-keys.ts';
 import type { KeyedGamePage, KeyedGames } from '../src/lib/core/schedule/schedule-api.ts';
 import type { ScheduleChange } from '../src/lib/core/schedule/schedule.ts';
+import { ADMIN_NEWS_API, ADMIN_NEWS_FILES_API } from '../src/lib/core/news/news.ts';
+import type { NewsUpload, NewsUploadPart } from '../src/lib/core/news/news.ts';
 import type { WorkshopPage } from '../src/lib/core/workshop/workshop.ts';
 import { ADMIN_EMAIL, Device, signedIn } from './testing/client.ts';
 import { published } from './testing/publish.ts';
@@ -95,15 +97,17 @@ describe('the API page', () => {
 		'%s answers as its example says, with only the permission it names',
 		async (id, call) => {
 			const owner = await signedIn(`guide-${id}@example.com`, `Guide-${id}`.slice(0, 20));
-			const shownTo = id === 'scheduled-public' ? { visibility: ['public'] } : {};
-			if (shownTo.visibility) await owner.put('/api/account/adult', { adult: true });
-			const games = await scheduled(owner, shownTo);
+			if (NEWS.includes(id)) await newsPost();
+			if (id === 'scheduled-public') await owner.put('/api/account/adult', { adult: true });
+			const games = await scheduled(owner, POSTED_AS[id]);
 			const pictures = id === 'item-picture' ? { pictures: { logo: PNG_URL, pictures: [] } } : {};
 			const made = await publishExample(owner, 'publish', pictures);
 			if (id === 'release' || id === 'your-items') {
 				await publishExample(owner, 'publish-version', { id: made.id });
 			}
 			const named: Named = { [EXAMPLE_ITEM]: made.id, ...games };
+			if (id === 'news-file') named[NEWS_PICTURE] = await newsPost();
+
 			if (id === 'games-played') await playedIn(owner);
 			if (EVENT_CALLS.includes(id)) Object.assign(named, await eventFor(owner, id));
 			if (id === 'feedback') await feedbackFor(owner);
@@ -139,7 +143,8 @@ describe('the API page', () => {
 				expect(shape(version)).toEqual(shape((example.versions as unknown[])[0]));
 			}
 			if (id === 'key') expect(shape(body.key)).toEqual(shape(example.key));
-			for (const list of ['games', 'events', 'groups', 'items', 'docs', 'friends', 'received']) {
+			const lists = ['games', 'posts', 'events', 'groups', 'items', 'docs', 'friends', 'received'];
+			for (const list of lists) {
 				if (!Array.isArray(example[list]) || id === 'all-items' || id === 'read-library') continue;
 				const [first] = body[list] as unknown[];
 				expect(typeof first).toBe(typeof (example[list] as unknown[])[0]);
@@ -157,6 +162,83 @@ describe('the API page', () => {
 			expect(shape(await answer.json())).toEqual(['error']);
 		}
 	);
+});
+
+/** What an example's game needs to be: one everyone sees, or one whose poster isn't its host. */
+const POSTED_AS: Record<string, object> = {
+	'scheduled-public': { visibility: ['public'] },
+	'scheduled-answer': { host: 'needed' }
+};
+
+const NEWS = ['news', 'news-file'];
+const NEWS_PICTURE = (apiCall('news')?.example.answer as { posts: { picture: string }[] }).posts[0]
+	.picture;
+
+/** A post with the pixel as its picture, which an admin writes; the picture's name. */
+let posted: Promise<string> | undefined;
+const newsPost = () =>
+	(posted ??= (async () => {
+		const admin = await signedIn(ADMIN_EMAIL);
+		const started = await admin.post(ADMIN_NEWS_FILES_API, { type: 'jpg' });
+		const { file, upload } = (await started.json()) as NewsUpload;
+		const path = `${ADMIN_NEWS_FILES_API}/${file}/${encodeURIComponent(upload)}`;
+		const sent = await admin.fetch(`${path}/1`, {
+			method: 'PUT',
+			raw: PNG,
+			headers: { 'Content-Type': 'application/octet-stream' }
+		});
+		await admin.post(path, { parts: [(await sent.json()) as NewsUploadPart] });
+		const saved = { title: 'Out now', text: 'Words', picture: file, at: 'now' };
+		expect((await admin.post(ADMIN_NEWS_API, saved)).status).toBe(200);
+		return file;
+	})());
+
+describe('the calls that need no key', () => {
+	const ANY = 'Access-Control-Allow-Origin';
+	const open = calls.filter(({ needs }) => needs === 'none');
+
+	it('answer a page on any other site, a refusal too', async () => {
+		for (const call of open) {
+			const answer = await send(call, {}, '');
+			expect(`${call.id} ${answer.headers.get(ANY)}`).toBe(`${call.id} *`);
+		}
+	});
+
+	it('answer no other site’s page that sends a key, nor one asking for anything else', async () => {
+		const owner = await signedIn('cross@example.com', 'CrossSite');
+		const key = bearer(await keyFor(owner, ['workshop:read']));
+		const list = apiCall('all-items')!.path;
+		expect((await new Device().get(list, key)).headers.has(ANY)).toBe(false);
+		const asks = await new Device().fetch(list, { method: 'OPTIONS' });
+		expect(asks.status).toBe(405);
+		expect(asks.headers.has(ANY)).toBe(false);
+		const keyed = apiCall('key')!.path;
+		expect((await new Device().get(keyed)).headers.has(ANY)).toBe(false);
+		expect((await new Device().get('/api/workshop/items')).headers.has(ANY)).toBe(false);
+	});
+
+	it('list public scheduled games without naming anyone, and the account’s part only with a key', async () => {
+		const owner = await signedIn('pub-sched@example.com', 'PubSched');
+		await owner.put('/api/account/adult', { adult: true });
+		const id = (await scheduled(owner, { visibility: ['public'] }))[EXAMPLE_GAME];
+		const path = apiCall('scheduled-public')!.path;
+		const read = async (device: Device, headers = {}) => {
+			const text = await (await device.get(path, headers)).text();
+			expect(text).not.toContain('PubSched');
+			expect(text).not.toContain(owner.id);
+			return (JSON.parse(text) as KeyedGames).games.find((game) => game.id === id);
+		};
+		const nobody = { role: 'not', mine: false };
+		expect(await read(new Device())).toMatchObject(nobody);
+		// A session's cookie counts for nothing in the API, and a key only with this permission.
+		expect(await read(owner)).toMatchObject(nobody);
+		const other = bearer(await keyFor(owner, ['library:read']));
+		expect(await read(new Device(), other)).toMatchObject(nobody);
+		const key = bearer(await keyFor(owner, ['scheduled:read']));
+		expect(await read(new Device(), key)).toMatchObject({ role: 'host', mine: true });
+		const one = await new Device().get(`/api/v1/scheduled/${id}`);
+		expect(one.status).toBe(401);
+	});
 });
 
 describe('a key reading its own Workshop items', () => {
@@ -202,6 +284,30 @@ describe('a key reading its own Workshop items', () => {
 		const { key: one } = (await answer.json()) as CreateKeyResponse;
 		expect((await new Device().get(path, bearer(one))).status).toBe(404);
 		expect((await new Device().get(`${path}/file`, bearer(one))).status).toBe(404);
+	});
+
+	it('changes favourites, on items it can open and is not kept from', async () => {
+		const owner = await signedIn('fav-own@example.com', 'FavOwner');
+		const reader = await signedIn('fav-read@example.com', 'FavReader');
+		const shown = await publishExample(owner, 'publish');
+		const kept = await publishExample(owner, 'publish', { access: 'people' });
+		const scopes: KeyScope[] = ['workshop.favourites:write'];
+		const key = bearer(await keyFor(reader, scopes));
+		const change = (id: string, on: boolean, headers = key) =>
+			new Device().post(`/api/v1/workshop/items/${id}/favourite`, { on }, headers);
+		expect(await (await change(shown.id, true)).json()).toEqual({ favourite: true, favourites: 1 });
+		expect(await (await change(shown.id, false)).json()).toEqual({
+			favourite: false,
+			favourites: 0
+		});
+		expect((await change(kept.id, true)).status).toBe(404);
+		const answer = await reader.post('/api/account/keys', {
+			name: 'One',
+			scopes,
+			items: [kept.id]
+		});
+		const { key: one } = (await answer.json()) as CreateKeyResponse;
+		expect((await change(shown.id, true, bearer(one))).status).toBe(403);
 	});
 
 	it('names nobody who was only invited or added', async () => {
@@ -410,6 +516,29 @@ describe('a key and scheduled games', () => {
 		expect(await ids('scheduled.posted:read')).toEqual([mine]);
 		expect(await ids('scheduled.going:read')).toContain(theirs);
 		expect(await ids('scheduled:read')).toEqual([mine, theirs].toSorted());
+	});
+
+	it('answers maybe or can’t, and takes it back', async () => {
+		const owner = await signedIn('sched-maybe@example.com', 'SchedMaybe');
+		const friend = await signedIn('sched-unsure@example.com', 'SchedUnsure');
+		const id = (await scheduled(owner))[EXAMPLE_GAME];
+		const key = bearer(await keyFor(friend, ['scheduled.going:write']));
+		const say = async (action: string, body: object) =>
+			(await new Device().post(`${API}/${id}/${action}`, body, key)).status;
+		const maybe = async () => {
+			const reader = bearer(await keyFor(owner, ['scheduled:read']));
+			const answer = await new Device().get(`${API}/${id}`, reader);
+			return ((await answer.json()) as KeyedGamePage).maybe;
+		};
+		expect(await say('answer', { answer: 'maybe' })).toBe(200);
+		expect(await maybe()).toEqual(['SchedUnsure']);
+		expect(await say('answer', { answer: 'declined' })).toBe(200);
+		expect(await maybe()).toEqual([]);
+		expect(await say('answer', { answer: 'maybe' })).toBe(200);
+		expect(await say('going', { going: false })).toBe(200);
+		expect(await maybe()).toEqual([]);
+		expect(await say('answer', { answer: 'perhaps' })).toBe(400);
+		expect(await say('answer', {})).toBe(400);
 	});
 
 	it('changes only what its account may, and says why not with a status', async () => {

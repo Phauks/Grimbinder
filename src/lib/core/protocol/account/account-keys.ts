@@ -36,11 +36,10 @@ export type KeyAccess = 'read' | 'write';
  * - workshop.versions: an item's versions (read); publish a new version, release a beta (write);
  * - workshop.pages: an item's page (read); change who it is shared with and its AI statement
  *   (write);
- * - workshop.favourites: your favourites (read); adding and removing them stays with a session
- *   (`UNSERVED_SCOPES`);
+ * - workshop.favourites: your favourites (read); add and remove them (write);
  * - scheduled.posted: the scheduled games you posted (read); post, change and cancel them (write);
- * - scheduled.going: those you're going to (read); say you're going or not (write). Either one's
- *   Read opens a game, a group's games and the public ones (worker/schedule-keys.ts);
+ * - scheduled.going: those you're going to (read); say you're going, maybe or not (write). Either
+ *   one's Read opens a game and a group's games (worker/schedule-keys.ts);
  * - events.suggested: events you suggested that no admin has looked at yet (read); suggest, change
  *   and take one back (write). A key never lets one in, not even an admin's;
  * - friends.friends: your friends' usernames (read); remove one (write);
@@ -222,7 +221,6 @@ export function partScope<A extends KeyArea>(
 
 /** Scopes of a served category that no key may have; their switches show off. */
 export const UNSERVED_SCOPES: readonly KeyScope[] = [
-	'workshop.favourites:write',
 	// These hold what other people said or are called, so each part is chosen by name (Trevor,
 	// 2026-12-26: "Allow users to decide if they want it") and none comes with the category.
 	'friends:read',
