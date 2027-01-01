@@ -103,7 +103,8 @@ test('someone buys Pro as a link, and whoever opens it starts it', async ({
 	request
 }, testInfo) => {
 	const gifter = unique('gifter');
-	await signIn(page, listedAdmin(testInfo, 35), gifter);
+	// A second try needs another admin: the first has said they are an adult.
+	await signIn(page, listedAdmin(testInfo, 39 + testInfo.retry), gifter);
 	await page.goto('/plans');
 	await page.getByRole('button', { name: 'Give Pro', exact: true }).tap();
 	const sheet = page.getByTestId('gift');
