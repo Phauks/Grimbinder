@@ -19,6 +19,7 @@ import {
 	type PieceShape,
 	type Size
 } from './pieces.ts';
+import type { Seating } from './places.ts';
 
 /** Where a piece taken out of a pile or a bag goes: beside it, or into the hand of who took it. */
 export type TakeTo = 'table' | 'hand';
