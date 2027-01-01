@@ -30,10 +30,11 @@ export const SUIT_COLOURS = ['black', 'red', 'green', 'blue', 'gold', 'purple'] 
 
 const CARDS = about('Cards by id: the suit and the rank, as in “hearts-12”.', STRS);
 
+const TO = oneOf(['left', 'right', 'across']);
 /** Cards sent to another player. */
 const SEND = obj({
 	count: about('How many cards.', COUNT),
-	to: about('Who gets them.', oneOf(['left', 'right', 'across']))
+	to: about('Who gets them.', TO)
 });
 /** What a round passes; an empty list passes nothing. */
 const SENDS = about('The cards each player passes, all at once.', list(SEND));
@@ -57,7 +58,23 @@ const PLAY = {
 		STRS
 	),
 	keep: about('How many cards are left in hand at the end, and count as won.', COUNT),
-	pass: about('The cards each player passes after every trick.', list(SEND))
+	pass: about('The cards each player passes after every trick.', list(SEND)),
+	aside: about(
+		'Before the first trick each player sets cards aside face down, to play once their hand runs out.',
+		obj({
+			count: opt(about('How many. Left out, half the hand.', COUNT)),
+			to: opt(about('Who plays them, if not the player who set them aside.', TO))
+		})
+	),
+	show: about('Before the first trick each player chooses a suit and shows their cards of it.', T),
+	pot: about(
+		'How many cards everyone puts face down in a pot before each trick, for whoever takes it.',
+		COUNT
+	),
+	trade: about(
+		'Whoever takes a trick may swap a card of theirs for one another player played to it.',
+		T
+	)
 };
 
 /** What the cards won are worth. Each may be changed by a round card. */
@@ -65,7 +82,17 @@ const POINTS = {
 	suits: about('The points for each card of a suit, by the suit’s id.', byKey(INT)),
 	cards: about('The points for one card, by its id, in place of its suit’s.', byKey(INT)),
 	trick: about('The points for each trick.', INT),
-	none: about('The points for winning no trick all round.', INT)
+	none: about('The points for winning no trick all round.', INT),
+	double: about('Suits worth twice as much, except to whoever has the most points so far.', STRS),
+	pairs: about(
+		'Cards of two suits score together when one player wins both, in place of their own points.',
+		obj({
+			suit: about('The first suit, by its id.', STR),
+			with: about('The suit it pairs with.', STR),
+			same: about('For two of the same rank, which pair first.', INT),
+			other: about('For any other two.', INT)
+		})
+	)
 };
 
 const POWER = variants(
@@ -122,6 +149,38 @@ const POWER = variants(
 		spec: about(
 			'On winning a trick: shuffles it, deals it back into the hands and leads again.',
 			obj({ kind: oneOf(['redeal']), not: opt(CARDS) })
+		)
+	},
+	{
+		label: 'Choose the suit for them',
+		tag: 'lead-suit',
+		spec: about(
+			'Before a trick: its leader leads one suit if they can, even one that can’t lead yet.',
+			obj({ kind: oneOf(['lead-suit']), suit: about('The suit, by its id.', STR) })
+		)
+	},
+	{
+		label: 'Take a card',
+		tag: 'take',
+		spec: about(
+			'Before a trick: takes a random card from a player, and gives one back.',
+			obj({ kind: oneOf(['take']) })
+		)
+	},
+	{
+		label: 'Force a card',
+		tag: 'force',
+		spec: about(
+			'Before a trick: looks at two random cards of a player, and chooses the one they must play.',
+			obj({ kind: oneOf(['force']) })
+		)
+	},
+	{
+		label: 'Gather and share out',
+		tag: 'gather',
+		spec: about(
+			'Before a trick: takes a card from everyone, and gives each player one of them.',
+			obj({ kind: oneOf(['gather']) })
 		)
 	}
 );
@@ -205,6 +264,8 @@ export const TRICK_PARTS = {
 				cards: opt(POINTS.cards),
 				trick: opt(POINTS.trick),
 				none: opt(POINTS.none),
+				double: opt(POINTS.double),
+				pairs: opt(POINTS.pairs),
 				all: opt(
 					about(
 						'Winning every card worth points scores this instead.',

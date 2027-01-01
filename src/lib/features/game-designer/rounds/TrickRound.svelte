@@ -24,7 +24,7 @@
 		],
 		play: [{ of: 'game.play', names: PLAY_SETTINGS }],
 		points: [
-			{ of: 'game.points', names: ['suits', 'cards', 'trick', 'none', 'all'] },
+			{ of: 'game.points', names: ['suits', 'cards', 'trick', 'none', 'double', 'pairs', 'all'] },
 			{ of: 'game.end', names: ['wins', 'rounds', 'points', 'clean'] }
 		]
 	};
