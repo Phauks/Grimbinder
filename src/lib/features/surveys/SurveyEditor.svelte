@@ -491,7 +491,6 @@
 	}
 	h2 {
 		margin: 0 0 var(--space-2);
-		color: var(--heading);
 		font-size: 1rem;
 	}
 	.over h2 {

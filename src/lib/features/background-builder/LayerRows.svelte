@@ -87,7 +87,6 @@
 	}
 	h2 {
 		margin: 0;
-		color: var(--heading);
 		font-size: 1rem;
 	}
 	.limit {

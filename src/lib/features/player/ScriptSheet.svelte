@@ -316,7 +316,6 @@
 	section h2 {
 		margin: 0 0 var(--space-2);
 		font-size: 1.1rem;
-		color: var(--heading);
 	}
 	/* Each type's heading is a band in its tokens' colour, as on screen (Trevor, 2026-10-31;
 	   colours in base.css), kept when printed like the rows' name bands. */

@@ -232,7 +232,6 @@
 	}
 	h3 {
 		margin: var(--space-3) 0 var(--space-1);
-		color: var(--heading);
 		font-size: 1rem;
 	}
 	.row {

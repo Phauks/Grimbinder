@@ -527,7 +527,7 @@
 			<div class="entry-column">
 				{#if lead}<div class="lead">{@render lead()}</div>{/if}
 				<form class="code-form" onsubmit={enterCode}>
-					<label for="room-code">{t('room.codeLabel')}</label>
+					<label class="like-heading" for="room-code">{t('room.codeLabel')}</label>
 					<CodeField
 						id="room-code"
 						bind:value={typed}
@@ -705,9 +705,6 @@
 	}
 	/* Styled as the section titles below it, As player and Players only (Trevor, 2026-11-15). */
 	.code-form label {
-		color: var(--heading);
-		font-family: var(--font-heading);
-		font-weight: var(--font-heading-weight);
 		font-size: var(--section-title-size);
 		letter-spacing: 0.04em;
 	}
