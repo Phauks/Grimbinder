@@ -92,6 +92,30 @@ test("the menu's moons swing as it opens, then hang still", async ({ page }) => 
 	await expect(menuLogo).not.toHaveAttribute('data-moving');
 });
 
+test('pressing the moons takes them through their phases', async ({ page }) => {
+	await page.goto('/');
+	const title = page.getByRole('heading', { level: 1 }).locator('svg');
+	const moons = title.getByTestId('press-moons');
+	const box = (await moons.boundingBox())!;
+	expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+	// Animations are off in tests unless one turns them on: a press does nothing.
+	await moons.tap();
+	await expect(title).not.toHaveAttribute('data-moving');
+
+	await withMotion(page);
+	await moons.tap();
+	await expect(title).toHaveAttribute('data-moving');
+	await expect(title).not.toHaveAttribute('data-moving');
+
+	// In the menu too, over the swing it opens with.
+	const menuLogo = (await openMenu(page)).locator('svg[data-moons]');
+	await expect(menuLogo).toHaveAttribute('data-moving');
+	await expect(menuLogo).not.toHaveAttribute('data-moving');
+	await menuLogo.getByTestId('press-moons').tap();
+	await expect(menuLogo).toHaveAttribute('data-moving');
+	await expect(menuLogo).not.toHaveAttribute('data-moving');
+});
+
 test('the moons in a game are full at night and turn back by day', async ({ page }) => {
 	await firstNight(page);
 	await closePane(page);
