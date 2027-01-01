@@ -16,8 +16,8 @@
 		<li>
 			<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
 			of your voice, being recorded or streamed, your pronouns, your flags, counting your achievements,
-			and showing your profile or your Storyteller rating to everyone. You can turn each off at any time,
-			which doesn't change what was done before.
+			letting us write back about a survey answer, and showing your profile or your Storyteller rating
+			to everyone. You can turn each off at any time, which doesn't change what was done before.
 		</li>
 		<li>
 			<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
@@ -26,8 +26,8 @@
 			the names of other players in saved games and game histories, reports, hiding or removing what people
 			report in the forum, what admins do about an account, the log of it (kept a year even when the account
 			is deleted, so we can answer a complaint and see when something keeps happening), the ratings players
-			give Storytellers, the counts of games and errors, the copies of our server's data, and admins watching
-			a room to look after the service.
+			give Storytellers, the counts of games and errors, our short surveys and the gifts for them, the
+			copies of our server's data, and admins watching a room to look after the service.
 		</li>
 	</ul>
 	<p>

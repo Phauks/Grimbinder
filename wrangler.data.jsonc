@@ -51,6 +51,8 @@
 			{ "name": "FORUMS", "class_name": "Forum" },
 			// Codes admins hand out for free Pro and other gifts (worker/promo/book.ts).
 			{ "name": "PROMOS", "class_name": "PromoBook" },
+			// Short surveys admins make, and what people answered (worker/surveys/book.ts).
+			{ "name": "SURVEYS", "class_name": "SurveyBook" },
 			// Questions about a ruling in a live game (worker/rulings/): each account's side,
 			// one object a question, and one for everyone who takes the general public's.
 			{ "name": "RULING_DESKS", "class_name": "RulingDesk" },
@@ -79,6 +81,7 @@
 		{ "tag": "v9", "new_sqlite_classes": ["Forum"] },
 		{ "tag": "v10", "new_sqlite_classes": ["RulingDesk", "RulingQuestionBox"] },
 		{ "tag": "v11", "new_sqlite_classes": ["RulingPool"] },
-		{ "tag": "v12", "new_sqlite_classes": ["PromoBook"] }
+		{ "tag": "v12", "new_sqlite_classes": ["PromoBook"] },
+		{ "tag": "v13", "new_sqlite_classes": ["SurveyBook"] }
 	]
 }

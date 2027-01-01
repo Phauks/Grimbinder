@@ -45,6 +45,7 @@ const ADMIN_PAGES: [string, string][] = [
 	['/reports', 'Reports'],
 	['/accounts', 'Accounts'],
 	['/codes', 'Codes'],
+	['/surveys', 'Surveys'],
 	['/server', 'Server'],
 	['/admin-log', 'Admin Log'],
 	['/team', 'Team'],

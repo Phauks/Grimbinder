@@ -76,6 +76,7 @@
 		publishedItem,
 		publishItem
 	} from './workshop-publish.svelte.ts';
+	import { noteMoment } from '#lib/features/surveys/moments.ts';
 
 	/**
 	 * Publishes a Library item to the Workshop for anyone to find and add (Trevor, 2026-12-17),
@@ -349,6 +350,7 @@
 			if (id === from && !draft) publishedFromHere(id, version, earlier !== undefined && beta);
 			open = false;
 			toast(t('workshop.publish.done'));
+			if (!earlier) noteMoment('published');
 			if (draft) return draft.onPublished(version);
 			await goto(resolve('/workshop/[id]', { id }));
 		} catch (e) {
