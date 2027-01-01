@@ -25,8 +25,8 @@ import { forgetTownGroup, townGroupOf } from './town-groups.ts';
 export interface NewGameDraft {
 	/** The game Start made, or one per town: dropped when Back returns before any begins. */
 	gameIds?: GameId[];
-	/** The game played on its own screen that was chosen, as the Game drop-down has it. */
-	table?: string;
+	/** The game chosen, as the Game drop-down has it. */
+	game?: string;
 	/** New game was open over the Room, so Back returns there. */
 	fromRoom?: boolean;
 	/** The players seated when Back dropped the game, in order; none for an unnamed seat. */
@@ -80,7 +80,7 @@ export function readDraft(): NewGameDraft {
 	const offIds = strings(off?.ids);
 	const draft: NewGameDraft = {
 		gameIds: strings(r.gameIds) as GameId[] | undefined,
-		table: text(r.table),
+		game: text(r.game),
 		fromRoom: r.fromRoom === true ? true : undefined,
 		names: Array.isArray(r.names) ? r.names.map((n) => text(n) ?? null) : undefined,
 		edition: text(r.edition),
@@ -150,16 +150,16 @@ export async function reopenNewGame(inRoom: boolean): Promise<void> {
  * game. `opened` is the screen it is set up on.
  */
 export function tableStart(opened: string): { inRoom: boolean; open: () => void } {
-	const { table, fromRoom } = readDraft();
+	const { game, fromRoom } = readDraft();
 	const here = (value: string) => tableGame(value)?.screen() === opened;
-	const inRoom = !!fromRoom && !!table && here(table);
+	const inRoom = !!fromRoom && !!game && here(game);
 	return {
 		inRoom,
 		open: () => {
 			// Set up again after a game, or opened from a link: New game shows this game all the same.
-			if (!table || !here(table)) {
-				const value = customGames.tables.map((game) => `${OWN_GAME}${game.id}`).find(here);
-				saveDraft({ table: value }, true);
+			if (!game || !here(game)) {
+				const value = customGames.tables.map(({ id }) => `${OWN_GAME}${id}`).find(here);
+				saveDraft({ game: value }, true);
 			}
 			void reopenNewGame(inRoom);
 		}
