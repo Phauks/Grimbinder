@@ -16,8 +16,9 @@
 		<li>
 			<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
 			of your voice, being recorded or streamed, your pronouns, your flags, counting your achievements,
-			letting us write back about a survey answer, and showing your profile or your Storyteller rating
-			to everyone. You can turn each off at any time, which doesn't change what was done before.
+			letting us write back about a survey answer, letting spectators follow you, and showing your profile
+			or your Storyteller rating to everyone. You can turn each off at any time, which doesn't change
+			what was done before.
 		</li>
 		<li>
 			<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits

@@ -56,18 +56,24 @@ describe('the private talk a device is in', () => {
 	});
 
 	it('shows an invitation first, then who asks in, then who it waits for', () => {
-		const busy = { ...mine, since: 1, invited: ['dev'], asking: ['cat'] };
+		const busy = { ...mine, since: 1, invited: ['dev'], asking: ['cat'], coming: ['tia'] };
 		const invites = [{ id: 'talk-3', by: 'eve', people: ['eve'] }];
 		expect(talkAsk(view({ mine: busy, invites }))).toMatchObject({ kind: 'invited', by: 'eve' });
-		expect(talkAsk(view({ mine: busy }))).toEqual({ kind: 'asking', who: 'cat' });
+		expect(talkAsk(view({ mine: busy }))).toEqual({
+			kind: 'asking',
+			who: 'cat',
+			watching: ['tia']
+		});
 		expect(talkAsk(view({ mine: { ...busy, asking: [] } }))).toEqual({
 			kind: 'waiting',
-			who: ['dev']
+			who: ['dev'],
+			watching: ['tia']
 		});
 		const others = [{ id: 'talk-2', people: ['cat', 'dev'], since: 1 }];
 		expect(talkAsk(view({ others, asked: ['talk-2'] }))).toEqual({
 			kind: 'waiting',
-			who: ['cat', 'dev']
+			who: ['cat', 'dev'],
+			watching: []
 		});
 		expect(talkAsk(view({ others }))).toBeUndefined();
 	});

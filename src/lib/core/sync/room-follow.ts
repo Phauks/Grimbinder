@@ -6,6 +6,9 @@
  * Everyone is told who follows whom, and when it started and ended, as what a player is told
  * privately is no longer theirs alone. Nothing written before it started is sent. Not in a slow
  * game: its private messages are kept, and for two people alone.
+ *
+ * The player chooses what comes with it (Trevor, 2027-01-01: "Allow players to denote what
+ * spectators can see, notes, private messages, to follow, room transfers"): `FollowShare`.
  */
 import type { SeatId } from '#lib/core/model/index.ts';
 import { isStorytellersOwn } from './room-lobby.ts';
@@ -18,6 +21,20 @@ import type { RoomMember, RoomState } from './room.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
 import { ownChat } from './storyteller-chat.ts';
 
+/**
+ * What a player may keep from their followers: their private messages, the notes and guesses on
+ * their device (follow-notes.ts), and being taken along into their private talks.
+ */
+export const FOLLOW_SHARES = ['messages', 'notes', 'talks'] as const;
+export type FollowShare = (typeof FOLLOW_SHARES)[number];
+
+/** As they are until the player chooses: only the messages are in what they say yes to. */
+const AT_FIRST: Readonly<Record<FollowShare, boolean>> = {
+	messages: true,
+	notes: false,
+	talks: false
+};
+
 /** Following in the game on the table; people are named by member id. */
 export interface RoomFollowing {
 	gameId: string;
@@ -25,6 +42,8 @@ export interface RoomFollowing {
 	allowed?: true;
 	/** The players who said yes. */
 	agreed: string[];
+	/** What each player chose of `FOLLOW_SHARES`. */
+	shares?: Record<string, Partial<Record<FollowShare, boolean>>>;
 	/** Every time someone followed a player, oldest first. */
 	follows: Follow[];
 }
@@ -40,6 +59,14 @@ interface Follow {
 	until?: number;
 	/** The player sent them away, so they can't start again. */
 	refused?: true;
+	/** When they read the player's private messages, oldest first. */
+	reads?: Span[];
+}
+
+/** From when to when, in epoch ms by the room's clock; no `until` while it goes on. */
+export interface Span {
+	since: number;
+	until?: number;
 }
 
 /** Starting and stopping writes a line in people's chats each time, so only this often a game. */
@@ -84,6 +111,24 @@ export function agreeToFollowers(room: RoomState, memberId: string, on: unknown)
 	return change(room, {
 		agreed: on ? [...agreed, memberId] : agreed.filter((id) => id !== memberId)
 	});
+}
+
+/** Whether this player's followers get `what` of theirs. */
+export const shares = (room: RoomState, memberId: string, what: FollowShare): boolean =>
+	current(room)?.shares?.[memberId]?.[what] ?? AT_FIRST[what];
+
+/** A seated player chooses whether their followers get `what`. */
+export function chooseShare(
+	room: RoomState,
+	memberId: string,
+	what: unknown,
+	on: unknown
+): RoomState {
+	const share = FOLLOW_SHARES.find((one) => one === what);
+	if (!share || typeof on !== 'boolean' || on === shares(room, memberId, share)) return room;
+	if (!followingAllowed(room) || !memberOf(room, memberId)?.seatId) return room;
+	const all = current(room)?.shares;
+	return change(room, { shares: { ...all, [memberId]: { ...all?.[memberId], [share]: on } } });
 }
 
 /** A player who may be followed now: seated, not running the game, and they said yes. */
@@ -138,7 +183,7 @@ export function follow(room: RoomState, memberId: string, seatId: unknown, now: 
 	const name = memberOf(room, memberId)?.name;
 	const start: Follow = { follower: memberId, ...(name && { name }), player, since: now };
 	const { follows } = settleFollowing(room, now).following!;
-	return change(room, { follows: [...follows, start] });
+	return settleReading(change(room, { follows: [...follows, start] }), now);
 }
 
 /** Ends the follows `over` says are, of those still going on. */
@@ -151,11 +196,12 @@ function end(
 	const follows = current(room)?.follows ?? [];
 	const isEnding = (f: Follow) => f.until === undefined && over(f);
 	if (!follows.some(isEnding)) return room;
-	return change(room, {
+	const ended = change(room, {
 		follows: follows.map((f) =>
 			isEnding(f) ? { ...f, until: now, ...(refused && { refused }) } : f
 		)
 	});
+	return settleReading(ended, now);
 }
 
 /** They stop following; the player stays the only one they may follow in this game. */
@@ -180,7 +226,32 @@ export function settleFollowing(room: RoomState, now: number): RoomState {
 		void _over;
 		return rest;
 	}
-	return end(room, now, (f) => !mayGoOn(room, f));
+	return settleReading(
+		end(room, now, (f) => !mayGoOn(room, f)),
+		now
+	);
+}
+
+const reading = ({ reads }: Follow): boolean =>
+	!!reads?.length && reads.at(-1)!.until === undefined;
+
+/** Each follower starts or stops reading private messages as their player chose, and as they stop. */
+function settleReading(room: RoomState, now: number): RoomState {
+	const follows = current(room)?.follows ?? [];
+	const may = (f: Follow) => f.until === undefined && shares(room, f.player, 'messages');
+	if (!follows.some((f) => reading(f) !== may(f))) return room;
+	return change(room, {
+		follows: follows.map((f) => {
+			if (reading(f) === may(f)) return f;
+			const reads = f.reads ?? [];
+			return {
+				...f,
+				reads: may(f)
+					? [...reads, { since: now }]
+					: [...reads.slice(0, -1), { ...reads.at(-1)!, until: f.until ?? now }]
+			};
+		})
+	});
 }
 
 /** The player of a follow that may go on: they may be followed, and their follower only watches. */
@@ -198,17 +269,24 @@ export function followedBy(room: RoomState, memberId: string): Followed | undefi
 	return player ? { ...player, since: now.since } : undefined;
 }
 
-/** Who follows `memberId` now, by member id. */
-export function followersOf(room: RoomState, memberId: string): string[] {
+/** Who follows `memberId` now, by member id: those who get `what` of theirs, when it is named. */
+export function followersOf(room: RoomState, memberId: string, what?: FollowShare): string[] {
+	if (what && !shares(room, memberId, what)) return [];
 	return (current(room)?.follows ?? [])
 		.filter((f) => f.player === memberId && f.until === undefined && mayGoOn(room, f))
 		.map((f) => f.follower);
 }
 
+/** The player whose private talks this member is taken along into, if any. */
+export function goesAlongWith(room: RoomState, memberId: string): string | undefined {
+	const player = followedBy(room, memberId)?.memberId;
+	return player !== undefined && shares(room, player, 'talks') ? player : undefined;
+}
+
 /** Who followed whom in this game and who does now, as everyone is told. */
 export function followsSeen(room: RoomState): FollowSeen[] {
 	return (current(room)?.follows ?? []).map((f) => {
-		const { follower, player, since, until } = f;
+		const { follower, player, since, until, reads } = f;
 		const name = memberOf(room, follower)?.name ?? f.name;
 		const seatId = until === undefined ? mayGoOn(room, f)?.seatId : undefined;
 		return {
@@ -217,7 +295,8 @@ export function followsSeen(room: RoomState): FollowSeen[] {
 			since,
 			...(name && { name }),
 			...(seatId && { seatId }),
-			...(until !== undefined && { until })
+			...(until !== undefined && { until }),
+			...(reads && { reads })
 		};
 	});
 }
@@ -233,9 +312,14 @@ export function withoutFollowing(room: RoomState): RoomState {
 }
 
 /** What a follower is sent of the player's own view: each part named here, and nothing else. */
-function followedView(room: RoomState, player: Followed): FollowedView {
+function followedView(room: RoomState, player: Followed, follower: string): FollowedView {
 	const { memberId, seatId, name, since } = player;
-	const view: FollowedView = { memberId, seatId, since };
+	const view: FollowedView = {
+		memberId,
+		seatId,
+		since,
+		shares: FOLLOW_SHARES.filter((what) => shares(room, memberId, what))
+	};
 	if (name !== undefined) view.name = name;
 	const role = memberRole(room, memberId);
 	if (role) view.role = role;
@@ -247,8 +331,13 @@ function followedView(room: RoomState, player: Followed): FollowedView {
 	if (nominationVote) view.nominationVote = nominationVote;
 	const stats = statsOfMember(room, player);
 	if (stats) view.stats = stats;
-	// What was written before nobody else read.
-	const messages = ownChat(room, memberId).filter((m) => m.at >= since);
+	// Only what was written while the two knew a follower read along.
+	const reads = startsOf(room, follower).flatMap((f) => (f.since === since ? (f.reads ?? []) : []));
+	const messages = shares(room, memberId, 'messages')
+		? ownChat(room, memberId).filter(({ at }) =>
+				reads.some((read) => at >= read.since && at <= (read.until ?? at))
+			)
+		: [];
 	if (messages.length) view.messages = messages;
 	return view;
 }
@@ -257,15 +346,18 @@ function followedView(room: RoomState, player: Followed): FollowedView {
 export function followView(
 	room: RoomState,
 	memberId: string
-): Pick<PlayerView, 'follows' | 'following' | 'mayFollow' | 'followers'> {
+): Pick<PlayerView, 'follows' | 'following' | 'mayFollow' | 'followers' | 'followerShares'> {
 	const follows = followsSeen(room);
 	const player = followedBy(room, memberId);
 	const choices = player ? [] : mayFollow(room, memberId);
 	const asked = followingAllowed(room) && !isOver(room) && !!memberOf(room, memberId)?.seatId;
 	return {
 		...(follows.length && { follows }),
-		...(player && { following: followedView(room, player) }),
+		...(player && { following: followedView(room, player, memberId) }),
 		...(choices.length && { mayFollow: choices }),
-		...(asked && { followers: current(room)!.agreed.includes(memberId) })
+		...(asked && {
+			followers: current(room)!.agreed.includes(memberId),
+			followerShares: FOLLOW_SHARES.filter((what) => shares(room, memberId, what))
+		})
 	};
 }

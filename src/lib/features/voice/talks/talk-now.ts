@@ -12,6 +12,8 @@ export interface TalkNow {
 	own: boolean;
 	/** This device only watches it, as a spectator. */
 	watches?: true;
+	/** It goes where the player it follows does, so it can't stop watching by itself. */
+	along?: true;
 	/** The spectators watching it, by speaker id. */
 	watchers: readonly string[];
 }
@@ -23,7 +25,13 @@ export function talkNow(view: VoiceView | undefined, you: string | undefined): T
 		return { others: [STORYTELLER, ...others(view.call ?? [])], own: false, watchers: [] };
 	const watched = watchedTalk(view);
 	if (watched)
-		return { others: watched.people, own: false, watches: true, watchers: watched.watching ?? [] };
+		return {
+			others: watched.people,
+			own: false,
+			watches: true,
+			...(view?.talks?.along && { along: true }),
+			watchers: watched.watching ?? []
+		};
 	const mine = view?.talks?.mine;
 	return mine?.since === undefined
 		? undefined
@@ -45,17 +53,26 @@ export function talkOfOther(view: VoiceView | undefined, who: string | undefined
 
 /** What the invite card shows first: an invitation, then someone asking in, then a wait. */
 export type TalkAsk =
-	| { kind: 'invited'; talk: string; by: string; people: readonly string[] }
-	| { kind: 'asking'; who: string }
-	| { kind: 'waiting'; who: readonly string[] };
+	| ({ kind: 'invited'; talk: string; by: string; people: readonly string[] } & Watched)
+	| ({ kind: 'asking'; who: string } & Watched)
+	| ({ kind: 'waiting'; who: readonly string[] } & Watched);
+
+/** Who watches it or comes along to, told before anyone joins. */
+interface Watched {
+	watching: readonly string[];
+}
 
 export function talkAsk(view: VoiceView | undefined): TalkAsk | undefined {
 	const talks = view?.talks;
 	const invite = talks?.invites?.[0];
-	if (invite) return { kind: 'invited', talk: invite.id, by: invite.by, people: invite.people };
+	if (invite) {
+		const { id, by, people, watching = [] } = invite;
+		return { kind: 'invited', talk: id, by, people, watching };
+	}
 	const { mine } = talks ?? {};
-	if (mine?.asking.length) return { kind: 'asking', who: mine.asking[0] };
-	if (mine?.invited.length) return { kind: 'waiting', who: mine.invited };
+	const watching = mine?.coming ?? [];
+	if (mine?.asking.length) return { kind: 'asking', who: mine.asking[0], watching };
+	if (mine?.invited.length) return { kind: 'waiting', who: mine.invited, watching };
 	const asked = talks?.others?.find((talk) => talks.asked?.includes(talk.id));
-	return asked && { kind: 'waiting', who: asked.people };
+	return asked && { kind: 'waiting', who: asked.people, watching: [] };
 }

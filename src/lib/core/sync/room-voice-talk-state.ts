@@ -27,6 +27,8 @@ export interface VoiceTalk {
 	 * nobody. Its people are told who they are.
 	 */
 	watching?: string[];
+	/** Those of them a player took along, who go when that player does. */
+	along?: string[];
 	/** When it began (a second person came), in ms since the epoch; none while waiting. */
 	since?: number;
 }

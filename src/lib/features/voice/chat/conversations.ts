@@ -120,6 +120,8 @@ export interface FollowedSpeaker {
 	name: PlayerName;
 	/** Since when, by the room's clock. */
 	since: number;
+	/** They let this device read their private messages. */
+	reads: boolean;
 }
 
 /** What the chat list is built from: the call's own state. */
@@ -243,7 +245,8 @@ export function conversationsOf(source: ChatSource, read: ReadMarks = {}): Conve
 /** Who reads the private chat with `id`: whoever follows one of its two as well. */
 function privateSubtitle(source: ChatSource, id: string): string {
 	const now = source.followLog?.some(
-		({ player, until }) => until === undefined && (player === id || player === source.you)
+		({ player, reads }) =>
+			reads?.some((read) => read.until === undefined) && (player === id || player === source.you)
 	);
 	if (now) return t('voice.chat.privateFollowed');
 	return source.keepsChat
@@ -262,7 +265,7 @@ function withFollows(
 ): readonly ChatLine[] {
 	const follows = source.followLog?.filter((f) => f.player === id || f.player === source.you);
 	if (!follows?.length || !lines.length) return lines;
-	const events = follows.flatMap(({ follower, player, name, since, until }): ChatLine[] => {
+	const events = follows.flatMap(({ follower, player, name, reads = [] }): ChatLine[] => {
 		const line = (kind: 'follows' | 'unfollows', at: number): ChatLine => ({
 			id: `${kind}:${follower}:${at}`,
 			from: follower,
@@ -271,7 +274,10 @@ function withFollows(
 			scope: PRIVATE,
 			event: { kind, who: [player] }
 		});
-		return [line('follows', since), ...(until === undefined ? [] : [line('unfollows', until)])];
+		return reads.flatMap(({ since, until }) => [
+			line('follows', since),
+			...(until === undefined ? [] : [line('unfollows', until)])
+		]);
 	});
 	return [...lines, ...events].sort((a, b) => a.at - b.at);
 }
@@ -283,7 +289,7 @@ export function followWords(source: Pick<ChatSource, 'names' | 'you'>, line: Cha
 	const words = { follower: line.text, name: yours ? '' : speakerName(source, player) };
 	return line.event?.kind === 'follows'
 		? t(yours ? 'voice.chat.follows.you' : 'voice.chat.follows', words)
-		: t(yours ? 'voice.chat.unfollows.you' : 'voice.chat.unfollows', words);
+		: t('voice.chat.unfollows', words);
 }
 
 /** A followed player's chat's id: never one of this device's own, so each is read on its own. */
@@ -295,7 +301,7 @@ export const followedChat = (id: string): string => `followed:${id}`;
  */
 function followedConversations(
 	source: ChatSource,
-	{ id: player, name, since }: FollowedSpeaker,
+	{ id: player, name, since, reads }: FollowedSpeaker,
 	read: ReadMarks
 ): Conversation[] {
 	// eslint-disable-next-line grim/names-as-badges -- the writing field's placeholder, which holds only text
@@ -306,19 +312,19 @@ function followedConversations(
 	const list: Conversation[] = [];
 	const lines = coverBlocked(source.followedLines ?? [], source.blocked);
 	if (hasRoomChat(source.view) || lines.length) {
-		// Town's from before they followed is this device's own.
-		const before = source.chat.filter((line) => line.at < since && line.scope === TOWN);
+		// Town's from before they followed is this device's own, and so is a private talk's, which
+		// it watches beside the player.
+		const before = source.chat.filter((line) => line.scope !== TOWN || line.at < since);
 		const said = lines.filter((line) => line.scope !== PRIVATE);
 		const ids = new Set(said.map((line) => line.id));
 		const all = [
 			...coverBlocked(before, source.blocked).filter((line) => !ids.has(line.id)),
 			...said
-		];
+		].sort((a, b) => a.at - b.at);
 		list.push({
 			id: followedChat(ROOM_CHAT),
 			kind: 'room',
-			title: t(source.noStoryteller ? 'voice.chat.room' : 'voice.call.town'),
-			subtitle: t(source.noStoryteller ? 'voice.chat.roomWho' : 'voice.chat.townWho'),
+			...roomTitle(source),
 			lines: all,
 			unread: unread(ROOM_CHAT, all),
 			people: [],
@@ -326,10 +332,10 @@ function followedConversations(
 		});
 	}
 	const chats = new Map<string, ChatLine[]>();
-	if (source.privateChats[STORYTELLER])
+	if (reads && source.privateChats[STORYTELLER])
 		chats.set(STORYTELLER, [...source.privateChats[STORYTELLER]]);
 	for (const line of lines) {
-		const partner = line.scope === PRIVATE ? privatePartner(line, player) : undefined;
+		const partner = reads && line.scope === PRIVATE ? privatePartner(line, player) : undefined;
 		if (partner) chats.set(partner, [...(chats.get(partner) ?? []), line]);
 	}
 	const nameOf = (id: string) => speakerName(source, id);

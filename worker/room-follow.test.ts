@@ -115,6 +115,42 @@ describe('a follower', () => {
 		expect(JSON.stringify(dana.messages)).not.toContain('only for');
 	}, 20_000);
 
+	it('gets notes and private messages only while the player lets them', async () => {
+		const [anaId, benId] = [await memberId(ana.key), await memberId(ben.key)];
+		const notes = (title: string) => ({
+			notes: [{ id: 'game/n1', title, text: 'Ben is evil' }],
+			guesses: { [S2]: ['outlaw'] }
+		});
+		await follows();
+		ana.send({ type: 'follow-notes', notes: notes('Too early') });
+		ana.send({ type: 'follower-share', what: 'notes', on: true });
+		await dana.until(() => view(dana)?.following?.shares.includes('notes'), 'the choice');
+		// The room keeps none, so the follower's device asks the player's.
+		dana.send({ type: 'follow-notes-wanted' });
+		await ana.until(() => ana.last('follow-notes-wanted'), 'being asked');
+		ana.send({ type: 'follow-notes', notes: notes('Mine') });
+		await dana.until(() => dana.last('follow-notes'), 'the notes');
+		expect(dana.last('follow-notes')?.notes).toEqual(notes('Mine'));
+		expect(JSON.stringify([ben.messages, host.messages])).not.toContain('Ben is evil');
+		// Nobody passes off notes as the player's.
+		ben.send({ type: 'follow-notes', notes: notes('Not Ana’s') });
+
+		const line = await types(ben, 'Shared', { to: anaId });
+		await dana.until(() => followed(dana).includes('Shared'), 'the message');
+		ana.send({ type: 'follower-share', what: 'messages', on: false });
+		ana.send({ type: 'follower-share', what: 'notes', on: false });
+		await dana.until(() => view(dana)?.following?.shares.length === 0, 'neither');
+		await ben.until(() => view(ben)?.follows?.[0].reads?.[0].until, 'being told');
+		ana.send({ type: 'follow-notes', notes: notes('Too late') });
+		await types(ana, 'For Ben alone', { to: benId });
+		say(ben, { type: 'voice-chat-edit', id: line.id, text: 'Changed for Ana' });
+		await ana.until(() => ana.last('voice-chat-edit'), 'the edit');
+		await types(ana, 'For everyone');
+		await dana.until(() => followed(dana).includes('For everyone'), 'Town’s');
+		for (const text of ['Too early', 'Too late', 'For Ben alone', 'Changed for Ana', 'Not Ana’s'])
+			expect(JSON.stringify(dana.messages)).not.toContain(text);
+	}, 20_000);
+
 	it('is held back by a block between them and the player, or whoever writes', async () => {
 		const [anaId, benId, danaId] = await Promise.all(
 			[ana, ben, dana].map((phone) => memberId(phone.key))

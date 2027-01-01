@@ -235,6 +235,8 @@ export const voice = {
 	'voice.talk.letIn': 'Let in',
 	'voice.talk.notNow': 'Not now',
 	'voice.talk.waiting': 'Waiting for {names}',
+	// Before someone joins: who watches, as they follow one of its people (plan M235).
+	'voice.talk.comes': { one: '{names} watches', other: '{names} watch' },
 	'voice.talk.list': 'Private talks',
 	'voice.talk.since': 'Since {time}',
 	'voice.talk.joinNamed': 'Join {names}',
@@ -414,8 +416,7 @@ export const voice = {
 	'voice.chat.privateFollowed': 'Private, but a spectator reads it too',
 	'voice.chat.follows': '{follower} follows {name}, and reads this chat too',
 	'voice.chat.follows.you': '{follower} follows you, and reads this chat too',
-	'voice.chat.unfollows': '{follower} stopped following {name}',
-	'voice.chat.unfollows.you': '{follower} stopped following you',
+	'voice.chat.unfollows': '{follower} no longer reads this chat',
 	'voice.chat.followedOnly': 'Only {name} can write here',
 	'voice.chat.townKept': 'Everyone in Town. Kept until a week after the game.',
 	'voice.chat.off.title': 'Turn off chat?',

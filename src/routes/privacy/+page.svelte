@@ -379,14 +379,19 @@
 		</p>
 		<p>
 			If the Storyteller allows it, a player can let spectators follow them for one game. A follower
-			is sent what that player's device is: their character, what the Storyteller shows them, their
-			votes, and the messages they send and get, private ones too, from when the follow starts. So
-			if you write to a followed player, the follower reads it. An eye by the player's name, and a
-			line where you write, tell you before you send. Followers can't write as the player, and don't
-			get their notes or guesses, or hear their private talks, or read what is typed in one, in a
-			place away from Town or in the Storyteller's call. The player can stop it at any time, but
-			what was already read can't be taken back. The room keeps who said yes and who follows whom,
-			with the time, until the next game or until the room is deleted.
+			is sent that player's character, what the Storyteller shows them, their votes and, from when
+			the follow starts, what is said to them in Town. The player also chooses whether followers
+			read the private messages they send and get from when the follow starts, see the notes and
+			guesses they make in this game, and come along into their private talks. Notes and talks are
+			off unless the player turns them on. So if you write to a followed player, a follower may read
+			it, and the player's notes may repeat what you told them. An eye by the player's name, and a
+			line where you write, tell you before you send, and you see who is watching a private talk
+			before you join it. Notes go through the room to the followers, and our server doesn't keep
+			them. Hidden notes and notes from earlier games are never sent. Followers can't write as the
+			player, and don't get what is typed in a place away from Town or in the Storyteller's call.
+			The player can change each choice at any time, but what was already read or heard can't be
+			taken back. The room keeps what the player chose and who follows whom, with the time, until
+			the next game or until the room is deleted.
 		</p>
 		<ul>
 			<li>
