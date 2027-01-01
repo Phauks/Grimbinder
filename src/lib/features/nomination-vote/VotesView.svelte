@@ -48,10 +48,14 @@
 	}
 </script>
 
-{#if run}<Button data-secret-choice onclick={() => (choosing = true)}
-		>{t('secret-choice.title')}</Button
-	>
-	<StartDialog bind:open={choosing} game={game.game} />{/if}
+{#snippet secretChoice()}
+	{#if run}<Button data-secret-choice onclick={() => (choosing = true)}
+			>{t('secret-choice.title')}</Button
+		>{/if}
+{/snippet}
+
+{#if run}<StartDialog bind:open={choosing} game={game.game} />{/if}
+{#if days.length}{@render secretChoice()}{/if}
 {#each days as { log, number, count } (number)}
 	<Collapsible title={loggedOn(number)} {count}>
 		<NominationLog
@@ -61,7 +65,12 @@
 			onEdit={run && number === today ? edit : undefined}
 		/>
 	</Collapsible>
-{:else}<NoneState icon="vote" text={t('none.votes')} fill />{/each}
+{:else}
+	<div class="empty">
+		<NoneState icon="vote" text={t('none.votes')} fill />
+		{@render secretChoice()}
+	</div>
+{/each}
 
 {#if editing && run}
 	<VotesDialog
@@ -72,3 +81,18 @@
 		run={setVotes}
 	/>
 {/if}
+
+<style>
+	/* The button keeps its place at the top, and "No votes" the middle of the whole room. */
+	.empty {
+		display: grid;
+		flex: 1;
+		min-height: 100%;
+	}
+	.empty > :global(*) {
+		grid-area: 1 / 1;
+	}
+	.empty > :global([data-secret-choice]) {
+		place-self: start;
+	}
+</style>
