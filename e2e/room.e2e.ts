@@ -3052,6 +3052,8 @@ test("a player's initials and frame go on their seat, until a guess covers their
 }, testInfo) => {
 	// Plan R6 (Trevor, 2026-10-22: "avatar is default"; 2026-10-23: "Initials for now") and L4
 	// (players pick their frame with their avatar).
+	// About 16 s alone and over the 30 s default beside other tests.
+	test.slow();
 	// The frame grows in on the seat, which takes motion on.
 	await withMotion(page);
 	const board = await startGame(page);
