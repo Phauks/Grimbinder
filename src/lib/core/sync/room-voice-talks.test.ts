@@ -256,7 +256,27 @@ describe('private talks', () => {
 		const apart = { ...asked, apart: { sam: ['ana'] } };
 		expect(talksView(apart, people, 'ben')?.invites?.[0]).not.toHaveProperty('watching');
 		const without = act(apart, 'ben', { do: 'join', talk: idOf(apart) });
-		expect(settleTalks(without, people).talks![0].watching).toBeUndefined();
+		const talking = settleTalks(without, people);
+		expect(talking.talks![0].watching).toBeUndefined();
+		// Who blocked whom is kept only while there is a talk.
+		expect(talking.apart).toEqual({ sam: ['ana'] });
+		expect(act(talking, 'ben', { do: 'leave' })).not.toHaveProperty('apart');
+		expect(allToTown(talking)).not.toHaveProperty('apart');
+	});
+
+	it('tells someone who asks to join who watches, and who would come along with them', () => {
+		const quiet = anaAndBen();
+		const on = act(quiet, 'sam', { do: 'watch', talk: idOf(quiet) });
+		const seen = (voice: VoiceState, who: string, people = members) =>
+			talksView(voice, people, who)?.others?.[0].watching;
+		const asking = act(on, 'cat', { do: 'ask', talk: idOf(on) });
+		expect(seen(asking, 'cat')).toEqual(['sam']);
+		// Someone who didn't ask isn't told.
+		expect(seen(asking, 'dev')).toBeUndefined();
+
+		const people = [...members, { memberId: 'tia', seated: false, along: 'cat' }];
+		expect(seen(asking, 'cat', people)).toEqual(['sam', 'tia']);
+		expect(seen({ ...asking, apart: { tia: ['ben'] } }, 'cat', people)).toEqual(['sam']);
 	});
 
 	it('ends at dusk, at dawn and when everyone is called back to Town', () => {

@@ -69,11 +69,11 @@ describe('the private talk a device is in', () => {
 			who: ['dev'],
 			watching: ['tia']
 		});
-		const others = [{ id: 'talk-2', people: ['cat', 'dev'], since: 1 }];
+		const others = [{ id: 'talk-2', people: ['cat', 'dev'], since: 1, watching: ['sam'] }];
 		expect(talkAsk(view({ others, asked: ['talk-2'] }))).toEqual({
 			kind: 'waiting',
 			who: ['cat', 'dev'],
-			watching: []
+			watching: ['sam']
 		});
 		expect(talkAsk(view({ others }))).toBeUndefined();
 	});

@@ -372,7 +372,10 @@ export interface TalkSeen {
 	id: string;
 	people: string[];
 	since: number;
-	/** Who watches it, told to the Storyteller and the spectators. */
+	/**
+	 * Who watches it, told to the Storyteller and the spectators; to someone who asks to join, with
+	 * those who'd come along with them.
+	 */
 	watching?: string[];
 }
 
@@ -439,12 +442,15 @@ export function talksView(
 			...(coming.length && { coming })
 		};
 	}
+	/** Who would watch `talk` with this person in it. */
+	const withMe = ({ people, watching = [] }: VoiceTalk) => [
+		...new Set([...watching, ...comersTo(voice, members, [...people, viewer])])
+	];
 	const invites = talks.flatMap((talk) => {
 		const one = talk.invited.find((other) => other.who === viewer);
 		if (!one) return [];
 		const { id, people } = talk;
-		const coming = comersTo(voice, members, [...people, viewer]);
-		const watching = [...new Set([...(talk.watching ?? []), ...coming])];
+		const watching = withMe(talk);
 		return [{ id, by: one.by, people, ...(watching.length && { watching }) }];
 	});
 	if (invites.length) view.invites = invites;
@@ -452,11 +458,12 @@ export function talksView(
 	if (asked.length) view.asked = asked;
 	const all = viewer === STORYTELLER || watches;
 	if (all || talkRule(voice) === 'shown') {
-		const others = talks.flatMap(({ id, people, since, watching }) =>
-			since === undefined || id === mine?.id
-				? []
-				: [{ id, people, since, ...(all && watching && { watching }) }]
-		);
+		const others = talks.flatMap((talk) => {
+			const { id, people, since } = talk;
+			if (since === undefined || id === mine?.id) return [];
+			const watching = all ? talk.watching : asked.includes(id) ? withMe(talk) : undefined;
+			return [{ id, people, since, ...(watching?.length && { watching }) }];
+		});
 		if (others.length) view.others = others;
 		const watched = watches && talkSeenBy(voice, viewer);
 		if (watched) view.watching = watched.id;

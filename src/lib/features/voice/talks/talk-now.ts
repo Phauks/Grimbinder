@@ -74,5 +74,5 @@ export function talkAsk(view: VoiceView | undefined): TalkAsk | undefined {
 	if (mine?.asking.length) return { kind: 'asking', who: mine.asking[0], watching };
 	if (mine?.invited.length) return { kind: 'waiting', who: mine.invited, watching };
 	const asked = talks?.others?.find((talk) => talks.asked?.includes(talk.id));
-	return asked && { kind: 'waiting', who: asked.people, watching: [] };
+	return asked && { kind: 'waiting', who: asked.people, watching: asked.watching ?? [] };
 }
