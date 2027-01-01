@@ -32,6 +32,7 @@ import {
 	type VoiceMember,
 	type VoiceState
 } from './room-voice.ts';
+import { canChat, chatRecipients } from './room-chat.ts';
 import {
 	canReceive,
 	noChanges,
@@ -231,6 +232,61 @@ describe('moving between rooms', () => {
 		expect(roomOf(voice, 'ann')).toBe(TOWN);
 		voice = setPhase(withLibrary(), 'night');
 		expect(moveTo(voice, members, 'ann', 'lib')).toBe(voice);
+	});
+
+	it('takes a player’s follower along, who hears those there and is heard by nobody', () => {
+		const people = members.map((m) => (m.memberId === 'spec' ? { ...m, alongRooms: 'ann' } : m));
+		const rules = { ...DEFAULT_COMMUNICATION, spectatorVoice: true, spectatorChat: true };
+		const lib = setRoomCap({ ...withLibrary(), communication: rules }, 'lib', 2);
+		const two = moveTo(moveTo(lib, people, 'ann', 'lib'), people, 'bob', 'lib');
+		const gets = (voice: VoiceState, listener: string, speaker: string) =>
+			receives(voice, people, listener, speaker, 'audio');
+		// Not before everyone there is known to have no block with them.
+		expect(voiceView(two, people, 'spec').here).toBe(TOWN);
+		const unsure = { ...two, cleared: { spec: ['ann'] } };
+		expect(voiceView(unsure, people, 'spec').here).toBe(TOWN);
+
+		const on = lockRoom({ ...two, cleared: { spec: ['ann', 'bob'] } }, 'lib', true);
+		expect(voiceView(on, people, 'spec')).toMatchObject({ here: 'lib', along: { lib: ['spec'] } });
+		expect(['ann', 'bob', 'cat', STORYTELLER].map((who) => gets(on, 'spec', who))).toEqual([
+			true,
+			true,
+			false,
+			false
+		]);
+		const listening: VoiceState = { ...on, storytellerListens: true };
+		for (const who of ['ann', 'bob', 'cat', STORYTELLER])
+			expect(gets(listening, who, 'spec')).toBe(false);
+		expect(canChat(on, people, 'spec')).toBe(false);
+		expect(chatRecipients(on, people, 'bob', ['ann', 'cat', 'spec'])).toEqual(['ann', 'spec']);
+
+		// Out of it with the player: to Town, called by the Storyteller, at night.
+		for (const gone of [
+			moveTo(on, people, 'ann', TOWN),
+			setCall(on, people, ['ann']),
+			setPhase(on, 'night')
+		]) {
+			expect(voiceView(gone, people, 'spec')).toMatchObject({ here: TOWN });
+			expect(voiceView(gone, people, 'bob')).not.toHaveProperty('along');
+			expect(gets(gone, 'spec', 'bob')).toBe(gone.phase === 'day' && roomOf(gone, 'bob') === TOWN);
+		}
+	});
+
+	it('says who came along to a room before anyone goes in, as far as the game shows it', () => {
+		const people = members.map((m) => (m.memberId === 'spec' ? { ...m, alongRooms: 'ann' } : m));
+		const on = { ...moveTo(withLibrary(), people, 'ann', 'lib'), cleared: { spec: ['ann'] } };
+		for (const who of ['ann', 'cat', 'spec', STORYTELLER])
+			expect(voiceView(on, people, who).along).toEqual({ lib: ['spec'] });
+		const hidden: VoiceState = {
+			...on,
+			communication: { ...DEFAULT_COMMUNICATION, placesSeen: 'hidden' }
+		};
+		expect(voiceView(hidden, people, 'ann').along).toEqual({ lib: ['spec'] });
+		// Elsewhere a player learns that there may be followers, not where.
+		const cat = voiceView(hidden, people, 'cat');
+		expect(cat).not.toHaveProperty('along');
+		expect(cat.unseen).toEqual({ full: [], followers: true });
+		expect(voiceView(hidden, members, 'cat').unseen).toEqual({ full: [] });
 	});
 
 	it('the Storyteller sets how many rooms there are; extra rooms send their people to Town', () => {

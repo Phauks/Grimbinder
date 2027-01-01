@@ -129,6 +129,7 @@ export const room = {
 	'room.follow.notes': 'Notes and guesses',
 	'room.follow.notesHelp': 'Hidden notes stay yours',
 	'room.follow.talks': 'Bring them into private talks',
+	'room.follow.rooms': 'Bring them into rooms',
 	'room.follow.follow': 'Follow',
 	'room.follow.title': 'Follow {name}?',
 	'room.follow.text': 'You’ll see what they let you, and nobody else, until the game ends.',

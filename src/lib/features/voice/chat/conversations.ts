@@ -186,7 +186,10 @@ function roomTitle(source: ChatSource): { title: string; subtitle: string } {
 	if (here === talks?.mine?.id || here === talks?.watching)
 		return { title: t('voice.talk.title'), subtitle: t('voice.talk.only') };
 	const room = source.view?.rooms.find((r) => r.id === here);
-	if (room) return { title: room.name, subtitle: t('voice.chat.roomWho') };
+	if (room) {
+		const along = !!source.view?.along?.[room.id];
+		return { title: room.name, subtitle: t(along ? 'voice.talk.only' : 'voice.chat.roomWho') };
+	}
 	return source.noStoryteller
 		? { title: t('voice.chat.room'), subtitle: t('voice.chat.roomWho') }
 		: {

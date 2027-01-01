@@ -125,11 +125,14 @@ describe('following a player', () => {
 		let r = setTwoWay(danaFollowsAna(), true);
 		expect(playerView(r, 'ana').followerShares).toEqual(['messages']);
 		expect(followersOf(r, 'ana', 'notes')).toEqual([]);
-		expect(goesAlongWith(r, 'dana')).toBeUndefined();
+		for (const into of ['talks', 'rooms'] as const)
+			expect(goesAlongWith(r, 'dana', into)).toBeUndefined();
 		r = chooseShare(chooseShare(r, 'ana', 'notes', true), 'ana', 'talks', true);
 		expect(playerView(r, 'dana').following?.shares).toEqual(['messages', 'notes', 'talks']);
 		expect(followersOf(r, 'ana', 'notes')).toEqual(['dana']);
-		expect(goesAlongWith(r, 'dana')).toBe('ana');
+		expect(goesAlongWith(r, 'dana', 'talks')).toBe('ana');
+		expect(goesAlongWith(r, 'dana', 'rooms')).toBeUndefined();
+		expect(goesAlongWith(chooseShare(r, 'ana', 'rooms', true), 'dana', 'rooms')).toBe('ana');
 		// Theirs alone to choose, and only what there is.
 		expect(chooseShare(r, 'dana', 'notes', true)).toBe(r);
 		expect(chooseShare(r, 'ana', 'role', true)).toBe(r);

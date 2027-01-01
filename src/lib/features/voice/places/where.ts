@@ -16,15 +16,24 @@ import { talkOfOther } from '../talks/talk-now.ts';
 
 type Told = Pick<VoiceCall, 'view' | 'names' | 'seats' | 'you' | 'noStoryteller'>;
 
-/** The place `who` went to; none while they are in Town, or it isn't told. */
+/**
+ * The place `who` went to, or was taken along into by the player they follow; none while they are
+ * in Town, or it isn't told.
+ */
 export function placeOf(
 	view: VoiceView | undefined,
 	who: string | undefined
 ): VoiceRoom | undefined {
 	return who === undefined
 		? undefined
-		: view?.rooms.find((room) => view.people[room.id]?.includes(who));
+		: view?.rooms.find(
+				({ id }) => view.people[id]?.includes(who) || view.along?.[id]?.includes(who)
+			);
 }
+
+/** The followers taken along into the place `id`, who hear it. */
+export const alongAt = (view: VoiceView | undefined, id: string): readonly string[] =>
+	view?.along?.[id] ?? [];
 
 /** Who is in the place `id`, or in Town: whoever runs the game first, then the players by name. */
 export function peopleAt(call: Told, id: string): string[] {

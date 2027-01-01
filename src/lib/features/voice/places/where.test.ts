@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newVoiceState, STORYTELLER, TOWN, voiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceView } from '#lib/core/sync/room-voice.ts';
-import { awaySeats, camerasSeenOutside, closedTo, peopleAt, placeOf } from './where.ts';
+import { alongAt, awaySeats, camerasSeenOutside, closedTo, peopleAt, placeOf } from './where.ts';
 
 const ids = ['ana', 'ben', 'cat', 'dev'];
 const members = ids.map((memberId, seat) => ({ memberId, seated: true, seat }));
@@ -43,6 +43,15 @@ describe('who is where by day', () => {
 		expect(peopleAt(call('ana', view), 'porch')).toEqual([]);
 		expect(peopleAt(call('ana', view), TOWN)).toEqual([STORYTELLER, 'ana']);
 		expect(awaySeats(call('ana', view))).toEqual(new Set(['s4', 's3', 's2']));
+	});
+
+	it('has a follower where their player took them, and not among the people there', () => {
+		const people = [...members, { memberId: 'sam', seated: false, alongRooms: 'ben' }];
+		const view = voiceView({ ...voice, cleared: { sam: ['ben'] } }, people, 'sam');
+		expect(placeOf(view, 'sam')?.name).toBe('Porch');
+		expect(peopleAt(call('sam', view), 'porch')).toEqual(['ben']);
+		expect(alongAt(view, 'porch')).toEqual(['sam']);
+		expect(alongAt(view, 'cellar')).toEqual([]);
 	});
 
 	it('marks the seats of people somewhere else than you', () => {

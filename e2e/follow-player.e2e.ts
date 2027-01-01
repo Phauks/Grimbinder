@@ -223,7 +223,7 @@ test('a player chooses what a follower gets: notes and guesses, private messages
 	await expect(seatOf(mina, 'Dev')).not.toContainText('Deputy');
 });
 
-test('a player brings who follows them into a private talk, which the invitation says', async ({
+test('a player brings who follows them into private talks and rooms, and everyone is told first', async ({
 	page,
 	browser
 }, testInfo) => {
@@ -248,6 +248,11 @@ test('a player brings who follows them into a private talk, which the invitation
 	await expect(
 		choices.getByRole('checkbox', { name: 'Bring them into private talks', includeHidden: true })
 	).toBeChecked();
+	await choices.getByText('Bring them into rooms', { exact: true }).tap();
+	await expect(
+		choices.getByRole('checkbox', { name: 'Bring them into rooms', includeHidden: true })
+	).toBeChecked();
+	await cat.screenshot({ path: testInfo.outputPath('choices.png') });
 	await cat.keyboard.press('Escape');
 	await ask.getByRole('button', { name: 'Allow', exact: true }).tap();
 	await ana.getByTestId('followers-card').getByRole('button', { name: 'Close' }).tap();
@@ -277,4 +282,28 @@ test('a player brings who follows them into a private talk, which the invitation
 	await mina.screenshot({ path: testInfo.outputPath('in-the-talk.png') });
 	await cat.getByTestId('talk-centre').getByRole('button', { name: 'Leave' }).tap();
 	for (const phone of [cat, mina]) await expect(phone.getByTestId('talk-centre')).toHaveCount(0);
+
+	// The same in a room: its row tells Ana before she goes in.
+	await openPane(page, 'Rooms');
+	await page.getByTestId('places').getByRole('button', { name: 'Add a room' }).tap();
+	const room = page.getByRole('dialog', { name: 'Add a room' });
+	await room.getByRole('textbox', { name: 'Name' }).fill('Porch');
+	await room.getByRole('button', { name: 'Save' }).tap();
+	const porch = (phone: Page) => phone.getByTestId('place-row').filter({ hasText: 'Porch' });
+	for (const phone of [cat, ana]) await openTab(phone, 'Rooms');
+	await porch(cat).getByRole('button', { name: 'Go to Porch' }).tap();
+	await expect(porch(ana).getByTestId('place-along')).toHaveText('Mina watches');
+	await ana.screenshot({ path: testInfo.outputPath('room-row.png') });
+	await openTab(cat, 'Grim');
+	for (const phone of [cat, mina])
+		await expect(phone.getByTestId('place-centre')).toContainText('Porch');
+	await expect(
+		cat.getByTestId('place-centre').getByRole('button', { name: '1 watching' })
+	).toBeVisible();
+	await mina.screenshot({ path: testInfo.outputPath('in-the-room.png') });
+	await cat.screenshot({ path: testInfo.outputPath('in-the-room-player.png') });
+	// Mina goes back only when Cat does.
+	await expect(mina.getByRole('button', { name: 'Go to Town' })).toHaveCount(0);
+	await cat.getByTestId('place-centre').getByRole('button', { name: 'Go to Town' }).tap();
+	for (const phone of [cat, mina]) await expect(phone.getByTestId('place-centre')).toHaveCount(0);
 });

@@ -15,6 +15,8 @@
 
 	const gameCall = gameCallOf();
 	const talks = $derived(hasTalks(gameCall?.call?.view?.communication));
+	/** The game is played in a call with a Storyteller, who may add rooms to it. */
+	const rooms = $derived(!!gameCall?.call?.on && !gameCall.call.noStoryteller);
 	const on = $derived(player.view?.followerShares ?? []);
 	const disabled = $derived(player.status !== 'open' || player.view?.followers === undefined);
 	const choose = (what: FollowShare) => (now: boolean) =>
@@ -40,5 +42,11 @@
 			checked={on.includes('talks')}
 			{disabled}
 			onChange={choose('talks')}
+		/>{/if}
+	{#if rooms}<SettingToggle
+			label={t('room.follow.rooms')}
+			checked={on.includes('rooms')}
+			{disabled}
+			onChange={choose('rooms')}
 		/>{/if}
 </Dialog>
