@@ -630,8 +630,8 @@
 			<li>
 				If you turn on "Notify me of new games" on a group's page, the group keeps that choice and
 				your account keeps that device's push address (up to 5 devices, apart from game invites) to
-				tell you when a game is shown in the group, until you turn it off or leave. Only members who
-				turned it on are sent anything.
+				tell you when a game is shown or scheduled in the group, until you turn it off or leave.
+				Only members who turned it on are sent anything.
 			</li>
 			<li>
 				Blocking someone is not shown to them. So that deleting an account also clears blocks of it,

@@ -68,3 +68,17 @@ export const pushNotice = (
 		scheduleNoticeMessage(notice, game.id, game.name, game.at),
 		scheduleNoticeTtl(notice, game.at, Date.now())
 	);
+
+/** Tells a group's members, on the devices where they asked to hear of its games, of a new one. */
+export const pushScheduled = (
+	env: FriendsEnv,
+	group: string,
+	game: { id: string; name: string; at: number; people: string[] }
+) =>
+	tell(
+		env,
+		game.people,
+		['groups'],
+		scheduleNoticeMessage('new', game.id, game.name, game.at, group),
+		scheduleNoticeTtl('new', game.at, Date.now())
+	);
