@@ -18,7 +18,7 @@ import {
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
 import { agreesToSlow, slowTerms } from '../src/lib/core/sync/slow-game.ts';
-import type { ListingRefusal } from '../src/lib/core/sync/room-protocol.ts';
+import type { ListingRefusal } from '../src/lib/core/sync/room-refused.ts';
 import { isShared, storytellersOf } from '../src/lib/core/sync/room-storytellers.ts';
 import { refusesSpectator } from '../src/lib/core/sync/room-spectators.ts';
 import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';

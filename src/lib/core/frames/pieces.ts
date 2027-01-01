@@ -26,8 +26,9 @@ const polar = (r: number, degrees: number): Point => [
 ];
 const poly = (points: readonly Point[]) =>
 	`M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}Z`;
+/** Clockwise, as the outlines it is joined to are, or where they overlap would be a hole. */
 const disc = (r: number, [x, y]: Point = [0, 0]) =>
-	`M${n(x - r)} ${n(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+	`M${n(x - r)} ${n(y)}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`;
 const star = (points: number, out: number, within: number) =>
 	poly(
 		Array.from({ length: points * 2 }, (_, i) => polar(i % 2 ? within : out, (i * 180) / points))

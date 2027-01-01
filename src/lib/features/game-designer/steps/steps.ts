@@ -15,6 +15,7 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { Designer } from '../designer.svelte.ts';
 import { fileFields } from '../file-fields.ts';
+import { newChoice } from '../choice-edit.ts';
 import { newStat } from '../stat-edit.ts';
 
 /**
@@ -31,6 +32,9 @@ export const WINS = 'game.alignments.win';
 
 /** The numbers kept for each player, whose first starts as lives. */
 export const STATS = 'game.playerStats';
+
+/** What players choose in secret, whose first is rock paper scissors. */
+export const CHOICES = 'game.secretChoices';
 
 export interface Step {
 	id: string;
@@ -76,7 +80,7 @@ export const STEPS = [
 	{
 		id: 'day',
 		icon: 'day',
-		cards: ['game.day', 'game.nominations', 'setup.daySteps'],
+		cards: ['game.day', 'game.nominations', CHOICES, 'setup.daySteps'],
 		flow: 'day'
 	},
 	{ id: 'deaths', icon: 'dead', cards: ['game.death', 'setup.deaths'], flow: 'death' },
@@ -196,6 +200,7 @@ export function addCard(d: Designer, card: string) {
 	const guide = guideOf(card);
 	const fresh = () => {
 		if (card === STATS) return [newStat([])];
+		if (card === CHOICES) return [newChoice([])];
 		return guide.list ? [newPartValue(guide)] : newPartValue(guide);
 	};
 	if (!isGameCard(card)) return d.set(['setup', guide.part], fresh());

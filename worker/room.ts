@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import {
 	nominationVoteMessage,
 	nightInfoMessage,
+	secretChoiceMessage,
 	MAX_HOST_MESSAGE_BYTES,
 	MAX_SCRIPT_BYTES,
 	MAX_WHOLE_GAME_BYTES,
@@ -413,6 +414,8 @@ export class Room extends DurableObject<RoomEnv> {
 			await this.save(given);
 			return giveNightInfo(this.ctx, given, message);
 		}
+		const secret = !voted && secretChoiceMessage(room, by, message);
+		if (secret) return secret === room ? undefined : this.save(secret);
 		const id = crypto.randomUUID();
 		const desk = voted || deskMessage(room, by, message, Date.now(), id);
 		if (desk) {

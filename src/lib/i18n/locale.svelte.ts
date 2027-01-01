@@ -126,9 +126,10 @@ export function t<K extends MessageKey>(key: K, ...args: ParamsArg<K>): string {
 
 /** Words for a `Message` returned by core. */
 export function say(message: Message): string {
-	if (locale.awaits(message.key)) return '';
-	const params = 'params' in message ? message.params : {};
-	return (locale.translate as (key: MessageKey, params: object) => string)(message.key, params);
+	// Read as one shape: telling the thousands of messages apart is more than TypeScript can hold.
+	const { key, params = {} }: { key: MessageKey; params?: object } = message;
+	if (locale.awaits(key)) return '';
+	return (locale.translate as (key: MessageKey, params: object) => string)(key, params);
 }
 
 /** `Intl` formatters for the current language, for numbers, lists, dates and sorting. */

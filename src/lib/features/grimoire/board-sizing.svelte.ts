@@ -83,6 +83,8 @@ export class BoardSizing {
 	/** The Fabled and Loric in the top left corner. */
 	edgeW = $state(0);
 	edgeH = $state(0);
+	/** A card open in the middle (a secret choice), which reminders keep clear of. */
+	middle = $state.raw<Box>();
 	/** The tap target, the height every reminder takes on the board. */
 	tapPx = $state(0);
 
@@ -247,11 +249,14 @@ export class BoardSizing {
 				avoid: this.#avoidFor(i)
 			})),
 			// The Fabled and Loric in the corner and the day timer stay clear and tappable.
-			keepClear({
-				edge: { w: this.edgeW, h: this.edgeH },
-				timer: { w: this.timerW, h: this.timerH },
-				board
-			}),
+			[
+				...keepClear({
+					edge: { w: this.edgeW, h: this.edgeH },
+					timer: { w: this.timerW, h: this.timerH },
+					board
+				}),
+				...(this.middle ? [this.middle] : [])
+			],
 			board
 		);
 		return fitted.at.map((at) => at.map((p) => toPercent(p, board)));

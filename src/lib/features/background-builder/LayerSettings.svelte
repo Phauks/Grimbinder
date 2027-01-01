@@ -9,12 +9,12 @@
 	} from '#lib/core/backgrounds/layers.ts';
 	import ParamRows from '#lib/features/board/ParamRows.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import LayerStackMenu from '#lib/ui/builder/LayerStackMenu.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
 	import { LayerList } from './layer-list.svelte.ts';
-	import LayerMenu from './LayerMenu.svelte';
 	import PictureInput from './PictureInput.svelte';
 
 	/** The chosen layer's name, its picture if it is one, and every setting of its kind. */
@@ -35,11 +35,11 @@
 	{#if headed}
 		<div class="head">
 			<h2>{LayerList.nameOf(layer)}</h2>
-			<LayerMenu {list} />
+			<LayerStackMenu {list} />
 		</div>
 	{/if}
 	<TextField
-		label={t('background-builder.layerName')}
+		label={t('layers.layerName')}
 		maxlength={MAX_LAYER_NAME}
 		bind:value={() => layer.name, (name) => list.change({ name })}
 	/>

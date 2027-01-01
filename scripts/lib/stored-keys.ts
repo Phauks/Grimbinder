@@ -194,6 +194,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: "which folder Tabletop Simulator's games are in, which only this browser may open"
 	},
+	'grim-games-laurel-builder': {
+		home: 'device',
+		why: 'the laurel being made, until it is saved in the Library'
+	},
 	'grim-games-table-scripts': {
 		home: 'device',
 		why: "an imported table's own scripts, which never leave the device that runs its room"

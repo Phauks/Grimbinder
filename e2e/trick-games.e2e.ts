@@ -46,7 +46,33 @@ const SHORT_TRICKS = {
 	}
 };
 
-async function addToLibrary(page: Page, file: typeof SHORT_TRICKS | typeof hearts): Promise<void> {
+/** The same two hands, a suit of each shown, a pot, a swap, and a power over another's card. */
+const ODD_TRICKS = {
+	...SHORT_TRICKS,
+	id: 'odd-tricks',
+	name: 'Odd Tricks',
+	game: {
+		...SHORT_TRICKS.game,
+		deck: { ...SHORT_TRICKS.game.deck, deal: 4 },
+		pass: undefined,
+		play: { show: true, pot: 1, trade: true },
+		twists: undefined,
+		powers: {
+			offer: 1,
+			cards: ['One', 'Two'].map((name) => ({
+				id: name.toLowerCase(),
+				name,
+				about: 'Shares out a card from everyone.',
+				does: { kind: 'gather' }
+			}))
+		}
+	}
+};
+
+async function addToLibrary(
+	page: Page,
+	file: typeof SHORT_TRICKS | typeof ODD_TRICKS | typeof hearts
+): Promise<void> {
 	await page.goto('/library');
 	await page.getByLabel('Script file').setInputFiles({
 		name: `${file.id}.json`,
@@ -103,6 +129,63 @@ test('a game of tricks added to the Library is played to its end on one device',
 	}
 	await expect(page.getByTestId('short-tricks')).toHaveAttribute('data-phase', /^over/);
 	await expect(page.getByTestId('trick-winner')).toContainText('won the game');
+});
+
+test('a suit is shown, a pot filled, cards shared out and one swapped', async ({ page }) => {
+	await addToLibrary(page, ODD_TRICKS);
+	await page.goto('/trick-games/odd-tricks');
+	await addPlayers(page, ['Alex', 'Bea']);
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	const show = page.getByTestId('trick-show');
+	const label = page.getByTestId('trick-label');
+	const strip = page.getByTestId('trick-hand');
+	const height = async () => Math.round((await strip.boundingBox())!.height);
+	await expect(show).toBeVisible();
+	const tall = await height();
+	/** Each player in turn chooses their first card, and says so with this button. */
+	async function eachChooses(asked: string, button: RegExp) {
+		for (let i = 0; i < 2; i++) {
+			await expect(show.or(label.getByText(asked))).toBeVisible();
+			if (await show.isVisible()) await show.tap();
+			await expect(label).toContainText(asked);
+			expect(await height()).toBe(tall);
+			await cardsOf(page).first().tap();
+			await strip.getByRole('button', { name: button }).tap();
+		}
+	}
+	await eachChooses('Choose a suit to show everyone.', /^Show .*(Suns|Moons)/);
+	await eachChooses('Choose a card for the pot.', /^Put in the pot/);
+	await expect(page.getByTestId('trick-note')).toContainText('2 cards in the pot');
+
+	// The power takes a card from everyone, and goes back to whoever used it to share them out.
+	if (await page.getByRole('button', { name: 'Powers' }).first().isVisible())
+		await page.getByRole('button', { name: 'Powers' }).first().tap();
+	await page.getByTestId('trick-use-0').filter({ visible: true }).tap();
+	for (let i = 0; i < 3; i++) {
+		await expect(show.or(cardsOf(page).first())).toBeVisible();
+		if (await show.isVisible()) await show.tap();
+		await cardsOf(page).first().tap();
+		await strip.getByRole('button', { name: /^Pass 1 card/ }).tap();
+	}
+	for (let i = 0; i < 2; i++) {
+		await expect(show.or(cardsOf(page).first())).toBeVisible();
+		if (await show.isVisible()) await show.tap();
+		await expect(cardsOf(page)).toHaveCount(3);
+		await plays(page);
+	}
+
+	// Whoever took the trick may have the other card in it for one of theirs, once.
+	await page.getByRole('button', { name: 'Swap a card' }).or(cardsOf(page).first()).tap();
+	if (!(await page.getByRole('button', { name: /^Swap the / }).isVisible()))
+		await cardsOf(page).first().tap();
+	await page.getByRole('button', { name: /^Swap the / }).tap();
+	const wanted = page.locator('[data-testid^="trick-wanted-"]');
+	const card = (await wanted.getAttribute('data-testid'))!.replace('wanted', 'card');
+	await wanted.tap();
+	await expect(page.getByTestId(card)).toBeVisible();
+	expect(await height()).toBe(tall);
+	await page.getByRole('button', { name: 'Next trick' }).tap();
+	await expect(page.getByTestId('odd-tricks')).toContainText('Trick 2');
 });
 
 test('each device in a room is sent its own hand, and the host’s goes on for everyone', async ({
@@ -175,14 +258,26 @@ test('a game of tricks is made in the Game designer', async ({ page }) => {
 	await page.getByRole('option', { name: 'Others play above a rank' }).tap();
 	await pickOption(page, page.getByTestId('trick-power-rank'), '7');
 
+	await page.getByTestId('trick-new-powers').fill('Told You');
+	await page.getByTestId('trick-new-powers').press('Enter');
+	await page.getByTestId('trick-power-does').tap();
+	await page.getByRole('option', { name: 'Makes the leader lead a suit' }).tap();
+	// And the game's own: half of each hand set aside, for the player on the right.
+	await screens.nth(1).tap();
+	const aside = page.locator('[data-path="game.play.aside"]');
+	await aside.getByRole('switch').or(aside.getByRole('checkbox')).first().tap({ force: true });
+	await aside.getByTestId('trick-play-aside-to').tap();
+	await page.getByRole('option', { name: 'To the right' }).tap();
+
 	const { game } = JSON.parse(await readJson(page)) as { game: Record<string, unknown> };
 	expect(game.points).toMatchObject({ trick: 3 });
 	expect((game.twists as object[]).at(-1)).toMatchObject({
 		name: 'High Moon',
 		pass: [{ count: 2, to: 'left' }]
 	});
-	expect((game.powers as { cards: object[] }).cards.at(-1)).toMatchObject({
-		name: 'Long Shot',
-		does: { kind: 'above', rank: 7 }
-	});
+	expect(game.play).toMatchObject({ aside: { to: 'right' } });
+	expect((game.powers as { cards: object[] }).cards.slice(-2)).toMatchObject([
+		{ name: 'Long Shot', does: { kind: 'above', rank: 7 } },
+		{ name: 'Told You', does: { kind: 'lead-suit' } }
+	]);
 });

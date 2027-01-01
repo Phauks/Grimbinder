@@ -10,8 +10,8 @@
 	/**
 	 * A card in the middle of this player's own board, inside the ring, with the board still in
 	 * view round it (Trevor's pick, 2026-12-23, "A: Middle of the board"; "I don't want full
-	 * screen"): what the Storyteller gives them at night (NightInfoCard) and their own character
-	 * (CharacterCard).
+	 * screen"): what the Storyteller gives them at night (NightInfoCard), their own character
+	 * (CharacterCard) and, on every board, a secret choice (ChoiceOnBoard).
 	 */
 	interface Props {
 		label: string;
@@ -27,6 +27,10 @@
 		onClose?: () => void;
 		/** Nearly the screen's width on a phone, for content that is read. */
 		wide?: boolean;
+		/** A little wider than a question on a phone, for two things side by side. */
+		roomy?: boolean;
+		/** How wide a seat's token is, in px: the card stays between the seats at its sides. */
+		size?: number;
 		/** Where it is on the board, in px, for what keeps clear of it. */
 		box?: { x: number; y: number; w: number; h: number };
 	}
@@ -41,13 +45,27 @@
 		children,
 		onClose,
 		wide = false,
+		roomy = false,
+		size,
 		// eslint-disable-next-line no-useless-assignment -- bindable: the grim's reminders keep clear of it
 		box = $bindable()
 	}: Props = $props();
 
 	const centre = $derived(ringMiddle(points));
+	/** Between the card and a seat beside it, in px. */
+	const GAP = 4;
 	let w = $state(0);
 	let h = $state(0);
+	/** The room between the seats level with it; none is kept for a card with no `size`. */
+	const between = $derived.by(() => {
+		if (!size) return undefined;
+		const beside = points
+			.filter((p) => (Math.abs(p.y - centre.y) / 100) * board.height < (h + size) / 2)
+			.map((p) => (Math.abs(p.x - centre.x) / 100) * board.width)
+			// Not a seat straight above or below, which a taller card may reach.
+			.filter((across) => across > size);
+		return beside.length ? 2 * Math.min(...beside) - size - 2 * GAP : undefined;
+	});
 	$effect(() => {
 		box = { x: (centre.x / 100) * board.width, y: (centre.y / 100) * board.height, w, h };
 	});
@@ -59,8 +77,10 @@
 	class:reads={corner && preferences.current.readAloud}
 	class:shows={onClose}
 	class:wide
+	class:roomy
 	style:left="{centre.x}%"
 	style:top="{centre.y}%"
+	style:--board-card-between={between && `max(11.5rem, ${between}px)`}
 	style:--board-card-room="{board.height * 0.92}px"
 	aria-label={label}
 	aria-live="polite"
@@ -87,6 +107,7 @@
 		display: flex;
 		flex-direction: column;
 		width: min(21rem, 52vw);
+		max-width: var(--board-card-between, none);
 		max-height: var(--board-card-room, 80dvh);
 		padding: 0 var(--space-2) 0 var(--space-4);
 		border: 1px solid var(--heading);
@@ -122,6 +143,14 @@
 		/* Room for the speaker beside the name; a question stays narrow, clear of the seats. */
 		.reads {
 			width: 13rem;
+		}
+		.roomy {
+			width: 14.2rem;
+			padding-left: var(--space-2);
+		}
+		.roomy header {
+			min-height: calc(var(--tap-target) - var(--space-1));
+			font-size: 0.85rem;
 		}
 		.reads.shows {
 			width: 15.5rem;
