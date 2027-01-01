@@ -17,6 +17,7 @@ export const developers = {
 	'developers.group.profile': 'Profile and settings',
 	'developers.group.library': 'Library',
 	'developers.group.workshop': 'Your Workshop items',
+	'developers.group.issues': 'Workshop issues',
 	'developers.group.admin': 'Admin',
 	'developers.openKeys': 'Open API keys',
 	'developers.keys': 'API Keys',
