@@ -16,7 +16,7 @@ export function tellStandIn(): void {
 	// After the effect that calls this: a toast shown inside one ends the update it is part of.
 	queueMicrotask(() =>
 		offerToast(t('room.standIn.told'), t('room.standIn.turnOff'), () =>
-			gameSettings.setDefault({ standIn: false })
+			gameSettings.setStandIn(false)
 		)
 	);
 }

@@ -264,13 +264,13 @@
 		</p>
 		<p>
 			While a game is played online, with voice, video or chat on, the room keeps a copy of the
-			grimoire in case the Storyteller disappears: names, characters and reminders, but not the
-			Storyteller's own notes. It is sent to nobody unless the Storyteller has been away for 3
-			minutes, someone in the room offers to run the game and more than half of the other players
-			agree. That person then gets it, but no private messages. The copy is replaced as the game
-			goes on, and deleted when the game ends, when voice, video and chat are all off, or with the
-			room. The Storyteller can turn this off in Game settings, or for every game in Settings,
-			Hosting.
+			grimoire in case the Storyteller disappears: names, characters, reminders and what has
+			happened so far, but not the Storyteller's notes on the game or its players. It is sent to
+			nobody unless the Storyteller has been away for 3 minutes, someone in the room offers to run
+			the game and more than half of the other players agree. That person then gets it, but no
+			private messages. The copy is replaced as the game goes on, and deleted when the game ends,
+			when voice, video and chat are all off, or with the room. The Storyteller can turn this off in
+			Game settings, or for every game in Settings, Hosting.
 		</p>
 		<p>
 			The view-only link lets spectators watch the whole grimoire live: the game and its history,

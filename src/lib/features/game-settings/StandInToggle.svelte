@@ -6,7 +6,8 @@
 	/**
 	 * Whether the players may choose someone to run an online game once its Storyteller has been
 	 * away for a few minutes (plan M232, core/sync/room-stand-in.ts). One row for Game settings,
-	 * which changes that game only (`gameId`), and Settings › Hosting, for new games too.
+	 * which changes that game only (`gameId`), and Settings › Hosting, for new
+	 * games and the one the room is playing.
 	 * A slow game says so with its days, and one the app runs has nobody to replace.
 	 */
 	let { gameId }: { gameId?: string } = $props();
@@ -15,7 +16,7 @@
 	const on = $derived(values.slow ? !!values.slow.standIn : values.standIn && !values.narrated);
 	function change(standIn: boolean) {
 		if (gameId) gameSettings.set(gameId, { standIn });
-		else gameSettings.setDefault({ standIn });
+		else gameSettings.setStandIn(standIn);
 	}
 </script>
 
