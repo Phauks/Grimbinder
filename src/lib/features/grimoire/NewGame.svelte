@@ -179,7 +179,7 @@
 		// What was chosen for a game Back dropped waits only for New game opened by it.
 		const back = openedByBack();
 		if (!back) forgetChoices();
-		let ownScreen: string | undefined;
+		let drafted: string | undefined;
 		applyVote(voted);
 		if (carried) players = carried;
 		// A script or game the vote played, even over a carried game (seat count only), is kept.
@@ -190,13 +190,17 @@
 				const draft = readDraft();
 				if (draft.edition && stillHere(draft.edition)) edition = draft.edition as ScriptChoice;
 				if (draft.players) players = draft.players;
-				if (draft.table && tableGame(draft.table)) ownScreen = draft.table;
+				// Chosen as its line in the list is, so it starts on a script of its own.
+				if (draft.game && (tableGame(draft.game) || stillHere(draft.game))) {
+					drafted = draft.game;
+					chooseGame(drafted);
+				}
 				// The players seated in the game Back dropped, offered by Keep seats as its last.
 				if (draft.names?.some(Boolean))
 					droppedSeats = { drop: false, names: draft.names.map((n) => n ?? undefined), at: 0 };
 			}
 		}
-		game = votedGame(voted) ?? ownScreen ?? gameOfChoice(edition);
+		game = votedGame(voted) ?? drafted ?? gameOfChoice(edition);
 		// The room's phones see the Storyteller choosing the next script (plan R1).
 		return holdChoosing();
 	});
@@ -470,7 +474,7 @@
 
 	async function startPlayersOnly(choice: ScriptChoice = edition) {
 		starting = true;
-		saveDraft({ edition, players });
+		saveDraft({ game, edition, players });
 		try {
 			const loaded = playing(loadScriptChoice(choice, await loadOfficialData()));
 			const { openPlayersOnly } = await import('#lib/features/player/open-players-only.ts');
@@ -680,7 +684,7 @@
 			game={table}
 			keepSeats={seatsKept}
 			ownDevices={gathered?.devices}
-			onstart={() => saveDraft({ table: game, edition, fromRoom: !!gathered }, true)}
+			onstart={() => saveDraft({ game, edition, fromRoom: !!gathered }, true)}
 		/>
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->

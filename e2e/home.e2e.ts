@@ -193,6 +193,21 @@ test("Home's games open New game with that game chosen", async ({ page }) => {
 	await expect(page.getByTestId('new-game-game')).toContainText(name);
 });
 
+// The tile only names the game, so New game has to put a script of that game in its Script card.
+for (const [name, script] of [
+	['Last Orders', 'First Round'],
+	['Werewolf', 'Classic Werewolf']
+])
+	test(`${name}'s tile on Home starts a game of it`, async ({ page }) => {
+		await addGameFiles(page, 'werewolf');
+		await page.goto('/');
+		await page.getByTestId('home-games').getByRole('button', { name }).tap();
+		await expect(page.getByTestId('new-game-game')).toHaveText(name);
+		await expect(page.getByTestId('script-choice')).toHaveText(script);
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
+	});
+
 test('On now lists an invite, a group game and a public game, each one press from joining', async ({
 	page
 }) => {
