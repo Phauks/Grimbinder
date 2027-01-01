@@ -17,6 +17,12 @@ export async function openStep(
 	step: 'Players' | 'Characters' | 'Bluffs'
 ): Promise<void> {
 	await expect(page.getByTestId('setup-next')).toBeVisible();
+	// Until the app's fonts arrive, a wider stand-in can push the last step into the tabs' ⋯ menu,
+	// so a slow machine would find no such tab. Two frames let the tabs fit themselves again.
+	await page.evaluate(async () => {
+		await document.fonts.ready;
+		for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+	});
 	const tab = steps(page).getByRole('tab', { name: new RegExp(`^${step}`) });
 	if (!(await tab.count()) || (await tab.getAttribute('aria-selected')) === 'true') return;
 	await press(page, tab);

@@ -2,14 +2,17 @@
  * A question as the Storyteller writes it, by game, so turning to the night and back keeps it, and
  * the people picked last are still picked for that game's next question. Never stored.
  */
-import { t } from '#lib/i18n/locale.svelte.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import type { AnswerKind } from './answer-kinds.ts';
 
 export class AskDraft {
 	text = $state('');
-	picks = $state.raw<string[]>([]);
+	/** What it may be answered with. */
+	kind = $state<AnswerKind>('yes-no');
+	/** The answers written out, for the kind `list`. */
+	own = $state.raw<string[]>([]);
 	/** Off for every question, so the board only goes when the Storyteller says so. */
 	grim = $state(false);
 	/** Nobody until the Storyteller picks them (Trevor, 2026-12-23). */
@@ -24,7 +27,8 @@ export class AskDraft {
 	/** Once it is asked: the next question starts empty, to the same people. The general public is picked each time. */
 	clear(): void {
 		this.text = '';
-		this.picks = [t('rulings.pick.yes'), t('rulings.pick.no')];
+		this.kind = 'yes-no';
+		this.own = [];
 		this.grim = false;
 		this.strangers = 0;
 	}

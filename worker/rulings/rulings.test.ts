@@ -10,6 +10,7 @@ import {
 import {
 	MAX_BOARD,
 	MAX_KNOWN_GAMES,
+	MAX_PICKS,
 	QUESTIONS_PER_DAY,
 	rulingActionApi,
 	rulingReportId,
@@ -203,6 +204,17 @@ describe('a question', () => {
 		expect((await list(ann)).asked[0].answers).toMatchObject([{ pick: '', why: 'Say yes.' }]);
 		const one = { question: { ...QUESTION, picks: ['Yes'] }, to: [ben.id] };
 		expect((await act(ann, 'ask', one)).status).toBe(404);
+	});
+
+	it('can list a whole script to choose from, up to a limit', async () => {
+		const [ann, ben] = await table(2);
+		const picks = Array.from({ length: MAX_PICKS + 1 }, (_, n) => `Character ${n}`);
+		const over = { question: { ...QUESTION, picks }, to: [ben.id] };
+		expect((await act(ann, 'ask', over)).status).toBe(404);
+		const { id } = (await ask(ann, [ben], { question: { ...QUESTION, picks: picks.slice(1) } }))
+			.asked[0];
+		await done(ben, 'answer', { id, pick: `Character ${MAX_PICKS}`, why: '' });
+		expect((await list(ann)).asked[0].answers).toMatchObject([{ pick: `Character ${MAX_PICKS}` }]);
 	});
 
 	it('closes the one before it, which leaves the list of everyone who had not answered', async () => {

@@ -10,7 +10,7 @@
 	interface Option {
 		value: T;
 		label: string;
-		/** Drawn before its label. */
+		/** Drawn before its label, or over it in `tiles`. */
 		icon?: IconSlot;
 		/** Shown but not choosable, unlike the others. */
 		disabled?: boolean;
@@ -31,12 +31,13 @@
 		/**
 		 * `cards` wraps large tappable cards; `row` is a compact line (icons); `joined` is one
 		 * full-width pill split into its options (Official or Custom; Trevor, 2026-11-16);
+		 * `tiles` is three across, each an icon over its label (Trevor, 2026-12-31);
 		 * `list` is one option a line in one ruled box, the chosen one ticked, `--choice-list-height`
 		 * tall (so a shorter list never moves what is under it), scrolling on its own past that
 		 * (New game's scripts, Trevor 2026-12-17: "script
 		 * becomes a list, because it gets previewed next to it").
 		 */
-		layout?: 'cards' | 'row' | 'joined' | 'list';
+		layout?: 'cards' | 'row' | 'joined' | 'tiles' | 'list';
 		/** Custom content for one option; defaults to its label. */
 		item?: Snippet<[Option]>;
 		/**
@@ -250,6 +251,24 @@
 		[data-scope='radio-group'][data-layout='joined'] [data-part='item'][data-state='checked']
 	) {
 		z-index: var(--z-above);
+	}
+	:global([data-scope='radio-group'][data-layout='tiles']) .options {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	:global([data-scope='radio-group'][data-layout='tiles'] [data-part='item']) {
+		padding-inline: var(--space-1);
+	}
+	:global([data-scope='radio-group'][data-layout='tiles'] [data-part='item-text']) {
+		font-size: 0.85rem;
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+	:global([data-scope='radio-group'][data-layout='tiles']) .with-icon {
+		flex-direction: column;
+		gap: var(--space-1);
+	}
+	:global([data-scope='radio-group'][data-layout='tiles'] [data-part='item-text'] svg) {
+		font-size: 1.5rem;
 	}
 	/* One ruled box of lines; the chosen line is filled and ticked (state by icon). */
 	:global([data-scope='radio-group'][data-layout='list']) .options {
