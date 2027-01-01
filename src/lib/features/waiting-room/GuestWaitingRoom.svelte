@@ -8,6 +8,8 @@
 	import { leaveRoom } from '#lib/features/room/room-connection.ts';
 	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import ActionList from '#lib/ui/primitives/ActionList.svelte';
+	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -90,7 +92,9 @@
 	<PeopleList {people} me={waiting.me.memberId} hosting={false} {onRename} testid="waiting" />
 {/snippet}
 {#snippet session()}
-	<Button onclick={() => void leave()}>{t('room.lobby.leave')}</Button>
+	<ActionList title={t('room.lobby.title')}>
+		<ActionRow icon="leave" label={t('room.lobby.leave')} onclick={() => void leave()} />
+	</ActionList>
 {/snippet}
 
 <TableGameScreen

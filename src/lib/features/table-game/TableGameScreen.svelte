@@ -27,6 +27,8 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
+	import ActionList from '#lib/ui/primitives/ActionList.svelte';
+	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import CloseRoom from '#lib/features/room/CloseRoom.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
@@ -50,7 +52,6 @@
 	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import SeatRing from '#lib/ui/seating/SeatRing.svelte';
 	import { whenChanged } from '#lib/ui/when-changed.svelte.ts';
 
@@ -104,7 +105,7 @@
 		 * room always has Players, with these and the room's chat; one phone passed round has none.
 		 */
 		people?: Snippet;
-		/** More's Session, in place of New game and Close room. */
+		/** More's Session, ActionLists in place of New game's and Close room's. */
 		session?: Snippet;
 		/** The turn's view as the pane names it, when it isn't a turn. */
 		turnView?: { label: string; icon: IconSlot };
@@ -292,13 +293,14 @@
 							<ThemePanel bands={['text', 'book', 'icons', 'colours']} />
 						{/await}
 					{:else if view === 'session'}
-						<div class="actions">
-							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new-game')}
-									>{t('word-games.newGame')}</Button
-								>{#if gameCall?.holdsSwitches}<CloseRoom
-										text={t('room.lobby.closeGame')}
-									/>{/if}{/if}
-						</div>
+						{#if session}{@render session()}{:else}
+							<ActionList title={t('room.pane.game')}>
+								<ActionRow icon="add" label={t('word-games.newGame')} href={resolve('/new-game')} />
+							</ActionList>
+							{#if gameCall?.holdsSwitches}<ActionList title={t('room.lobby.title')}>
+									<CloseRoom text={t('room.lobby.closeGame')} />
+								</ActionList>{/if}
+						{/if}
 					{:else if view === 'people'}
 						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 
@@ -7,25 +6,53 @@
 	 * Something to do, as a row of a list: its icon, its name, how it stands now and the arrow,
 	 * the whole row pressable. Rows in one list all look alike, whether they act at once or open
 	 * a window (Trevor, 2027-01-01, picked "One list" for the pane's Session). `danger` fills the
-	 * row red, as Menu's.
+	 * row red, as Menu's. An ActionList holds them under a heading.
 	 */
-	interface Props extends Omit<HTMLButtonAttributes, 'children' | 'value'> {
+	interface Props {
 		icon: IconSlot;
 		label: string;
 		/** How it stands now, such as On. */
 		value?: string;
 		danger?: boolean;
+		disabled?: boolean;
+		/** The row is a link to a page of the app. */
+		href?: string;
+		onclick?: () => void;
+		'data-testid'?: string;
 	}
 
-	let { icon, label, value, danger = false, ...rest }: Props = $props();
+	let {
+		icon,
+		label,
+		value,
+		danger = false,
+		disabled = false,
+		href,
+		onclick,
+		'data-testid': testid
+	}: Props = $props();
 </script>
 
-<button type="button" class="action-row" data-danger={danger || undefined} {...rest}>
+{#snippet inside()}
 	<Icon name={icon} />
 	<span class="name">{label}</span>
 	{#if value}<span class="value">{value}</span>{/if}
 	<span class="go"><Icon name="forward" /></span>
-</button>
+{/snippet}
+
+{#if href}
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolves href -->
+	<a class="action-row" {href} data-testid={testid}>{@render inside()}</a>
+{:else}
+	<button
+		type="button"
+		class="action-row"
+		data-danger={danger || undefined}
+		data-testid={testid}
+		{disabled}
+		{onclick}>{@render inside()}</button
+	>
+{/if}
 
 <style>
 	.action-row {
@@ -43,6 +70,7 @@
 		font-family: var(--font-control);
 		font-weight: 600;
 		text-align: start;
+		text-decoration: none;
 		cursor: pointer;
 		touch-action: manipulation;
 	}

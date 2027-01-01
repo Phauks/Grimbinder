@@ -85,7 +85,6 @@ export const openTable = {
 	'open-table.did.scripts-on':
 		"This table's scripts are on, so the host's device gets every hidden card, even the ones in your hand.",
 	'open-table.did.scripts-off': "This table's scripts are off.",
-	'open-table.back': 'Go to Room',
 	'open-table.opening': 'Opening {name}',
 	'open-table.openingLine': 'Copying pictures, {done} of {all}',
 	'open-table.opened': 'The table is ready',

@@ -9,6 +9,7 @@
 		type SettingsGroup
 	} from '#lib/features/game-settings/settings-groups.ts';
 	import PaneFooter from '#lib/ui/layout/PaneFooter.svelte';
+	import ActionList from '#lib/ui/primitives/ActionList.svelte';
 	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
@@ -102,21 +103,19 @@
 		{#if watching && !gameInfo}
 			<NoneState icon="info" text={t('none.info')} fill />
 		{:else}
-			<section>
-				<h3>{t('room.pane.game')}</h3>
+			<ActionList title={t('room.pane.game')}>
 				{#if !watching}{@render gameRows()}{/if}
 				{#if gameInfo}<ActionRow
 						icon="info"
 						label="Game info"
 						onclick={() => act(onGameInfo)}
 					/>{/if}
-			</section>
+			</ActionList>
 		{/if}
 		{#if !watching}
-			<section>
-				<h3>{t('room.lobby.title')}</h3>
+			<ActionList title={t('room.lobby.title')}>
 				{@render roomRows()}
-			</section>
+			</ActionList>
 			{#if feedback}<div class="feedback">{@render feedback()}</div>{/if}
 		{/if}
 	</div>
@@ -222,17 +221,6 @@
 		padding-block-end: var(--space-3);
 		overflow-y: auto;
 		overscroll-behavior: contain;
-	}
-	section + section {
-		margin-block-start: var(--space-4);
-	}
-	h3 {
-		margin: 0;
-		padding-block: var(--space-1);
-		border-bottom: 1px solid var(--heading);
-		color: var(--heading);
-		font-size: var(--section-title-size);
-		font-weight: 600;
 	}
 	.feedback {
 		margin-block-start: var(--space-4);
