@@ -6,7 +6,10 @@
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { sessionDialogs } from './session-dialogs.svelte.ts';
 
-	/** The dialogs More's Session opens, kept with the board (session-dialogs.svelte.ts). */
+	/**
+	 * The dialogs More's Session and Call's Public listing open, kept with the board
+	 * (session-dialogs.svelte.ts).
+	 */
 </script>
 
 <RoomTransferDialog bind:open={sessionDialogs.transfer} />

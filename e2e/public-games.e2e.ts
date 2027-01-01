@@ -3,7 +3,7 @@ import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { adult, liveRoom, sayAdult, signedIn } from './friends.ts';
 import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
-import { openPane, sessionSection } from './players.ts';
+import { openListing, openPane, settingsWindow } from './players.ts';
 import { goTo } from './shell.ts';
 import { openConduct } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
@@ -21,11 +21,9 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	const host = await signedIn(browser, 'lister');
 	const { board, code } = await liveRoom(host.page);
 	await host.page.goto(board);
-	const session = await sessionSection(host.page, 'Online room');
 	const errors: string[] = [];
 	host.page.on('pageerror', (error) => errors.push(error.message));
-	await session.getByRole('button', { name: 'Public listing' }).tap();
-	const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
+	const dialog = await openListing(host.page);
 	// Off until listed: nothing to fill in yet.
 	await expect(dialog.getByLabel('Name')).toBeDisabled();
 	await dialog.getByText('Listed in Public games', { exact: true }).tap();
@@ -139,11 +137,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	expect(errors).toEqual([]);
 
 	// Taken off the list, its page says so.
-	await (
-		await sessionSection(host.page, 'Online room')
-	)
-		.getByRole('button', { name: 'Public listing' })
-		.tap();
+	await openListing(host.page);
 	await dialog.getByText('Listed in Public games', { exact: true }).tap();
 	await dialog.getByRole('button', { name: 'Save' }).tap();
 	await expect(dialog).toBeHidden();
@@ -164,9 +158,7 @@ test(
 		const host = await signedIn(browser, 'feedlister');
 		const { board, code } = await liveRoom(host.page);
 		await host.page.goto(board);
-		const session = await sessionSection(host.page, 'Online room');
-		await session.getByRole('button', { name: 'Public listing' }).tap();
-		const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
+		const dialog = await openListing(host.page);
 		await dialog.getByText('Listed in Public games', { exact: true }).tap();
 		const name = `Feed ${code}`;
 		await dialog.getByLabel('Name').fill(name);
@@ -256,9 +248,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await expect(host.page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await host.page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await host.page.goto(board);
-	const session = await sessionSection(host.page, 'Online room');
-	await session.getByRole('button', { name: 'Public listing' }).tap();
-	const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
+	const dialog = await openListing(host.page);
 	await dialog.getByText('Listed in Public games', { exact: true }).tap();
 	await dialog.getByLabel('Name').fill(`Needs ${code}`);
 	await dialog.getByRole('button', { name: 'Save' }).tap();
@@ -434,20 +424,15 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 	await adult(host.page);
 	const { board, code } = await liveRoom(host.page);
 	await host.page.goto(board);
-	await (
-		await sessionSection(host.page, 'Online room')
-	)
-		.getByRole('button', { name: 'Public listing' })
-		.tap();
-	const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
+	const dialog = await openListing(host.page);
 	await dialog.getByText('Listed in Public games', { exact: true }).tap();
 	const name = `Closed ${code}`;
 	await dialog.getByLabel('Name').fill(name);
 	await dialog.getByRole('button', { name: 'Save' }).tap();
 	await expect(dialog).toBeHidden();
 
-	// Session's Players' devices, beside "Spectators can message".
-	const settings = await sessionSection(host.page, 'Players’ devices');
+	// Session's Who can come in, beside "Spectators can message".
+	const settings = await settingsWindow(host.page, 'Who can come in');
 	const join = settings.getByRole('checkbox', { name: 'Spectators can join', includeHidden: true });
 	await expect(join).toBeChecked();
 	await settings.getByText('Spectators can join', { exact: true }).tap();

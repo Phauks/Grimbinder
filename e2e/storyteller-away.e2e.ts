@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { demoRoom, join } from './demo-room.ts';
-import { closePane, openPane, sessionSection } from './players.ts';
+import { closePane, openPane, settingsWindow } from './players.ts';
 
 // An online game goes on when its Storyteller vanishes (plan M232): after 3 minutes someone
 // offers to run it and the players agree. The time is the room's, so that part is in
@@ -125,7 +125,7 @@ test(
 		expect(kept).not.toMatch(/"(SeatNoteSaved|GameNoteSet|ReminderNoteSet)"/);
 		await closePane(page);
 
-		const settings = await sessionSection(page, 'Players’ devices');
+		const settings = await settingsWindow(page, 'Who can come in');
 		await settings.getByText('Someone can run it if you’re away').tap();
 		await expect.poll(() => allowed).toBe(false);
 		await phone.context().close();

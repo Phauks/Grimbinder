@@ -33,25 +33,25 @@ export async function openTab(page: Page | Locator, name: string) {
 	// Its name carries a count when something waits there (Chat: unread lines).
 	const tab = page.getByRole('tab', { name: new RegExp(`^${name}(?![a-z])`) });
 	await expect(page.getByRole('tab').first()).toBeVisible();
-	if (!(await tab.count()) && (await playerFrame(page).count())) {
-		// Beside the pane the grim is always shown.
-		if (name === 'Grim') return;
-		const subject = PANE_SUBJECT[name];
-		// Its name carries a count when something waits there (Players: unread chat).
-		if (subject)
-			await page
-				.getByRole('tab', { name: new RegExp(`^${subject}(?![a-z])`) })
-				.first()
-				.tap();
-		await tab.tap();
-		return;
-	}
-	// Every tab is on the row until it has been measured: one that then left it is looked for again.
+	// Every tab is on the row until it has been measured, and the script's page of tabs can show
+	// before the game screen takes its place: what has gone is looked for again.
 	await expect(async () => {
-		if (!(await tab.count())) {
+		if (!(await tab.count()) && (await playerFrame(page).count())) {
+			// Beside the pane the grim is always shown.
+			if (name === 'Grim') return;
+			const subject = PANE_SUBJECT[name];
+			// Its name carries a count when something waits there (Players: unread chat).
+			if (subject)
+				await page
+					.getByRole('tab', { name: new RegExp(`^${subject}(?![a-z])`) })
+					.first()
+					.tap({ timeout: 5000 });
+		} else if (!(await tab.count())) {
 			await page.getByRole('button', { name: 'More tabs' }).tap({ timeout: 5000 });
 			// Its count follows its name in the row.
-			await page.getByRole('menuitem', { name: new RegExp(`^${name}(?![a-z])`) }).tap();
+			await page
+				.getByRole('menuitem', { name: new RegExp(`^${name}(?![a-z])`) })
+				.tap({ timeout: 5000 });
 		}
 		await tab.tap({ timeout: 5000 });
 	}).toPass();

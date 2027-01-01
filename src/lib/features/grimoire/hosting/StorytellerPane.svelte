@@ -14,6 +14,7 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { playersWaiting } from './players-waiting.ts';
+	import { sessionDialogs } from './session-dialogs.svelte.ts';
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { gameModeOf } from '#lib/features/modes/game-mode.ts';
@@ -113,6 +114,15 @@
 			gameModeOf(game.game)?.setup.privateMessages?.kind
 		)
 	);
+
+	/** Call's Public listing: a phone's sheet closes first, as for what Session opens. */
+	const listing = $derived({
+		on: !!host.listing.current,
+		open() {
+			sidePane.hide();
+			sessionDialogs.listing = true;
+		}
+	});
 
 	/** What people outside a place or a private talk see of it: this game's own choice. */
 	const outside = $derived(
@@ -235,6 +245,7 @@
 						offline={host.status !== 'open'}
 						nominations={phoneVotesOn(gameSettings.gameId, gameCall)}
 						night={nightTalk}
+						listing={watching ? undefined : listing}
 					/>{/if}
 			</div>
 		{:else if view === 'notes'}

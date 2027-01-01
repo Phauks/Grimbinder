@@ -2,6 +2,7 @@
 	import { VIDEOS } from '#lib/ui/layout/arrangement.ts';
 	import { videosPlace } from '#lib/ui/layout/panel-layout.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
@@ -56,9 +57,20 @@
 		/** As CallSwitch's. */
 		nominations?: boolean;
 		night?: NightTalk;
+		/**
+		 * The room's place in Public games, first in Room Settings (Trevor, 2027-01-01: "public
+		 * listing should be moved to call"); given only on the Storyteller's device.
+		 */
+		listing?: { on: boolean; open: () => void };
 	}
 	const gameCall = gameCallOf();
-	let { runs = !!gameCall?.holdsSwitches, offline = false, nominations, night }: Props = $props();
+	let {
+		runs = !!gameCall?.holdsSwitches,
+		offline = false,
+		nominations,
+		night,
+		listing
+	}: Props = $props();
 	const call = $derived(gameCall?.call);
 	const trouble = $derived(callTrouble(call));
 	/** Allowed in the room, nobody else shares, and this device sends in the call. */
@@ -80,6 +92,18 @@
 			<Servers {call} {offline} {runs} />
 		</Collapsible>
 		<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
+			{#if listing}
+				<div class="listing">
+					<ActionRow
+						icon="players"
+						label={t('public-games.listing')}
+						value={t(listing.on ? 'public-games.listingOn' : 'public-games.listingOff')}
+						disabled={offline}
+						data-testid="call-public-listing"
+						onclick={listing.open}
+					/>
+				</div>
+			{/if}
 			<CallSwitch {call} {offline} readOnly={!runs} {nominations} {night} />
 		</Collapsible>
 	{/if}
@@ -188,6 +212,9 @@
 	.yours {
 		display: grid;
 		gap: var(--space-3);
+	}
+	.listing {
+		padding-block-end: var(--space-2);
 	}
 	.share {
 		display: grid;

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PRIVACY_VERSION } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { liveRoom, sayAdult } from './friends.ts';
 import { itemAction, libraryItem } from './library-actions.ts';
-import { sessionSection } from './players.ts';
+import { openListing } from './players.ts';
 import { goTo } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 
@@ -149,11 +149,7 @@ test('signing in during a game keeps the board, and what was open on it goes on'
 	const seat = page.getByTestId('seat').first();
 	await expect(seat).toBeVisible();
 	const place = await seat.boundingBox();
-	const listing = (await sessionSection(page, 'Online room')).getByRole('button', {
-		name: 'Public listing'
-	});
-	await listing.tap();
-	const dialog = page.getByRole('dialog', { name: 'Public listing' });
+	const dialog = await openListing(page);
 	await dialog.getByText('Listed in Public games', { exact: true }).tap();
 	await dialog.getByLabel('Name').fill('Quiet Town');
 	await dialog.getByRole('button', { name: 'Save' }).tap();
@@ -166,11 +162,7 @@ test('signing in during a game keeps the board, and what was open on it goes on'
 	await expect(dialog).toBeHidden();
 	await expect(page).toHaveURL(new RegExp(`${board}$`));
 	expect(await seat.boundingBox()).toEqual(place);
-	await (
-		await sessionSection(page, 'Online room')
-	)
-		.getByRole('button', { name: 'Public listing' })
-		.tap();
+	await openListing(page);
 	await expect(dialog.getByLabel('Name')).toHaveValue('Quiet Town');
 	await expect(dialog.getByLabel('Name')).toBeEnabled();
 });

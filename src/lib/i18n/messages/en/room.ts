@@ -186,7 +186,7 @@ export const room = {
 	'room.panels.moved': '{panel} moved',
 	'room.panels.width': 'Width of {panel}',
 	'room.panels.height': 'Height of {panel}',
-	'room.session.online': 'Online room',
+	'room.session.back': 'Back to the Room',
 	'room.pane.views': '{subject} views',
 	'room.notes.owner': 'Whose note',
 	'room.notes.game': 'Game',
