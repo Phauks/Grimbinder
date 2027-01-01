@@ -30,6 +30,8 @@ import {
 	liesDown,
 	placeIn as place,
 	quarterOf,
+	SEAT_COLORS,
+	seatsIn,
 	transformOf as transform,
 	wrap,
 	type HandArea,
@@ -67,12 +69,6 @@ export type Happening =
 	| { what: 'spawn' | 'destroy'; thing: Thing }
 	| { what: 'leave' | 'enter'; container: Thing; thing: Thing }
 	| { what: 'zone-in' | 'zone-out'; zone: Thing; thing: Thing };
-
-/** The colours a seat can have, in the order people are given them. */
-export const SEAT_COLORS = [
-	...['White', 'Brown', 'Red', 'Orange', 'Yellow'],
-	...['Green', 'Teal', 'Blue', 'Purple', 'Pink']
-] as const;
 
 /** How near its middle a card comes down on another to join it, in that game's units. */
 const JOINS = 0.3;
@@ -152,7 +148,7 @@ export class World {
 
 	/** The colours that have a hand in the file, or all of them when none does. */
 	get colors(): string[] {
-		const own = SEAT_COLORS.filter((color) => this.#hands.some((hand) => hand.color === color));
+		const own = seatsIn(this.#hands).map(({ color }) => color);
 		return own.length ? own : [...SEAT_COLORS];
 	}
 	hand(color: string): HandArea | undefined {

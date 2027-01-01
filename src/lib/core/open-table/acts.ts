@@ -108,6 +108,8 @@ export interface OpenTable {
 	/** What it was opened from, when it was. */
 	name?: string;
 	size: Size;
+	/** Where people sit, on a table with places for them. */
+	seating?: Seating;
 	/** Counts the changes, so a device knows when it missed one. */
 	seq: number;
 	pieces: ReadonlyMap<string, Piece>;

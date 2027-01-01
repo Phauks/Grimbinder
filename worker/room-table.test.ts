@@ -285,6 +285,46 @@ describe('a table opened from a file', () => {
 		expect((await device.fetch(roomTablePicturePath(code, hash))).status).toBe(404);
 	});
 
+	it('gives everyone a place, and a newcomer that of someone who left when none is free', async () => {
+		const { code, host, people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		const places = [
+			{ x: 150, y: 190 },
+			{ x: 150, y: 10 }
+		];
+		const seating = { middle: { x: 150, y: 100 }, places };
+		const size = { width: 300, height: 200 };
+		const file = bytes(JSON.stringify({ name: '', size, pieces: [], seating }));
+		expect((await put(roomTablePath(code), host.key, file)).status).toBe(204);
+		const opened = await ana.until(() => wholes(ana)[1], 'the new table');
+		const sitting = opened.seating!.places.map(({ who }) => who);
+		expect(new Set(sitting).size).toBe(2);
+		expect(sitting).not.toContain(undefined);
+
+		// With no place free, someone new has that of a person who left.
+		const cat = await sit(code, 'Cat');
+		await come(cat);
+		expect(wholes(cat)[0].seating?.places.map(({ who }) => who)).toEqual(sitting);
+		ben.close();
+		await expect
+			.poll(async () => {
+				say(cat, { type: 'table-get' });
+				return wholes(cat)
+					.at(-1)
+					?.seating?.places.map(({ who }) => who);
+			})
+			.not.toEqual(sitting);
+		const heardOf = await ana.until(
+			() =>
+				heard(ana)
+					.filter((m) => m.type === 'table-seating')
+					.at(-1),
+			'who sat down'
+		);
+		const now = heardOf.seating.places.map(({ who }) => who);
+		expect(now.filter((who) => sitting.includes(who))).toHaveLength(1);
+	});
+
 	it('is taken only from the device that runs the room', async () => {
 		const { code, people } = await atTable('Ana');
 		const [ana] = people;

@@ -8,6 +8,7 @@ import type { TableLine } from '../open-table/acts.ts';
 import type { ButtonChange, ScriptButton } from '../open-table/script-buttons.ts';
 import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
 import type { OwnPiece, ShownPiece, Size } from '../open-table/pieces.ts';
+import type { Seating } from '../open-table/places.ts';
 
 /** From a device at the table, every field unchecked. */
 export type TableMessage =
@@ -48,6 +49,7 @@ export type TableServerMessage =
 			/** What it was opened from, when it was, and how big it is then. */
 			name?: string;
 			size: Size;
+			seating?: Seating;
 			pieces: ShownPiece[];
 			log: TableLine[];
 			hands: HandCounts;
@@ -58,6 +60,8 @@ export type TableServerMessage =
 			/** Its scripts run, so the device that runs the room is sent every hand. */
 			scripts?: true;
 	  }
+	/** Someone sat down. */
+	| { type: 'table-seating'; seating: Seating }
 	| ({ type: 'table-buttons' } & ButtonChange)
 	/** What the table's scripts tell this device's person; `loud` is not to be missed. */
 	| { type: 'table-said'; words: string; loud?: true }
@@ -88,7 +92,8 @@ const FOR_THE_TABLE = {
 	'table-change': true,
 	'table-hold': true,
 	'table-inside': true,
-	'table-said': true
+	'table-said': true,
+	'table-seating': true
 } satisfies Record<TableServerMessage['type'], true>;
 export const isForTheTable = (message: { type: string }): message is TableServerMessage =>
 	Object.hasOwn(FOR_THE_TABLE, message.type);

@@ -27,7 +27,17 @@ import {
 	type Size
 } from '../open-table/pieces.ts';
 import { liveOf } from './dice.ts';
-import { headingOf, liesDown, placeIn, quarterOf, seenFromFar, transformOf } from './lying.ts';
+import {
+	handsOf,
+	headingOf,
+	liesDown,
+	placeIn,
+	quarterOf,
+	seatsIn,
+	seenFromFar,
+	transformOf
+} from './lying.ts';
+import type { Seating } from '../open-table/places.ts';
 import {
 	CARDS,
 	DECKS,
@@ -54,6 +64,8 @@ export interface TableLayout {
 	origin: { x: number; y: number };
 	/** Its far side is at the bottom of ours (`seenFromFar`). */
 	far: boolean;
+	/** A place by each colour's hand, when the file has any. */
+	seating?: Seating;
 }
 
 /** A picture once it is in the room. */
@@ -342,8 +354,21 @@ export function layTable(json: Json, name: string): TableLayout {
 			turn: turnsRound(item.shape) ? quarterOf(heading, far) : 0,
 			...(piece.Locked === true ? { locked: true as const } : {})
 		}));
+	const side = far ? -1 : 1;
+	const places = seatsIn(handsOf(json)).map(({ at }) => ({
+		x: place(origin.x + side * at.x * UNIT, size.width),
+		y: place(origin.y - side * at.z * UNIT, size.height)
+	}));
 	const pieceCount = all.filter((piece) => !NOT_PIECES.test(String(piece.Name ?? ''))).length;
-	return { name, size, pieces, leftOut: Math.max(0, pieceCount - pieces.length), origin, far };
+	return {
+		name,
+		size,
+		pieces,
+		leftOut: Math.max(0, pieceCount - pieces.length),
+		origin,
+		far,
+		...(places.length ? { seating: { middle: origin, places } } : {})
+	};
 }
 
 const allFaces = ({ pieces }: TableLayout): PieceFace[] =>

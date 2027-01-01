@@ -10,6 +10,7 @@ import {
 	type ShownPiece,
 	type Size
 } from '#lib/core/open-table/pieces.ts';
+import type { Seating } from '#lib/core/open-table/places.ts';
 import { changedButtons, type ScriptButton } from '#lib/core/open-table/script-buttons.ts';
 import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
@@ -43,6 +44,8 @@ export class TableLink {
 	/** How big it is, and what it was opened from, when it was. */
 	size = $state.raw<Size>(TABLE_SIZE);
 	name = $state<string>();
+	/** Where people sit, on a table with places for them. */
+	seating = $state.raw<Seating>();
 	/** The oldest line first. */
 	log = $state.raw<readonly TableLine[]>([]);
 	held = $state.raw<Readonly<Record<string, Held>>>({});
@@ -112,6 +115,7 @@ export class TableLink {
 			this.pieces = asMap(message.pieces);
 			this.size = message.size;
 			this.name = message.name;
+			this.seating = message.seating;
 			this.log = message.log;
 			this.hand = message.hand;
 			this.hands = message.hands;
@@ -125,6 +129,10 @@ export class TableLink {
 		if (message.type === 'table-inside') {
 			const { id, rev, pieces } = message;
 			this.inside = pieces.length ? { id, rev, pieces } : undefined;
+			return;
+		}
+		if (message.type === 'table-seating') {
+			this.seating = message.seating;
 			return;
 		}
 		if (message.type === 'table-buttons') {
