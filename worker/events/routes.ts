@@ -4,12 +4,14 @@ import {
 	checkedEvent,
 	EVENTS_ADD_API,
 	EVENTS_API,
+	EVENTS_APPROVE_API,
 	EVENTS_REMOVE_API,
 	eventPictures,
 	eventWords,
 	isChecked,
 	isDone,
 	isOver,
+	mayApprove,
 	MAX_EVENT_CHARS,
 	MAX_WAITING_EACH,
 	mayChange,
@@ -159,7 +161,8 @@ async function save(
 	request: Request,
 	env: RoutesEnv,
 	bucket: R2Bucket,
-	writer: EventWriter
+	writer: EventWriter,
+	keyed = false
 ): Promise<Changed> {
 	if (!(await allowed(env, env.SHARE_CREATES, writer.account)))
 		return refuse(429, 'Too many tries. Wait a minute, then try again.');
@@ -168,6 +171,9 @@ async function save(
 	const asked = readSaveEvent(await readBody(request, MAX_EVENT_CHARS), now);
 	const sent = asked && (await readSent(asked));
 	if (!asked || !sent?.names) return refuse(400, 'Bad request');
+	// The app draws a picture again before it sends it, so nothing but the picture is in the file.
+	if (keyed && sent.added.size)
+		return refuse(400, 'An API key can’t send pictures. Add them in the app.');
 	const refused = refuseWords(...eventWords(asked));
 	if (refused) return refused;
 	// One it doesn't bring must be its own already: another event's isn't its to show.
@@ -196,44 +202,54 @@ async function save(
 	}
 	if (writer.admin) {
 		await addLog(env, writer, asked.id ? 'event-changed' : 'event-added', asked.name);
+		// Whoever suggested it is asked to approve the edit.
+		const { by, edited, name } = events.find((event) => event.id === done.id)!;
+		if (by && edited) {
+			await userStub(env, by).moderate({ tell: { at: now, event: name, edited: done.id } });
+		}
 	}
 	return { events, id: done.id };
 }
 
-/** Lets one in, for an admin, or takes one away. */
+/** Posts one, for an admin or for whoever approves the admins' edit of theirs; or takes one away. */
 async function settle(
 	request: Request,
 	env: RoutesEnv,
 	bucket: R2Bucket,
 	writer: EventWriter,
-	adding: boolean
+	how: 'add' | 'approve' | 'remove'
 ): Promise<Changed> {
 	const { id, saved } = (await readBody(request)) ?? {};
 	const now = Date.now();
+	const posting = how !== 'remove';
+	const may = how === 'approve' ? mayApprove : mayChange;
 	let old: StoredEvent | undefined;
 	let changed = false;
+	let theirs = false;
 	const events = await changeEvents(bucket, now, (before) => {
 		old = before.find((event) => event.id === id);
-		if (!old || !mayChange(old, writer)) return undefined;
-		// Only what the admin looked at goes up.
-		changed = adding && !isChecked(old) && old.saved !== saved;
-		if (changed) return undefined;
-		return adding
+		if (!old || !may(old, writer)) return undefined;
+		// Only what they looked at goes up.
+		changed = posting && !isChecked(old) && old.saved !== saved;
+		theirs = how === 'add' && old.edited !== undefined;
+		if (changed || theirs) return undefined;
+		return posting
 			? before.map((event) => (event === old ? checkedEvent(event, now) : event))
 			: before.filter((event) => event !== old);
 	});
 	const event = old as StoredEvent | undefined;
 	if (changed) return refuse(409, 'It was changed since you opened it. Look at it again.');
+	if (theirs) return refuse(409, 'Whoever suggested it hasn’t approved the edit yet.');
 	if (!events || !event) return REFUSALS.gone();
 	const { by, name } = event;
-	if (writer.admin) {
+	if (writer.admin && how !== 'approve') {
 		const waited = !isChecked(event);
-		const action = adding ? 'event-added' : waited ? 'event-declined' : 'event-removed';
+		const action = posting ? 'event-added' : waited ? 'event-declined' : 'event-removed';
 		await addLog(env, writer, action, name);
 		// Whoever suggested it hears what became of it, unless they did it themselves.
 		if (waited && by && by !== writer.account) {
 			await userStub(env, by).moderate({
-				tell: { at: now, event: name, ...(adding && { added: event.id }) }
+				tell: { at: now, event: name, ...(posting && { added: event.id }) }
 			});
 		}
 	}
@@ -242,7 +258,8 @@ async function settle(
 
 /**
  * With an API key: what its account suggested, beside the list. A key is never an admin here,
- * whoever's it is, so what it sends always waits for one to look at it in the app.
+ * whoever's it is, so what it sends always waits for one to look at it in the app, and an edit of
+ * it is approved in the app too, by the person.
  */
 async function withKey(
 	request: Request,
@@ -267,10 +284,16 @@ async function withKey(
 	if (!bucket) return refuse(503, 'This site doesn’t keep events.');
 	const writer = { account: requester.userId, admin: false };
 	const done = saving
-		? await save(request, env, bucket, writer)
-		: await settle(request, env, bucket, writer, false);
+		? await save(request, env, bucket, writer, true)
+		: await settle(request, env, bucket, writer, 'remove');
 	return done instanceof Response ? done : json({ ok: true, id: done.id } satisfies KeyedEvent);
 }
+
+const HOW: Readonly<Record<string, 'add' | 'approve' | 'remove' | undefined>> = {
+	[EVENTS_ADD_API]: 'add',
+	[EVENTS_APPROVE_API]: 'approve',
+	[EVENTS_REMOVE_API]: 'remove'
+};
 
 /** Undefined for other paths. */
 export async function handleEvents(
@@ -300,12 +323,14 @@ export async function handleEvents(
 	if (!writer) return refuse(401, 'Sign in first.');
 	if (!bucket) return refuse(503, 'This site doesn’t keep events.');
 	const saving = pathname === EVENTS_API;
-	const adding = pathname === EVENTS_ADD_API;
-	if (!saving && !adding && pathname !== EVENTS_REMOVE_API) return text('Not found', 404);
-	if (adding && !writer.admin) return text('Not found', 404);
-	const done = saving
-		? await save(request, env, bucket, writer)
-		: await settle(request, env, bucket, writer, adding);
+	const how = HOW[pathname];
+	if (!saving && !how) return text('Not found', 404);
+	if (how === 'add' && !writer.admin) return text('Not found', 404);
+	if (how === 'approve' && (await isSuspended(env, writer.account)))
+		return refuse(403, 'Your account is suspended.');
+	const done = how
+		? await settle(request, env, bucket, writer, how)
+		: await save(request, env, bucket, writer);
 	if (done instanceof Response) return done;
 	const now = await answer(env, done.events, writer);
 	return json(saving ? ({ ...now, saved: done.id } satisfies SavedEvent) : now);

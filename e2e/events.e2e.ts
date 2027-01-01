@@ -83,7 +83,7 @@ test('someone suggests an event, an admin adds it, and anyone reads it', async (
 	await signIn(page, listedAdmin(testInfo, 35));
 	await page.goto('/events');
 	await page
-		.getByTestId('events-waiting')
+		.getByTestId('events-check')
 		.getByRole('link', { name: new RegExp(name) })
 		.tap();
 	await expect(event(page)).toContainText(`Suggested by ${username}`);
@@ -123,6 +123,39 @@ test('someone suggests an event, an admin adds it, and anyone reads it', async (
 	await expect(player).toHaveURL(new RegExp(`${path}$`));
 	await player.context().close();
 	await reader.context().close();
+});
+
+test('an admin’s edit goes back to whoever suggested the event, who approves it', async ({
+	page,
+	browser
+}, testInfo) => {
+	// Two people, one after the other.
+	test.slow();
+	const name = named('Edited Weekend');
+	const { page: player, username } = await signedIn(browser, 'approver');
+	await player.goto('/events');
+	await (await pageAction(player, 'Suggest an event')).tap();
+	await fill(player, name);
+
+	await signIn(page, listedAdmin(testInfo, 37));
+	await page.goto(new URL(player.url()).pathname);
+	await event(page).getByRole('button', { name: 'Edit', exact: true }).tap();
+	const form = page.getByRole('dialog');
+	await expect(form).toContainText(`${username} approves your changes before it’s posted.`);
+	await form.getByLabel('Ticket price').fill('From €25');
+	await form.getByRole('button', { name: 'Save' }).tap();
+	await expect(event(page)).toContainText(`${username} hasn’t approved the edit yet.`);
+	await expect(event(page).getByRole('button', { name: 'Add', exact: true })).toBeDisabled();
+
+	await player.goto('/events');
+	const notice = player.getByRole('dialog', { name: 'We edited your event' });
+	await notice.getByRole('button', { name: 'See it' }).tap();
+	await expect(event(player)).toContainText('We edited: Tickets');
+	await expect(event(player)).toContainText('From €25');
+	await event(player).getByRole('button', { name: 'Approve', exact: true }).tap();
+	await expect(event(player)).toContainText('Checked');
+	await expect(player.getByTestId('events-approve')).toHaveCount(0);
+	await player.context().close();
 });
 
 test('the list stays beside the event where both fit, and gives way where not', async ({

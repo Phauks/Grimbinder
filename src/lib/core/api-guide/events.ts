@@ -2,6 +2,7 @@
 import { SITE_URL } from '#lib/core/brand.ts';
 import {
 	EVENT_AGES,
+	EVENT_PARTS,
 	EVENTS_API,
 	EVENTS_REMOVE_API,
 	eventPicturePath,
@@ -18,7 +19,6 @@ import {
 } from '#lib/core/events/events.ts';
 import { MAX_LINKS } from '#lib/core/profile/links.ts';
 import { rows } from '#lib/core/workshop/file-guide/guide.ts';
-import { MAX_PICTURE_BYTES, MAX_PICTURES } from '#lib/core/workshop/workshop-pictures.ts';
 import type { ApiCall, CallFields } from './guide.ts';
 import { versioned } from './version.ts';
 
@@ -112,8 +112,14 @@ export const EVENTS_CALL: ApiCall = {
 		{
 			title: 'Each event in waiting',
 			about: 'It has saved in place of checked.',
-			fields: rows<Pick<WaitingEvent, 'saved'>>({
-				saved: { type: 'time', about: 'When you last sent it.' }
+			fields: rows<Pick<WaitingEvent, 'saved' | 'edited'>>({
+				saved: { type: 'time', about: 'When it was last changed.' },
+				edited: {
+					type: 'list of text',
+					optional: true,
+					about: 'What we changed, for you to approve in the app.',
+					values: EVENT_PARTS
+				}
 			})
 		}
 	],
@@ -155,8 +161,10 @@ export const SUGGEST_CALL: ApiCall = {
 	needs: 'events.suggested:write',
 	notes: [
 		'Nobody else sees it until we’ve checked it, and you’re told in the app what we decided.',
-		`You can have ${MAX_WAITING_EACH} waiting at once. One we haven’t checked goes after 90 days.`,
-		'Once it’s on the Events page, a key can’t change it.'
+		'If we edit it first, it’s posted once you approve that in the app.',
+		`You can have ${MAX_WAITING_EACH} waiting at once, for 90 days at most.`,
+		'Once it’s on the Events page, a key can’t change it.',
+		'A new logo or picture is added in the app, not with a key.'
 	],
 	fields: [
 		{
@@ -168,10 +176,10 @@ export const SUGGEST_CALL: ApiCall = {
 					type: 'text',
 					about: `What it is, in ${MAX_EVENT_ABOUT} characters at most. It can be empty.`
 				},
-				logo: { type: 'data: URL', optional: true, about: 'Its logo, or the hash it has already.' },
+				logo: { type: 'picture hash', optional: true, about: 'The logo it has already.' },
 				pictures: {
-					type: 'list of data: URLs',
-					about: `${MAX_PICTURES} at most: PNG, JPEG or WebP, ${MAX_PICTURE_BYTES / 1000} KB each.`
+					type: 'list of picture hashes',
+					about: 'The pictures it has already, or an empty list.'
 				}
 			})
 		},
