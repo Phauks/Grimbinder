@@ -180,9 +180,8 @@
 	.check {
 		display: grid;
 		gap: var(--space-1);
-		padding: var(--space-1) var(--space-3) var(--space-3);
-		border-radius: var(--radius-md);
-		background: var(--surface-raised);
+		border-top: var(--card-border);
+		padding-top: var(--space-1);
 		font-size: 0.9rem;
 	}
 	.check ul {

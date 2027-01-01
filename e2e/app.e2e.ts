@@ -209,6 +209,13 @@ test('the menu links the changelog page, where a day of changes opens in a sheet
 	if ((await rows.count()) > 1) await expect(rows.nth(1)).not.toHaveCSS('border-top-width', '0px');
 });
 
+// The list is fetched when the page opens (2026-12-31), so it can fail to arrive.
+test('the changelog says when its list could not be loaded @data-check', async ({ page }) => {
+	await page.route('**/change-history.json', (route) => route.abort());
+	await page.goto('/changelog');
+	await expect(page.getByRole('main')).toContainText("Couldn't load the changes");
+});
+
 test('a wide window shows a day beside the days, and marks what the last update brought', async ({
 	page
 }) => {

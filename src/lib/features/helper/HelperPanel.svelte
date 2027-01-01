@@ -97,13 +97,37 @@
 	}
 </script>
 
-{#snippet list(title: string, icon: 'check' | 'assistance', items: HelperLine[])}
+{#snippet missingLines(things: readonly string[])}
+	{#each things as thing, i (i)}
+		<li class="missing">
+			<span>{thing}</span>
+			<Button
+				variant="quiet"
+				aria-label={t('helper.askFor.which', { thing })}
+				onclick={() => talk.askFor(thing)}>{t('helper.askFor')}</Button
+			>
+		</li>
+	{/each}
+{/snippet}
+
+{#snippet list(
+	title: string,
+	icon: 'check' | 'assistance',
+	items: HelperLine[],
+	missing: readonly string[] = []
+)}
 	<section>
 		<h3><Icon name={icon} /> {title}</h3>
 		<ul>
 			{#each items as { text, how }, i (i)}<li>
 					{text}{#if how}<span class="how muted">{how}</span>{/if}
-				</li>{:else}<NoneState as="li" icon="specialRule" text={t('none.rules')} />{/each}
+				</li>{/each}
+			{@render missingLines(missing)}
+			{#if !items.length && !missing.length}<NoneState
+					as="li"
+					icon="specialRule"
+					text={t('none.rules')}
+				/>{/if}
 		</ul>
 	</section>
 {/snippet}
@@ -133,10 +157,12 @@
 						<div class="draft" data-testid="helper-draft">
 							{@render row(it)}
 							{@render list(t('helper.runs'), 'check', list_.runs)}
-							{@render list(t('helper.byHand'), 'assistance', [
-								...list_.byHand,
-								...said.byHand.map((text) => ({ text }))
-							])}
+							{@render list(
+								t('helper.byHand'),
+								'assistance',
+								[...list_.byHand, ...said.byHand.map((text) => ({ text }))],
+								said.missing
+							)}
 							<div class="row">
 								<Button
 									variant={used ? 'quiet' : 'accent'}
@@ -148,6 +174,13 @@
 								>
 							</div>
 						</div>
+					{:else if said.missing.length}
+						<section class="draft" data-testid="helper-missing">
+							<div>
+								<h3>{t('helper.cannot')}</h3>
+								<ul>{@render missingLines(said.missing)}</ul>
+							</div>
+						</section>
 					{/if}
 				{/if}
 			{/each}
@@ -251,6 +284,16 @@
 	}
 	li {
 		overflow-wrap: anywhere;
+	}
+	.missing {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3);
+		margin-inline-start: -1.2em;
+	}
+	.missing + .missing {
+		margin-top: var(--space-2);
 	}
 	.how {
 		display: block;

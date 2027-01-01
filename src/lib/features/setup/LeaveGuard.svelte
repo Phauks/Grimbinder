@@ -25,9 +25,11 @@
 		 * that way, because everything is already saved on the device.
 		 */
 		unload?: boolean;
+		/** They said yes and are on their way out. */
+		onLeft?: () => void;
 	}
 
-	let { when, title, body, card, within, unload = true }: Props = $props();
+	let { when, title, body, card, within, unload = true, onLeft }: Props = $props();
 
 	let open = $state(false);
 	/** The game being left, as it was when the dialog opened. */
@@ -54,6 +56,7 @@
 	async function leave(room?: string) {
 		const go = pending;
 		pending = undefined;
+		onLeft?.();
 		// Out of the room first, so it is gone from the screen the phone goes to.
 		if (room) await leaveRoom(room);
 		go?.();

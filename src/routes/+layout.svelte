@@ -10,6 +10,7 @@
 	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
 	import { startItems } from '#lib/features/about/start-items.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
+	import { updateCheck } from '#lib/features/about/update-check.svelte.ts';
 	import { recordBuild } from '#lib/features/about/seen-builds.ts';
 	import { buildInfo } from '#lib/build-info.ts';
 	import {
@@ -59,6 +60,8 @@
 	import { hasAppSounds } from '#lib/core/sound/soundboard.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { pageName } from '#lib/features/shell/page-names.ts';
+	import PageGlow from '#lib/ui/layout/PageGlow.svelte';
+	import { pageGlow } from '#lib/ui/layout/page-glow.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
@@ -362,6 +365,36 @@
 			window.parent === window
 	);
 
+	// A survey may show in the corner only where nothing else asks for the person: not in a game or
+	// a call, nor on the way to one, and not over an update's card, which has the same corner.
+	const surveysClear = $derived(
+		shell &&
+			!onTheWay &&
+			!channel?.place &&
+			!maintenance.playing &&
+			!closed &&
+			!signIn &&
+			!atSignIn() &&
+			!asksFirst &&
+			!moving.stage &&
+			!launchUpdate.showing &&
+			!updateCheck.ready &&
+			!account.user?.notices?.length &&
+			!firstSignIn.offer &&
+			!policyChanged &&
+			page.route.id !== '/room-vote' &&
+			window.parent === window
+	);
+	let SurveyHere = $state<Component<{ clear: boolean }>>();
+	$effect(() => {
+		const load = () =>
+			void import('#lib/features/surveys/later.ts')
+				.then(async ({ surveyHere }) => (SurveyHere = await surveyHere()))
+				// Offline before it was stored: no surveys this visit.
+				.catch(() => {});
+		return whenIdle(load, { within: 8000, fallback: 5000 });
+	});
+
 	// The tab says the page's name, as its heading does (page-names.ts). A page named by what it
 	// shows sets its own.
 	const named = $derived(pageName(page.route.id));
@@ -372,6 +405,7 @@
 	<title>{named ? `${t(named)} · ${APP_NAME}` : APP_NAME}</title>
 </svelte:head>
 
+{#if pageGlow.shown && !isBroadcast(page.data)}<PageGlow />{/if}
 <!-- The status bar's strip keeps the theme's colour while the page scrolls under it (an installed
      app on iPhone and iPad draws the page there; zero high elsewhere). A real element, not a
      ::before: iOS 26 and later blur the top of an installed web app unless a fixed, full-width,
@@ -495,6 +529,7 @@
 		}
 	/>
 	<UpdateBanner gamePage={!showsAppShell(page.data)} />
+	{#if SurveyHere}<SurveyHere clear={surveysClear} />{/if}
 	{#if maintenance.plan}
 		{#await import('#lib/features/maintenance/Maintenance.svelte') then { default: Maintenance }}<Maintenance
 				{closed}

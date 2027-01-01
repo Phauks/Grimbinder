@@ -361,6 +361,11 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'the anonymous counts turned off here'
 	},
+	'grim-games:surveys-off:v1': { home: 'device', why: 'the surveys turned off here' },
+	'grim-games:surveys:v1': {
+		home: 'device',
+		why: 'the surveys this device showed, and when it did what one can follow'
+	},
 	'grim-games:games-changed:v1': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:games-sync:v1': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:records-before-sync': { home: 'device', why: "sync's bookkeeping" },

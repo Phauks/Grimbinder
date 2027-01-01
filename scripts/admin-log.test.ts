@@ -40,6 +40,9 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	'pictures/routes.ts': { logs: 2 },
 	// Codes admins hand out.
 	'promo/admin.ts': { logs: 1 },
+	// Surveys, and which of them admins are only trying out.
+	'surveys/admin.ts': { logs: 1 },
+	'surveys/routes.ts': { reads: 1 },
 	'reports.ts': { logs: 1 },
 	'team.ts': { logs: 1 },
 	// Opening one person's usage, and clearing a sign.

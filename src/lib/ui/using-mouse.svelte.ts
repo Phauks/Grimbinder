@@ -9,7 +9,7 @@
 let mouse = $state(startsWithMouse());
 
 /** The device's main pointer hovers and is exact: a computer, with or without a touchscreen. */
-function startsWithMouse(): boolean {
+export function startsWithMouse(): boolean {
 	return (
 		typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches
 	);

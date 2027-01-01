@@ -48,6 +48,7 @@ const ANY_ID: Record<string, string> = {
 	'/quick-games/[game]': '/quick-games/my-words',
 	'/two-rooms/[game]': '/two-rooms/my-rooms',
 	'/scheduled/[id]': '/scheduled/aaaaaaaaaa',
+	'/surveys/[id]': '/surveys/none',
 	'/recap/[id]': '/recap/none',
 	'/recordings/[id]': '/recordings/none',
 	'/rooms/[id]': '/rooms/none',

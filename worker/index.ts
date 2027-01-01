@@ -25,6 +25,8 @@ import { handleScriptRating } from './script-ratings.ts';
 import { handleForum } from './forum/routes.ts';
 import { handleAdminPromos } from './promo/admin.ts';
 import { handlePromos, type PromoEnv } from './promo/routes.ts';
+import { handleAdminSurveys } from './surveys/admin.ts';
+import { handleSurveys, type SurveyEnv } from './surveys/routes.ts';
 import { handleNews } from './news/routes.ts';
 import { handleEvents } from './events/routes.ts';
 import { handleTablePicture } from './table-pictures.ts';
@@ -94,6 +96,7 @@ export interface Env
 		MessagesRoutesEnv,
 		VoiceRoutesEnv,
 		PromoEnv,
+		SurveyEnv,
 		SiteStatusEnv,
 		SpeedEnv,
 		ApiVersionEnv {
@@ -168,6 +171,10 @@ async function route(
 	if (adminPromos) return adminPromos;
 	const promos = await handlePromos(request, env, url, ctx);
 	if (promos) return promos;
+	const adminSurveys = await handleAdminSurveys(request, env, url);
+	if (adminSurveys) return adminSurveys;
+	const surveys = await handleSurveys(request, env, url, ctx);
+	if (surveys) return surveys;
 	const news = await handleNews(request, env, url);
 	if (news) return news;
 	const events = await handleEvents(request, env, url);

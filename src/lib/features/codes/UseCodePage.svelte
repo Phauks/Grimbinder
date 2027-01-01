@@ -14,9 +14,6 @@
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
-	import { fetchItemPage } from '#lib/features/workshop/workshop-api.ts';
-	import { libraryVersion } from '#lib/features/workshop/workshop-library.svelte.ts';
-	import { addWithNeeds } from '#lib/features/workshop/workshop-updates.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -25,6 +22,7 @@
 	import CodeOrigins from './CodeOrigins.svelte';
 	import { lookAtCode, refusalOf, useCode } from './codes-api.ts';
 	import GiftPanel from './GiftPanel.svelte';
+	import { addGivenItems } from './given-items.ts';
 	import { refusalWords } from './reward-words.ts';
 
 	/**
@@ -100,22 +98,6 @@
 		if (code.length === PROMO_LENGTH) void lookUp();
 	}
 
-	/** The Workshop items a code gave go into the Library on this device, as a download does. */
-	async function addItems({ rewards, results }: PromoUsed): Promise<void> {
-		for (const [i, reward] of rewards.entries()) {
-			if (reward.kind !== 'items' || results[i]?.state !== 'done') continue;
-			for (const { id, name } of reward.items) {
-				if (libraryVersion(id) !== undefined) continue;
-				try {
-					const page = await fetchItemPage(id);
-					if (page) await addWithNeeds(page.item);
-				} catch (e) {
-					toast(t('codes.itemsFailed', { name }), errorMessage(e));
-				}
-			}
-		}
-	}
-
 	async function getIt(): Promise<void> {
 		if (!signedIn) {
 			// Back from signing in, they see what the code gives them and press the button again.
@@ -134,7 +116,7 @@
 		} finally {
 			using = false;
 		}
-		await addItems(used);
+		await addGivenItems(used);
 		void account.refresh();
 	}
 
