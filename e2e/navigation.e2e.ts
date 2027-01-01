@@ -42,6 +42,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 			'Character Builder',
 			'Game Designer',
 			'Background Builder',
+			'Laurel Builder',
 			'Info Tokens',
 			'Spaces',
 			'Character Analyzer'
