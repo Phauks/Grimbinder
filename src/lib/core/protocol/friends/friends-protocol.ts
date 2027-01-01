@@ -185,6 +185,24 @@ export const FRIEND_ROOM_BLOCKS_API = `${FRIENDS_API}/room-blocks`;
  * The room code goes in the body, never the URL.
  */
 export const FRIEND_INVITE_API = `${FRIENDS_API}/invite`;
+/**
+ * Asking for more players for the room this account runs (plan M242): `POST` with `AskRequest`,
+ * answered with `AskResponse`. The room code goes in the body, never the URL.
+ */
+export const FRIEND_ASK_API = `${FRIENDS_API}/ask`;
+/** How long a group shows that a game needs players, and how soon a room may ask again. */
+export const NEED_PLAYERS_MS = 10 * 60 * 1000;
+export interface AskRequest {
+	code: string;
+	/** The game's name, empty before one is chosen. */
+	title: string;
+	/** Invite every friend who isn't in the room. */
+	friends: boolean;
+	/** Codes of the account's groups to show the room in. */
+	groups: string[];
+}
+/** `soon`: the room asked within the last `NEED_PLAYERS_MS`. */
+export type AskResponse = { ok: true } | { ok: false; reason: 'unavailable' | 'soon' };
 /** Turns presence on or off: `PUT {show}`. */
 export const FRIEND_PRESENCE_API = `${FRIENDS_API}/presence`;
 /** A friend's picture, `GET`; `rev` changes with the picture. */

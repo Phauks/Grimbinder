@@ -39,6 +39,14 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			target: { page: '/friends' }
 		},
 		{
+			// One press in the Room (plan M242).
+			id: 'ask-for-players',
+			icon: 'players',
+			title: 'showcase.askPlayers',
+			line: 'showcase.askPlayersLine',
+			target: { page: '/room' }
+		},
+		{
 			// In a game's chat and the Workshop too (Trevor, 2026-12-25).
 			id: 'blocking',
 			icon: 'block',

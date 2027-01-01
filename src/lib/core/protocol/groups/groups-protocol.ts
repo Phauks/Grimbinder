@@ -84,6 +84,8 @@ export interface GroupGame {
 	title: string;
 	storyteller: FriendAccount;
 	at: number;
+	/** Its Storyteller asked for more players a few minutes ago (plan M242). */
+	needsPlayers?: true;
 }
 
 /** One group on the Groups page. */

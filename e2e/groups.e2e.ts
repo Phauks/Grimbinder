@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signedIn, unique } from './friends.ts';
+import { befriend, signedIn, unique } from './friends.ts';
 import { openPlace, toPlaces } from './group-page.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { menuAt, goTo } from './shell.ts';
@@ -326,4 +326,50 @@ test("a group's Back stays in the tab, and its owner types its name to delete it
 	await confirm.tap();
 	await expect(page).toHaveURL(/\/groups$/);
 	await expect(page.getByTestId('groups-none')).toBeVisible();
+});
+
+test('one press in the Room asks friends and a group for more players', async ({ browser }) => {
+	test.slow();
+	const ann = await signedIn(browser, 'short');
+	const bob = await signedIn(browser, 'spare');
+	await befriend(ann, bob);
+	// The group is made behind the screens: the test above covers joining one.
+	const send = async (page: Page, path: string, data: object) => {
+		const answer = await page.request.post(`/api/friends/groups/${path}`, {
+			headers: { Origin: new URL(page.url()).origin },
+			data
+		});
+		expect(answer.ok()).toBe(true);
+		return answer.json();
+	};
+	const { code } = await send(ann.page, 'create', { name: 'Lantern Street' });
+	await send(bob.page, 'join', { code });
+	const { requests } = await send(ann.page, 'members', { code });
+	await send(ann.page, 'approve', { code, id: requests[0].id });
+
+	// The Room asks a name of a device that has none.
+	await ann.page.addInitScript(() =>
+		localStorage.setItem('grim-games-room-name', JSON.stringify('Ann'))
+	);
+	await ann.page.goto('/');
+	await ann.page.getByRole('main').getByRole('link', { name: 'Create room' }).tap();
+	const ask = ann.page.getByTestId('room-ask');
+	await ask.tap();
+	const dialog = ann.page.getByRole('dialog', { name: 'Need more players?' });
+	await expect(dialog.getByRole('checkbox', { name: 'Invite 1 friend' })).toBeChecked();
+	await expect(dialog.getByRole('checkbox', { name: 'Lantern Street' })).toBeChecked();
+	await dialog.getByRole('button', { name: 'Ask', exact: true }).tap();
+	await expect(dialog).toBeHidden();
+	await expect(ask).toHaveText('Asked');
+	await expect(ask).toBeDisabled();
+
+	await bob.page.goto('/friends');
+	await expect(bob.page.getByRole('main')).toContainText(ann.username);
+	await expect(
+		bob.page.getByRole('main').getByRole('link', { name: 'Join' }).first()
+	).toBeVisible();
+	await bob.page.goto('/groups');
+	await bob.page.getByTestId('groups').getByRole('button', { name: 'Open' }).tap();
+	await openPlace(bob.page, 'Games and polls');
+	await expect(bob.page.getByTestId('group-games')).toContainText('Needs players');
 });

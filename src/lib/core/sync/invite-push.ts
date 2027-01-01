@@ -96,14 +96,18 @@ export interface GroupGamePushMessage {
 	group: string;
 	/** The script's name; empty when there was none. */
 	title: string;
+	/** A game already on asks for more players (plan M242). */
+	needs?: true;
 }
 
 export function groupGamePushMessage(
 	from: string | null,
 	group: string,
-	title: string
+	title: string,
+	needs = false
 ): GroupGamePushMessage {
 	return {
+		...(needs ? { needs: true as const } : {}),
 		type: 'group-game',
 		from,
 		group: group.trim().slice(0, MAX_PUSH_TITLE),
@@ -120,10 +124,19 @@ export const GROUP_PUSH_PATH = '/groups';
  */
 export function groupGameNotification(
 	message: GroupGamePushMessage,
-	words: { body: string; bodyWithScript: string; someone: string }
+	words: {
+		body: string;
+		bodyWithScript: string;
+		needs: string;
+		needsWithScript: string;
+		someone: string;
+	}
 ): { title: string; body: string } {
 	const name = message.from || words.someone;
-	const template = message.title ? words.bodyWithScript : words.body;
+	const [plain, withScript] = message.needs
+		? [words.needs, words.needsWithScript]
+		: [words.body, words.bodyWithScript];
+	const template = message.title ? withScript : plain;
 	return {
 		title: message.group,
 		body: template.replace(/\{(name|title)\}/g, (_, key: string) =>

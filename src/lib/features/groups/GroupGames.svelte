@@ -27,12 +27,13 @@
 </script>
 
 {#snippet label(game: Listed)}
-	<span class="title">{game.title || t('friends.invites')}</span>
-	<span class="from"
-		>{t('groups.storyteller', {
+	<span class="title">{game.title || t('groups.noGame')}</span>
+	<span class="from">
+		{#if game.needsPlayers}<span class="needs">{t('groups.needsPlayers')} ·</span>{/if}
+		{t('groups.storyteller', {
 			name: game.storyteller.username ?? t('friends.noUsername')
-		})} · {game.group}</span
-	>
+		})} · {game.group}
+	</span>
 {/snippet}
 
 {#snippet actions(game: Listed)}
@@ -57,8 +58,14 @@
 	.title {
 		display: block;
 	}
+	.needs {
+		color: var(--heading);
+	}
 	.from {
 		display: block;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		color: var(--on-surface-muted);
 		font-weight: var(--text-weight);
 		font-size: 0.85rem;

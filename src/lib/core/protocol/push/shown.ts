@@ -67,6 +67,8 @@ export function shownPush(
 				...groupGameNotification(message, {
 					body: groups['groups.push.body'],
 					bodyWithScript: groups['groups.push.bodyWithScript'],
+					needs: groups['groups.push.needs'],
+					needsWithScript: groups['groups.push.needsWithScript'],
 					someone: groups['groups.push.someone']
 				}),
 				// One per group, Storyteller and script: the same game shown again replaces it.

@@ -36,6 +36,8 @@ export interface GroupRoom {
 	storyteller: string;
 	title: string;
 	at: number;
+	/** Until when it asks for more players (plan M242); 0 when it doesn't. */
+	needUntil: number;
 }
 
 /**
@@ -88,6 +90,7 @@ export class FriendGroup extends DurableObject {
 				title TEXT NOT NULL,
 				at INTEGER NOT NULL
 			);
+			CREATE TABLE IF NOT EXISTS need (room TEXT PRIMARY KEY, until INTEGER NOT NULL);
 		`);
 		this.sql.exec(CLOSING_TABLE);
 		this.groupPolls.createTables();
@@ -413,15 +416,28 @@ export class FriendGroup extends DurableObject {
 		return shown ? true : 'new';
 	}
 
+	/** A room shown here asks for more players until `until` (plan M242). */
+	async needPlayers(room: string, until: number): Promise<void> {
+		this.sql.exec('INSERT OR REPLACE INTO need (room, until) VALUES (?, ?)', room, until);
+	}
+
 	/** Rooms shown in the last evening, newest first; older ones are dropped. */
 	async rooms(now: number): Promise<GroupRoom[]> {
 		this.sql.exec('DELETE FROM room WHERE at < ?', now - GROUP_GAME_TTL_MS);
+		this.sql.exec('DELETE FROM need WHERE until <= ? OR room NOT IN (SELECT room FROM room)', now);
 		return this.sql
-			.exec<{ room: string; storyteller: string; title: string; at: number }>(
-				'SELECT room, storyteller, title, at FROM room ORDER BY at DESC'
+			.exec<{ room: string; storyteller: string; title: string; at: number; until: number }>(
+				`SELECT room.room, storyteller, title, at, COALESCE(until, 0) AS until
+				 FROM room LEFT JOIN need ON need.room = room.room ORDER BY at DESC`
 			)
 			.toArray()
-			.map(({ room, storyteller, title, at }) => ({ room, storyteller, title, at }));
+			.map(({ room, storyteller, title, at, until }) => ({
+				room,
+				storyteller,
+				title,
+				at,
+				needUntil: until
+			}));
 	}
 
 	/** The owner deletes the group: returns its members and askers, so each can forget it. */
