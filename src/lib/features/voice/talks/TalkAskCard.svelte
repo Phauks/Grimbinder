@@ -27,7 +27,16 @@
 {#snippet words(line: string)}
 	{#if picture}<img src={picture} alt="" />{:else}<span class="disc"><Icon name="lock" /></span
 		>{/if}
-	<div class="words"><b>{t('voice.talk.title')}</b><span>{line}</span></div>
+	<div class="words">
+		<b>{t('voice.talk.title')}</b><span>{line}</span>{#if ask?.watching.length}<span
+				class="watch"
+				data-testid="talk-comes"
+				><Icon name="watchers" />{t('voice.talk.comes', {
+					count: ask.watching.length,
+					names: talkNames(call, ask.watching)
+				})}</span
+			>{/if}
+	</div>
 {/snippet}
 
 {#if ask}
@@ -115,6 +124,11 @@
 	}
 	.words {
 		display: grid;
+	}
+	.watch {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
 	}
 	.words b {
 		color: var(--heading);

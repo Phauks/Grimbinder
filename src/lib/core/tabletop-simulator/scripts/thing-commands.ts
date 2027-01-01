@@ -2,6 +2,7 @@
  * What each command a thing has does here, in Tabletop Simulator's scripts (commands.ts).
  */
 import { MAX_WORDS } from '../../open-table/pieces.ts';
+import { headingOf, liesDown } from '../lying.ts';
 import { isObject, text, type Json } from '../save-json.ts';
 import type { ThingButton } from './buttons.ts';
 import {
@@ -240,8 +241,8 @@ const add = (a: Place, b: Place): Place => ({ x: a.x + b.x, y: a.y + b.y, z: a.z
 
 /** One of its own directions, or a place told from its middle, on the table. */
 function outward({ turned }: Thing, { x, y, z }: Place): Place {
-	const angle = (turned.y * Math.PI) / 180;
-	const up = Math.cos((turned.z * Math.PI) / 180) < 0 ? -1 : 1;
+	const angle = (headingOf(turned) * Math.PI) / 180;
+	const up = liesDown(turned) ? -1 : 1;
 	return {
 		x: x * up * Math.cos(angle) + z * Math.sin(angle),
 		y: y * up,
@@ -249,8 +250,8 @@ function outward({ turned }: Thing, { x, y, z }: Place): Place {
 	};
 }
 function inward(thing: Thing, { x, y, z }: Place): Place {
-	const angle = (thing.turned.y * Math.PI) / 180;
-	const up = Math.cos((thing.turned.z * Math.PI) / 180) < 0 ? -1 : 1;
+	const angle = (headingOf(thing.turned) * Math.PI) / 180;
+	const up = liesDown(thing.turned) ? -1 : 1;
 	return {
 		x: up * (x * Math.cos(angle) - z * Math.sin(angle)),
 		y: y * up,
@@ -382,6 +383,7 @@ export const THING: Record<string, ThingCommand> = {
 	},
 	getBoundsNormalized: (host, thing) => THING.getBounds(host, thing, []),
 	isSmoothMoving: no,
+	isDestroyed: no,
 
 	getLock: (_host, { save }) => save.Locked === true,
 	setLock: ({ world }, thing, [on]) => {
@@ -588,7 +590,7 @@ export const READ: Record<string, ThingCommand> = {
 	resting: yes,
 	loading_custom: no,
 	spawning: no,
-	is_face_down: (_host, { turned }) => Math.cos((turned.z * Math.PI) / 180) < 0,
+	is_face_down: (_host, { turned }) => liesDown(turned),
 	held_by_color: () => undefined,
 	value: (_host, thing) => valueOf(thing),
 	script_code: field('LuaScript'),

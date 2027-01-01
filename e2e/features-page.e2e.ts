@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { goTo } from './shell.ts';
 
@@ -114,9 +115,11 @@ test('the demo game goes from Players, with its call, to a view without one', as
 	const frame = frameOf(page);
 	await frame.getByRole('tab', { name: 'Players' }).first().tap();
 	await expect(frame.getByTestId('call-face').first()).toBeAttached({ timeout: DEMO_LOAD });
-	const transcript = frame.getByRole('tab', { name: 'Transcript' });
-	await transcript.tap();
-	await expect(transcript).toHaveAttribute('aria-selected', 'true');
+	await openTab(frame.locator('body'), 'Transcript');
+	await expect(frame.getByRole('tab', { name: 'Transcript' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
 	await expect(frame.getByTestId('call-face')).toHaveCount(0);
 	await expect(frame.getByTestId('seat')).toHaveCount(8);
 	await expect(frame.getByText('Something went wrong')).toHaveCount(0);

@@ -28,11 +28,14 @@ import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type { RoomConduct } from './chat/conversations.ts';
 import type { VoiceCall, VoiceSocket } from './voice-call.svelte.ts';
 import { holdCall, letGoOfCall } from './held-call.ts';
+import { placeLayers } from './places/place-looks.svelte.ts';
+import { awaySeats, placeOf } from './places/where.ts';
 import { talkNow } from './talks/talk-now.ts';
 import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 import { followChats } from './chat/followed-chats.svelte.ts';
 
 const NONE: ReadonlyMap<string, CallFace> = new Map();
+const NOBODY: ReadonlySet<string> = new Set();
 
 /** What a group's voice channel adds to its call here (features/voice-channels). */
 export interface InChannel {
@@ -98,12 +101,21 @@ export class GameCall {
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
 	);
+	/** The place this device went to, out of Town, while the call is on. */
+	readonly place = $derived(this.call?.on ? placeOf(this.call.view, this.call.you) : undefined);
+	/** That place's own background, which the board takes on while this device is in it. */
+	readonly placeLook = $derived(placeLayers(this.call?.code, this.place?.look));
+	/** The seats of people in a place or a private talk this device isn't in, marked on the board. */
+	readonly awaySeats = $derived(this.call?.on ? awaySeats(this.call) : NOBODY);
 	/**
 	 * A shared screen shows in the middle of the board here, where the board has room for it. In a
-	 * private talk it is over the board, as the talk's own buttons are in the middle.
+	 * private talk or a place it is over the board, as the talk's own buttons are in the middle.
 	 */
 	readonly screenInMiddle = $derived(
-		!!this.call?.screen.shown && callSettings.current.screen === 'middle' && !this.privateTalk
+		!!this.call?.screen.shown &&
+			callSettings.current.screen === 'middle' &&
+			!this.privateTalk &&
+			!this.place
 	);
 	/** This call can be captioned: it is on, and this browser can. */
 	readonly captionable = $derived(!!this.call?.on && captionsHere());

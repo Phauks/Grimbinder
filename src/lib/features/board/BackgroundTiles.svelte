@@ -19,10 +19,12 @@
 		current: BackgroundChoice | undefined;
 		/** The background the open board's game brings. */
 		gameOwn?: GameBackground;
+		/** Offers the game's own; not for a place, which is plain without one of its own. */
+		offersGame?: boolean;
 		labelledBy: string;
 		onChoose: (choice: BackgroundChoice) => void;
 	}
-	let { current, gameOwn, labelledBy, onChoose }: Props = $props();
+	let { current, gameOwn, offersGame = true, labelledBy, onChoose }: Props = $props();
 
 	/** The Library background the choice is, layer for layer (Trevor, 2026-12-18). */
 	const fromLibrary = $derived(
@@ -55,18 +57,18 @@
 			<span class="frame none"></span>
 			<span>{t('settings.backgroundNone')}</span>
 		</button>
-		<button
-			type="button"
-			class="preset"
-			data-testid="background-game-own"
-			aria-pressed={!current || current.kind === 'game'}
-			onclick={() => onChoose({ kind: 'game' })}
-		>
-			{#if gameOwn}{@render picture({ kind: 'layers', layers: gameOwn.layers })}{:else}<span
-					class="frame none"
-				></span>{/if}
-			<span>{t('settings.backgroundGameOwn')}</span>
-		</button>
+		{#if offersGame}<button
+				type="button"
+				class="preset"
+				data-testid="background-game-own"
+				aria-pressed={!current || current.kind === 'game'}
+				onclick={() => onChoose({ kind: 'game' })}
+			>
+				{#if gameOwn}{@render picture({ kind: 'layers', layers: gameOwn.layers })}{:else}<span
+						class="frame none"
+					></span>{/if}
+				<span>{t('settings.backgroundGameOwn')}</span>
+			</button>{/if}
 	</div>
 	<div class="group" role="group" aria-labelledby="{labelledBy}-library">
 		<span class="heading" id="{labelledBy}-library">{t('settings.backgroundLibrary')}</span>

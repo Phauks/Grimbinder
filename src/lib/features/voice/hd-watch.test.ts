@@ -6,11 +6,13 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
 /** A sender that spends `share` of its time making pictures. */
-function busy(share: () => number) {
+function busy(share: () => number, chip = false) {
 	let spent = 0;
 	const getStats = vi.fn(async () => {
 		spent += (share() * STRAIN_MS) / 1000;
-		return new Map([['out', { type: 'outbound-rtp', totalEncodeTime: spent }]]) as never;
+		return new Map([
+			['out', { type: 'outbound-rtp', totalEncodeTime: spent, powerEfficientEncoder: chip }]
+		]) as never;
 	});
 	return { getStats };
 }
@@ -42,6 +44,23 @@ it('says once that a device has room for more, and starts over at the next size'
 	watch.follow(sender, 1080);
 	await looks(2);
 	expect(easy).toHaveBeenCalledOnce();
+	watch.follow(undefined);
+});
+
+it('leaves a video chip alone while its pictures come out as fast as they go in', async () => {
+	let share = 1.4;
+	const strained = vi.fn();
+	const watch = new HdWatch({ strained, easy: () => {} });
+	watch.follow(
+		busy(() => share, true),
+		720
+	);
+	await looks(6);
+	expect(strained).not.toHaveBeenCalled();
+	// Falling behind, it fills up.
+	share = 15;
+	await looks(3);
+	expect(strained).toHaveBeenCalledOnce();
 	watch.follow(undefined);
 });
 

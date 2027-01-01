@@ -260,6 +260,7 @@ import ph_shuffle_duotone from '~icons/ph/shuffle-duotone';
 import ph_sidebar_simple_duotone from '~icons/ph/sidebar-simple-duotone';
 import ph_sign_in_duotone from '~icons/ph/sign-in-duotone';
 import ph_sign_out_duotone from '~icons/ph/sign-out-duotone';
+import ph_signpost_duotone from '~icons/ph/signpost-duotone';
 import ph_skull_duotone from '~icons/ph/skull-duotone';
 import ph_sliders_duotone from '~icons/ph/sliders-duotone';
 import ph_sliders_horizontal_duotone from '~icons/ph/sliders-horizontal-duotone';
@@ -597,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-duotone': ph_sidebar_simple_duotone,
 	'ph:sign-in-duotone': ph_sign_in_duotone,
 	'ph:sign-out-duotone': ph_sign_out_duotone,
+	'ph:signpost-duotone': ph_signpost_duotone,
 	'ph:skull-duotone': ph_skull_duotone,
 	'ph:sliders-duotone': ph_sliders_duotone,
 	'ph:sliders-horizontal-duotone': ph_sliders_horizontal_duotone,

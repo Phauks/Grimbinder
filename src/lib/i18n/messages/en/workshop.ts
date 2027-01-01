@@ -563,6 +563,7 @@ export const workshop = {
 	'workshop.ai.note':
 		'Choose “AI helped create it” if AI wrote, drew or voiced any of it. Spelling checks don’t count.',
 	'workshop.ai.helper': 'The Helper translated some of its words, so this says AI helped.',
+	'workshop.ai.helperDrafted': 'The Helper wrote some of this, so it says AI helped.',
 	'workshop.ai.byAuthor': 'Stated by the author',
 	'workshop.ai.byAdmin': 'Corrected by an admin',
 	'workshop.ai.change': 'Change AI use',

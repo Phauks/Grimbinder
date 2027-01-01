@@ -123,8 +123,9 @@
 			it online.
 		</li>
 		<li>
-			The notes you write as a player, one set for each script, with whatever you write in them,
-			such as other players' names. Only you can open them.
+			The notes you write as a player, one set for each game you play in a room, or for each script
+			outside one, with whatever you write in them, such as other players' names. Only you can open
+			them, unless you let spectators who follow you see the ones from that game.
 		</li>
 		<li>
 			Your Profile, who may see it, and choices about you: your pronouns, flags with the date you

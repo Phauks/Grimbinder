@@ -105,7 +105,7 @@ test("a Last Orders board has the game's own wallpaper, blue at night, until ano
 	await expect(wall).toHaveCount(0);
 });
 
-test('in a light theme, the logo and the script name on the board turn light over a background', async ({
+test('in a light theme, the script name on the board turns light over a background', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -120,11 +120,14 @@ test('in a light theme, the logo and the script name on the board turn light ove
 	const name = page.locator('.board').getByTestId('board-name').locator('.text');
 	const logo = page.getByTestId('game-logo').locator('svg').first();
 	// Daylight's light gold over a picture, and its dark brown on its own pale board.
-	for (const ink of [name, logo]) await expect(ink).toHaveCSS('color', 'rgb(231, 200, 115)');
+	await expect(name).toHaveCSS('color', 'rgb(231, 200, 115)');
+	// The logo is on the top bar's leather, in its gold whatever the board has (2027-01-01).
+	await expect(logo).toHaveCSS('color', 'rgb(242, 217, 160)');
 	const dialog = await openBoardTheme(page, 'Background');
 	const tiles = dialog.getByRole('group', { name: 'Background', exact: true });
 	await tiles.getByRole('button', { name: 'None', exact: true }).tap();
-	for (const ink of [name, logo]) await expect(ink).toHaveCSS('color', 'rgb(106, 61, 16)');
+	await expect(name).toHaveCSS('color', 'rgb(106, 61, 16)');
+	await expect(logo).toHaveCSS('color', 'rgb(242, 217, 160)');
 });
 
 test('more backgrounds come from the Workshop', async ({ page }) => {

@@ -57,6 +57,8 @@ export interface CharacterFields {
 	/** An imported character's almanac and credit, kept so editing never drops them. */
 	almanac?: CharacterAlmanac;
 	credit?: CharacterCredit;
+	/** The Helper wrote some of it, which Publish says for as long as the character lives. */
+	ai?: true;
 }
 
 export function emptyCharacterFields(): CharacterFields {
@@ -170,6 +172,7 @@ export function characterEntry(fields: CharacterFields): HomebrewEntry {
 	if (fields.rules && Object.keys(fields.rules).length) entry.rules = fields.rules;
 	if (fields.almanac) entry.almanac = { ...fields.almanac };
 	if (fields.credit) entry.credit = { ...fields.credit };
+	if (fields.ai) entry.ai = true;
 	return entry;
 }
 
@@ -242,6 +245,7 @@ export function fieldsFromEntry(entry: HomebrewEntry): CharacterFields {
 	if (almanac) fields.almanac = almanac;
 	const credit = readCredit(entry.credit);
 	if (credit) fields.credit = credit;
+	if (entry.ai === true) fields.ai = true;
 	// Only kept when it differs from what the ability says, so editing the text still updates it.
 	const setup = entry.setup === true;
 	if (setup !== (bracketText(fields.ability) !== undefined)) fields.setup = setup;
@@ -310,6 +314,7 @@ export function previewCharacter(fields: CharacterFields): Character {
 	if (typeof entry.otherNight === 'number') character.otherNight = entry.otherNight;
 	if (fields.almanac) character.almanac = fields.almanac;
 	if (fields.credit) character.credit = fields.credit;
+	if (fields.ai) character.ai = true;
 	// Only the rules it can read, as a script would load it (M58, P1).
 	if (fields.rules) {
 		const { rules } = readableRules(fields.rules, character.reminders);

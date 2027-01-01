@@ -16,10 +16,10 @@ const PORT = Number(process.env.E2E_PORT) || 8787;
 const OWNER_EMAILS = ['phone', 'tablet']
 	.flatMap((project) => [1, 2, 3].map((n) => `${project}-owner-${n}@example.com`))
 	.join(',');
-/** The admins `listedAdmin` signs in as (e2e/admin.ts): 34 for each project, so a test takes a free one. */
+/** The admins `listedAdmin` signs in as (e2e/admin.ts): 40 for each project, so a test takes a free one. */
 const ADMIN_EMAILS = ['phone', 'tablet']
 	.flatMap((project) =>
-		Array.from({ length: 36 }, (_, i) => `${project}-admin-${i + 1}@example.com`)
+		Array.from({ length: 40 }, (_, i) => `${project}-admin-${i + 1}@example.com`)
 	)
 	.join(',');
 
@@ -68,6 +68,9 @@ const DATA_CHECK_FILES = [
 	'game-result.e2e.ts',
 	'room-names.e2e.ts'
 ];
+/** Kept once this device's Storyteller was told (features/room/stand-in-told.ts). */
+const STAND_IN_TOLD = 'grim-games:stand-in-told:v1';
+
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.ts',
@@ -114,13 +117,18 @@ export default defineConfig({
 		// (features/sound/storyteller-sounds.svelte.ts) doesn't cover the screen;
 		// e2e/storyteller-sounds.e2e.ts starts with no answer to test the question itself. It has
 		// accepted the Terms too, which joining a room asks without an account; e2e/guest-terms.e2e.ts
-		// tests that question.
+		// tests that question. And its Storyteller was told that someone may run an online game while
+		// they are away, a message over a phone's bottom bar; e2e/storyteller-away.e2e.ts reads it.
 		storageState: {
 			cookies: [],
 			origins: [
 				{
 					origin: `http://localhost:${PORT}`,
-					localStorage: [{ name: 'grim-games:storyteller-sounds:v1', value: 'on' }, ACCEPTED_TERMS]
+					localStorage: [
+						{ name: 'grim-games:storyteller-sounds:v1', value: 'on' },
+						{ name: STAND_IN_TOLD, value: 'true' },
+						ACCEPTED_TERMS
+					]
 				}
 			]
 		}

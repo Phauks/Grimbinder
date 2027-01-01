@@ -10,7 +10,7 @@ test('each extension opens beside the list, or in its place on a phone', async (
 }, testInfo) => {
 	const phone = testInfo.project.name === 'phone';
 	await page.goto('/');
-	await goTo(page, 'Social', 'Extensions');
+	await goTo(page, 'App', 'Extensions');
 	await expect(page).toHaveURL(/\/extensions$/);
 	await expectWayBack(page);
 	const list = page.getByTestId('extensions-list');

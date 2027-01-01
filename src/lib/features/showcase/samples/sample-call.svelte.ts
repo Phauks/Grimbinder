@@ -6,12 +6,18 @@
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { ClientMessage, ServerMessage } from '#lib/core/sync/room.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import { changed } from '#lib/core/sync/room-voice-changes.ts';
+import { movesBetween, type VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
+import { applyTalk, withTalksView } from '#lib/core/sync/room-voice-talks.ts';
 import {
+	communicationOf,
 	newVoiceState,
 	STORYTELLER,
 	TOWN,
 	voiceView,
-	type MediaKind
+	type MediaKind,
+	type VoiceMember,
+	type VoiceState
 } from '#lib/core/sync/room-voice.ts';
 import { PRIVATE } from '#lib/core/sync/room-chat.ts';
 import type { Written } from '#lib/features/voice/captions/voice-listener.ts';
@@ -55,6 +61,13 @@ const ASKED: readonly (readonly [who: 'player' | 'storyteller', text: string])[]
 /** Whose chat it is: a seat by its place, from 0. */
 const ASKER = 2;
 
+/** The places by day, and who is in each: a seat by its place at the table, from 0. */
+const PLACES: readonly { id: string; name: string; cap?: number; seats: readonly number[] }[] = [
+	{ id: 'sample-porch', name: 'Porch', cap: 3, seats: [1] },
+	{ id: 'sample-cellar', name: 'Cellar', cap: 2, seats: [3, 6] },
+	{ id: 'sample-stables', name: 'Stables', seats: [] }
+];
+
 const speakerOf = (seat: SampleSeat): string => `sample-${seat.id}`;
 
 /** A room's side of the call, on this device alone. */
@@ -64,6 +77,8 @@ class SampleSocket implements VoiceSocket {
 	#made = 0;
 	/** Whether your own voice may be captioned. */
 	#me = false;
+	#voice: VoiceState = newVoiceState();
+	#moves: VoiceMove[] = [];
 
 	constructor(seats: readonly SampleSeat[]) {
 		this.#seats = seats;
@@ -84,8 +99,64 @@ class SampleSocket implements VoiceSocket {
 		if (message.type === 'voice-chat-react')
 			this.#tell?.({ ...message, from: STORYTELLER } as VoiceServerMessage);
 		if (message.type === 'voice-transcribe-me') this.#caption(message.on);
+		const next =
+			message.type === 'voice-talk'
+				? applyTalk(this.#voice, this.#members(), STORYTELLER, message, {
+						id: `talk-sample-${++this.#made}`,
+						now: Date.now()
+					})
+				: changed(this.#voice, this.#members(), STORYTELLER, message);
+		if (next) this.#show(next);
 		return true;
 	};
+
+	#members(): VoiceMember[] {
+		return this.#seats.map((seat, at) => ({
+			memberId: speakerOf(seat),
+			seated: true,
+			seat: at,
+			seatId: seat.id
+		}));
+	}
+
+	/** The call as `voice` now, who is in each place, and what moved. */
+	#show(voice: VoiceState): void {
+		const members = this.#members();
+		this.#moves.push(...movesBetween(this.#voice, voice, Date.now(), 'storyteller'));
+		this.#voice = voice;
+		const hand = this.#speaker(3);
+		this.#tell?.({
+			type: 'voice-view',
+			on: true,
+			view: withTalksView(voiceView(voice, members, STORYTELLER), voice, members, STORYTELLER),
+			names: Object.fromEntries(this.#seats.map((seat) => [speakerOf(seat), seat.name])),
+			seats: Object.fromEntries(this.#seats.map((seat) => [speakerOf(seat), seat.id])),
+			you: STORYTELLER,
+			chat: true,
+			privateTo: this.#seats.map(speakerOf),
+			...(hand ? { hands: [hand] } : {})
+		});
+		this.#tell?.({ type: 'voice-history', moves: [...this.#moves] });
+	}
+
+	/** Some of the table is in the places as the call opens. */
+	#placed(): VoiceState {
+		const at = PLACES.flatMap((place) =>
+			place.seats.flatMap((seat) =>
+				this.#seats[seat] ? [[speakerOf(this.#seats[seat]), place.id]] : []
+			)
+		);
+		const rooms = PLACES.map(({ id, name, cap }) => ({ id, name, ...(cap && { cap }) }));
+		const empty = newVoiceState();
+		const people = [4, 5].flatMap((seat) => this.#speaker(seat) ?? []);
+		return {
+			...empty,
+			communication: { ...communicationOf(empty), talksDay: 'shown' },
+			rooms,
+			at: Object.fromEntries(at),
+			talks: [{ id: 'talk-sample', people, invited: [], asking: [], since: Date.now() }]
+		};
+	}
 
 	/** The seat at `place`, going round again where the table is smaller. */
 	#speaker(place: number): string | undefined {
@@ -94,24 +165,7 @@ class SampleSocket implements VoiceSocket {
 	}
 
 	#start(): void {
-		const members = this.#seats.map((seat, at) => ({
-			memberId: speakerOf(seat),
-			seated: true,
-			seat: at,
-			seatId: seat.id
-		}));
-		const hand = this.#speaker(3);
-		this.#tell?.({
-			type: 'voice-view',
-			on: true,
-			view: voiceView(newVoiceState(), members, STORYTELLER),
-			names: Object.fromEntries(this.#seats.map((seat) => [speakerOf(seat), seat.name])),
-			seats: Object.fromEntries(this.#seats.map((seat) => [speakerOf(seat), seat.id])),
-			you: STORYTELLER,
-			chat: true,
-			privateTo: this.#seats.map(speakerOf),
-			...(hand ? { hands: [hand] } : {})
-		});
+		this.#show(this.#placed());
 		// Whose sound dropped, in what is typed below.
 		const slow = this.#speaker(TYPED[0][0]);
 		if (slow) this.#tell?.({ type: 'voice-slows', speakers: [slow] });

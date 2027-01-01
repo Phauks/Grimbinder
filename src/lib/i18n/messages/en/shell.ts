@@ -108,7 +108,7 @@ export const shell = {
 	'shell.noiseCredit.by': 'GTCRN by Rong Xiaobin and web-noise-suppressor by sapphi-red · MIT',
 	'shell.captionsCredit': 'Call captions',
 	'shell.captionsCredit.by': 'Moonshine Tiny and ONNX Runtime · MIT License',
-	'shell.blurCredit': 'Background blur',
+	'shell.blurCredit': 'Background blur and face in the middle',
 	'shell.blurCredit.by': 'MediaPipe by Google · Apache License 2.0',
 	'shell.codeCredit': 'Our own code',
 	'shell.codeCredit.by': 'GNU AGPL 3.0, with no warranty',

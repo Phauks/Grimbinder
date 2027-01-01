@@ -4,6 +4,7 @@
  */
 import type { Character, CharacterType } from '#lib/core/data/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { readAlmanac, readCredit } from '#lib/core/data/character-about.ts';
 import { parseImageColour } from '#lib/core/data/image-colour.ts';
 import { Issues } from '#lib/core/data/validate.ts';
 import { TYPE_ID } from '#lib/core/data/field-spec.ts';
@@ -90,6 +91,11 @@ export function parseCharacterDraft(raw: unknown): CharacterDraft {
 	if (otherNight !== undefined) fields.otherNight = otherNight;
 	if (typeof f.setup === 'boolean') fields.setup = f.setup;
 	if (isObject(f.rules)) fields.rules = { ...f.rules };
+	const almanac = readAlmanac(f.almanac);
+	if (almanac) fields.almanac = almanac;
+	const credit = readCredit(f.credit);
+	if (credit) fields.credit = credit;
+	if (f.ai === true) fields.ai = true;
 	const game = knownGame(raw.game);
 	return {
 		version: CHARACTER_DRAFT_VERSION,

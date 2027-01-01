@@ -31,18 +31,18 @@
 	function duplicate() {
 		if (!room) return;
 		const copy = rooms.add(t('room.rooms.copyName', { name: title }), room.map, room.seats);
-		void goto(resolve('/rooms/[id]', { id: copy.id }));
+		void goto(resolve('/spaces/[id]', { id: copy.id }));
 	}
 
 	function remove() {
 		if (!room) return;
 		rooms.remove(room.id);
-		void goto(resolve('/rooms'));
+		void goto(resolve('/spaces'));
 	}
 </script>
 
 <Page
-	crumbs={[{ label: t('room.rooms.title'), href: resolve('/rooms'), wayBack: true }]}
+	crumbs={[{ label: t('room.rooms.title'), href: resolve('/spaces'), wayBack: true }]}
 	{title}
 	wide
 	fill

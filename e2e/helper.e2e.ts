@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { HelperAnswer, HelperAsk } from '../src/lib/core/helper/helper.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { sayAdult } from './friends.ts';
+import { itemAction, libraryItem } from './library-actions.ts';
 import { pageAction, pageMore, titleLines } from './page-actions.ts';
 
 // The Helper beside the Character builder and the Game designer (Trevor, 2026-12-23, "A: Helper
@@ -236,4 +237,46 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await expect(helper).toContainText('The Helper is part of Pro.');
 	await expect(helper.getByRole('link', { name: 'See the plans' })).toBeVisible();
 	await expect(field).toHaveCount(0);
+});
+
+test('what the Helper drafted says AI helped when it is published', async ({ page }, testInfo) => {
+	await signIn(page, listedAdmin(testInfo, 37 + testInfo.retry));
+	const name = `Guardian ${Date.now()}`;
+	await fakeHelper(page, [
+		{ reply: 'Here it is.', draft: { ...GUARDIAN, name }, missing: [], byHand: [] }
+	]);
+	await page.goto('/character-builder');
+	await (await pageAction(page, 'Helper')).tap();
+	await page.getByTestId('helper-field').fill('A villager who saves someone each night');
+	await page.getByTestId('helper').getByRole('button', { name: 'Send' }).tap();
+	const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
+	const draft = page.getByTestId('helper-draft');
+	await expect(adult.or(draft)).toBeVisible();
+	if (await adult.isVisible()) await sayAdult(page);
+	await draft.getByRole('button', { name: 'Use this draft' }).tap();
+	// Changed by hand and opened again, it is still partly the Helper's.
+	await page.getByTestId('character-ability').fill('Each night, choose a player to keep safe.');
+	await page.reload();
+	await expect(page.getByTestId('character-name')).toHaveValue(name);
+	await page.getByRole('button', { name: 'Save', exact: true }).tap();
+	await page.goto('/library');
+	await page
+		.getByRole('button', { name: new RegExp(`^${name}`) })
+		.first()
+		.tap();
+	await (await itemAction(libraryItem(page, name), 'Publish to the Workshop')).tap();
+	const publish = page.getByRole('dialog', { name: `Publish ${name}` });
+	const use = publish.getByRole('combobox', { name: 'AI use' });
+	await expect(use).toContainText('AI helped create it');
+	await expect(publish).toContainText('The Helper wrote some of this, so it says AI helped.');
+	for (const made of ['Words', 'Rules']) {
+		const part = publish.getByRole('button', { name: made, exact: true });
+		await expect(part).toHaveAttribute('aria-pressed', 'true');
+		await expect(part).toBeDisabled();
+	}
+	await use.tap();
+	await expect(page.getByRole('option', { name: 'No AI used' })).toHaveAttribute(
+		'aria-disabled',
+		'true'
+	);
 });

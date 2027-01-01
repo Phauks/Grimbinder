@@ -84,6 +84,7 @@
 			<p>{t('stream.agree.what')}</p>
 			<ul>
 				<li>{t('stream.agree.each')}</li>
+				<li>{t('stream.agree.twitch')}</li>
 				<li>{t('stream.agree.only')}</li>
 				<li>{t('stream.agree.name')}</li>
 				<li>{t('stream.agree.yours')}</li>

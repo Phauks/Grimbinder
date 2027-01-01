@@ -260,6 +260,7 @@ import ph_shuffle_thin from '~icons/ph/shuffle-thin';
 import ph_sidebar_simple_thin from '~icons/ph/sidebar-simple-thin';
 import ph_sign_in_thin from '~icons/ph/sign-in-thin';
 import ph_sign_out_thin from '~icons/ph/sign-out-thin';
+import ph_signpost_thin from '~icons/ph/signpost-thin';
 import ph_skull_thin from '~icons/ph/skull-thin';
 import ph_sliders_thin from '~icons/ph/sliders-thin';
 import ph_sliders_horizontal_thin from '~icons/ph/sliders-horizontal-thin';
@@ -597,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-thin': ph_sidebar_simple_thin,
 	'ph:sign-in-thin': ph_sign_in_thin,
 	'ph:sign-out-thin': ph_sign_out_thin,
+	'ph:signpost-thin': ph_signpost_thin,
 	'ph:skull-thin': ph_skull_thin,
 	'ph:sliders-thin': ph_sliders_thin,
 	'ph:sliders-horizontal-thin': ph_sliders_horizontal_thin,

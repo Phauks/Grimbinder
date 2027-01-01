@@ -21,7 +21,7 @@
 	import type { EndedGame } from '#lib/features/board/game-progress.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import SeatPeopleRows from './SeatPeopleRows.svelte';
-	import { shownSeat } from '#lib/features/room/followed-view.ts';
+	import { notesOnSeats, shownSeat } from '#lib/features/room/followed-view.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
@@ -154,17 +154,16 @@
 	);
 	/** This player's guesses, shared with the Notes tab. */
 	let guessBook = $state<ReturnType<typeof gameGuesses>>();
-	const guesses = $derived(guessBook?.guesses ?? {});
+	/** The followed player's, in place of this device's own, while they let it see them. */
+	const theirs = $derived(player?.followedNotes);
+	const guesses = $derived(theirs?.guesses ?? guessBook?.guesses ?? {});
 	/** The reminder tokens this player put on seats (Trevor, 2026-10-26), kept as guesses are. */
 	const reminders = new PlayerReminderState();
 	let bin = $state<ReturnType<typeof PlayerReminderBin>>();
 	let seating = $state<ReturnType<typeof PlayerSeating>>(); // Seating on the grim (plan J38).
 	const asked = new NightPick(() => player); // A night step's question, answered on the seats.
 	let townEl = $state<HTMLElement>();
-	/**
-	 * What a finger does with the tray and the tokens on seats: the Storyteller bank's own
-	 * gestures (Trevor, 2026-11-10: "I just want them to be the same"), with this phone's tokens.
-	 */
+	/** The Storyteller bank's own gestures (Trevor, 2026-11-10: "the same"), with this phone's tokens. */
 	const gestures = new TrayGestures(() =>
 		playerTrayPlaces(() => ({ reminders, town: townEl, seats, points, size }))
 	);
@@ -182,7 +181,7 @@
 	// The eye (Trevor, 2026-10-26: "Hide grim guesses, eyeball feature like we use in notes"):
 	// on, the town shows only what the table knows, with none of this player's guesses or notes.
 	const hiding = $derived(playerSettings.current.hideGuesses);
-	const notes = $derived(hiding ? {} : (book?.notes ?? {}));
+	const notes = $derived(hiding ? {} : theirs ? notesOnSeats(theirs) : (book?.notes ?? {}));
 	/** The player's own reminders, hidden by the eye with their guesses. */
 	const visible = $derived(hiding ? {} : reminders.current);
 	// Share, the QR code and every sheet blur the Grim behind them, as over the board
@@ -322,7 +321,7 @@
 	};
 
 	function save(next: Guesses) {
-		if (kept) saveGuesses(kept, next);
+		if (kept && !theirs) saveGuesses(kept, next);
 	}
 	/**
 	 * A tap in the sheet adds a guess first, or takes it off (up to three a seat,
@@ -539,6 +538,7 @@
 					bind:this={bin}
 					characters={script.characters}
 					guessed={firstReminders}
+					theirs={!!theirs}
 					{gestures}
 					town={townEl}
 					{chip}
@@ -646,9 +646,9 @@
 				/>{:else}<NoneState inline />{/each}</ReminderTokenRow
 		>
 	</SeatSheetRow>
-	<!-- The player's own notes on this seat (Trevor, 2026-10-24; several since 2026-10-26), each
-	     its own card (2026-10-31). -->
+	<!-- The player's own notes on this seat (Trevor, 2026-10-24), each its own card (2026-10-31). -->
 	<SeatNotesRow
+		readonly={!!theirs}
 		notes={(chosen && notes[chosen.seatId]) || []}
 		onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note, table?.now)}
 		onDelete={(noteId) => kept && chosen && deleteSeatNote(kept, chosen.seatId, noteId)}
@@ -656,18 +656,18 @@
 	<!-- A seat by its type alone, or only good or evil (Trevor, 2026-10-24), above the
 	     characters; a Traveller's seat has only Good and Evil, and no characters, except in a
 	     players-only game, where the player marks the Traveller there (Trevor, 2026-11-10). -->
-	<GenericGuessGrid
-		choices={guessChoices}
-		label={genericLabel}
-		pressed={(key) => !!chosen && guessesOf(guesses, chosen.seatId).includes(key)}
-		onGuess={guess}
-	/>
+	{#if !theirs}<GenericGuessGrid
+			choices={guessChoices}
+			label={genericLabel}
+			pressed={(key) => !!chosen && guessesOf(guesses, chosen.seatId).includes(key)}
+			onGuess={guess}
+		/>{/if}
 	{#if local}<Toggle
 			label={t('player.grim.offScript')}
 			checked={offScript}
 			onChange={(on) => saveLocalTown(local!, setOffScript(localTown(local!), on))}
 		/>{/if}
-	{#if local || !current?.traveller}<CharacterPicker
+	{#if !theirs && (local || !current?.traveller)}<CharacterPicker
 			characters={pickable}
 			selected={picked}
 			onSelect={pick}
@@ -680,6 +680,7 @@
 
 <SeatNotesDialog
 	bind:open={noteOpen}
+	readonly={!!theirs}
 	title={chosen ? t('player.grim.notesTitle', { name: nameOf(chosen) }) : ''}
 	notes={(chosen && notes[chosen.seatId]) || []}
 	onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note, table?.now)}
@@ -690,7 +691,7 @@
 	/* The board's shape (plan J13): the screen's width, seats as on the Storyteller's board. */
 	.town {
 		position: relative;
-		isolation: isolate; /* BoardBackdrop's vignette sits under the seats, in the town */
+		isolation: isolate; /* TownBackdrop's vignette sits under the seats, in the town */
 		overflow: hidden;
 		border-radius: var(--radius-md);
 		width: 100%;

@@ -1,0 +1,161 @@
+/*
+ * The frame of a game's screen (Trevor, 2027-01-01: "Leather all round"; 2026-12-31: "theming comes
+ * across" from tab to tab on a phone): the same leather along the top of the board as on the book,
+ * up behind the phone's clock, and a bar along the bottom in its flat colour, so nothing is drawn
+ * behind the names on it. `data-frame` says which part an element is; the colours are
+ * `ledgerFrame` (theme.ts), which PaneScreen gives the whole screen.
+ */
+
+/* Behind the phone's status bar: the leather of whatever is under it, the band's or the book's. */
+[data-frame='edge'] {
+	position: fixed;
+	inset: 0 0 auto;
+	z-index: var(--z-raised);
+	height: var(--app-top);
+	background: var(--leather) var(--frame-leather);
+	background-position: 0 100%;
+	background-blend-mode: overlay;
+}
+
+/* The band, hung a little past the row of buttons so they don't sit on its edge. */
+[data-frame='top'] {
+	position: relative;
+	isolation: isolate;
+}
+[data-frame='top']::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 calc(-1 * var(--space-1));
+	z-index: var(--z-under);
+	background:
+		linear-gradient(transparent 50%, var(--frame-dusk)),
+		var(--leather) var(--frame-leather);
+	background-blend-mode: normal, overlay;
+	box-shadow:
+		inset 0 calc(-0.07 * var(--u)) 0 var(--frame-line),
+		0 calc(0.25 * var(--u)) calc(0.6 * var(--u)) var(--frame-shade);
+	pointer-events: none;
+}
+/* On the leather whatever the board's picture is. */
+[data-frame='top'] .game-logo [data-on-board] {
+	--heading: var(--frame-gold);
+}
+
+/* What is pressed on the frame: flat dark leather with a gold line. Not what a dialog inside the
+   band holds (the grim cover), which keeps the theme. */
+[data-frame='key'],
+[data-frame='words'],
+[data-frame='top']
+	:is(.button:not([data-variant='accent']), .icon-button):not(
+		[data-frame='key'] *,
+		[data-frame='top'] dialog *
+	) {
+	--surface: var(--frame-key);
+	--surface-raised: var(--frame-key);
+	--surface-selected: var(--frame-key-on);
+	--on-surface: var(--frame-ink);
+	--on-surface-muted: var(--frame-ink-muted);
+	--heading: var(--frame-gold);
+	--border: var(--frame-line);
+	--button-edge: var(--frame-line);
+	--button-ring: inset 0 0 0 1px var(--frame-line);
+	--control-border: 1px solid var(--frame-line);
+	--board-bar-background: var(--frame-key);
+	--card-background: var(--frame-key);
+	--focus: var(--frame-ink);
+	--sky-sun: var(--frame-gold);
+	--sky-morning: var(--frame-gold);
+	--sky-moon: var(--frame-ink);
+	color: var(--frame-ink);
+}
+/* ☰ lies straight on the leather. */
+[data-frame='top'] .game-lead > .icon-button.icon-button:not([data-outlined]) {
+	--board-bar-background: transparent;
+}
+/* One that is only an icon is a button as the Storyteller's are. */
+[data-frame='top']
+	.icon-button:not([aria-pressed='true']):not(
+		.game-lead *,
+		[data-frame='key'] *,
+		[data-frame='top'] dialog *
+	) {
+	border-radius: var(--button-radius);
+	background: var(--frame-key);
+	box-shadow: var(--button-ring);
+}
+/* Cornered as the buttons beside it. */
+[data-frame='key'] {
+	--radius-full: var(--button-radius);
+}
+/* Its own buttons lie on it, with no fill of theirs. */
+[data-frame='key'] button {
+	--board-bar-background: transparent;
+}
+/* Words in the band (a game's name) have a flat plate under them, never the grain. */
+[data-frame='words'] {
+	align-self: end;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	box-sizing: border-box;
+	height: var(--tap-target);
+	padding-inline: var(--space-3);
+	border-radius: var(--button-radius);
+	background: var(--frame-key);
+	box-shadow: var(--button-ring);
+}
+
+/* The bar along the bottom of a phone. */
+[data-frame='foot'] [data-bottom-bar] {
+	--surface-raised: var(--frame-foot);
+	--surface: var(--frame-key);
+	--on-surface: var(--frame-foot-ink);
+	--on-surface-muted: var(--frame-foot-ink);
+	--heading: var(--frame-gold);
+	--border: var(--frame-line);
+	--button-edge: var(--frame-line);
+	--button-ring: inset 0 0 0 1px var(--frame-line);
+	--focus: var(--frame-ink);
+	padding-top: 0;
+	border-top: calc(0.07 * var(--u)) solid var(--frame-line);
+}
+[data-frame='foot'] [data-bottom-bar] > [data-part='list'] > [data-part='trigger'] {
+	/* The bar is as tall as one with no line along it, so the board keeps its room. */
+	padding-top: calc(var(--space-2) - 0.07 * var(--u));
+}
+[data-frame='foot']
+	[data-bottom-bar]
+	> [data-part='list']
+	> [data-part='trigger']:not([data-selected]) {
+	opacity: 1;
+}
+/* The open one hangs from the top edge, a tab of the book's own page. */
+[data-frame='foot'] [data-bottom-bar] > [data-part='list'] > [data-part='trigger'][data-selected] {
+	--surface: var(--frame-page);
+	--heading: var(--frame-page-ink);
+	--focus: var(--frame-page-ink);
+	margin-bottom: var(--space-1);
+	padding-bottom: var(--space-1);
+	border-radius: 0 0 calc(0.7 * var(--u)) calc(0.7 * var(--u));
+	background: var(--frame-page);
+	box-shadow:
+		inset 0 calc(-0.3 * var(--u)) calc(0.45 * var(--u)) calc(-0.25 * var(--u))
+			var(--frame-page-wear),
+		0 calc(0.12 * var(--u)) 0 var(--frame-page-leaf);
+}
+
+/* A leaf of the book's page under the board: the night's step, an ended game's history. */
+[data-frame='leaf'] {
+	border-radius: calc(0.3 * var(--u));
+	background: var(--surface);
+	box-shadow:
+		inset 0 0 calc(0.55 * var(--u)) var(--book-wear),
+		inset 0 0 calc(0.12 * var(--u)) var(--book-wear-edge),
+		0 calc(0.1 * var(--u)) 0 var(--book-leaf),
+		0 calc(0.15 * var(--u)) 0 var(--book-leaf-line),
+		0 calc(0.25 * var(--u)) 0 var(--book-leaf),
+		0 calc(0.3 * var(--u)) 0 var(--book-leaf-line),
+		0 calc(0.5 * var(--u)) calc(0.9 * var(--u)) var(--book-shade);
+	color: var(--on-surface);
+	color-scheme: light;
+}

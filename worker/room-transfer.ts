@@ -24,6 +24,7 @@ import {
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
 import {
+	givesUpSeat,
 	mayStandIn,
 	storytellerBack,
 	withoutOldCopy,
@@ -38,7 +39,7 @@ import { closeSocket, send, type Attachment } from './room-sockets.ts';
 
 /** The game on the table, sent while a transfer brings it (kept apart from Grim view's copy). */
 const TRANSFER_GAME = 'transfer-grimoire';
-/** A slow game's, kept for whoever the players choose to run it (core/sync/room-stand-in.ts). */
+/** The game's, kept for whoever the players choose to run it (core/sync/room-stand-in.ts). */
 const STAND_IN_GAME = 'stand-in-grimoire';
 
 const CODE = new RegExp(`^[0-9]{${TRANSFER_CODE_LENGTH}}$`);
@@ -162,31 +163,42 @@ async function offeredClaim(
 		send(ws, { type: 'transfer', details: transferDetails(room, standsIn) });
 		return;
 	}
-	if (standsIn) return handOver(host, room, ws, keyHash, STAND_IN_GAME);
+	if (standsIn) return handOver(host, room, ws, keyHash, STAND_IN_GAME, memberId);
 	const name = 'name' in message ? message.name : undefined;
 	await answerTransfer(host, askTransfer(room, keyHash, name), true);
 }
 
 /**
- * Keeps the Storyteller's latest grimoire while an open transfer brings the game. The first one
- * asks the member the room is being handed to. The room, which says when it has a slow game's.
+ * Keeps the Storyteller's latest grimoire for whoever the players choose while they are away. The
+ * room, which says when it keeps one.
  */
-export async function keepsTransferGame(
+export async function keepsStandInGame(
 	ctx: DurableObjectState,
 	room: RoomState,
 	view: GrimoireView
 ): Promise<RoomState> {
 	const next = withStandInCopy(room);
 	if (next.standInCopy) await ctx.storage.put(STAND_IN_GAME, view);
-	if (!room.transfer?.bringGame) return next;
+	return next;
+}
+
+/**
+ * Keeps the Storyteller's latest grimoire while an open transfer brings the game. The first one
+ * asks the member the room is being handed to.
+ */
+export async function keepsTransferGame(
+	ctx: DurableObjectState,
+	room: RoomState,
+	view: GrimoireView
+): Promise<void> {
+	if (!room.transfer?.bringGame) return;
 	const to = room.transfer.offeredMember;
 	const first = !!to && !(await ctx.storage.get(TRANSFER_GAME));
 	await ctx.storage.put(TRANSFER_GAME, view);
 	if (first) for (const phone of memberPhones(ctx, to)) send(phone, { type: 'transfer-offer' });
-	return next;
 }
 
-/** A slow game is over, or nobody may take it over any more: the room's copy of it goes. */
+/** The game is over, or nobody may take it over any more: the room's copy of it goes. */
 export async function dropOldCopy(
 	room: RoomState,
 	storage: DurableObjectStorage
@@ -275,13 +287,17 @@ export async function answerTransfer(
 	await handOver(host, room, ws, asking.keyHash, room.transfer?.bringGame && TRANSFER_GAME);
 }
 
-/** The room is the device's at `ws` now, with the game kept under `kept` when one comes along. */
+/**
+ * The room is the device's at `ws` now, with the game kept under `kept` when one comes along;
+ * `chosen` is who the players chose while the Storyteller was away.
+ */
 async function handOver(
 	host: TransferRoom,
 	room: RoomState,
 	ws: WebSocket,
 	keyHash: string,
-	kept: string | false | undefined
+	kept: string | false | undefined,
+	chosen?: string
 ): Promise<void> {
 	const game = kept ? await host.ctx.storage.get<GrimoireView>(kept) : undefined;
 	const slow = room.public?.slow;
@@ -300,7 +316,8 @@ async function handOver(
 	// Their own other device still has their chats; anyone else running the game never gets them.
 	const same = !!old && old === socketAccount(host.ctx, ws);
 	if (!same) newStoryteller(host.ctx);
-	await host.save(storytellerBack(completeTransfer(room, keyHash, { same })));
+	const from = chosen ? givesUpSeat(room, chosen) : room;
+	await host.save(storytellerBack(completeTransfer(from, keyHash, { same, chosen })));
 	send(ws, {
 		type: 'transferred',
 		...(game ? { grimoire: game.grimoire, ...(slow ? { slow } : {}) } : {})

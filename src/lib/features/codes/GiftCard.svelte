@@ -1,27 +1,29 @@
 <script lang="ts">
-	import { promoLink, type PromoCard } from '#lib/core/promo/promo.ts';
+	import type { PromoCard } from '#lib/core/promo/promo.ts';
 	import { CARD_MM } from '#lib/core/promo/card-sheet.ts';
 	import LogoArt from '#lib/features/shell/LogoArt.svelte';
-	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import QrCode from '#lib/ui/primitives/QrCode.svelte';
 
 	/**
-	 * A card with a code on it, as it is printed and as New Code shows it: every size on it is a
-	 * share of its own width. It always says that it is a free promotion and its last day.
+	 * A card that gives someone something, as it is printed and as the app shows it: a code an
+	 * admin hands out, or Pro someone bought. Every size on it is a share of its own width.
 	 */
 	interface Props {
 		card: PromoCard;
-		/** As its QR code holds it, and as people read it. */
-		code: string;
-		shown: string;
-		until: number | null;
+		/** What its QR code opens, and what that is called for someone who can't see it. */
+		link: string;
+		label: string;
+		/** The code as people read it, for a card with one. */
+		shown?: string;
+		/** The small print, a line each. */
+		small: readonly string[];
 	}
-	let { card, code, shown, until }: Props = $props();
+	let { card, link, label, shown = '', small }: Props = $props();
 
 	const [width, height] = $derived(CARD_MM[card.size]);
 	/** The code stays on one line, however long it is. */
 	const codeSize = $derived(
-		Math.min(4.4, (card.size === 'sticker' || !card.qr ? 130 : 78) / shown.length)
+		Math.min(4.4, (card.size === 'sticker' || !card.qr ? 130 : 78) / Math.max(shown.length, 1))
 	);
 </script>
 
@@ -42,18 +44,13 @@
 				{#if card.line}<p class="line">{card.line}</p>{/if}
 			</div>
 			<div>
-				<p class="code">{shown}</p>
-				<p class="small">{promoLink(location.host, '').replace('#', '')}</p>
-				<p class="small">
-					{until === null
-						? t('codes.card.free')
-						: t('codes.card.freeUntil', { date: intl.date(until) })}
-				</p>
+				{#if shown}<p class="code">{shown}</p>{/if}
+				{#each small as line (line)}<p class="small">{line}</p>{/each}
 			</div>
 		</div>
 		{#if card.qr}
 			<div class="qr">
-				<QrCode value={promoLink(location.origin, code)} label={t('codes.qr', { code: shown })} />
+				<QrCode value={link} {label} />
 			</div>
 		{/if}
 	</div>

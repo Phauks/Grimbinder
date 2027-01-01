@@ -53,16 +53,21 @@
 		place-items: center;
 		align-content: center;
 		gap: var(--space-1);
-		width: var(--run-w, 5.5rem);
+		/* Set in from the tray's gold line, which runs round it. */
+		--run-inset: calc(0.55 * var(--u));
+		margin: var(--run-inset);
+		margin-inline-start: 0;
+		width: calc(var(--run-w, 5.5rem) - var(--run-inset));
 		padding: 0 var(--space-1);
 		border: 0;
-		border-inline-start: 1px solid var(--border);
-		border-start-end-radius: calc(var(--radius-md) - 1px);
-		border-end-end-radius: calc(var(--radius-md) - 1px);
-		background: var(--accent);
+		border-radius: calc(0.3 * var(--u));
+		background: linear-gradient(var(--leather-brass), var(--leather-brass-low));
 		/* The buttons' edge, so it never blends into the bank (Trevor, 2026-10-22). */
-		box-shadow: inset 0 0 0 1px var(--accent-edge);
-		color: var(--on-accent);
+		box-shadow:
+			var(--button-shine),
+			inset 0 0 0 1px var(--leather-brass-edge),
+			0 calc(0.12 * var(--u)) calc(0.25 * var(--u)) var(--leather-shade);
+		color: var(--on-leather-brass);
 		font: 600 0.8rem var(--font-control);
 		cursor: pointer;
 	}
@@ -75,7 +80,7 @@
 	   cell's own edge, so it follows its rounded corners (Trevor, 2026-10-20: it sat in from
 	   the edges). */
 	.run[data-hint] {
-		box-shadow: inset 0 0 0 0.2rem var(--on-accent);
+		box-shadow: inset 0 0 0 0.2rem var(--on-leather-brass);
 		animation: end-hint var(--duration-slow) ease-in-out 4 alternate;
 	}
 	@keyframes end-hint {
@@ -84,7 +89,8 @@
 		}
 	}
 	.run:disabled {
-		background: none;
+		background: var(--surface);
+		box-shadow: inset 0 0 0 1px var(--button-edge);
 		color: var(--on-surface-muted);
 		cursor: default;
 	}

@@ -132,10 +132,10 @@ test('someone watching offers to run a slow game whose Storyteller is away, and 
 	await card.getByRole('button', { name: 'Close' }).tap();
 	await expect(card).toHaveCount(0);
 
-	tell({ since, offer: { name: 'Me', agreed: 3, needed: 3, mine: true }, take: true });
-	await card.getByRole('button', { name: 'Take over' }).tap();
-	await expect(phone.getByRole('dialog', { name: 'Room transfer' })).toContainText(
-		'You’re running the game now.'
+	const offer = { name: 'Me', agreed: 3, needed: 3, players: 4, mine: true };
+	tell({ since, offer, take: true });
+	await expect(phone.getByRole('dialog', { name: 'Run this game?' })).toContainText(
+		'3 of 4 players agreed. You’ll see everyone’s characters.'
 	);
 	await context.close();
 });

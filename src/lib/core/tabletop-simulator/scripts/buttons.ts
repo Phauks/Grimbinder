@@ -38,7 +38,7 @@ export function shownButtons(
 		const from = place(given.position, NONE);
 		const offset = { x: from.x * sx * UNIT, y: from.z * sz * UNIT };
 		const turned = place(given.rotation, NONE);
-		const own = piece ? piece.turn * 90 : thing.turned.y - 180;
+		const own = world.shownTurn(thing);
 		const angle = (own * Math.PI) / 180;
 		const by = {
 			x: offset.x * Math.cos(angle) - offset.y * Math.sin(angle),

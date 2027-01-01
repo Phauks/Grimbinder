@@ -167,8 +167,8 @@ export class CallKeeper {
 		if (this.#call.local?.getAudioTracks().length) await this.reopen('audio');
 	}
 
-	/** Blur my background changed: the camera opens again with it, while there is one. */
-	async blurChanged(): Promise<void> {
+	/** Blur my background or Keep my face in the middle changed: the camera opens again with it, while there is one. */
+	async pictureChanged(): Promise<void> {
 		if (this.#call.local?.getVideoTracks().length) await this.reopen('video');
 	}
 

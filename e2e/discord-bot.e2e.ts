@@ -71,14 +71,14 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 	await expect(page.getByText('The Discord bot isn’t ready yet.')).toBeVisible();
 	// An old address goes to its part of Extensions, which doesn't list it for everyone yet.
 	await expect(page).toHaveURL(/\/extensions\/discord$/);
-	await goTo(page, 'Social', 'Extensions');
+	await goTo(page, 'App', 'Extensions');
 	const list = page.getByTestId('extensions-list');
 	await expect(list.getByRole('link', { name: 'OBS Studio' })).toBeVisible();
 	await expect(list.getByRole('link', { name: 'Discord' })).toHaveCount(0);
 
 	await signIn(page, listedAdmin(testInfo, 20));
 	const discord = await pretendGroup(page);
-	await goTo(page, 'Social', 'Extensions');
+	await goTo(page, 'App', 'Extensions');
 	await list.getByRole('link', { name: 'Discord' }).tap();
 	await expect(page).toHaveURL(/\/extensions\/discord$/);
 	await page.getByRole('button', { name: 'Add to Discord' }).tap();

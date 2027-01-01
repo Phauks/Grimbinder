@@ -123,6 +123,9 @@ export abstract class CallChat {
 			this.followedLines = [];
 			this.openChat = undefined;
 		} else if (player && !this.follows) this.openChat = undefined;
+		// The player keeps their private messages to themselves now: what came goes.
+		else if (player && !player.reads && this.follows?.reads)
+			this.followedLines = this.followedLines.filter((line) => line.scope !== PRIVATE);
 		this.follows = player;
 	}
 	/** The last private message didn't go. */

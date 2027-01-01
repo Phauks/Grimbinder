@@ -11,7 +11,7 @@
 	const talk = $derived(gameCall?.privateTalk);
 </script>
 
-{#if talk?.own || talk?.watches}<IconButton
+{#if talk?.own || (talk?.watches && !talk.along)}<IconButton
 		outlined
 		icon="callRemove"
 		label={t(talk.own ? 'voice.talk.leave' : 'voice.talk.stopWatching')}

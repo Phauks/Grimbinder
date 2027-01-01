@@ -15,17 +15,34 @@ import {
 	type ClientMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
-import { agreeToFollowers, refuseFollower } from '../src/lib/core/sync/room-follow.ts';
+import { agreeToFollowers, chooseShare, refuseFollower } from '../src/lib/core/sync/room-follow.ts';
 import { agreeStandIn, offerStandIn } from '../src/lib/core/sync/room-stand-in.ts';
 import { setRoomPushAddress } from './push.ts';
 import { setSlowNewsAddress } from './room-slow-news.ts';
 import { cryptoRandom } from './random.ts';
 import { keepFeedback } from './room-accounts.ts';
-import { followMessage } from './room-follow.ts';
+import { askFollowNotes, followMessage, passFollowNotes } from './room-follow.ts';
 import { guessMessage } from './room-guesses.ts';
+import { refusesRunner } from './room-listing.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerMessage } from './room-message.ts';
-import { closeSocket, memberSockets, sendToRoles, type Attachment } from './room-sockets.ts';
+import {
+	closeSocket,
+	memberSockets,
+	presentMembers,
+	send,
+	sendToRoles,
+	type Attachment
+} from './room-sockets.ts';
+
+/** Player `id` offers to run the game while its Storyteller is away, or takes that back. */
+async function offersToRun(live: LiveRoom, ws: WebSocket, id: string, on: unknown): Promise<void> {
+	if (on === true && (await refusesRunner(live, ws))) return send(ws, { type: 'stand-in-refused' });
+	// Read again, as the check asks the account.
+	const room = await live.load();
+	const next = room && offerStandIn(room, id, on, Date.now(), presentMembers(live.ctx));
+	if (next && next !== room) await live.save(next);
+}
 
 /** Player `id`'s message. */
 export async function playerSays(
@@ -61,10 +78,16 @@ export async function playerSays(
 			return followMessage(live, room, ws, id, message.seatId);
 		case 'followers':
 			return change(agreeToFollowers(room, id, message.on));
+		case 'follower-share':
+			return change(chooseShare(room, id, message.what, message.on));
+		case 'follow-notes':
+			return passFollowNotes(ctx, room, id, message.notes);
+		case 'follow-notes-wanted':
+			return askFollowNotes(ctx, room, id);
 		case 'follower-stop':
 			return change(refuseFollower(room, id, message.memberId, Date.now()));
 		case 'stand-in':
-			return change(offerStandIn(room, id, message.on, Date.now()));
+			return offersToRun(live, ws, id, message.on);
 		case 'stand-in-agree':
 			return change(agreeStandIn(room, id, message.to, message.on, Date.now()));
 		case 'vote':

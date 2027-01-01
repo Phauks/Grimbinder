@@ -55,7 +55,10 @@ export const MAX_QUESTION = 500;
 export const MAX_WHY = 500;
 /** One answer to pick from, or a ruling typed in when there are none. */
 export const MAX_PICK = 80;
-export const MAX_PICKS = 4;
+/** Enough for a big script's characters. */
+export const MAX_PICKS = 300;
+/** Answers a Storyteller writes out. */
+export const MAX_OWN_PICKS = 8;
 export const MAX_GAME_NAME = 100;
 /** Games one person can say they know. */
 export const MAX_KNOWN_GAMES = 100;

@@ -1992,7 +1992,7 @@ test('every game gets the same New game cards, off where the game cannot use the
 	await page.goto('/new-game');
 	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
 	const hostChoice = page.getByRole('combobox', { name: 'Host' });
-	const room = page.getByRole('combobox', { name: 'Room', exact: true });
+	const room = page.getByRole('combobox', { name: 'Space', exact: true });
 	const isPublic = page.getByRole('checkbox', { name: 'Public', exact: true });
 	for (const [game, how, unlisted] of [
 		[

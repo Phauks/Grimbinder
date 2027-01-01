@@ -1,6 +1,8 @@
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PlayerName } from '#lib/core/data/index.ts';
 import type { FollowSeen, PlayerView } from '#lib/core/sync/room.ts';
+import type { FollowedNotes } from '#lib/core/sync/follow-notes.ts';
+import type { TitledNote } from '#lib/ui/notes/note.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /**
@@ -31,6 +33,14 @@ export function shownSeat(
 	view: Pick<PlayerView, 'me' | 'following'> | undefined
 ): SeatId | undefined {
 	return view?.following?.seatId ?? view?.me.seatId;
+}
+
+/** The followed player's notes on each seat, as their own grim shows them. */
+export function notesOnSeats({ notes }: FollowedNotes): Record<string, TitledNote[]> {
+	const on: Record<string, TitledNote[]> = {};
+	for (const { id, title, text, seatId } of notes)
+		if (seatId) (on[seatId] ??= []).push({ noteId: id, title, text, hidden: false });
+	return on;
 }
 
 /** The followed player's name, as their seat says it; none while this device follows nobody. */

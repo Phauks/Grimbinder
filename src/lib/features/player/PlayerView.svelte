@@ -65,11 +65,12 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { finalGrimoire } from '#lib/features/room/final-grimoire.svelte.ts';
+	import { passNotes } from './pass-notes.svelte.ts';
 	import PlayerRoom from './PlayerRoom.svelte';
 	import RateCard from '#lib/features/room/RateCard.svelte';
 	import StandInCard from '#lib/features/room/StandInCard.svelte';
 	import {
-		gameKey,
+		gameNotesKey,
 		lastRoom,
 		leaveLastRoom,
 		roomTable
@@ -293,7 +294,7 @@
 	// scratch pads); otherwise per script: saved scripts by their library id.
 	const key = $derived.by(() => {
 		if (!script) return undefined;
-		if (inRoom && inRoom === lastRoom() && roomTable.gameId) return `game:${gameKey(inRoom)}`;
+		if (inRoom && inRoom === lastRoom() && roomTable.gameId) return gameNotesKey(inRoom);
 		return localNotesKey(
 			script,
 			currentScript.current === script ? currentScript.saved : undefined
@@ -448,6 +449,7 @@
 	);
 	// Settings > Player names this phone in its room, as the page's cog did (YouButton).
 	const held = holdJoinedRoom(() => (gameScreen ? joinedRoom : undefined));
+	passNotes(held);
 	// A vote on a nomination turns the phone to the grim, where the hand to raise is, once.
 	const voteId = $derived(held.player?.view?.nominationVote?.voteId);
 	$effect(() => {

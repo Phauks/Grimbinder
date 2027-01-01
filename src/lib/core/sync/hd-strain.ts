@@ -19,6 +19,16 @@ export const EASY_LOOKS = 2;
 const BUSY = 0.6;
 /** 1080 lines take about twice the time of 720 (measured 2026-12-27): room for that, and to spare. */
 const EASY = 0.22;
+/**
+ * The same two for a video chip, which phones have. It takes in the next picture before the last
+ * one is out, and the browser counts each from in to out, waiting and all
+ * (frame_encode_metadata_writer.cc in WebRTC), so its share is how many pictures it holds at once
+ * and says nothing of how busy the device is. One that can't keep up fills with up to 15
+ * (rtc_video_encoder.cc in Chromium). Chrome calls it too much at 2
+ * (video_stream_encoder_resource_manager.cc in WebRTC); under 1, each is out before the next.
+ */
+const CHIP_BUSY = 2;
+const CHIP_EASY = 1;
 
 /** One entry of getStats, whose fields a browser may leave out. */
 export type SentEntry = { type: string } & Record<string, unknown>;
@@ -27,6 +37,8 @@ export type SentEntry = { type: string } & Record<string, unknown>;
 export interface SentLook {
 	/** Seconds spent making pictures since it began sending; Safari doesn't say. */
 	spent?: number;
+	/** A video chip makes them; a browser says so only while a camera or microphone is open. */
+	chip?: true;
 	/** What the browser itself holds the picture back for (Chrome only). */
 	heldBack?: 'cpu' | 'bandwidth';
 }
@@ -37,6 +49,7 @@ export function sentLook(entries: Iterable<SentEntry>): SentLook | undefined {
 		const [spent, why] = [entry.totalEncodeTime, entry.qualityLimitationReason];
 		return {
 			...(typeof spent === 'number' && { spent }),
+			...(entry.powerEfficientEncoder === true && { chip: true as const }),
 			...((why === 'cpu' || why === 'bandwidth') && { heldBack: why })
 		};
 	}
@@ -51,11 +64,11 @@ export function busyShare(before: SentLook, now: SentLook, seconds: number): num
 
 /** Whether the device was too busy between two looks `seconds` apart. */
 export const isStrained = (before: SentLook, now: SentLook, seconds: number): boolean =>
-	now.heldBack === 'cpu' || (busyShare(before, now, seconds) ?? 0) > BUSY;
+	now.heldBack === 'cpu' || (busyShare(before, now, seconds) ?? 0) > (now.chip ? CHIP_BUSY : BUSY);
 
-/** Whether it had room for twice the work; never when the browser doesn't say how busy it was. */
+/** Whether a larger size is worth a try; never when the browser doesn't say how busy it was. */
 export const isEasy = (before: SentLook, now: SentLook, seconds: number): boolean =>
-	!now.heldBack && (busyShare(before, now, seconds) ?? 1) < EASY;
+	!now.heldBack && (busyShare(before, now, seconds) ?? Infinity) < (now.chip ? CHIP_EASY : EASY);
 
 /** The size below `lines`. */
 export const smaller = (lines: Lines): Lines => (lines === 1080 ? 720 : 480);

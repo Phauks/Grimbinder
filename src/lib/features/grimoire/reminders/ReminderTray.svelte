@@ -5,6 +5,8 @@
 	import SheetHandle from '#lib/ui/primitives/SheetHandle.svelte';
 	import SideScrollbar from '#lib/ui/primitives/SideScrollbar.svelte';
 	import ReminderGroups from './ReminderGroups.svelte';
+	import '#lib/ui/themes/ledger/leather.css';
+	import { leatherLook } from '#lib/ui/themes/ledger/theme.ts';
 	import { fadeMore } from '#lib/ui/fade-more.ts';
 	import { escapeCloses, pressedOutside } from './bin-dismiss.ts';
 
@@ -15,7 +17,8 @@
 	 * token at once (ReminderGroups), or back down; a tap outside it or Escape lowers it. The
 	 * token in hand's pill (ReminderInHand) sits over it. The Storyteller's bank
 	 * (ReminderBank) and a player's bin (PlayerReminderBin) each say only what their tokens
-	 * are and what a tap or drag does.
+	 * are and what a tap or drag does. It is made of the book's leather in every theme (Trevor,
+	 * 2026-12-31), its captions paper labels.
 	 *
 	 * By default it docks just under the board, which leaves room for it and sets `--tray-h`,
 	 * its height; `inside`, within the board's foot.
@@ -289,6 +292,8 @@
 	class:running={!!run}
 	class:inside={!!inside}
 	data-tray={handle ? '' : undefined}
+	data-leather="tooled"
+	style={leatherLook}
 	bind:this={el}
 	style:--reach={tall ? `${pullH ?? openH}px` : undefined}
 	style:--below={tall ? `${below}px` : undefined}
@@ -377,9 +382,9 @@
 		align-items: center;
 		height: var(--tray-h);
 		box-sizing: border-box;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		background: var(--board-bar-background);
+		border-radius: calc(0.6 * var(--u));
+		/* SideScrollbar, on the gold line rather than under it. */
+		--bar-bottom: calc(0.3 * var(--u));
 		/* The token in hand's pill, over the board's foot above the handle bar. */
 		--hand-bottom: calc(100% + var(--tap-target) / 2 + var(--space-2));
 	}
@@ -400,11 +405,6 @@
 		   run button. */
 		height: auto;
 		max-height: calc(var(--tray-h) + var(--reach));
-		/* Its own see-through colour as in its row, with the board behind it blurred, rather than
-		   a solid panel (Trevor, 2026-11-18: "background shouldn't change, it should just blur"). */
-		-webkit-backdrop-filter: blur(var(--u));
-		backdrop-filter: blur(var(--u));
-		box-shadow: var(--shadow);
 	}
 	/* Searching with the on-screen keyboard up: it rises clear of the keyboard, so the tokens
 	   found stay in view (Trevor, 2026-11-10), and is no taller than what is left above it. */
@@ -428,7 +428,9 @@
 		flex-direction: column;
 		gap: var(--space-2);
 		min-width: 0;
-		padding: calc(var(--tap-target) / 2) var(--space-2) var(--space-2);
+		/* Clear of the gold line round it. */
+		--in: calc(0.75 * var(--u));
+		padding: calc(var(--tap-target) / 2) var(--in) var(--in);
 		box-sizing: border-box;
 	}
 	/* A token on its way out of it: back down to its row, the tokens still there to come back. */
@@ -447,14 +449,13 @@
 		position: absolute;
 		right: 0;
 		bottom: 0;
-		height: calc(var(--tray-h) - 2px); /* px-ok: the tray's two borders */
-		border-start-start-radius: calc(var(--radius-md) - 1px);
+		height: calc(var(--tray-h) - 2 * var(--run-inset));
 	}
 	/* The tokens to its left, so the last row sits beside it. */
 	.tray.tall .every {
 		/* With no tokens found, the full-width search still clears the run button below it. */
 		min-height: calc(var(--tray-h) * 2 + var(--space-2));
-		padding-inline-end: calc(var(--run-w, 0rem) + var(--space-2));
+		padding-inline-end: calc(var(--run-w, 0rem) + var(--in));
 	}
 	/* The search runs the tray's whole width (Trevor, 2026-11-10): only the tokens' rows keep
 	   clear of the run button, which sits below it at the foot. */
@@ -480,9 +481,10 @@
 		width: calc(2.75 * var(--u) + 2 * var(--space-2));
 		height: calc(0.65rem * 1.6);
 		box-sizing: border-box;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-full);
-		background: var(--surface-raised);
+		border: 1px solid var(--button-edge);
+		border-radius: calc(0.3 * var(--u));
+		background: var(--leather) var(--leather-strap);
+		background-blend-mode: overlay;
 		pointer-events: none;
 	}
 	.grab :global(.handle) {
@@ -503,10 +505,11 @@
 		height: calc(0.65rem * 1.6);
 		margin-left: var(--space-2);
 		padding: 0 var(--space-2);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-full);
-		background: var(--surface-raised);
-		color: var(--on-surface-muted);
+		border: 1px solid var(--label-edge);
+		border-radius: calc(0.15 * var(--u));
+		background: var(--label-paper);
+		color: var(--label-ink);
+		box-shadow: 0 calc(0.08 * var(--u)) calc(0.2 * var(--u)) var(--leather-shade);
 		font: 600 0.65rem / 1 var(--font-control);
 		white-space: nowrap;
 		pointer-events: none;
@@ -578,7 +581,8 @@
 	/* Between one stretch and the next: a solid line (Trevor, 2026-10-16). */
 	.row > li.divider {
 		align-self: stretch;
+		margin-block: calc(0.55 * var(--u));
 		padding: 0;
-		border-inline-start: 1px solid var(--on-surface-muted);
+		border-inline-start: 1px solid var(--leather-gold);
 	}
 </style>

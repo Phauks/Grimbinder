@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterToSend, characterWithDraft, gameWithDraft } from './use-draft.ts';
+import { characterToSend, characterWithDraft, gameToSend, gameWithDraft } from './use-draft.ts';
 import { askHelper, readAsk } from './ask-helper.ts';
 import { HELPER_LIMITS, type HelperModel, type ModelMessage } from './helper.ts';
 import { helperRules, NEW_GAME_FILE } from './draft-rules.ts';
@@ -10,7 +10,11 @@ import { aboutOf } from '#lib/core/data/guide-texts.ts';
 import { GAME_PARTS } from '#lib/core/data/ruleset/parts/index.ts';
 import { COUNT_RULE } from '#lib/core/data/ruleset/parts/setup.ts';
 import { parseGame } from '#lib/core/modes/validate.ts';
-import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
+import {
+	characterEntry,
+	emptyCharacterFields,
+	fieldsFromEntry
+} from '#lib/core/rules/character-builder.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { addTestGames, BAR_THE_DOORS, WEREWOLF } from '#lib/core/testing/games/index.ts';
 
@@ -273,6 +277,20 @@ describe('using a draft', () => {
 		expect(characterWithDraft(now, { ...sent, ability: 'New.' }, game)).toMatchObject(about);
 	});
 
+	it('marks what it wrote, through saving, and never sends the mark', () => {
+		const used = characterWithDraft(emptyCharacterFields(), LAMPLIGHTER, game);
+		const entry = characterEntry(used);
+		expect(entry.ai).toBe(true);
+		const saved = fieldsFromEntry(entry);
+		expect(saved.ai).toBe(true);
+		expect(characterToSend(saved, game)).not.toHaveProperty('ai');
+		expect(fieldsFromEntry(LAMPLIGHTER)).not.toHaveProperty('ai');
+		const file = gameWithDraft({}, { ...NEW_GAME_FILE, ...GAME });
+		expect(gameToSend(file)).not.toHaveProperty('ai');
+		expect(parseGame(file)).toMatchObject({ ok: true, game: { ai: true } });
+		expect(parseGame({ ...file, ai: 'yes' })).toMatchObject({ ok: false });
+	});
+
 	it('keeps what the Helper does not write of the character it changes', () => {
 		const now = {
 			...fieldsFromEntry(LAMPLIGHTER),
@@ -295,7 +313,11 @@ describe('using a draft', () => {
 	it('keeps what a game holds, but starts another game afresh', () => {
 		const now = { ...NEW_GAME_FILE, ...GAME, version: 4, characters: [LAMPLIGHTER] };
 		const draft = { ...NEW_GAME_FILE, ...GAME, name: 'Docks' };
-		expect(gameWithDraft(now, draft)).toEqual({ ...now, name: 'Docks' });
-		expect(gameWithDraft(now, { ...draft, id: 'docks' })).toEqual({ ...draft, id: 'docks' });
+		expect(gameWithDraft(now, draft)).toEqual({ ...now, name: 'Docks', ai: true });
+		expect(gameWithDraft(now, { ...draft, id: 'docks' })).toEqual({
+			...draft,
+			id: 'docks',
+			ai: true
+		});
 	});
 });

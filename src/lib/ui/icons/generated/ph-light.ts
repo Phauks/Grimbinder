@@ -260,6 +260,7 @@ import ph_shuffle_light from '~icons/ph/shuffle-light';
 import ph_sidebar_simple_light from '~icons/ph/sidebar-simple-light';
 import ph_sign_in_light from '~icons/ph/sign-in-light';
 import ph_sign_out_light from '~icons/ph/sign-out-light';
+import ph_signpost_light from '~icons/ph/signpost-light';
 import ph_skull_light from '~icons/ph/skull-light';
 import ph_sliders_light from '~icons/ph/sliders-light';
 import ph_sliders_horizontal_light from '~icons/ph/sliders-horizontal-light';
@@ -597,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-light': ph_sidebar_simple_light,
 	'ph:sign-in-light': ph_sign_in_light,
 	'ph:sign-out-light': ph_sign_out_light,
+	'ph:signpost-light': ph_signpost_light,
 	'ph:skull-light': ph_skull_light,
 	'ph:sliders-light': ph_sliders_light,
 	'ph:sliders-horizontal-light': ph_sliders_horizontal_light,

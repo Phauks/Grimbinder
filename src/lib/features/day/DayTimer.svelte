@@ -133,6 +133,7 @@
 	class="timer"
 	role="group"
 	aria-label={quietText ? `${t('day.timer')}, ${quietText.label}` : t('day.timer')}
+	data-frame="key"
 	data-testid="day-timer"
 	data-running={timer.running ? '' : undefined}
 	data-done={timer.done ? '' : undefined}

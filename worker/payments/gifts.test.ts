@@ -34,7 +34,7 @@ const told = (giver: Device, gift: string) =>
 
 /** Pays for a gift; the provider then says so. Returns the payment's id. */
 async function give(giver: Device, to: Person, plan = 'monthly'): Promise<string> {
-	const page = await giver.post(GIFTS_API, { to: to.id, plan });
+	const page = await giver.post(GIFTS_API, { way: 'friend', to: to.id, plan });
 	expect(page.status).toBe(200);
 	const id = ((await page.json()) as PaymentsPage).url.split('#gave/')[1];
 	expect((await told(giver, id)).status).toBe(204);
@@ -125,11 +125,14 @@ describe('Pro for a friend', () => {
 	it('is only for a friend, from someone 18 or over who is not suspended', async () => {
 		const [giver, friend] = await friends();
 		const stranger = await person('Linden');
-		const to = (id: unknown, plan = 'monthly') => giver.post(GIFTS_API, { to: id, plan });
+		const to = (id: unknown, plan = 'monthly') =>
+			giver.post(GIFTS_API, { way: 'friend', to: id, plan });
 		expect((await to(stranger.id)).status).toBe(403);
 		expect((await to(undefined)).status).toBe(403);
 		expect((await to(friend.id, 'weekly')).status).toBe(400);
-		expect((await friend.post(GIFTS_API, { to: giver.id, plan: 'monthly' })).status).toBe(403);
+		expect(
+			(await friend.post(GIFTS_API, { way: 'friend', to: giver.id, plan: 'monthly' })).status
+		).toBe(403);
 		const suspend = { until: null, rule: 'spam' as const, reason: 'x', at: 1 };
 		await userStub(testEnv, giver.id).moderate({ suspend });
 		expect((await to(friend.id)).status).toBe(403);
@@ -137,7 +140,7 @@ describe('Pro for a friend', () => {
 
 	it('is paid back when the friend’s account is gone before it is paid', async () => {
 		const [giver, friend] = await friends();
-		const page = await giver.post(GIFTS_API, { to: friend.id, plan: 'monthly' });
+		const page = await giver.post(GIFTS_API, { way: 'friend', to: friend.id, plan: 'monthly' });
 		const id = ((await page.json()) as PaymentsPage).url.split('#gave/')[1];
 		await userStub(testEnv, friend.id).deleteAccount();
 		await told(giver, id);
@@ -146,7 +149,7 @@ describe('Pro for a friend', () => {
 
 	it('is paid back when the giver’s own account is gone before it is paid', async () => {
 		const [giver, friend] = await friends();
-		const page = await giver.post(GIFTS_API, { to: friend.id, plan: 'monthly' });
+		const page = await giver.post(GIFTS_API, { way: 'friend', to: friend.id, plan: 'monthly' });
 		const id = ((await page.json()) as PaymentsPage).url.split('#gave/')[1];
 		expect(await deleteAccount(testEnv, new URL('http://localhost/'), giver.id)).toBeUndefined();
 		await told(friend, id);

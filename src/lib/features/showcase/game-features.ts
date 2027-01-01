@@ -322,6 +322,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="new-game-pace"]'
 			},
 			{
+				// The players choose who goes on with it (plan M232).
+				id: 'storyteller-away',
+				icon: 'transfer',
+				title: 'showcase.storytellerAway',
+				line: 'showcase.storytellerAwayLine',
+				target: { demo: 'day', view: 'session' }
+			},
+			{
 				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
 				id: 'waiting-room',
 				icon: 'join',
@@ -356,6 +364,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="call-setup-open"]'
 			},
 			{
+				// Call > Only for you > Voice and video (M234).
+				id: 'call-centre',
+				icon: 'callOpen',
+				title: 'showcase.callCentre',
+				line: 'showcase.callCentreLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
 				id: 'call-float',
 				icon: 'openInNewTab',
 				title: 'showcase.callFloat',
@@ -379,6 +396,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.savedRepliesLine',
 				target: { demo: 'day', view: 'chat' },
 				spot: '[data-testid="chat-list-item"][data-chat^="sample-"]'
+			},
+			{
+				// Named rooms by day (plan M231).
+				id: 'places',
+				icon: 'places',
+				title: 'showcase.places',
+				line: 'showcase.placesLine',
+				target: { demo: 'day', view: 'places' }
 			},
 			{
 				id: 'private-talks',

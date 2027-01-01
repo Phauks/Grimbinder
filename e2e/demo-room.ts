@@ -1,6 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { agreeToSlow } from './slow-game.ts';
+import { openTab, playerFrame } from './tabs.ts';
 
 /** The demo game on its second day (Features), with a room open: its board, and its code. */
 export async function demoRoom(page: Page): Promise<string> {
@@ -52,4 +53,9 @@ export async function enter(
 	await openProfile(phone);
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');
+	// Where a device ends up depends on when the room's script came: on the Grim if Settings was
+	// opened from the game screen, which closes its pane, or still on Script if it was opened
+	// before. So every one starts on the Grim.
+	await expect(playerFrame(phone).first()).toBeVisible();
+	await openTab(phone, 'Grim');
 }

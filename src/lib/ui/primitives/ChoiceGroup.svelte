@@ -10,6 +10,8 @@
 	interface Option {
 		value: T;
 		label: string;
+		/** Drawn before its label, or over it in `tiles`. */
+		icon?: IconSlot;
 		/** Shown but not choosable, unlike the others. */
 		disabled?: boolean;
 	}
@@ -29,12 +31,13 @@
 		/**
 		 * `cards` wraps large tappable cards; `row` is a compact line (icons); `joined` is one
 		 * full-width pill split into its options (Official or Custom; Trevor, 2026-11-16);
+		 * `tiles` is three across, each an icon over its label (Trevor, 2026-12-31);
 		 * `list` is one option a line in one ruled box, the chosen one ticked, `--choice-list-height`
 		 * tall (so a shorter list never moves what is under it), scrolling on its own past that
 		 * (New game's scripts, Trevor 2026-12-17: "script
 		 * becomes a list, because it gets previewed next to it").
 		 */
-		layout?: 'cards' | 'row' | 'joined' | 'list';
+		layout?: 'cards' | 'row' | 'joined' | 'tiles' | 'list';
 		/** Custom content for one option; defaults to its label. */
 		item?: Snippet<[Option]>;
 		/**
@@ -115,7 +118,9 @@
 			>
 				<RadioGroup.ItemControl />
 				<RadioGroup.ItemText>
-					{#if item}{@render item(option)}{:else}{option.label}{/if}
+					{#if item}{@render item(option)}{:else if option.icon}<span class="with-icon"
+							><Icon name={option.icon} />{option.label}</span
+						>{:else}{option.label}{/if}
 				</RadioGroup.ItemText>
 				{#if layout === 'list'}<span class="tick" class:shown={option.value === value}
 						><Icon name="check" /></span
@@ -207,6 +212,11 @@
 		font-family: var(--font-control);
 		width: 100%;
 	}
+	.with-icon {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
 	/* One pill: the options share their edges, only the outer ends are rounded. */
 	:global([data-scope='radio-group'][data-layout='joined']) .options {
 		display: flex;
@@ -233,11 +243,32 @@
 		border-start-end-radius: var(--radius-full);
 		border-end-end-radius: var(--radius-full);
 	}
+	:global([data-scope='radio-group'][data-layout='joined']) .with-icon {
+		justify-content: center;
+	}
 	/* The chosen option's whole edge shows over its neighbours'. */
 	:global(
 		[data-scope='radio-group'][data-layout='joined'] [data-part='item'][data-state='checked']
 	) {
 		z-index: var(--z-above);
+	}
+	:global([data-scope='radio-group'][data-layout='tiles']) .options {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	:global([data-scope='radio-group'][data-layout='tiles'] [data-part='item']) {
+		padding-inline: var(--space-1);
+	}
+	:global([data-scope='radio-group'][data-layout='tiles'] [data-part='item-text']) {
+		font-size: 0.85rem;
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+	:global([data-scope='radio-group'][data-layout='tiles']) .with-icon {
+		flex-direction: column;
+		gap: var(--space-1);
+	}
+	:global([data-scope='radio-group'][data-layout='tiles'] [data-part='item-text'] svg) {
+		font-size: 1.5rem;
 	}
 	/* One ruled box of lines; the chosen line is filled and ticked (state by icon). */
 	:global([data-scope='radio-group'][data-layout='list']) .options {

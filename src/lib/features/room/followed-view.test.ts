@@ -14,7 +14,7 @@ const view = {
 } as unknown as PlayerView;
 const following: PlayerView = {
 	...view,
-	following: { memberId: 'ana', seatId: S1, name: 'Ana', since: 5, roleUntil: 9 }
+	following: { memberId: 'ana', seatId: S1, name: 'Ana', since: 5, shares: [], roleUntil: 9 }
 };
 
 describe('a follower’s screen', () => {

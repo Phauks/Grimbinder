@@ -1,7 +1,7 @@
 /**
  * Streaming a game (plan M175): the room's switch, the streamer's agreement and link, and each
  * person's own yes. The words of the agreement and the question are the privacy review's
- * (2026-12-24); a change to what they say needs a new STREAM_WORDING (core/stream).
+ * (2026-12-24, and Twitch's lines from privacy-check/twitch-wording.md, 2027-01-01); a change to what they say needs a new STREAM_WORDING (core/stream).
  */
 export const stream = {
 	'stream.switch': 'Streaming',
@@ -15,6 +15,8 @@ export const stream = {
 		'You get a link to a page made for streaming. It shows what everyone at the table can see, and never characters, notes, chats or the join code.',
 	'stream.agree.each':
 		'Each person says yes for themselves. Anyone who doesn’t is a seat number, with no voice or face.',
+	'stream.agree.twitch':
+		'On Twitch, chat’s guesses, markers and the panel name only people who said yes.',
 	'stream.agree.only':
 		'Stream that page only, never the app’s own screen: it shows and plays people who said no.',
 	'stream.agree.name':
@@ -43,6 +45,8 @@ export const stream = {
 	'stream.ask.titleNobody': 'This game is being streamed',
 	'stream.ask.body':
 		'Anyone can watch, and it may stay online. With both off, the stream shows only your place at the table, with no name or picture.',
+	'stream.ask.twitch':
+		'On Twitch, viewers can guess who’s evil, and your name can show in the chat, in the video’s markers and in a panel. With both off, you’re a number there too.',
 	'stream.ask.off':
 		'For people 18 or over. Your name and picture show with either one. Turn them off at any time in Call; what already went out can’t be taken back.',
 	'stream.ask.others': 'Others may still say your name, and their microphones may pick you up.',

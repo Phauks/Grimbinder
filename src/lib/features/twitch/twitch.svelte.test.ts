@@ -6,11 +6,14 @@ import type {
 	StreamStatus
 } from '#lib/core/stream/stream-protocol.ts';
 import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+import { readPanel } from '#lib/core/twitch/panel.ts';
+import { PANEL_KEY_API } from '#lib/core/twitch/panel-key.ts';
 import { ChatReader } from './chat-reader.ts';
 import StreamedOnTwitch from './StreamedOnTwitch.svelte';
 import { prediction } from './prediction.ts';
 import TwitchChoicesList from './TwitchChoices.svelte';
 import { twitch, type TwitchChoices } from './twitch-account.svelte.ts';
+import { ViewerPanel } from './viewer-panel.ts';
 
 const LEFT = 'grim-games:twitch-sign-in:v1';
 const KEPT = 'grim-games:twitch:v1';
@@ -23,6 +26,8 @@ class FakeTwitch {
 	/** Keys it no longer takes. */
 	stale = new Set<string>();
 	refuses = false;
+	/** What it answers the viewer panel's game with. */
+	panel = 204;
 	scopes = [
 		'user:read:chat',
 		'user:write:chat',
@@ -31,7 +36,7 @@ class FakeTwitch {
 	];
 
 	fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-		const url = new URL(String(input));
+		const url = new URL(String(input), location.origin);
 		const path = url.pathname.replace(/^\/(oauth2|helix)\//, '');
 		const raw = init?.body;
 		const body =
@@ -49,6 +54,10 @@ class FakeTwitch {
 			return this.refuses
 				? new Response('{}', { status: 400 })
 				: Response.json({ access_token: 'new-key', refresh_token: 'new-refresh' });
+		if (path === 'extensions/pubsub' || path === 'extensions/configurations')
+			return new Response(null, { status: this.panel });
+		if (url.pathname === PANEL_KEY_API)
+			return Response.json({ key: 'panel-key', until: Date.now() + 3_600_000 });
 		if (path === 'users') return Response.json({ data: [{ broadcaster_type: this.channel }] });
 		if (path === 'predictions' && init?.method === 'POST') {
 			const asked = body.outcomes as { title: string }[];
@@ -174,34 +183,35 @@ describe('reading the chat', () => {
 	});
 });
 
-describe('chat on a streamed game', () => {
-	function streaming() {
-		const sent: StreamClientMessage[] = [];
-		const call = $state({
-			you: 'me',
-			code: '482913',
-			stream: {
-				type: 'stream-status',
-				on: true,
-				me: { voice: false, camera: false },
-				live: { by: 'me', name: 'Morgan', at: 1, layout: 'table' }
-			} as Partial<StreamStatus>,
-			streamGame: {
-				type: 'stream-game',
-				now: { kind: 'night', number: 1 },
-				seats: ['Dev', undefined, 'Fay', 'Gus', 'Hal'].map((name, i) => ({
-					seatId: 'abcde'[i],
-					number: i + 1,
-					dead: false,
-					...(name && { name })
-				}))
-			} as StreamGame,
-			streamOwn: (message: StreamClientMessage) => sent.push(message)
-		});
-		render(StreamedOnTwitch, { call: call as unknown as VoiceCall });
-		return { sent, call };
-	}
+/** This device streams a game, as its call tells it. */
+function streaming() {
+	const sent: StreamClientMessage[] = [];
+	const call = $state({
+		you: 'me',
+		code: '482913',
+		stream: {
+			type: 'stream-status',
+			on: true,
+			me: { voice: false, camera: false },
+			live: { by: 'me', name: 'Morgan', at: 1, layout: 'table' }
+		} as Partial<StreamStatus>,
+		streamGame: {
+			type: 'stream-game',
+			now: { kind: 'night', number: 1 },
+			seats: ['Dev', undefined, 'Fay', 'Gus', 'Hal'].map((name, i) => ({
+				seatId: 'abcde'[i],
+				number: i + 1,
+				dead: false,
+				...(name && { name })
+			}))
+		} as StreamGame,
+		streamOwn: (message: StreamClientMessage) => sent.push(message)
+	});
+	render(StreamedOnTwitch, { call: call as unknown as VoiceCall });
+	return { sent, call };
+}
 
+describe('chat on a streamed game', () => {
 	it('sends the room totals alone, never who said what', async () => {
 		await connected();
 		const { sent } = streaming();
@@ -254,6 +264,30 @@ describe('chat on a streamed game', () => {
 		expect(prediction.runs('482913')).toBe(false);
 	});
 
+	it('says nothing after the game once the stream was ended before it', async () => {
+		await connected({ guesses: true, when: 'end', marks: true });
+		const { call } = streaming();
+		await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
+		FakeSocket.all[0].chat('viewer-1', '!evil dev');
+		call.stream = { on: true };
+		await vi.waitFor(() => expect(FakeSocket.all[0].closed).toBe(true));
+		call.stream = { over: {} };
+		await new Promise((done) => setTimeout(done, 300));
+		expect(there.bodies('chat/messages')).toEqual([]);
+		expect(there.bodies('streams/markers')).toEqual([]);
+	});
+
+	it('gives the points back when the streamer disconnects', async () => {
+		await connected({ predict: true });
+		const teams = ['Good', 'Evil'].map((name) => ({ id: name.toLowerCase(), name }));
+		await prediction.open('482913', 'Who wins?', teams);
+		await prediction.cancel();
+		expect(there.bodies('predictions')[1]).toMatchObject({ id: 'p1', status: 'CANCELED' });
+		expect(prediction.runs('482913')).toBe(false);
+		await prediction.cancel();
+		expect(there.bodies('predictions')).toHaveLength(2);
+	});
+
 	it('gives the points back when nobody is said to have won', async () => {
 		await connected({ predict: true });
 		const teams = [
@@ -278,6 +312,124 @@ describe('chat on a streamed game', () => {
 			user_id: '42',
 			description: 'Day 1, Dev died, and Player 2 died'
 		});
+	});
+});
+
+describe('the viewer panel', () => {
+	const shownIn = (body: Record<string, unknown>) =>
+		readPanel(String(body.message ?? body.content));
+
+	it('is sent the game, by names the page shows, and emptied when the stream ends', async () => {
+		await connected({ panel: true });
+		const { call } = streaming();
+		await vi.waitFor(() => expect(there.bodies('extensions/pubsub')).toHaveLength(1));
+		const [said] = there.bodies('extensions/pubsub');
+		expect(said).toMatchObject({ target: ['broadcast'], broadcaster_id: '42' });
+		const game = await shownIn(said);
+		expect(game).toMatchObject({ phase: 'Night 1', votes: [] });
+		expect(game?.seats.slice(0, 2)).toEqual([{ number: 1, name: 'Dev' }, { number: 2 }]);
+		const [kept] = there.bodies('extensions/configurations');
+		expect(kept).toMatchObject({ segment: 'broadcaster', broadcaster_id: '42', version: '1' });
+		expect(await shownIn(kept)).toEqual(game);
+
+		call.streamGame = {
+			...call.streamGame,
+			now: { kind: 'day', number: 1 },
+			vote: { nominee: 'b', votes: 2, needed: 3 }
+		};
+		await vi.waitFor(() => expect(there.bodies('extensions/pubsub')).toHaveLength(2), 3000);
+		expect((await shownIn(there.bodies('extensions/pubsub')[1]))?.votes).toEqual([
+			{ seat: 2, when: 'Day 1', votes: 2, needed: 3 }
+		]);
+		// One key does for all of it.
+		expect(there.asked.filter((a) => a.path === PANEL_KEY_API)).toHaveLength(1);
+
+		call.stream = { over: {} };
+		await vi.waitFor(() => expect(there.bodies('extensions/pubsub')).toHaveLength(3), 3000);
+		expect(await shownIn(there.bodies('extensions/pubsub')[2])).toBeUndefined();
+	});
+
+	it('takes a name off at once when its yes is taken back', async () => {
+		await connected({ panel: true, marks: true });
+		const { call } = streaming();
+		await vi.waitFor(() => expect(there.bodies('extensions/pubsub')).toHaveLength(1));
+		const seats = call.streamGame.seats.map(({ name, ...s }) =>
+			s.number === 1 ? s : { ...s, ...(name && { name }) }
+		);
+		call.streamGame = { ...call.streamGame, seats };
+		await vi.waitFor(() => expect(there.bodies('extensions/pubsub')).toHaveLength(2), 3000);
+		expect((await shownIn(there.bodies('extensions/pubsub')[1]))?.seats[0]).toEqual({ number: 1 });
+		call.streamGame = {
+			...call.streamGame,
+			seats: seats.map((s) => ({ ...s, dead: s.number === 1 }))
+		};
+		await vi.waitFor(() => expect(there.bodies('streams/markers')).toHaveLength(1));
+		expect(there.bodies('streams/markers')[0]).toMatchObject({ description: 'Player 1 died' });
+	});
+
+	it('is emptied when the streamer disconnects', async () => {
+		await connected({ panel: true });
+		streaming();
+		await vi.waitFor(() => expect(there.bodies('extensions/pubsub')).toHaveLength(1));
+		await twitch.disconnect();
+		await vi.waitFor(() => expect(there.bodies('extensions/configurations')).toHaveLength(2), 7000);
+		for (const path of ['extensions/pubsub', 'extensions/configurations']) {
+			const last = there.bodies(path).at(-1)!;
+			expect(last.broadcaster_id).toBe('42');
+			expect(await shownIn(last)).toBeUndefined();
+		}
+	}, 10_000);
+
+	it('is emptied as the page closes, and only if it held a game', async () => {
+		await connected({ panel: true });
+		const panel = new ViewerPanel();
+		panel.leave();
+		expect(there.bodies('extensions/pubsub')).toEqual([]);
+		await panel.show({ seats: [{ number: 1 }], votes: [] });
+		await vi.waitFor(() => expect(there.bodies('extensions/configurations')).toHaveLength(1));
+		panel.leave();
+		for (const path of ['extensions/pubsub', 'extensions/configurations']) {
+			expect(there.bodies(path)).toHaveLength(2);
+			expect(await shownIn(there.bodies(path)[1])).toBeUndefined();
+		}
+	});
+
+	it('hears again of a game that goes on unchanged', async () => {
+		await connected({ panel: true });
+		vi.useFakeTimers();
+		const panel = new ViewerPanel();
+		await panel.show({ phase: 'Day 1', seats: [{ number: 1 }], votes: [] });
+		await vi.advanceTimersByTimeAsync(6000);
+		await panel.renew();
+		await vi.advanceTimersByTimeAsync(6000);
+		const sent = there.bodies('extensions/configurations');
+		expect(sent).toHaveLength(2);
+		const [first, again] = [await shownIn(sent[0]), await shownIn(sent[1])];
+		expect(again).toMatchObject({ phase: 'Day 1' });
+		expect(again!.at).toBeGreaterThan(first!.at);
+		await panel.show(undefined);
+		await vi.advanceTimersByTimeAsync(6000);
+		await panel.renew();
+		await vi.advanceTimersByTimeAsync(6000);
+		expect(there.bodies('extensions/configurations')).toHaveLength(3);
+		panel.stop();
+	});
+
+	it('tries again when Twitch can’t take it, with the newest game alone', async () => {
+		await connected({ panel: true });
+		vi.useFakeTimers();
+		there.panel = 503;
+		const panel = new ViewerPanel();
+		const seats = [{ number: 1 }];
+		await panel.show({ phase: 'Night 1', seats, votes: [] });
+		await vi.waitFor(() => expect(there.bodies('extensions/pubsub')).toHaveLength(1));
+		await panel.show({ phase: 'Day 1', seats, votes: [] });
+		there.panel = 204;
+		await vi.advanceTimersByTimeAsync(21_000);
+		const sent = there.bodies('extensions/pubsub');
+		expect(sent).toHaveLength(2);
+		expect((await shownIn(sent[1]))?.phase).toBe('Day 1');
+		panel.stop();
 	});
 });
 

@@ -73,7 +73,8 @@ describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', (
 		expect(room.people).toEqual([STORYTELLER, 'ben', 'dee']);
 		const library = conversationsOf({ ...source, view: { ...view, here: 'r1' } })[0];
 		expect(library.title).toBe('Library');
-		expect(library.people).toEqual([STORYTELLER, 'cal', 'ben', 'dee']);
+		// The Storyteller stays in Town, and reads none of it.
+		expect(library.people).toEqual(['cal', 'ben', 'dee']);
 	});
 
 	it('names a private talk, for those in it and a spectator who watches it', () => {
@@ -150,7 +151,7 @@ describe('someone you blocked in a game (Trevor, 2026-12-25: "Covered, press to 
 });
 
 describe('someone follows a player (plan M235)', () => {
-	const follow = { follower: 'dee', name: 'Dee', player: 'ben', since: 6 };
+	const follow = { follower: 'dee', name: 'Dee', player: 'ben', since: 6, reads: [{ since: 6 }] };
 	const said = (from: string, to: string, at: number): ChatLine => ({
 		...line(`${from}${at}`, from, at),
 		scope: 'private',
@@ -176,9 +177,13 @@ describe('someone follows a player (plan M235)', () => {
 			'ben9'
 		]);
 		expect(says('cal', { followLog })).toEqual(['cal5']);
-		const over = [{ ...follow, until: 12 }];
+		const over = [{ ...follow, until: 12, reads: [{ since: 6, until: 12 }] }];
 		expect(chat('ben', { followLog: over }).subtitle).toBe('Private');
-		expect(says('ben', { followLog: over }).at(-1)).toBe('Dee stopped following Ben');
+		expect(says('ben', { followLog: over }).at(-1)).toBe('Dee no longer reads this chat');
+		// Nor does Dee read it while Ben keeps it to themselves.
+		const kept = [{ ...follow, reads: undefined }];
+		expect(chat('ben', { followLog: kept }).subtitle).toBe('Private');
+		expect(says('ben', { followLog: kept })).toEqual(['ann5', 'ben9']);
 		// It isn't a message to read.
 		expect(chat('ben', { followLog }).unread).toBe(1);
 	});
@@ -193,7 +198,7 @@ describe('someone follows a player (plan M235)', () => {
 		const shown = list({
 			you: 'dee',
 			privateChats: { cal: [said('cal', 'dee', 5)] },
-			follows: { id: 'ben', name: 'Ben' as PlayerName, since: 6 },
+			follows: { id: 'ben', name: 'Ben' as PlayerName, since: 6, reads: true },
 			followedLines: [said('ben', 'ann', 9), said('ann', 'ben', 10), line('t', 'cal', 11)]
 		});
 		expect(shown.map((c) => [c.title, c.canSend, c.readAs, c.closed])).toEqual([
@@ -203,5 +208,26 @@ describe('someone follows a player (plan M235)', () => {
 		expect(shown[1].lines.map((l) => l.id)).toEqual(['ben9', 'ann10']);
 		// Town's from before is what this device had; a private one of its own waits.
 		expect(shown[0].lines.map((l) => l.id)).toEqual(['t']);
+	});
+
+	it('shows the follower no private chat the player keeps, and the talk they came along to', () => {
+		const shown = list({
+			you: 'dee',
+			view: {
+				...view,
+				here: 'talk-1',
+				talks: {
+					along: true,
+					watching: 'talk-1',
+					others: [{ id: 'talk-1', people: ['ben', 'cal'], since: 8 }]
+				}
+			},
+			chat: [{ ...line('apart', 'cal', 10), scope: 'talk-1' }],
+			privateChats: {},
+			follows: { id: 'ben', name: 'Ben' as PlayerName, since: 6, reads: false },
+			followedLines: [said('ann', 'ben', 9), line('t', 'cal', 7)]
+		});
+		expect(shown.map((c) => c.title)).toEqual(['Private talk']);
+		expect(shown[0].lines.map((l) => l.id)).toEqual(['t', 'apart']);
 	});
 });

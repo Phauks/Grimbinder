@@ -1,15 +1,20 @@
 /**
- * A slow game whose Storyteller stopped coming (plan M198): it goes on for weeks, so the room
- * keeps its grimoire, sent to nobody, and once the Storyteller has been away for days someone who
- * is only watching may offer to run it. The room and the game are theirs once most of the seated
- * players agree. The Storyteller opening the game again ends the offer. All of it only when the
- * Storyteller allowed it for this game (`SlowGame.standIn`), as whoever takes over sees the
- * whole grimoire.
+ * A Storyteller who is gone while their game goes on: the room keeps the grimoire, sent to nobody,
+ * and once they have been away long enough someone who is only watching may offer to run it. The
+ * room and the game are theirs once most of the seated players agree. The Storyteller opening the
+ * game again ends the offer. All of it only when the Storyteller allows it for this game, as
+ * whoever takes over sees the whole grimoire:
+ *
+ * - a game played online in an evening (plan M232), on unless they turn it off: 3 minutes, and
+ *   with nobody watching a player may offer, who gives up their seat;
+ * - a slow game (plan M198), off unless they turn it on (`SlowGame.standIn`): 3 days.
  */
 import type { RoomState } from './room.ts';
 
-/** How long the Storyteller is away before anyone may offer. */
-export const STORYTELLER_AWAY_MS = 3 * 24 * 60 * 60 * 1000;
+/** How long a slow game's Storyteller is away before anyone may offer. */
+export const SLOW_AWAY_MS = 3 * 24 * 60 * 60 * 1000;
+/** The same in a game played in an evening. */
+export const LIVE_AWAY_MS = 3 * 60 * 1000;
 
 /** An offer to run the game, as the room stores it. */
 export interface StandIn {
@@ -17,11 +22,13 @@ export interface StandIn {
 	memberId: string;
 	/** The seated players who agreed, by member id. */
 	agreed: string[];
+	/** They offered from a seat, as nobody was watching: it goes once they run the game. */
+	seated?: true;
 }
 
 /** What the room keeps for it. */
 export interface StandInRoom {
-	/** When a slow game's Storyteller was last here. */
+	/** When the Storyteller was last here, in a game someone else may run. */
 	storytellerLeftAt?: number;
 	/** Who offers to run it. */
 	standIn?: StandIn;
@@ -29,14 +36,30 @@ export interface StandInRoom {
 	standInCopy?: string;
 }
 
-/** What a player's device sees while its slow game's Storyteller has been away too long. */
+/** What a player's device sees while its Storyteller has been away too long. */
 export interface StandInView {
 	/** When the Storyteller's device was last here (epoch ms). */
 	since: number;
-	/** This device's player may offer: they have a name and no seat, so they know nobody's secret. */
-	mayOffer?: true;
-	/** Someone's offer, how many players agreed and how many must. */
-	offer?: { name: string; agreed: number; needed: number; mine?: true };
+	/**
+	 * How long ago that was as this was sent (ms), in a game played in an evening: the card counts
+	 * minutes from it, whatever this device's own clock says. Left out in a slow game.
+	 */
+	away?: number;
+	/**
+	 * This device's player may offer: they have a name and no seat, so they know nobody's secret,
+	 * or a `seat` to give up when nobody is watching.
+	 */
+	mayOffer?: true | 'seat';
+	/** Someone's offer, how many of the `players` asked agreed and how many must. */
+	offer?: {
+		name: string;
+		agreed: number;
+		needed: number;
+		players: number;
+		/** They are a player, who gives up their seat. */
+		seated?: true;
+		mine?: true;
+	};
 	/** This device's player has a seat, so they are asked; and what they said so far. */
 	asked?: { agreed: boolean };
 	/** Enough players agreed to this device's offer: it may take the room over. */
@@ -44,13 +67,12 @@ export interface StandInView {
 }
 
 /** The Storyteller let the players choose someone to run this game while they are away. */
-export const allowsStandIn = (room: RoomState) => !!room.public?.slow?.standIn;
+export const allowsStandIn = ({ public: table }: RoomState) =>
+	!!(table?.slow ? table.slow.standIn : table?.standIn);
+const awayMs = (room: RoomState) => (room.public?.slow ? SLOW_AWAY_MS : LIVE_AWAY_MS);
 const isOver = (room: RoomState) => !!room.ended && room.ended.gameId === room.gameId;
 
-/**
- * No device of the Storyteller's is in the room: noted the first time, as a slow game goes on
- * without them.
- */
+/** No device of the Storyteller's is in the room: noted the first time. */
 export function storytellerLeft(room: RoomState, now: number): RoomState {
 	const known = room.storytellerLeftAt !== undefined || !allowsStandIn(room);
 	return known ? room : { ...room, storytellerLeftAt: now };
@@ -74,7 +96,7 @@ export function withoutOldCopy(room: RoomState): RoomState {
 }
 
 /**
- * The Storyteller's newest table: players were told before they joined that someone else may get
+ * A slow game's newest table: its players were told before they joined that someone else may get
  * the grimoire, so a game that began without that never gains it.
  */
 export function keepStandInOff(before: RoomState, after: RoomState): RoomState {
@@ -93,34 +115,75 @@ export function storytellerBack(room: RoomState): RoomState {
 	return rest;
 }
 
-/** Since when the Storyteller of a slow game has been away for too long; undefined otherwise. */
+/** Since when the Storyteller has been away for too long; undefined while they haven't. */
 function awaySince(room: RoomState, now: number): number | undefined {
 	const at = room.storytellerLeftAt;
 	if (at === undefined || !allowsStandIn(room) || isOver(room)) return undefined;
 	if (room.standInCopy !== room.gameId) return undefined;
-	return now - at >= STORYTELLER_AWAY_MS ? at : undefined;
+	return now - at >= awayMs(room) ? at : undefined;
+}
+
+/**
+ * When the players are to be told that the Storyteller is away, while that is still to come. A slow
+ * game needs no such moment: over days, something else always sends its devices a new view.
+ */
+export function nextAwayMoment(room: RoomState, now: number): number | undefined {
+	if (room.storytellerLeftAt === undefined || room.public?.slow) return undefined;
+	const at = room.storytellerLeftAt + LIVE_AWAY_MS;
+	return at > now && awaySince(room, at) !== undefined ? at : undefined;
 }
 
 const seated = (room: RoomState) => room.members.filter((m) => m.seatId !== undefined);
 
-/** More than half of the seated players must agree. */
-const needed = (room: RoomState) => Math.floor(seated(room).length / 2) + 1;
+/** The players asked about an offer: everyone seated but whoever made it. */
+const asked = (room: RoomState, offeredBy: string) =>
+	seated(room).filter((m) => m.memberId !== offeredBy);
 
-/** The offer, while who made it is still here with no seat, and the votes that still count. */
-function liveOffer(room: RoomState): (StandIn & { name: string }) | undefined {
-	const offer = room.standIn;
-	const by = offer && room.members.find((m) => m.memberId === offer.memberId);
-	if (!offer || !by?.name || by.seatId !== undefined) return undefined;
-	const players = new Set(seated(room).map((m) => m.memberId));
-	return { ...offer, name: by.name, agreed: offer.agreed.filter((id) => players.has(id)) };
+/** More than half of the players asked must agree. */
+const needed = (players: number) => Math.floor(players / 2) + 1;
+
+interface LiveOffer extends StandIn {
+	name: string;
+	/** How many players are asked. */
+	players: number;
 }
 
-/** Someone watching offers to run the game, or takes their offer back; the first offer stands. */
+/** The offer, while who made it is still here as they were, and the votes that still count. */
+function liveOffer(room: RoomState): LiveOffer | undefined {
+	const offer = room.standIn;
+	const by = offer && room.members.find((m) => m.memberId === offer.memberId);
+	if (!offer || !by?.name || (by.seatId !== undefined && !offer.seated)) return undefined;
+	const players = new Set(asked(room, offer.memberId).map((m) => m.memberId));
+	const agreed = offer.agreed.filter((id) => players.has(id));
+	return { ...offer, name: by.name, agreed, players: players.size };
+}
+
+/**
+ * Whether this member may offer to run the game: someone watching, or with nobody `present` who
+ * watches a player, in a game played in an evening. Someone must be left to agree.
+ */
+function mayOffer(
+	room: RoomState,
+	memberId: string,
+	present?: ReadonlySet<string>
+): true | 'seat' | undefined {
+	const me = room.members.find((m) => m.memberId === memberId);
+	if (!me?.name || !asked(room, memberId).length) return undefined;
+	if (me.seatId === undefined) return true;
+	if (room.public?.slow) return undefined;
+	const watching = room.members.some(
+		(m) => m.seatId === undefined && !!m.name && (!present || present.has(m.memberId))
+	);
+	return watching ? undefined : 'seat';
+}
+
+/** Someone offers to run the game, or takes their offer back; the first offer stands. */
 export function offerStandIn(
 	room: RoomState,
 	memberId: string,
 	on: unknown,
-	now: number
+	now: number,
+	present?: ReadonlySet<string>
 ): RoomState {
 	const offer = liveOffer(room);
 	if (on !== true) {
@@ -129,13 +192,13 @@ export function offerStandIn(
 		void _offer;
 		return rest;
 	}
-	const member = room.members.find((m) => m.memberId === memberId);
-	if (offer || !member?.name || member.seatId !== undefined) return room;
-	if (awaySince(room, now) === undefined || !seated(room).length) return room;
-	return { ...room, standIn: { memberId, agreed: [] } };
+	if (offer || awaySince(room, now) === undefined) return room;
+	const may = mayOffer(room, memberId, present);
+	if (!may) return room;
+	return { ...room, standIn: { memberId, agreed: [], ...(may === 'seat' && { seated: true }) } };
 }
 
-/** A seated player agrees to `to` running the game, or takes that back. */
+/** A player agrees to `to` running the game, or takes that back. */
 export function agreeStandIn(
 	room: RoomState,
 	memberId: string,
@@ -145,12 +208,12 @@ export function agreeStandIn(
 ): RoomState {
 	const offer = liveOffer(room);
 	if (!offer || offer.name !== to || awaySince(room, now) === undefined) return room;
-	if (!seated(room).some((m) => m.memberId === memberId)) return room;
+	if (!asked(room, offer.memberId).some((m) => m.memberId === memberId)) return room;
 	if (offer.agreed.includes(memberId) === (on === true)) return room;
 	const others = offer.agreed.filter((id) => id !== memberId);
 	return {
 		...room,
-		standIn: { memberId: offer.memberId, agreed: on === true ? [...others, memberId] : others }
+		standIn: { ...room.standIn!, agreed: on === true ? [...others, memberId] : others }
 	};
 }
 
@@ -161,32 +224,46 @@ export function mayStandIn(room: RoomState, memberId: string | undefined, now: n
 		!!offer &&
 		offer.memberId === memberId &&
 		awaySince(room, now) !== undefined &&
-		offer.agreed.length >= needed(room)
+		offer.agreed.length >= needed(offer.players)
 	);
+}
+
+/**
+ * The room without whoever takes it over from a seat: their place in the town stays, named, for
+ * them to run as the Storyteller, and their device is no longer the one playing it.
+ */
+export function givesUpSeat(room: RoomState, memberId: string): RoomState {
+	if (!room.members.some((m) => m.memberId === memberId && m.seatId !== undefined)) return room;
+	return { ...room, members: room.members.filter((m) => m.memberId !== memberId) };
 }
 
 /** What `memberId`'s device is told about it; nothing until the Storyteller is away too long. */
 export function standInView(
 	room: RoomState,
 	memberId: string,
-	now: number
+	now: number,
+	present?: ReadonlySet<string>
 ): StandInView | undefined {
 	const since = awaySince(room, now);
-	const me = room.members.find((m) => m.memberId === memberId);
-	if (since === undefined || !me) return undefined;
+	if (since === undefined || !room.members.some((m) => m.memberId === memberId)) return undefined;
 	const offer = liveOffer(room);
-	const view: StandInView = { since };
+	const view: StandInView = { since, ...(!room.public?.slow && { away: now - since }) };
 	if (offer) {
-		const { name, agreed } = offer;
-		const mine = offer.memberId === memberId;
+		const { name, agreed, players, seated } = offer;
 		view.offer = {
 			name,
 			agreed: agreed.length,
-			needed: needed(room),
-			...(mine ? { mine } : {})
+			needed: needed(players),
+			players,
+			...(seated && { seated }),
+			...(offer.memberId === memberId && { mine: true })
 		};
-		if (me.seatId !== undefined) view.asked = { agreed: agreed.includes(memberId) };
+		if (asked(room, offer.memberId).some((m) => m.memberId === memberId))
+			view.asked = { agreed: agreed.includes(memberId) };
 		if (mayStandIn(room, memberId, now)) view.take = true;
-	} else if (me.name && me.seatId === undefined && seated(room).length) view.mayOffer = true;
+	} else {
+		const may = mayOffer(room, memberId, present);
+		if (may) view.mayOffer = may;
+	}
 	return view;
 }
