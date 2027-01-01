@@ -148,10 +148,29 @@ function take(host: CommandHost, thing: Thing, args: LuaValue[]): LuaValue {
 	const to = isPlace(how.position) ? place(how.position, thing.at) : undefined;
 	const out = world.take(thing, at, to);
 	if (!out) return undefined;
+	if (!world.things.has(thing.guid)) world.ended = { guid: thing.guid, now: host.now };
+	return tookOut(host, out, how);
+}
+
+function tookOut(host: CommandHost, out: Thing, how: Table): LuaValue {
 	putAs(host, out, how);
 	host.started(out);
 	after(host, how.callback_function ?? how.callback, how.callback_owner, [ref(out)]);
 	return ref(out);
+}
+
+/** The last card of a deck that is no longer one: a script emptying it takes that card too. */
+export function takeLast(host: CommandHost, guid: string, [given]: LuaValue[]): LuaValue {
+	const { world } = host;
+	const how = table(given);
+	const last = world.remainders.get(guid);
+	// Later on it is just a card, which someone may have picked up.
+	if (!last || world.ended?.guid !== guid || world.ended.now !== host.now) return undefined;
+	if (!world.things.has(last.guid) || (how.guid !== undefined && how.guid !== last.guid))
+		return undefined;
+	world.ended = undefined;
+	world.move(last, isPlace(how.position) ? place(how.position, last.at) : last.at);
+	return tookOut(host, last, how);
 }
 
 /** One each to these people, as many times as asked. */

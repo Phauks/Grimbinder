@@ -129,8 +129,8 @@ export class Lua {
 		this.#until = Date.now() + this.#longest;
 		this.#must(lua.lua_pcall(L, 2, 1, 0));
 		this.#ways = lauxlib.luaL_ref(L, lua.LUA_REGISTRYINDEX);
-		lua.lua_pushcfunction(L, () => {
-			lua.lua_pushnumber(L, Math.floor(Date.now() / 1000));
+		lua.lua_pushcfunction(L, (from: LuaState) => {
+			lua.lua_pushnumber(from, Math.floor(Date.now() / 1000));
 			return 1;
 		});
 		lua.lua_createtable(L, 0, 2);
