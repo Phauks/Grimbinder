@@ -77,6 +77,20 @@ test("a phone's top and bottom stay the same from tab to tab", async ({ page, br
 	await player.context().close();
 });
 
+test("a player's day box is leather in every theme", async ({ page, browser }, info) => {
+	// Two devices, one of them loaded twice.
+	test.setTimeout(60_000);
+	const player = await join(browser, info.project.use, await demoRoom(page), 'Ivy');
+	const box = player.getByTestId('players-status');
+	const look = async () => [await style(box, 'background-color'), await style(box, 'color')];
+	const dark = await look();
+	const share = bar(player).getByRole('button', { name: 'Share' });
+	expect(dark[0]).toBe(await style(share, 'background-color'));
+	await inDaylight(player);
+	await expect.poll(look).toEqual(dark);
+	await player.context().close();
+});
+
 test("an ended game's history is a leaf of the book in every theme", async ({ page }) => {
 	await demoRoom(page);
 	const over = await page.evaluate(

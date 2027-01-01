@@ -7,10 +7,10 @@
 	import type { PaneWindow } from './pane-window.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { rootRem, type BesidePlacement } from './beside.ts';
-	import { SIDEBAR, type Side } from './arrangement.ts';
+	import { SIDEBAR, VIDEOS, placeOf, type PanelId, type Place, type Side } from './arrangement.ts';
 	import type { BesidePanel } from './BesidePane.svelte';
 	import PanelEdge from './PanelEdge.svelte';
-	import type { PanelLayout } from './panel-layout.svelte.ts';
+	import { setVideosPlace, type PanelLayout } from './panel-layout.svelte.ts';
 	import { colourBar } from '#lib/ui/bar-colour.ts';
 	import { frameLook } from '#lib/ui/themes/ledger/theme.ts';
 	import '#lib/ui/themes/ledger/leather.css';
@@ -113,6 +113,7 @@
 		children
 	}: Props = $props();
 
+	setVideosPlace(() => layout);
 	const board = $derived(tabs[0]?.value);
 	const over = $derived(placement ? wide : value !== board);
 	const out = $derived(!!own?.out);
@@ -131,23 +132,25 @@
 	/** The columns on each side, without the pane while it is in its window or over the screen. */
 	const columns = $derived.by(() => {
 		const inside = (side: Side) =>
-			(layout?.shown[side] ?? (side === 'right' ? [[SIDEBAR]] : []))
+			(layout?.shown[side] ?? (side === 'right' ? [[[SIDEBAR]]] : []))
 				.map((column, at) => ({
 					at,
 					all: column,
-					panels: column.filter((panel) => panel !== SIDEBAR || !(wide || out))
+					places: column.filter((place) => !place.includes(SIDEBAR) || !(wide || out))
 				}))
-				.filter(({ panels }) => panels.length);
+				.filter(({ places }) => places.length);
 		return { left: inside('left'), right: inside('right') };
 	});
 	const panels = $derived(
 		(['left', 'right'] as const).flatMap((side) =>
-			columns[side].flatMap(({ panels, all }, i) => {
-				const top = panels.length < 2 ? undefined : layout?.share(all);
-				return panels.map((id, at): BesidePanel => {
+			columns[side].flatMap(({ places, all }, i) => {
+				const top = places.length < 2 ? undefined : layout?.share(all);
+				return places.map((place, at): BesidePanel => {
+					// A place goes by its first panel, so turning its tabs draws nothing again.
+					const id = place[0];
 					const placed = {
 						id,
-						label: id === SIDEBAR ? label : (layout?.face(id)?.label ?? ''),
+						label: id === SIDEBAR ? label : (layout?.face(layout.front(place))?.label ?? ''),
 						side,
 						column: i + 1 + (side === 'right' ? columns.left.length + 1 : 0)
 					};
@@ -160,19 +163,19 @@
 		)
 	);
 	const widths = (side: Side) =>
-		columns[side].map(({ panels, at }) => {
+		columns[side].map(({ places, at }) => {
 			const width = layout?.width(side, at);
 			if (width !== undefined) return `${width}rem`;
-			return panels.some((panel) => panel === SIDEBAR) ? 'var(--pane-width)' : 'var(--panel-width)';
+			return places.flat().includes(SIDEBAR) ? 'var(--pane-width)' : 'var(--panel-width)';
 		});
 	/** What a side's columns take, for a card kept over the board alone. */
 	const takes = (side: Side) =>
 		widths(side).length ? `calc(${widths(side).join(' + ')})` : undefined;
 
 	/** The height two panels have between them, in px. */
-	const tall = (panels: readonly string[]) =>
-		panels.reduce(
-			(sum, id) =>
+	const tall = (places: readonly Place<V>[]) =>
+		places.reduce(
+			(sum, [id]) =>
 				sum + (screen?.querySelector(`[data-panel="${id}"]`)?.getBoundingClientRect().height ?? 0),
 			0
 		) || 1;
@@ -215,7 +218,7 @@
 
 {#snippet sidebar()}{@render pane()}{/snippet}
 {#snippet panelEdge({ id, side }: BesidePanel, which: 'side' | 'line')}
-	{@const column = columns[side].find(({ panels }) => panels.some((panel) => panel === id))}
+	{@const column = columns[side].find(({ places }) => places.some((place) => place[0] === id))}
 	{#if layout && column}
 		<PanelEdge
 			quiet
@@ -223,11 +226,23 @@
 			{side}
 			at={column.at}
 			column={column.all}
-			split={which === 'line' ? () => tall(column.panels) : undefined}
+			split={which === 'line' ? () => tall(column.places) : undefined}
 		/>
 	{/if}
 {/snippet}
-{#snippet panel(id?: string)}{@render pane(id === SIDEBAR ? undefined : (id as V))}{/snippet}
+{#snippet panel(id?: string)}
+	{@const place = id !== SIDEBAR && layout && placeOf(layout.shown, id as PanelId<V>)}
+	{#if layout && place}{#await import('./PanelBook.svelte') then { default: PanelBook }}<PanelBook
+				{layout}
+				{place}
+				content={page}
+			/>{/await}
+	{:else}{@render pane()}{/if}
+{/snippet}
+{#snippet page(id: PanelId<V>)}
+	{#if id === VIDEOS}<div class="videos">{@render layout?.videos?.content()}</div>
+	{:else}{@render pane(id as V)}{/if}
+{/snippet}
 
 <!-- One structure whatever the screen, so turning a tablet never mounts the board again. On a
      phone the board gets the room above the bar (--panel-room), and a backdrop fixed to the
@@ -376,6 +391,13 @@
 		pointer-events: auto;
 		translate: 0
 			calc(var(--bar-height, 0rem) - var(--foot-height, 0rem) - var(--keyboard-inset, 0rem));
+	}
+	/* The call's faces on a page of their own (PanelBook). */
+	.videos {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding: var(--space-1) var(--pane-gutter);
 	}
 	/* Low over the board, clear of the tray at its foot; on a phone just above the bar. Its own
 	   box lets taps through round the card. */

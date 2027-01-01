@@ -15,11 +15,13 @@ import {
 	type ClientMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
+import { agreeToFollowers, refuseFollower } from '../src/lib/core/sync/room-follow.ts';
 import { agreeStandIn, offerStandIn } from '../src/lib/core/sync/room-stand-in.ts';
 import { setRoomPushAddress } from './push.ts';
 import { setSlowNewsAddress } from './room-slow-news.ts';
 import { cryptoRandom } from './random.ts';
 import { keepFeedback } from './room-accounts.ts';
+import { followMessage } from './room-follow.ts';
 import { guessMessage } from './room-guesses.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerMessage } from './room-message.ts';
@@ -55,6 +57,12 @@ export async function playerSays(
 			return playerMessage(live, ws, room, id, message);
 		case 'guess':
 			return guessMessage(ctx, room, id, message);
+		case 'follow':
+			return followMessage(live, room, ws, id, message.seatId);
+		case 'followers':
+			return change(agreeToFollowers(room, id, message.on));
+		case 'follower-stop':
+			return change(refuseFollower(room, id, message.memberId, Date.now()));
 		case 'stand-in':
 			return change(offerStandIn(room, id, message.on, Date.now()));
 		case 'stand-in-agree':

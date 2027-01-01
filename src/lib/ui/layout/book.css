@@ -306,7 +306,11 @@
 [data-side='left'] > * > .subject-pane[data-look='book'] > .head {
 	margin-inline: calc(var(--tabs-out) + 1 * var(--u)) calc(0.4 * var(--u));
 }
-[data-side='left'] > * > .subject-pane[data-look='book'] > .rail-tabs > [data-part='root'] {
+[data-side='left']
+	> *
+	> .subject-pane[data-look='book']
+	> .rail-tabs[data-along='left']
+	> [data-part='root'] {
 	flex-direction: row;
 }
 [data-side='left']
@@ -408,6 +412,74 @@
 }
 .beside[data-halves] > .pane[data-half='under']:has(> * > .subject-pane[data-look='book']) {
 	border-top: 0;
+}
+
+/* Several panels on one page: a tab each in place of the name, and the X past them, which the row
+   must stop short of. The page starts below where the open tab turns into it. */
+.subject-pane[data-look='book'][data-alone]
+	> .rail-tabs[data-along='top']
+	> [data-part='root']
+	> [data-part='list'] {
+	flex-wrap: nowrap;
+	margin: 0 calc(var(--tap-target) + 0.6 * var(--u)) calc(0.6 * var(--u)) calc(0.6 * var(--u));
+}
+.subject-pane[data-look='book'][data-alone]
+	> .rail-tabs[data-along='top']
+	> [data-part='root']
+	> [data-part='list']
+	> [data-part='trigger'] {
+	flex: 0 1 auto;
+	flex-direction: row;
+	gap: var(--space-1);
+	min-width: var(--tap-target);
+	min-height: var(--tap-target);
+	max-width: none;
+	padding-inline: calc(0.7 * var(--u));
+	font-size: 0.9rem;
+	white-space: nowrap;
+}
+.subject-pane[data-look='book'][data-alone]
+	> .rail-tabs[data-along='top']
+	> [data-part='root']
+	> [data-part='list']
+	> [data-part='trigger'][data-selected]
+	> .icon
+	+ span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* The count stands on the icon's corner, clear of the name beside it. */
+.subject-pane[data-look='book'][data-alone]
+	> .rail-tabs[data-along='top']
+	> [data-part='root']
+	> [data-part='list']
+	> [data-part='trigger']
+	> .count {
+	inset-block-start: calc(0.2 * var(--u));
+	inset-inline: 0 auto;
+	transform: none;
+}
+/* Three or more: only the open one has room for its name. */
+.subject-pane[data-look='book'][data-alone]
+	> .rail-tabs[data-along='top']
+	> [data-part='root']
+	> [data-part='list']:has(> [data-part='trigger']:nth-of-type(3))
+	> [data-part='trigger']:not([data-selected])
+	> .icon
+	+ span {
+	position: absolute;
+	width: 1px; /* px-ok: only read out */
+	height: 1px; /* px-ok: only read out */
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+.subject-pane[data-look='book'][data-alone] > .close {
+	position: absolute;
+	inset-block-start: calc(0.35 * var(--u));
+	inset-inline-end: calc(0.6 * var(--u));
+}
+.subject-pane[data-look='book'][data-alone] > .close > button {
+	color: var(--book-tab-ink);
 }
 
 /* ---------- along the top: under the board, and on a phone ---------- */

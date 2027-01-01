@@ -36,7 +36,8 @@
 		0 calc(0.25 * var(--u)) calc(0.6 * var(--u)) var(--frame-shade);
 	pointer-events: none;
 }
-[data-frame='top'] .game-logo {
+/* On the leather whatever the board's picture is. */
+[data-frame='top'] .game-logo [data-on-board] {
 	--heading: var(--frame-gold);
 }
 
@@ -50,6 +51,7 @@
 		[data-frame='top'] dialog *
 	) {
 	--surface: var(--frame-key);
+	--surface-raised: var(--frame-key);
 	--surface-selected: var(--frame-key-on);
 	--on-surface: var(--frame-ink);
 	--on-surface-muted: var(--frame-ink-muted);
@@ -61,6 +63,9 @@
 	--board-bar-background: var(--frame-key);
 	--card-background: var(--frame-key);
 	--focus: var(--frame-ink);
+	--sky-sun: var(--frame-gold);
+	--sky-morning: var(--frame-gold);
+	--sky-moon: var(--frame-ink);
 	color: var(--frame-ink);
 }
 /* ☰ lies straight on the leather. */
@@ -115,7 +120,8 @@
 	border-top: calc(0.07 * var(--u)) solid var(--frame-line);
 }
 [data-frame='foot'] [data-bottom-bar] > [data-part='list'] > [data-part='trigger'] {
-	padding-top: calc(var(--space-2) + var(--space-1));
+	/* The bar is as tall as one with no line along it, so the board keeps its room. */
+	padding-top: calc(var(--space-2) - 0.07 * var(--u));
 }
 [data-frame='foot']
 	[data-bottom-bar]

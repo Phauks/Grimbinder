@@ -46,7 +46,6 @@
 		transform: rotate(180deg);
 		font-size: 0.7rem;
 		white-space: nowrap;
-		color: var(--heading);
 	}
 	ol {
 		display: grid;

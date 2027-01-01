@@ -7,7 +7,13 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { updatedText } from '#lib/features/join-rules/join-rules-text.ts';
 	import TalkAskButton from '../talks/TalkAskButton.svelte';
-	import { CONDUCT, conversationsOf, latestFirst, type RoomConduct } from './conversations.ts';
+	import {
+		CONDUCT,
+		conversationsOf,
+		followedChat,
+		latestFirst,
+		type RoomConduct
+	} from './conversations.ts';
 	import ChatConduct from './ChatConduct.svelte';
 	import ChatList from './ChatList.svelte';
 	import ChatThread from './ChatThread.svelte';
@@ -32,7 +38,7 @@
 	const chats = $derived(conversationsOf(call, call.chatRead));
 	$effect(() => {
 		if (open === undefined) return;
-		call.openChat = open;
+		call.openChat = call.follows ? followedChat(open) : open;
 		open = undefined;
 	});
 	/** A seated player may ask the Storyteller for a private talk in this game's call. */
@@ -98,7 +104,7 @@
 			chats={latestFirst(chats)}
 			names={call.names}
 			pictures={call.pictures}
-			you={call.you}
+			you={call.follows?.id ?? call.you}
 			current={reading ? CONDUCT : shown?.id}
 			conduct={conductAbout}
 			onOpen={choose}

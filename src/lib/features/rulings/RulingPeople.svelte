@@ -236,7 +236,6 @@
 	}
 	h3 {
 		margin: 0;
-		color: var(--heading);
 		font-size: 1rem;
 	}
 	.about {

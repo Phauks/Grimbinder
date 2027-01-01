@@ -16,8 +16,9 @@ const HANDLE_OVER = 22;
 /**
  * A player's ring of seats above the reminder tray docked at the town's foot (Trevor,
  * 2026-10-31: the Storyteller's bank's own tray), as the board's ring keeps clear of its bank;
- * a Public Town display has no tray (`tray` false). `ring` is the town above the tray, and
- * `ringPoints` the seats in % of it; `points` are the same seats in % of the whole town.
+ * a Public Town display has no tray (`tray` false), only its line of game info, `under` px tall.
+ * `ring` is the town above them, and `ringPoints` the seats in % of it; `points` are the same
+ * seats in % of the whole town.
  */
 export function ringAboveTray(
 	{
@@ -28,6 +29,7 @@ export function ringAboveTray(
 		fit,
 		tools,
 		tray,
+		under = 0,
 		stats
 	}: {
 		seats: readonly { seatId: string }[];
@@ -37,6 +39,8 @@ export function ringAboveTray(
 		fit: boolean;
 		tools: { w: number; h: number } | undefined;
 		tray: boolean;
+		/** What stands at the town's foot in place of the tray, in px (TownInfoLine). */
+		under?: number;
 		/** The players' stats this grim shows under the names. */
 		stats?: StatsRoom;
 	},
@@ -48,7 +52,7 @@ export function ringAboveTray(
 		scale
 	);
 	const trayH = chip + TRAY_EXTRA;
-	const foot = tray ? trayH + TRAY_GAPS + HANDLE_OVER : 0;
+	const foot = tray ? trayH + TRAY_GAPS + HANDLE_OVER : under;
 	const ring = { width: board.width, height: Math.max(0, board.height - foot) };
 	const { size, points: ringPoints } = sharedSeats(
 		seats,

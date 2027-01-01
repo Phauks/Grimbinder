@@ -1,8 +1,17 @@
+<script module lang="ts">
+	import { LazyView, soon } from '#lib/ui/lazy-view.svelte.ts';
+
+	// The board opens on the Day or the Night, so the rest arrive just after it.
+	const votes = new LazyView(() => import('#lib/features/nomination-vote/VotesView.svelte'));
+	const players = new LazyView(() => import('#lib/features/room/PlayersPanel.svelte'));
+	const chat = new LazyView(() => import('#lib/features/voice/ChatHere.svelte'));
+	const transcript = new LazyView(() => import('#lib/features/voice/TranscriptView.svelte'));
+	const call = new LazyView(() => import('#lib/features/voice/CallView.svelte'));
+	const notes = new LazyView(() => import('#lib/features/room/StorytellerNotes.svelte'));
+</script>
+
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
-	import CallView from '#lib/features/voice/CallView.svelte';
-	import ChatHere from '#lib/features/voice/ChatHere.svelte';
-	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import { playersWaiting } from './players-waiting.ts';
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
@@ -10,18 +19,16 @@
 	import { nightTalkOf } from '#lib/features/voice/night-talk.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import type { Command } from '#lib/core/engine/index.ts';
 	import { stageStarts } from '#lib/features/board/device-notes.ts';
 	import { historyStage } from '../history.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import StorytellerNotes from '#lib/features/room/StorytellerNotes.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
-	import PlayersPanel from '#lib/features/room/PlayersPanel.svelte';
 	import {
 		PANE_VIEWS,
 		paneSubjects,
@@ -29,7 +36,6 @@
 		type PaneSubject,
 		type PaneView
 	} from '#lib/features/room/side-pane.svelte.ts';
-	import VotesView from '#lib/features/nomination-vote/VotesView.svelte';
 	import DayCounts from '#lib/features/day/DayCounts.svelte';
 	import { phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
@@ -85,6 +91,7 @@
 		only
 	}: Props = $props();
 	const live = $derived(new LiveDay(game));
+	onMount(() => soon(notes, votes, ...(watching ? [] : [players, chat, call, transcript])));
 
 	/** The stage a note was written in, the same one History puts it under. */
 	function stageOf(when: { at: number; days: number }) {
@@ -180,31 +187,40 @@
 			<div class="phase" data-testid="pane-night">{@render night?.()}</div>
 		{:else if view === 'votes'}
 			<div class="notes" {@attach moreGlow} data-testid="pane-votes">
-				<VotesView {game} run={watching || game.viewOnly ? undefined : run} />
+				{#if votes.current}<votes.current
+						{game}
+						run={watching || game.viewOnly ? undefined : run}
+					/>{/if}
 			</div>
 		{:else if view === 'bluffs'}
 			<div class="phase">{@render bluffs?.()}</div>
 		{:else if view === 'script'}
 			<div class="phase">{@render script()}</div>
 		{:else if view === 'players'}
-			<div class="players"><PlayersPanel {game} {run} /></div>
+			<div class="players">
+				{#if players.current}<players.current {game} {run} />{/if}
+			</div>
 		{:else if view === 'chat'}
-			<div class="players"><ChatHere bind:open={playersDialog.chatWith} /></div>
+			<div class="players">
+				{#if chat.current}<chat.current bind:open={playersDialog.chatWith} />{/if}
+			</div>
 		{:else if view === 'transcript'}
-			<div class="players"><TranscriptView /></div>
+			<div class="players">
+				{#if transcript.current}<transcript.current />{/if}
+			</div>
 		{:else if view === 'call'}
 			<div class="notes" {@attach moreGlow}>
-				<CallView
-					runs
-					offline={host.status !== 'open'}
-					nominations={phoneVotesOn(gameSettings.gameId, gameCall)}
-					night={nightTalk}
-				/>
+				{#if call.current}<call.current
+						runs
+						offline={host.status !== 'open'}
+						nominations={phoneVotesOn(gameSettings.gameId, gameCall)}
+						night={nightTalk}
+					/>{/if}
 			</div>
 		{:else if view === 'notes'}
 			<!-- Each written where it sits (Trevor, 2026-11-02). -->
 			<div class="notes" {@attach moreGlow} data-testid="game-notes">
-				<StorytellerNotes {game} {run} {stageOf} />
+				{#if notes.current}<notes.current {game} {run} {stageOf} />{/if}
 			</div>
 		{:else if view === 'rulings'}
 			<!-- Its own download: most games never ask. -->

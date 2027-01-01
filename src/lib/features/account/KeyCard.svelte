@@ -111,7 +111,6 @@
 	}
 	h3 {
 		margin: 0;
-		color: var(--heading);
 		font-size: 1.1rem;
 		overflow-wrap: anywhere;
 	}

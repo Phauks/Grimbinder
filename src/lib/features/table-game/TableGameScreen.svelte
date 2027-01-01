@@ -268,7 +268,7 @@
 	/>{/snippet}
 
 {#snippet pane(only?: string)}
-	<div class="pane">
+	<div class="pane" class:out={only}>
 		<SubjectPane
 			{only}
 			{choice}
@@ -520,6 +520,10 @@
 		height: 100%;
 		padding: var(--menu-inset) 0 0;
 		--pane-gutter: calc(var(--menu-inset) + var(--space-2));
+	}
+	/* A page of a panel's own is inset already (PanelBook). */
+	.pane.out {
+		padding-top: 0;
 	}
 	.view {
 		flex: 1;
