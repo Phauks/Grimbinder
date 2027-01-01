@@ -91,8 +91,16 @@
 		min-width: 0;
 		font-size: 1.05rem;
 	}
+	/* Two lines in place on a phone, so the table stays put as what to do gets longer. */
+	.label > :global(:first-child) {
+		display: grid;
+		align-content: center;
+		min-height: 2lh;
+	}
 	.action {
+		display: flex;
 		flex: none;
+		gap: var(--space-2);
 	}
 	.cards {
 		--gap: var(--space-1);
@@ -169,6 +177,9 @@
 	}
 	/* Room for one row: the cards at their full size, each over the last once they don't fit. */
 	@container strip (min-width: 40rem) {
+		.label > :global(:first-child) {
+			min-height: 1lh;
+		}
 		.cards {
 			--card-width: clamp(4rem, 12vh, 6rem);
 			--lift: 0.6rem;

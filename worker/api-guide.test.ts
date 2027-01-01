@@ -106,6 +106,11 @@ describe('the API page', () => {
 				await publishExample(owner, 'publish-version', { id: made.id });
 			}
 			const named: Named = { [EXAMPLE_ITEM]: made.id, ...games };
+			if (ON_AN_ISSUE.includes(id)) {
+				const body = apiCall('open-issue')?.example.body as object;
+				const opened = await owner.post(`/api/workshop/items/${made.id}/issues`, body);
+				expect(opened.status).toBe(200);
+			}
 			if (id === 'news-file') named[NEWS_PICTURE] = await newsPost();
 
 			if (id === 'games-played') await playedIn(owner);
@@ -142,10 +147,16 @@ describe('the API page', () => {
 				const [version] = body.versions as unknown[];
 				expect(shape(version)).toEqual(shape((example.versions as unknown[])[0]));
 			}
+			if (id === 'close-issue') expect(body.issue).toMatchObject({ open: false });
+			if (id.endsWith('issue')) expect(shape(body.issue)).toEqual(shape(example.issue));
 			if (id === 'key') expect(shape(body.key)).toEqual(shape(example.key));
-			const lists = ['games', 'posts', 'events', 'groups', 'items', 'docs', 'friends', 'received'];
+			const lists = [
+				...['games', 'posts', 'events', 'groups', 'items', 'docs', 'friends', 'received'],
+				'replies'
+			];
 			for (const list of lists) {
 				if (!Array.isArray(example[list]) || id === 'all-items' || id === 'read-library') continue;
+				if (!(example[list] as unknown[]).length) continue;
 				const [first] = body[list] as unknown[];
 				expect(typeof first).toBe(typeof (example[list] as unknown[])[0]);
 				expect(shape(first)).toEqual(shape((example[list] as unknown[])[0]));
@@ -169,6 +180,9 @@ const POSTED_AS: Record<string, object> = {
 	'scheduled-public': { visibility: ['public'] },
 	'scheduled-answer': { host: 'needed' }
 };
+
+/** The examples about an issue that is there already. */
+const ON_AN_ISSUE = ['issue', 'reply-issue', 'close-issue'];
 
 const NEWS = ['news', 'news-file'];
 const NEWS_PICTURE = (apiCall('news')?.example.answer as { posts: { picture: string }[] }).posts[0]
@@ -284,6 +298,51 @@ describe('a key reading its own Workshop items', () => {
 		const { key: one } = (await answer.json()) as CreateKeyResponse;
 		expect((await new Device().get(path, bearer(one))).status).toBe(404);
 		expect((await new Device().get(`${path}/file`, bearer(one))).status).toBe(404);
+	});
+
+	it('writes issues as its account, on the items it reaches, and never deletes or acts as an admin', async () => {
+		const owner = await signedIn('issue-own@example.com', 'IssueOwner');
+		const writer = await signedIn('issue-write@example.com', 'IssueWriter');
+		const admin = await signedIn(ADMIN_EMAIL);
+		const shown = await publishExample(owner, 'publish');
+		const kept = await publishExample(owner, 'publish', { access: 'people' });
+		const body = apiCall('open-issue')!.example.body as object;
+		const at = (id: string, more = '') => `/api/v1/workshop/items/${id}/issues${more}`;
+		const say = async (path: string, sent: object, key: string) =>
+			(await new Device().post(path, sent, bearer(key))).status;
+
+		const key = await keyFor(writer, ['workshop.issues:write']);
+		expect(await say(at(shown.id), body, key)).toBe(200);
+		const read = await new Device().get(at(shown.id, '/1'));
+		const text = await read.text();
+		expect(JSON.parse(text)).toMatchObject({ issue: { author: 'IssueWriter' }, mine: false });
+		expect(text).not.toContain(writer.id);
+		// All of Workshop doesn't bring it: a key made before this existed writes nothing.
+		expect(await say(at(shown.id), body, await keyFor(writer, ['workshop:write']))).toBe(403);
+
+		// An item that isn't open to the account isn't to its key; the author's key reads it.
+		expect(await say(at(kept.id), body, key)).toBe(404);
+		expect((await owner.post(`/api/workshop/items/${kept.id}/issues`, body)).status).toBe(200);
+		expect((await new Device().get(at(kept.id, '/1'))).status).toBe(404);
+		expect((await new Device().get(at(kept.id, '/1'), bearer(key))).status).toBe(404);
+		const own = bearer(await keyFor(owner, ['workshop.issues:read']));
+		expect((await new Device().get(at(kept.id, '/1'), own)).status).toBe(200);
+
+		// An admin closes and deletes others' issues signed in, never with a key.
+		const adminKey = await keyFor(admin, ['workshop.issues:write']);
+		expect(await say(at(shown.id, '/1/state'), { open: false }, adminKey)).toBe(404);
+		expect(await say(at(kept.id, '/1/state'), { open: false }, adminKey)).toBe(404);
+		const removing = `/api/workshop/items/${shown.id}/issues/1/remove`;
+		expect(await say(removing, {}, key)).toBe(403);
+		expect(await say(at(shown.id, '/1/remove'), {}, key)).toBe(404);
+
+		const limited = await writer.post('/api/account/keys', {
+			name: 'One',
+			scopes: ['workshop.issues:write'],
+			items: [kept.id]
+		});
+		const { key: one } = (await limited.json()) as CreateKeyResponse;
+		expect(await say(at(shown.id), body, one)).toBe(403);
 	});
 
 	it('changes favourites, on items it can open and is not kept from', async () => {

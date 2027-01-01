@@ -1,4 +1,5 @@
-import { obj, oneOf, opt, T, TOKEN } from '../field-spec.ts';
+import { idOf, obj, oneOf, opt, T, TOKEN } from '../field-spec.ts';
+import { READY_CHOICES } from '../../secret-choice/ready.ts';
 import type { ReminderLabel } from '../types.ts';
 import { specPart, partWords } from './part.ts';
 
@@ -28,6 +29,8 @@ export const PROTECTS_FROM = [
  * https://wiki.bloodontheclocktower.com/Tea_Lady). `whileCarrierAlive`: it holds only while a
  * player carrying this character's token lives (the Lleech cannot die while its host, marked
  * with its Poisoned, is alive: https://wiki.bloodontheclocktower.com/Lleech, M15h).
+ * `choice`: the player plays this secret choice against whoever nominated them, and is saved
+ * unless they lose; the id of one the game has (`secretChoices`) or of a ready one.
  */
 export type Protects = (
 	| { who: 'self' | 'good'; from: (typeof PROTECTS_FROM)[number] }
@@ -37,6 +40,7 @@ export type Protects = (
 	storytellerDecides?: true;
 	whileNeighboursGood?: true;
 	whileCarrierAlive?: ReminderLabel;
+	choice?: string;
 };
 
 /**
@@ -56,7 +60,8 @@ export const protects = partWords(
 			night: opt(T),
 			storytellerDecides: opt(T),
 			whileNeighboursGood: opt(T),
-			whileCarrierAlive: opt(TOKEN)
+			whileCarrierAlive: opt(TOKEN),
+			choice: opt(idOf(READY_CHOICES.map((c) => c.id)))
 		}),
 		(value, path, issues): Protects | undefined => {
 			const { who, token, ...rest } = value;
@@ -105,6 +110,10 @@ export const protects = partWords(
 		},
 		whileCarrierAlive: {
 			label: 'While the player with it lives'
+		},
+		choice: {
+			label: 'Secret choice',
+			about: 'Saved unless they lose it to their nominator.'
 		}
 	}
 );

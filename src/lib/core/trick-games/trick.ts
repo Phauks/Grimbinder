@@ -25,6 +25,10 @@ export interface Trick {
 	reversed?: true;
 	/** A power makes everyone but `by` play above a rank. */
 	above?: { rank: number; by: number };
+	/** A power chose the card a player must play to it. */
+	must?: { seat: number; card: string };
+	/** Whoever took it has swapped a card for one in it. */
+	traded?: true;
 }
 
 const valueOf = ({ card, zero }: Played): number => (zero ? 0 : rankOf(card));
@@ -74,6 +78,8 @@ export function playable(
 	rules: PlayRules,
 	{ seat, cards, broken, first }: Hand
 ): string[] {
+	const { must } = trick;
+	if (must?.seat === seat && cards.includes(must.card)) return [must.card];
 	if (first !== undefined && cards.includes(first)) return [first];
 	const led = suitLed(trick, rules);
 	let may: readonly string[];

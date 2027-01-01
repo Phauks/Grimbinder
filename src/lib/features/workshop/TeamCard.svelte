@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { WorkshopPerson } from '#lib/core/workshop/workshop-people.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -23,6 +24,9 @@
 	let busy = $state(false);
 	let team = $state('');
 	let leaving = $state(false);
+
+	// Opened from inside the app, nothing has asked for the teams yet, or not since it joined one.
+	onMount(() => void loadMine());
 
 	async function show() {
 		busy = true;
