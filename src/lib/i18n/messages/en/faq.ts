@@ -22,6 +22,14 @@ export const faq = {
 	'faq.sharpVideo': 'What do I need for 1080p video?',
 	'faq.sharpVideo.answer':
 		'A 1080p camera, a recent computer and a call that runs on someone’s computer. {quality} in the Call view tests your device.',
+	'faq.speed': 'How fast does my internet need to be?',
+	// Trevor (2026-12-31): "make a note that not all videos may stream at that resolution".
+	'faq.speed.answer':
+		'To save bandwidth, only the face you show big is sent at these sizes. Above 480p, the call has to run on someone’s computer.',
+	'faq.speed.unit': 'Speeds in Mbps',
+	'faq.speed.two': 'Call with one other person',
+	'faq.speed.game': 'Game with 15 players and a {Host}',
+	'faq.speed.run': 'Running that game’s call on your computer',
 	'faq.otherSites': 'Can another site or app show your public games?',
 	'faq.otherSites.answer':
 		"Yes. {address} lists what anyone can see on {join}'s {public} tab, without players' names. It's a list of schema.org Events, updated every minute.",

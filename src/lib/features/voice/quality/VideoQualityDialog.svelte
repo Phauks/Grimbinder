@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { UPLOAD_SHARE, uploadFor, type Lines } from '#lib/core/sync/call-upload.ts';
+	import { shownNeed, UPLOAD_SHARE, uploadFor, type Lines } from '#lib/core/sync/call-upload.ts';
 	import {
 		DEVICE_PARTS,
 		downloadNeed,
@@ -40,8 +40,8 @@
 
 	function needOf(part: DevicePart, lines: Lines): string {
 		if (part === 'camera') return `${lines}p`;
-		if (part === 'upload') return mbps(Math.ceil(uploadNeed(lines)));
-		if (part === 'download') return mbps(Math.ceil(downloadNeed(lines, people)));
+		if (part === 'upload') return mbps(shownNeed(uploadNeed(lines)));
+		if (part === 'download') return mbps(shownNeed(downloadNeed(lines, people)));
 		return '';
 	}
 	function hasOf(part: DevicePart): string | undefined {
@@ -138,7 +138,7 @@
 						SIZES.map((lines) => {
 							const need = uploadFor(people, lines, near) / UPLOAD_SHARE;
 							return {
-								need: mbps(Math.ceil(need)),
+								need: mbps(shownNeed(need)),
 								...(mine.up && { ok: mine.up >= need })
 							};
 						})

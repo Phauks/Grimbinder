@@ -102,6 +102,7 @@ export const grimoire: Theme = {
 	quietHeadings: true,
 	components: {
 		'--card-border': '1px solid var(--quiet-line)',
+		'--ember-lift': '1.06',
 		'--seat-face':
 			'radial-gradient(circle at 40% 35%, var(--palette-parchment-100), var(--palette-parchment-400))'
 	},

@@ -59,6 +59,8 @@
 	import { hasAppSounds } from '#lib/core/sound/soundboard.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { pageName } from '#lib/features/shell/page-names.ts';
+	import PageGlow from '#lib/ui/layout/PageGlow.svelte';
+	import { pageGlow } from '#lib/ui/layout/page-glow.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
@@ -372,6 +374,7 @@
 	<title>{named ? `${t(named)} · ${APP_NAME}` : APP_NAME}</title>
 </svelte:head>
 
+{#if pageGlow.shown && !isBroadcast(page.data)}<PageGlow />{/if}
 <!-- The status bar's strip keeps the theme's colour while the page scrolls under it (an installed
      app on iPhone and iPad draws the page there; zero high elsewhere). A real element, not a
      ::before: iOS 26 and later blur the top of an installed web app unless a fixed, full-width,
