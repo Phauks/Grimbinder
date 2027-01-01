@@ -245,7 +245,9 @@ test('whoever starts a game from New game’s own screen is not one of its playe
 	await expect(bob).toHaveURL(new RegExp(`/join/${code}$`));
 	const players = await openPlayers(page);
 	await expect(players).toContainText('Bob');
-	await expect(players).not.toContainText('Wildheart');
+	// Listed once, as the Storyteller.
+	await expect(players.getByTestId('room-storyteller')).toContainText('Wildheart');
+	await expect(players.getByText('Wildheart')).toHaveCount(1);
 
 	// A name on a seat seats its device; the Storyteller's own never sits.
 	await closePane(page);
