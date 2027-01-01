@@ -66,7 +66,7 @@ test('the menu holds Help, App with the build line, and Legal; there is no foote
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
 		Legal: ['Privacy', 'Terms', 'Age Requirements', 'Security and Rules'],
 		// No News or Roadmap while they are empty.
-		App: ['About', 'Contribute', 'Downloads', 'Developers', 'Changelog', 'Credits']
+		App: ['About', 'Contribute', 'Downloads', 'Extensions', 'Developers', 'Changelog', 'Credits']
 	} as const;
 	let menu;
 	for (const [section, names] of Object.entries(places)) {
