@@ -73,7 +73,8 @@ describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', (
 		expect(room.people).toEqual([STORYTELLER, 'ben', 'dee']);
 		const library = conversationsOf({ ...source, view: { ...view, here: 'r1' } })[0];
 		expect(library.title).toBe('Library');
-		expect(library.people).toEqual([STORYTELLER, 'cal', 'ben', 'dee']);
+		// The Storyteller stays in Town, and reads none of it.
+		expect(library.people).toEqual(['cal', 'ben', 'dee']);
 	});
 
 	it('names a private talk, for those in it and a spectator who watches it', () => {

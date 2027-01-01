@@ -15,12 +15,21 @@ import {
 import type { ScriptView } from '../src/lib/core/sync/room-protocol.ts';
 import type { PictureState } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
-import { parseRoomBackgroundPath } from '../src/lib/core/sync/room-background.ts';
+import {
+	parsePlaceLookPath,
+	parseRoomBackgroundPath
+} from '../src/lib/core/sync/room-background.ts';
 import { parseRoomClockPath } from '../src/lib/core/sync/room-clock.ts';
 import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts';
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
 import { relayedScript, type RoomState } from '../src/lib/core/sync/room.ts';
-import { roomArt, roomBackground, roomClock, roomSoundPack } from './room-pack-store.ts';
+import {
+	roomArt,
+	roomBackground,
+	roomClock,
+	roomPlaceLook,
+	roomSoundPack
+} from './room-pack-store.ts';
 import { roomImage } from './room-image-store.ts';
 
 /** The answer for a request to one of the room's files; undefined for any other path. */
@@ -43,6 +52,8 @@ export function roomFile(
 	if (clock) return roomClock(storage, request, room, clock.hash, touch);
 	const background = parseRoomBackgroundPath(pathname);
 	if (background) return roomBackground(storage, request, room, background.hash, touch, checked);
+	const place = parsePlaceLookPath(pathname);
+	if (place) return roomPlaceLook(storage, request, room, place.hash, touch, checked);
 	const script = parseRoomScriptPath(pathname);
 	if (script) return roomScript(storage, request, room, script.hash);
 	return undefined;

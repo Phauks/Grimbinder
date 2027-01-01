@@ -33,6 +33,7 @@ import { forgetChatBlocks } from './room-chat-blocks.ts';
 import { newStoryteller } from './room-chat.ts';
 import { passSlowNews } from './room-slow-news.ts';
 import { closeSocket, send, sendToRoles, type Attachment } from './room-sockets.ts';
+import { storytellersToTown } from './room-voice-talks.ts';
 
 /** What of the room this needs. */
 interface SharedRoom {
@@ -268,7 +269,10 @@ async function drop(live: SharedRoom, id: string, room: RoomState): Promise<void
 		wasFirst ? coStoryteller(first) : undefined
 	);
 	await forgetChatBlocks(live.ctx, wasFirst ? STORYTELLER : coStoryteller(id));
-	if (wasFirst) newStoryteller(live.ctx);
+	if (wasFirst) {
+		newStoryteller(live.ctx);
+		await storytellersToTown(live.ctx, [STORYTELLER, coStoryteller(first)]);
+	}
 	await live.save(left.room);
 	// In the call too: their device connects again as the first.
 	for (const { ws, who } of hostsHere(live.ctx))

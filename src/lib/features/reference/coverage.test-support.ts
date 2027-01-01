@@ -13,6 +13,7 @@ import type { FieldId } from './fields.ts';
 export type Shown = FieldId | { notShown: string };
 
 export const CHARACTER_COVERAGE = {
+	ai: { notShown: 'Publish says it of the whole Workshop item, whose page shows it.' },
 	id: { notShown: 'An internal key; the name identifies the character.' },
 	name: 'name',
 	type: 'type',

@@ -1,21 +1,23 @@
 /** What a voice message changes in a room's call: its rooms, phase and rules (room-voice.ts). */
-import { allowReactions } from '../src/lib/core/sync/room-reactions.ts';
-import { type VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import { allowReactions } from './room-reactions.ts';
+import { type VoiceClientMessage } from './room-voice-protocol.ts';
 import {
 	allToTown,
 	closeRoom,
 	lockRoom,
 	moveTo,
 	openRoom,
+	renameRoom,
 	setCall,
 	setMovementLocked,
 	setPhase,
 	setRoomCap,
 	setRoomCount,
 	isStoryteller,
+	setRoomLook,
 	type VoiceMember,
 	type VoiceState
-} from '../src/lib/core/sync/room-voice.ts';
+} from './room-voice.ts';
 
 /** Changes the voice room (the Storyteller's controls and moves); `undefined` when not allowed. */
 export function changed(
@@ -33,9 +35,19 @@ export function changed(
 		case 'voice-phase':
 			return setPhase(voice, message.phase);
 		case 'voice-open-room':
-			return openRoom(voice, crypto.randomUUID().slice(0, 8), message.name, message.cap);
+			return openRoom(
+				voice,
+				crypto.randomUUID().slice(0, 8),
+				message.name,
+				message.cap,
+				message.look
+			);
 		case 'voice-close-room':
 			return closeRoom(voice, message.room);
+		case 'voice-room-name':
+			return renameRoom(voice, message.room, message.name);
+		case 'voice-room-look':
+			return setRoomLook(voice, message.room, message.look);
 		case 'voice-rooms':
 			return setRoomCount(
 				voice,

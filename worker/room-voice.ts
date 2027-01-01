@@ -36,7 +36,7 @@ import {
 	screenStarted,
 	tellModeration
 } from './room-voice-moderation.ts';
-import { settledTalks, talkMessage } from './room-voice-talks.ts';
+import { settledTalks, talkMessage, withoutGoneStorytellers } from './room-voice-talks.ts';
 import { forgetChat, settleChat, type ChatHost } from './room-kept-chat.ts';
 import { chatMessage, isChatMessage, sendKeptChat } from './room-voice-chat.ts';
 import { callHostId, callSfu, type CallRoom } from './call-host.ts';
@@ -48,7 +48,7 @@ import {
 	tellProgram,
 	tellServers
 } from './call-computers.ts';
-import { changed } from './room-voice-changes.ts';
+import { changed } from '../src/lib/core/sync/room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
 import { isScreenMessage, screenChange } from './room-screens.ts';
 import { settleScreen, stopScreen } from '../src/lib/core/sync/room-screens.ts';
@@ -708,7 +708,8 @@ export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<vo
 	return serial(host.ctx, async () => {
 		await followStream(host, room);
 		const saved = await loadVoice(host.ctx);
-		const voice = saved && (await settledTalks(host.ctx, rosterOf(room), saved));
+		const here = saved && (await withoutGoneStorytellers(host.ctx, room, saved));
+		const voice = here && (await settledTalks(host.ctx, rosterOf(room), here));
 		await tellViews(host.ctx, voice, room);
 		const sfu = callSfu(host);
 		const regame = await followRecordGame(host.ctx, host.env, room);

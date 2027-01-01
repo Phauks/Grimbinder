@@ -105,7 +105,7 @@
 	// Two fingers zoom any page but a game's own screens (page-zoom.ts). Drawing up a room's map
 	// is all dragging, so it counts as one.
 	const zooms = $derived(
-		(showsAppShell(page.data) && !page.url.pathname.startsWith('/rooms/')) ||
+		(showsAppShell(page.data) && !page.url.pathname.startsWith('/spaces/')) ||
 			preferences.current.allowZoom
 	);
 	$effect.pre(() => applyZoom(zooms));

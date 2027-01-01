@@ -7,7 +7,10 @@ import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
 import { parseRoomTablePath } from '../src/lib/core/sync/room-table.ts';
 import { parseRoomScriptPath } from '../src/lib/core/sync/own-files.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
-import { parseRoomBackgroundPath } from '../src/lib/core/sync/room-background.ts';
+import {
+	parsePlaceLookPath,
+	parseRoomBackgroundPath
+} from '../src/lib/core/sync/room-background.ts';
 import { parseRoomClockPath } from '../src/lib/core/sync/room-clock.ts';
 import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts';
 import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
@@ -27,6 +30,7 @@ import { allowed, type LimitsEnv } from './rate-limits.ts';
  * (GET) one of its pictures, and `/api/room/<code>/art/<hash>` its character art pack,
  * `/api/room/<code>/sounds/<hash>` a sound pack and `/api/room/<code>/clock/<hash>` its
  * nomination clock, `/api/room/<code>/background/<hash>` its layered background,
+ * `/api/room/<code>/place/<hash>` the background of one of its places,
  * `/api/room/<code>/table` the pieces of a table opened from a file and `.../table/<hash>` one of
  * its pictures; `/api/room/<code>/call-host` is for the program that carries its call
  * (call-host.ts), and `/api/room/<code>/move` for someone going between their browser and our app
@@ -68,6 +72,7 @@ export async function handleRoom(
 		parseRoomSoundPackPath(url.pathname) ??
 		parseRoomClockPath(url.pathname) ??
 		parseRoomBackgroundPath(url.pathname) ??
+		parsePlaceLookPath(url.pathname) ??
 		parseRoomScriptPath(url.pathname);
 	const table = parseRoomTablePath(url.pathname);
 	if (image || table) {

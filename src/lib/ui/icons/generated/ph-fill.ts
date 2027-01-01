@@ -260,6 +260,7 @@ import ph_shuffle_fill from '~icons/ph/shuffle-fill';
 import ph_sidebar_simple_fill from '~icons/ph/sidebar-simple-fill';
 import ph_sign_in_fill from '~icons/ph/sign-in-fill';
 import ph_sign_out_fill from '~icons/ph/sign-out-fill';
+import ph_signpost_fill from '~icons/ph/signpost-fill';
 import ph_skull_fill from '~icons/ph/skull-fill';
 import ph_sliders_fill from '~icons/ph/sliders-fill';
 import ph_sliders_horizontal_fill from '~icons/ph/sliders-horizontal-fill';
@@ -597,6 +598,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple-fill': ph_sidebar_simple_fill,
 	'ph:sign-in-fill': ph_sign_in_fill,
 	'ph:sign-out-fill': ph_sign_out_fill,
+	'ph:signpost-fill': ph_signpost_fill,
 	'ph:skull-fill': ph_skull_fill,
 	'ph:sliders-fill': ph_sliders_fill,
 	'ph:sliders-horizontal-fill': ph_sliders_horizontal_fill,

@@ -419,7 +419,8 @@ describe('the posts of scheduled games', () => {
 		await owner.post(`/api/scheduled/${id}/edit`, { draft: draft(code, { visibility: [] }) });
 		expect((await ann.delete('/api/account')).ok).toBe(true);
 		await ring(code);
-		expect(discord.said).toEqual([]);
+		// Deleting an account can take the 2 s the alarm waits, and then it may be at work already.
+		await vi.waitFor(() => expect(discord.said).toEqual([]), 5000);
 	});
 
 	it('say a weekly game is over, and post its next date', async () => {

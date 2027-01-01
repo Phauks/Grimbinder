@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { newVoiceState, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import { storytellerId, type StorytellersView } from '../src/lib/core/sync/room-storytellers.ts';
 import type { Desk } from '../src/lib/core/sync/shared-desk.ts';
 import { RoomPhone, signedIn, testEnv, type Device } from './testing/client.ts';
@@ -276,4 +277,22 @@ it('sends one who goes no more news, and the next one theirs', async () => {
 	const left = (await kept())!;
 	expect(Object.keys(left)).toEqual(['storyteller']);
 	expect(left).toMatchObject({ storyteller: { endpoint: expect.stringMatching(/riley$/) } });
+});
+
+it('leaves nobody who went in a place of the call', async () => {
+	const { code, morgan, riley } = await two();
+	const theirs = `storyteller:${storytellerId(await sha256Hex(riley.key))}`;
+	const places = () =>
+		inRoom(code, async (storage) => (await storage.get<VoiceState>('voice'))?.at);
+	await inRoom(code, (storage) =>
+		storage.put('voice', {
+			...newVoiceState(),
+			rooms: [{ id: 'lib', name: 'Library' }],
+			at: { storyteller: 'lib', [theirs]: 'lib', ana: 'lib' }
+		} satisfies VoiceState)
+	);
+	// Morgan goes, and Riley is the first now: neither's place is theirs.
+	riley.send({ type: 'drop-storyteller', id: who(riley).list[0].id });
+	await morgan.until(() => morgan.closed, 'being put out');
+	await vi.waitFor(async () => expect(await places()).toEqual({ ana: 'lib' }));
 });

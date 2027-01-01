@@ -14,6 +14,8 @@ import {
 } from './room-chat.ts';
 import type { ChatLine } from './chat-lines.ts';
 import type { TypingChat } from './chat-typing.ts';
+import { SEEN_OUTSIDE } from '#lib/core/data/ruleset/parts/communication.ts';
+import { isImageHash } from './room-images.ts';
 import type { CallServers } from './call-computers.ts';
 import type { DeviceKeys } from './call-locks.ts';
 import type { Lines } from './call-upload.ts';
@@ -143,8 +145,11 @@ export type VoiceClientMessage =
 	 */
 	| { type: 'voice-computer'; off?: true; key?: string }
 	| { type: 'voice-phase'; phase: VoicePhase }
-	| { type: 'voice-open-room'; name: string; cap?: number }
+	| { type: 'voice-open-room'; name: string; cap?: number; look?: string }
 	| { type: 'voice-close-room'; room: string }
+	| { type: 'voice-room-name'; room: string; name: string }
+	/** Its background, by its file's hash in the room; none takes it away. */
+	| { type: 'voice-room-look'; room: string; look?: string }
 	/** How many rooms besides Town; extra ones close, new ones are named Room 1, Room 2... */
 	| { type: 'voice-rooms'; count: number }
 	/** How many people a room holds; none lets anyone in. */
@@ -383,6 +388,8 @@ const CLIENT_TYPES = new Set([
 	'voice-lock-room',
 	'voice-call',
 	'voice-all-to-town',
+	'voice-room-name',
+	'voice-room-look',
 	'voice-movement',
 	'voice-listen',
 	'voice-communication',
@@ -414,7 +421,7 @@ const okText = (v: unknown): v is string => typeof v === 'string' && v.length <=
 
 const MODES = ['open', 'call', 'off'];
 const PRIVATE_RULES = ['none', 'neighbours', 'anyone'];
-const TALK_RULES: readonly string[] = ['shown', 'hidden', 'off'] satisfies TalkRule[];
+const TALK_RULES: readonly string[] = [...SEEN_OUTSIDE, 'off'] satisfies TalkRule[];
 
 function cleanPhaseRules(raw: unknown): Communication['day'] | null {
 	if (typeof raw !== 'object' || raw === null) return null;
@@ -446,6 +453,8 @@ export function cleanCommunication(raw: unknown): Communication | null {
 	if (typeof side !== 'object' || !side || !way(side.inPerson) || !way(side.online)) return null;
 	const talks = (v: unknown) => v === undefined || TALK_RULES.includes(v as string);
 	if (!talks(r.talksDay) || !talks(r.talksNight)) return null;
+	const placesSeen = SEEN_OUTSIDE.find((seen) => seen === r.placesSeen);
+	if (r.placesSeen !== undefined && !placesSeen) return null;
 	const storyteller = {
 		inPerson: side.inPerson,
 		online: side.online
@@ -455,6 +464,7 @@ export function cleanCommunication(raw: unknown): Communication | null {
 		night,
 		...(r.talksDay !== undefined && { talksDay: r.talksDay as TalkRule }),
 		...(r.talksNight !== undefined && { talksNight: r.talksNight as TalkRule }),
+		...(placesSeen && { placesSeen }),
 		chatOnMove: r.chatOnMove,
 		spectatorChat,
 		spectatorVoice,
@@ -617,9 +627,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				: null;
 		case 'voice-open-room':
 			if (typeof m.name !== 'string') return null;
-			return typeof m.cap === 'number'
-				? { type: 'voice-open-room', name: m.name, cap: m.cap }
-				: { type: 'voice-open-room', name: m.name };
+			return {
+				type: 'voice-open-room',
+				name: m.name,
+				...(typeof m.cap === 'number' && { cap: m.cap }),
+				...(isImageHash(m.look) && { look: m.look })
+			};
 		case 'voice-close-room':
 			return typeof m.room === 'string' ? { type: 'voice-close-room', room: m.room } : null;
 		case 'voice-rooms':
@@ -629,6 +642,14 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			if (m.cap === undefined) return { type: 'voice-room-cap', room: m.room };
 			return typeof m.cap === 'number'
 				? { type: 'voice-room-cap', room: m.room, cap: m.cap }
+				: null;
+		case 'voice-room-look':
+			if (typeof m.room !== 'string') return null;
+			if (m.look === undefined) return { type: 'voice-room-look', room: m.room };
+			return isImageHash(m.look) ? { type: 'voice-room-look', room: m.room, look: m.look } : null;
+		case 'voice-room-name':
+			return typeof m.room === 'string' && typeof m.name === 'string'
+				? { type: 'voice-room-name', room: m.room, name: m.name }
 				: null;
 		case 'voice-lock-room':
 			return typeof m.room === 'string' && typeof m.locked === 'boolean'

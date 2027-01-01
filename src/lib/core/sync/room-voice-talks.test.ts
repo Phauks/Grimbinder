@@ -3,12 +3,16 @@ import { canChat, chatRecipients, chatScope } from './room-chat.ts';
 import {
 	allToTown,
 	DEFAULT_COMMUNICATION,
+	moveTo,
 	newVoiceState,
+	openRoom,
+	roomOf,
 	receives,
 	setCall,
 	setPhase,
 	STORYTELLER,
 	switchCall,
+	TOWN,
 	voiceView,
 	type VoiceMember,
 	type VoiceState
@@ -106,6 +110,16 @@ describe('private talks', () => {
 		// Nothing a hidden game tells another player may name the talk or its people as talking.
 		expect(talksView(hidden, members, 'cat')).toEqual({ may: true });
 		expect(voiceView(hidden, members, 'cat')).toEqual(voiceView(game('hidden'), members, 'cat'));
+	});
+
+	it('shows its people on camera, without sound, where the game says so', () => {
+		const voice = anaAndBen(game('video'));
+		expect(talksView(voice, members, 'cat')?.others?.[0].people).toEqual(['ana', 'ben']);
+		for (const who of ['cat', 'sam', STORYTELLER]) {
+			expect(receives(voice, members, who, 'ana', 'video')).toBe(true);
+			expect(receives(voice, members, who, 'ana', 'audio')).toBe(false);
+		}
+		expect(receives(voice, members, 'ana', 'cat', 'video')).toBe(false);
 	});
 
 	it('lets someone ask to join a talk the table sees, and no hidden one', () => {
@@ -229,6 +243,16 @@ describe('private talks', () => {
 		const sat = members.map((m) => ({ ...m, seated: true }));
 		for (const roster of [sat, members.filter((m) => m.memberId !== 'sam')])
 			expect(settleTalks(voice, roster).talks![1].watching).toBeUndefined();
+	});
+
+	it('is left by going to a place, or back to Town from one', () => {
+		const talk = openRoom(anaAndBen(), 'porch', 'Porch');
+		const gone = moveTo(talk, members, 'ana', 'porch');
+		expect(gone.talks).toBeUndefined();
+		expect(roomOf(gone, 'ana')).toBe('porch');
+		expect(hears(gone, 'ben')).toEqual(['cat', 'dev', STORYTELLER]);
+		// Already in Town, so only the talk is left.
+		expect(moveTo(talk, members, 'ben', TOWN).talks).toBeUndefined();
 	});
 
 	it('ends at dusk, at dawn and when everyone is called back to Town', () => {

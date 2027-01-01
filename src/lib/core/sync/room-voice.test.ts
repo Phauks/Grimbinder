@@ -10,6 +10,9 @@ import {
 	moveTo,
 	newVoiceState,
 	openRoom,
+	outOfPlaces,
+	renameRoom,
+	setRoomLook,
 	roomOf,
 	receives,
 	setCall,
@@ -77,6 +80,30 @@ describe('day: Town and rooms', () => {
 		expect(hears(voice, 'ann', STORYTELLER)).toBe(false);
 	});
 
+	it('shows a place to everyone elsewhere as the game or the Storyteller says', () => {
+		const seen = (placesSeen: Communication['placesSeen']) => ({
+			...moveTo(moveTo(withLibrary(), members, 'ann', 'lib'), members, 'bob', 'lib'),
+			communication: { ...DEFAULT_COMMUNICATION, placesSeen }
+		});
+		// Their cameras, never their voices; those inside get nothing of Town.
+		const video = seen('video');
+		for (const who of ['cat', 'spec', STORYTELLER]) {
+			expect(receives(video, members, who, 'ann', 'video')).toBe(true);
+			expect(hears(video, who, 'ann')).toBe(false);
+		}
+		expect(receives(video, members, 'ann', 'cat', 'video')).toBe(false);
+		expect(voiceView(seen('shown'), members, 'cat').people).toEqual({ lib: ['ann', 'bob'] });
+		// Hidden: a player elsewhere is told only that it's full, and the Storyteller everything.
+		const hidden = setRoomCap(seen('hidden'), 'lib', 2);
+		expect(receives(hidden, members, 'cat', 'ann', 'video')).toBe(false);
+		expect(voiceView(hidden, members, 'cat')).toMatchObject({
+			people: {},
+			unseen: { full: ['lib'] }
+		});
+		expect(voiceView(hidden, members, 'ann').people).toEqual({ lib: ['ann', 'bob'] });
+		expect(voiceView(hidden, members, STORYTELLER).unseen).toBeUndefined();
+	});
+
 	it('spectators hear Town only and are heard only when allowed', () => {
 		let voice = moveTo(withLibrary(), members, 'ann', 'lib');
 		expect(hears(voice, 'spec', 'bob')).toBe(true);
@@ -141,6 +168,42 @@ describe('moving between rooms', () => {
 		expect(roomOf(voice, 'bob')).toBe(TOWN);
 		// The rooms stay open.
 		expect(voice.rooms.map((r) => r.id)).toEqual(['lib', 'nook']);
+	});
+
+	it('the Storyteller goes into a room, where those in it see and hear them, and is called back', () => {
+		let voice = moveTo(withLibrary(), members, 'ann', 'lib');
+		voice = moveTo(voice, members, STORYTELLER, 'lib', true);
+		expect(hears(voice, 'ann', STORYTELLER)).toBe(true);
+		expect(hears(voice, STORYTELLER, 'ann')).toBe(true);
+		expect(hears(voice, 'bob', STORYTELLER)).toBe(false);
+		expect(voiceView(voice, members, 'bob').people).toEqual({ lib: [STORYTELLER, 'ann'] });
+		expect(voiceView(voice, members, STORYTELLER).here).toBe('lib');
+		expect(voiceView(allToTown(voice), members, STORYTELLER).here).toBe(TOWN);
+		expect(setPhase(voice, 'night').at).toEqual({});
+	});
+
+	it('the Storyteller takes nobody’s place in a room that is nearly full', () => {
+		let voice = openRoom(newVoiceState(), 'porch', 'Porch', 2);
+		voice = moveTo(voice, members, STORYTELLER, 'porch', true);
+		voice = moveTo(voice, members, 'ann', 'porch');
+		voice = moveTo(voice, members, 'bob', 'porch');
+		expect(roomOf(voice, 'bob')).toBe('porch');
+		expect(roomOf(moveTo(voice, members, 'cat', 'porch'), 'cat')).toBe(TOWN);
+	});
+
+	it('the Storyteller renames a room; its people stay', () => {
+		const voice = moveTo(withLibrary(), members, 'ann', 'lib');
+		const renamed = renameRoom(voice, 'lib', '  Porch ');
+		expect(renamed.rooms).toEqual([{ id: 'lib', name: 'Porch' }]);
+		expect(roomOf(renamed, 'ann')).toBe('lib');
+		expect(renameRoom(voice, 'lib', ' ')).toBe(voice);
+		expect(renameRoom(voice, 'gone', 'Porch')).toBe(voice);
+	});
+	it('gives a place its background and takes it away', () => {
+		const voice = setRoomLook(openRoom(newVoiceState(), 'lib', 'Library'), 'lib', 'a'.repeat(64));
+		expect(voice.rooms).toEqual([{ id: 'lib', name: 'Library', look: 'a'.repeat(64) }]);
+		expect(setRoomLook(voice, 'gone', undefined)).toBe(voice);
+		expect(setRoomLook(voice, 'lib', undefined).rooms).toEqual([{ id: 'lib', name: 'Library' }]);
 	});
 
 	it('when the Storyteller controls movement, players can no longer move themselves', () => {
@@ -278,6 +341,19 @@ describe('several Storytellers', () => {
 		expect(hears(night, STORYTELLER, RILEY)).toBe(true);
 		expect(hears(night, RILEY, STORYTELLER)).toBe(true);
 		expect(hears(night, 'ann', RILEY)).toBe(false);
+	});
+
+	it('each goes to a place of their own, seen and heard there', () => {
+		const voice = moveTo(moveTo(withLibrary(), members, 'ann', 'lib'), members, RILEY, 'lib', true);
+		expect(voiceView(voice, members, 'bob').people).toEqual({ lib: [RILEY, 'ann'] });
+		expect(voiceView(voice, members, RILEY).here).toBe('lib');
+		expect(voiceView(voice, members, STORYTELLER).here).toBe(TOWN);
+		expect(hears(voice, 'ann', RILEY)).toBe(true);
+		expect(hears(voice, 'bob', RILEY)).toBe(false);
+		expect(hears(voice, STORYTELLER, RILEY)).toBe(false);
+		const left = outOfPlaces(voice, (who) => who === RILEY);
+		expect(voiceView(left, members, 'bob').people).toEqual({ lib: ['ann'] });
+		expect(outOfPlaces(left, (who) => who === RILEY)).toBe(left);
 	});
 
 	it('each sees the call as the Storyteller does', () => {

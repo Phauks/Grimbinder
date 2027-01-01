@@ -34,6 +34,7 @@ const SUBJECTS = {
 	Bluffs: 'Game',
 	Script: 'Game',
 	Players: 'Players',
+	Rooms: 'Players',
 	Chat: 'Players',
 	Transcript: 'Players',
 	Call: 'Players',

@@ -54,6 +54,24 @@ export function withTalks(voice: VoiceState, talks: readonly VoiceTalk[]): Voice
 	return next;
 }
 
+/** `who` out of the private talk they are in, wait in, or asked into. */
+export function outOfTalk(voice: VoiceState, who: string): VoiceState {
+	const held = (talk: VoiceTalk) =>
+		talk.people.includes(who) ||
+		talk.asking.includes(who) ||
+		talk.invited.some((one) => one.who === who);
+	if (!voice.talks?.some(held)) return voice;
+	return withTalks(
+		voice,
+		voice.talks.map((talk) => ({
+			...talk,
+			people: talk.people.filter((id) => id !== who),
+			asking: talk.asking.filter((id) => id !== who),
+			invited: talk.invited.filter((one) => one.who !== who && one.by !== who)
+		}))
+	);
+}
+
 /** Every talk ends; everyone is back with the rest. */
 export function endTalks(voice: VoiceState): VoiceState {
 	return voice.talks ? withTalks(voice, []) : voice;

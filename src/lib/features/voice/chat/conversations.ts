@@ -202,10 +202,12 @@ function roomPeople(source: ChatSource): string[] {
 	if (talk && here === talk.id) return [...talk.people];
 	const watched = watchedTalk(view);
 	if (watched) return [...watched.people];
-	if (here !== TOWN) return [STORYTELLER, ...(view?.people[here] ?? [])];
+	if (here !== TOWN) return [...(view?.people[here] ?? [])];
 	const away = new Set(Object.values(view?.people ?? {}).flat());
-	const present = Object.keys(source.names).filter((id) => !away.has(id));
-	return source.noStoryteller ? present : [STORYTELLER, ...present];
+	const everyone = source.noStoryteller
+		? Object.keys(source.names)
+		: [STORYTELLER, ...Object.keys(source.names)];
+	return everyone.filter((id) => !away.has(id));
 }
 
 /** Whether the game has typed chat at any time. */

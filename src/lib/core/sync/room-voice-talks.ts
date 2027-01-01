@@ -15,11 +15,12 @@
  * one, but never listens unseen. A talk ends when one person is left, when day or night begins,
  * and when the Storyteller calls everyone back to Town.
  */
+import type { SeenOutside } from '#lib/core/data/ruleset/parts/communication.ts';
 import {
-	communicationOf,
 	hasMedia,
 	silenced,
 	isStoryteller,
+	talkRule,
 	type Communication,
 	type VoiceMember,
 	type VoiceState,
@@ -34,18 +35,15 @@ import {
 } from './room-voice-talk-state.ts';
 
 /** Whether the table sees private talks, doesn't, or has none. */
-export type TalkRule = 'shown' | 'hidden' | 'off';
+export type TalkRule = SeenOutside | 'off';
 
 /** Whether a game has private talks at any time. */
 export function hasTalks(rules: Communication | undefined): boolean {
-	return [rules?.talksDay, rules?.talksNight].some((rule) => rule === 'shown' || rule === 'hidden');
+	return [rules?.talksDay, rules?.talksNight].some((rule) => (rule ?? 'off') !== 'off');
 }
 
-/** What the game says of private talks in this phase; one that says nothing has none. */
-export function talkRule(voice: VoiceState): TalkRule {
-	const rules = communicationOf(voice);
-	return (voice.phase === 'day' ? rules.talksDay : rules.talksNight) ?? 'off';
-}
+/** Whether players not in a talk are told of it. */
+const seenByAll = (voice: VoiceState) => ['video', 'shown'].includes(talkRule(voice));
 
 /**
  * Whether `who` may be in a private talk now: a seated player, where the game has them and the
@@ -246,7 +244,7 @@ export function applyTalk(
 		case 'ask': {
 			const talk = find(action.talk);
 			// Only a talk the table can see; asking about a hidden one would say it exists.
-			if (talkRule(voice) !== 'shown' || talk?.since === undefined) return voice;
+			if (!seenByAll(voice) || talk?.since === undefined) return voice;
 			if (talk.people.includes(sender) || talk.asking.includes(sender)) return voice;
 			if (!mayTalk(voice, members, sender)) return voice;
 			if (talk.invited.some((one) => one.who === sender))
@@ -389,7 +387,7 @@ export function talksView(
 	const asked = talks.filter((talk) => talk.asking.includes(viewer)).map((talk) => talk.id);
 	if (asked.length) view.asked = asked;
 	const all = isStoryteller(viewer) || watches;
-	if (all || talkRule(voice) === 'shown') {
+	if (all || seenByAll(voice)) {
 		const others = talks.flatMap(({ id, people, since, watching }) =>
 			since === undefined || id === mine?.id
 				? []

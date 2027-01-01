@@ -81,7 +81,8 @@ describe('moved pages', () => {
 
 	it('moves the pages under a moved one, and leaves a room’s own link alone', () => {
 		expect(movedPage('/workshop/guide/game')).toBe('/workshop/file-guide/game');
-		expect(movedPage('/room-map/abc/')).toBe('/rooms/abc');
+		expect(movedPage('/room-map/abc/')).toBe('/spaces/abc');
+		expect(movedPage('/rooms/abc')).toBe('/spaces/abc');
 		expect(movedPage('/scripts/')).toBe('/workshop/search');
 		expect(movedPage('/join/482913')).toBeUndefined();
 		expect(movedPage('/')).toBeUndefined();

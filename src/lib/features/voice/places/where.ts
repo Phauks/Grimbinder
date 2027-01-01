@@ -1,0 +1,67 @@
+/**
+ * Who is where by day (plan M231): Town and the places besides it, from what the room told this
+ * device (core/sync/room-voice.ts). A place is one of the call's rooms.
+ */
+import {
+	isCo,
+	isStoryteller,
+	STORYTELLER,
+	TOWN,
+	type VoiceRoom,
+	type VoiceView
+} from '#lib/core/sync/room-voice.ts';
+import type { VoiceCall } from '../voice-call.svelte.ts';
+import { talkOfOther } from '../talks/talk-now.ts';
+
+type Told = Pick<VoiceCall, 'view' | 'names' | 'seats' | 'you' | 'noStoryteller'>;
+
+/** The place `who` went to; none while they are in Town, or it isn't told. */
+export function placeOf(
+	view: VoiceView | undefined,
+	who: string | undefined
+): VoiceRoom | undefined {
+	return who === undefined
+		? undefined
+		: view?.rooms.find((room) => view.people[room.id]?.includes(who));
+}
+
+/** Who is in the place `id`, or in Town: whoever runs the game first, then the players by name. */
+export function peopleAt(call: Told, id: string): string[] {
+	const { view } = call;
+	const mine = view?.talks?.mine;
+	const inTalk = (who: string) =>
+		!!talkOfOther(view, who) || (mine?.since !== undefined && mine.people.includes(who));
+	const seated = Object.keys(call.seats).filter((who) => call.names[who]);
+	const others = Object.keys(call.names).filter(isCo);
+	const everyone = call.noStoryteller ? seated : [STORYTELLER, ...others, ...seated];
+	const here =
+		id === TOWN ? everyone.filter((who) => !placeOf(view, who)) : (view?.people[id] ?? []);
+	const name = (who: string) => call.names[who] ?? '';
+	return here
+		.filter((who) => !inTalk(who))
+		.sort(
+			(a, b) =>
+				Number(isStoryteller(b)) - Number(isStoryteller(a)) || name(a).localeCompare(name(b))
+		);
+}
+
+/** Whether a player may go in now: what stops them, or nothing. */
+export function closedTo(view: VoiceView, room: VoiceRoom): 'locked' | 'full' | undefined {
+	if (room.locked) return 'locked';
+	if (view.unseen) return view.unseen.full.includes(room.id) ? 'full' : undefined;
+	// The Storyteller takes nobody's place.
+	const players = (view.people[room.id] ?? []).filter((who) => !isStoryteller(who));
+	return room.cap !== undefined && players.length >= room.cap ? 'full' : undefined;
+}
+
+/** The seats of people in another place or private talk than this device. */
+export function awaySeats(call: Told): ReadonlySet<string> {
+	const { view, seats, you } = call;
+	const here = placeOf(view, you)?.id;
+	return new Set(
+		Object.entries(seats).flatMap(([who, seat]) => {
+			const place = placeOf(view, who)?.id;
+			return (place && place !== here) || talkOfOther(view, who) ? [seat] : [];
+		})
+	);
+}

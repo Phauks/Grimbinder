@@ -16,6 +16,7 @@
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
 	import { roomBackground } from '#lib/features/board/room-background.svelte.ts';
 	import { drawnLook, lookOf } from '#lib/features/board/shared-look.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 
 	/**
@@ -43,6 +44,8 @@
 	}
 
 	let { game, logo, watched, onlook, cover = false, night = false }: Props = $props();
+	/** In one of the room's places, the Storyteller's board shows its background too (plan M231). */
+	const gameCall = gameCallOf();
 
 	// ── Background: an image of the Storyteller's own, kept on this device ──
 	let chosen = $state.raw<BackgroundChoice>({ kind: 'none' });
@@ -135,8 +138,8 @@
 	/>
 {:else}
 	<BoardBackdrop
-		url={backgroundUrl}
-		layers={drawnLayers(background)}
+		url={gameCall?.placeLook ? undefined : backgroundUrl}
+		layers={gameCall?.placeLook ?? drawnLayers(background)}
 		vignette={boardLooks.current.vignette ? boardLooks.current.vignetteStrength : undefined}
 		{cover}
 		{night}

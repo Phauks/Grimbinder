@@ -32,6 +32,25 @@ export function aiUse(ai: AiStatement | undefined): AiUse {
 	return ai.parts.length ? 'used' : 'none';
 }
 
+/**
+ * What the Helper wrote of a file, as the builders mark it (`ai`) on a character or a game
+ * wherever the file holds one: its words, and its rules where it has any.
+ */
+export function helperParts(file: unknown): AiPart[] {
+	const made = new Set<AiPart>();
+	const look = (value: unknown): void => {
+		if (Array.isArray(value)) return value.forEach(look);
+		if (!isObject(value)) return;
+		if (value.ai === true) {
+			made.add('words');
+			if (isObject(value.rules) || isObject(value.game)) made.add('rules');
+		}
+		Object.values(value).forEach(look);
+	};
+	look(file);
+	return AI_PARTS.filter((part) => made.has(part));
+}
+
 /** The parts a request names, in `AI_PARTS` order; undefined when they aren't a list of them. */
 export function readAiParts(value: unknown): AiPart[] | undefined {
 	if (Array.isArray(value) && value.length === 1 && value[0] === AI_ADDED) return [AI_ADDED];

@@ -30,6 +30,7 @@ import {
 	setRoomSoundPacks
 } from '../src/lib/core/sync/room-sound-packs.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import type { VoiceState } from '../src/lib/core/sync/room-voice.ts';
 
 interface StoredPack {
 	hash: string;
@@ -180,23 +181,54 @@ export function roomBackground(
 	/** Whether others may see a picture (worker/pictures/). */
 	checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
 ): Promise<Response> {
+	return roomPack(storage, request, room, hash, touch, layersKind('background', checked));
+}
+
+const PLACES = 'place:';
+
+/** The background of one of the room's places, kept while a place names it (`VoiceRoom.look`). */
+export function roomPlaceLook(
+	storage: DurableObjectStorage,
+	request: Request,
+	room: RoomState | undefined,
+	hash: string,
+	touch: () => Promise<void>,
+	checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
+): Promise<Response> {
 	return roomPack(storage, request, room, hash, touch, {
-		key: 'background',
-		max: MAX_ROOM_BACKGROUND_BYTES,
-		reads: (json) => readRoomBackground(json) !== undefined,
-		refuse: async (json) => {
-			for (const { picture } of readRoomBackground(json) ?? []) {
-				if (!picture) continue;
-				const read = pictureBytes(picture);
-				// One that can't be read is held, as it could be anything.
-				const state = read ? await checked(read.bytes.buffer, await sha256(read.bytes)) : 'held';
-				if (state !== 'fine')
-					return Response.json({ state } satisfies PictureAnswer, { status: PICTURE_HELD_STATUS });
-			}
-			return undefined;
+		...layersKind(PLACES + hash, checked),
+		// Uploaded and never named, or no longer: gone, as with the sound packs.
+		tidy: async () => {
+			const voice = await storage.get<VoiceState>('voice');
+			await dropOthers(
+				storage,
+				PLACES,
+				(voice?.rooms ?? []).flatMap((place) => place.look ?? [])
+			);
 		}
 	});
 }
+
+/** A layered background's file, refused while others may not see one of its pictures. */
+const layersKind = (
+	key: string,
+	checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
+): PackKind => ({
+	key,
+	max: MAX_ROOM_BACKGROUND_BYTES,
+	reads: (json) => readRoomBackground(json) !== undefined,
+	refuse: async (json) => {
+		for (const { picture } of readRoomBackground(json) ?? []) {
+			if (!picture) continue;
+			const read = pictureBytes(picture);
+			// One that can't be read is held, as it could be anything.
+			const state = read ? await checked(read.bytes.buffer, await sha256(read.bytes)) : 'held';
+			if (state !== 'fine')
+				return Response.json({ state } satisfies PictureAnswer, { status: PICTURE_HELD_STATUS });
+		}
+		return undefined;
+	}
+});
 
 const SOUNDS = 'sounds:';
 
@@ -217,12 +249,21 @@ export function roomSoundPack(
 	});
 }
 
-async function dropUnnamed(
+const dropUnnamed = (storage: DurableObjectStorage, room: RoomState | undefined) =>
+	dropOthers(
+		storage,
+		SOUNDS,
+		(room?.soundPacks ?? []).map((pack) => pack.hash)
+	);
+
+/** Deletes every pack kept under `prefix` but the ones the room names. */
+async function dropOthers(
 	storage: DurableObjectStorage,
-	room: RoomState | undefined
+	prefix: string,
+	hashes: readonly string[]
 ): Promise<void> {
-	const named = (room?.soundPacks ?? []).map((pack) => SOUNDS + pack.hash);
-	const kept = await storage.list({ prefix: SOUNDS });
+	const named = hashes.map((hash) => prefix + hash);
+	const kept = await storage.list({ prefix });
 	// A pack's parts are named after it.
 	const gone = [...kept.keys()].filter((key) => !named.some((name) => key.startsWith(name)));
 	if (gone.length) await storage.delete(gone);
