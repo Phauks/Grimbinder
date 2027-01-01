@@ -75,6 +75,13 @@ describe('a table sent to the room', () => {
 		expect(on(4)).toEqual({ file: HASH });
 	});
 
+	it('keeps which pictures are upside down in their file', () => {
+		const pictures = [true, 'yes'].map((over) => ({ file: HASH, over }));
+		const pile = pictures.map((picture) => ({ front: { picture } }));
+		const [kept] = read([{ ...piece, pile }])!.pieces;
+		expect(kept.pile.map(({ front }) => front.picture?.over)).toEqual([true, undefined]);
+	});
+
 	it('shows no square of a sheet too large for the picture check to make out', () => {
 		const square = { columns: 4, rows: 2, at: 0 };
 		const [{ pile }] = read([

@@ -8,12 +8,13 @@
 		PIECE_SHAPES,
 		type PieceShape
 	} from '#lib/core/open-table/pieces.ts';
+	import { DIE_SIDES, type DieSides } from '#lib/core/open-table/live-parts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import ColourSwatches from '#lib/ui/primitives/ColourSwatches.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 
 	/** A new piece for the open table, its words, its colour and how many, or a deck of cards. */
@@ -28,13 +29,21 @@
 	let words = $state('');
 	let colour = $state<string>(PIECE_COLOURS[0].colour);
 	let count = $state(1);
+	let sides = $state<number>(6);
 
-	/** Boards and bags are added one at a time, and a deck is what it is. */
-	const many = $derived(shape !== 'deck' && canHold(shape));
+	/** Cards, tokens and dice; the rest are added one at a time. */
+	const many = $derived(shape === 'die' || (shape !== 'deck' && canHold(shape)));
 
 	function add() {
 		if (shape === 'deck') onadd('deck');
-		else onadd({ shape, words: words.trim(), colour, count: many ? count : 1 });
+		else
+			onadd({
+				shape,
+				words: words.trim(),
+				colour,
+				count: many ? count : 1,
+				...(shape === 'die' ? { sides: sides as DieSides } : {})
+			});
 		words = '';
 		open = false;
 	}
@@ -48,17 +57,27 @@
 			add();
 		}}
 	>
-		<ChoiceGroup
-			label={t('open-table.shape')}
-			hideLabel
-			layout="joined"
-			value={shape}
-			options={([...PIECE_SHAPES, 'deck'] as const).map((value) => ({
-				value,
-				label: t(`open-table.shape.${value}`)
-			}))}
-			onChange={(value) => (shape = value)}
-		/>
+		<div class="what">
+			<Select
+				label={t('open-table.shape')}
+				value={shape}
+				options={([...PIECE_SHAPES, 'deck'] as const).map((value) => ({
+					value,
+					label: t(`open-table.shape.${value}`)
+				}))}
+				onChange={(value) => (shape = value)}
+				testid="open-table-shape"
+			/>
+			<NumberSelect
+				label={t('open-table.sides')}
+				bind:value={sides}
+				max={20}
+				values={DIE_SIDES}
+				format={(n) => (n === 2 ? t('open-table.coin') : String(n))}
+				disabled={shape !== 'die'}
+				testid="open-table-sides"
+			/>
+		</div>
 		<TextField
 			label={t('open-table.words')}
 			value={shape === 'deck' ? t('open-table.deckText') : words}
@@ -97,6 +116,11 @@
 </BottomSheet>
 
 <style>
+	.what {
+		display: grid;
+		grid-template-columns: 2fr 1fr;
+		gap: var(--space-3);
+	}
 	.form {
 		display: grid;
 		gap: var(--space-3);

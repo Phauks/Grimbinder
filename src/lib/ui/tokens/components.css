@@ -317,6 +317,10 @@
 		var(--surface-raised) 0 6%,
 		color-mix(in srgb, var(--accent) 35%, var(--surface-raised)) 6% 12%
 	);
+	/* On a piece in its own ink: a die's outline and its edges, and an end of a counter pointed at. */
+	--piece-edge: color-mix(in srgb, currentColor 45%, transparent);
+	--piece-edge-inside: color-mix(in srgb, currentColor 30%, transparent);
+	--piece-hover: color-mix(in srgb, currentColor 15%, transparent);
 	--piece-shadow: 0 0.1rem 0.35rem rgb(0 0 0 / 60%);
 	--piece-pile-shadow:
 		0.12rem 0.12rem 0 rgb(0 0 0 / 50%), 0.24rem 0.24rem 0 rgb(255 255 255 / 25%),

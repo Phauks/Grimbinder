@@ -6,13 +6,14 @@ import { sizeOfPiece, type FacePicture, type Piece } from '#lib/core/open-table/
 export const [tableRoomOf, setTableRoom] = createContext<() => string | undefined>();
 
 /** The picture as a background, over the whole of what it is on: one square of a sheet, or all. */
-export function pictureStyle({ square }: FacePicture, path: string): string {
+export function pictureStyle({ square, over }: FacePicture, path: string): string {
 	const { columns, rows, at } = square ?? { columns: 1, rows: 1, at: 0 };
 	const share = (index: number, of: number) => (of > 1 ? (index / (of - 1)) * 100 : 0);
 	return [
 		`background-image: url("${path}")`,
 		`background-size: ${columns * 100}% ${rows * 100}%`,
-		`background-position: ${share(at % columns, columns)}% ${share(Math.floor(at / columns), rows)}%`
+		`background-position: ${share(at % columns, columns)}% ${share(Math.floor(at / columns), rows)}%`,
+		...(over ? ['rotate: 180deg'] : [])
 	].join('; ');
 }
 

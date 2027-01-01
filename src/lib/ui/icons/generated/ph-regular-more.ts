@@ -40,7 +40,7 @@ import ph_corners_out from '~icons/ph/corners-out';
 import ph_cross from '~icons/ph/cross';
 import ph_crown from '~icons/ph/crown';
 import ph_diamond from '~icons/ph/diamond';
-import ph_dice_five from '~icons/ph/dice-five';
+import ph_dice_three from '~icons/ph/dice-three';
 import ph_discord_logo from '~icons/ph/discord-logo';
 import ph_dots_three_circle from '~icons/ph/dots-three-circle';
 import ph_drop from '~icons/ph/drop';
@@ -180,7 +180,7 @@ const icons: IconMap = {
 	'ph:cross': ph_cross,
 	'ph:crown': ph_crown,
 	'ph:diamond': ph_diamond,
-	'ph:dice-five': ph_dice_five,
+	'ph:dice-three': ph_dice_three,
 	'ph:discord-logo': ph_discord_logo,
 	'ph:dots-three-circle': ph_dots_three_circle,
 	'ph:drop': ph_drop,

@@ -78,6 +78,7 @@ addEventListener(
 					saved,
 					send,
 					now: () => performance.now(),
+					time: () => Date.now(),
 					id,
 					random: chance
 				});
