@@ -20,7 +20,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
-	import TalkRow from '#lib/features/voice/talks/TalkRow.svelte';
+	import SeatPeopleRows from './SeatPeopleRows.svelte';
+	import { shownSeat } from '#lib/features/room/followed-view.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
@@ -174,8 +175,8 @@
 		playerTrayPlaces(() => ({ reminders, town: townEl, seats, points, size }))
 	);
 	let held = $state<string>(); // The seat a finger is on, its reminder lines under "While held".
-	/** The seat the room gave this phone; it has a ring on the grim. */
-	const mine = $derived(player?.view?.me.seatId);
+	/** The seat the room gave this phone, or the one it follows; it has a ring on the grim. */
+	const mine = $derived(shownSeat(player?.view));
 	/** The player's own notes on each seat (Trevor, 2026-10-24), shared with the Notes tab. */
 	// Set in an effect, not a derived, so the derived below follows the notes it reads.
 	let book = $state<ReturnType<typeof seatNotes>>();
@@ -417,7 +418,7 @@
 	const label = (seat: PublicSeat) =>
 		seatLabel(seat, {
 			name: nameOf(seat),
-			mine: seat.seatId === mine,
+			mine: seat.seatId === player?.view?.me.seatId,
 			traveller: characterOf(seat.traveller)?.name,
 			revealed: characterOf(seat.revealed)?.name,
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
@@ -650,7 +651,7 @@
 	     it off, the same toggle as the picker below (Trevor, 2026-11-10). Then the note, a row
 	     of its own, so the two never read as one. -->
 	<!-- A players-only game: what the town knows about this seat, marked by the player (plan M55). -->
-	<TalkRow seatId={chosen?.seatId} onsent={() => (open = false)} />
+	<SeatPeopleRows {player} seat={current} {nameOf} onsent={() => (open = false)} />
 	{#if local && current}<LocalSeatRows notesKey={local} seat={current} />{/if}
 	<SeatSheetRow label={t('player.grim.guesses')} testid="seat-guesses">
 		<SeatGuessChips

@@ -337,6 +337,11 @@ export type VoiceServerMessage =
 	 * ones as well, and they are `all` there are: what isn't among them has been deleted.
 	 */
 	| { type: 'voice-chat-kept'; lines: ChatLine[]; all?: true }
+	/**
+	 * To a follower (room-follow.ts): lines the player they follow gets, as they come, or on
+	 * connecting Town's since they follow.
+	 */
+	| { type: 'voice-chat-followed'; lines: ChatLine[] }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([

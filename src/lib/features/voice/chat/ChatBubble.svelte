@@ -42,6 +42,8 @@
 		/** Marked: its actions are open, or a reply quote just came here. */
 		marked: boolean;
 		canReply: boolean;
+		/** Seen by someone following the player: nothing in it can be changed. */
+		readOnly?: boolean;
 		onActions: (line: ChatLine) => void;
 		onReact: (line: ChatLine, anchor: HTMLElement) => void;
 		onToggle: (line: ChatLine, emoji: Reaction, on: boolean) => void;
@@ -80,6 +82,7 @@
 		wide,
 		marked,
 		canReply,
+		readOnly = false,
 		onActions,
 		onReact,
 		onToggle,
@@ -143,7 +146,7 @@
 			disabled: !canReply,
 			onSelect: () => onPin(line)
 		},
-		...(own && !line.card
+		...(own && !line.card && !readOnly
 			? [
 					{
 						value: 'edit',
@@ -160,7 +163,7 @@
 			disabled: !edited,
 			onSelect: () => onHistory(line)
 		},
-		...(own
+		...(own && !readOnly
 			? []
 			: [
 					{
@@ -283,6 +286,7 @@
 					type="button"
 					aria-pressed={mine}
 					title={t('voice.chat.reacted', { emoji, names: intl.list(who.map(nameOf)) })}
+					disabled={readOnly}
 					data-testid="chat-reaction"
 					onclick={() => onToggle(line, emoji, !mine)}
 					><span aria-hidden="true">{emoji}</span><CountBadge count={who.length} plain /></button
@@ -295,6 +299,7 @@
 			<IconButton
 				icon="react"
 				label={t('voice.chat.react')}
+				disabled={readOnly}
 				onclick={(event) => onReact(line, event.currentTarget)}
 			/>
 			{#if canReply}

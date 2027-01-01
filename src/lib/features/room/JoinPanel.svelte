@@ -233,7 +233,7 @@
 	});
 	/** The seat this phone sits in, for tests to read; the screen doesn't say it. */
 	const mySeat = $derived(seats.find((x) => x.seatId === mine)?.seatNumber);
-	const unseated = $derived(inRoom && !!view && seatToPick(view));
+	const unseated = $derived(inRoom && !!view && !view.following && seatToPick(view));
 	$effect(() => onSeatToPick?.(unseated));
 	/** Select seat in the status box, away from the Grim tab (Trevor, 2026-11-16). */
 	const askSeat = $derived(unseated ? selectSeat : undefined);

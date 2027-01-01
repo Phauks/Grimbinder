@@ -118,14 +118,15 @@ export class RoomBlocks {
 	#keep(people: readonly string[]): void {
 		this.#here = people;
 		this.#store();
-		if (this.#room) this.tellRoom(this.#room);
+		if (this.#room) this.tellRoom(this.#room, this.#slow);
 	}
 
 	#store(): void {
-		keep({ code: this.#code, people: [...this.#here], ...(this.#room && { slow: true }) });
+		keep({ code: this.#code, people: [...this.#here], ...(this.#slow && { slow: true }) });
 	}
 
-	/** How to tell a room that asks who is blocked here, as only a slow game's does. */
+	#slow = false;
+	/** How to tell a room that holds back what they write: a slow game's, or one with followers. */
 	#room: ((people: string[]) => boolean) | undefined;
 	/** What it was last told. Nothing yet is the same as nobody. */
 	#told = '';
@@ -134,9 +135,10 @@ export class RoomBlocks {
 	 * Says who is blocked on this device alone; `send` is false when it couldn't. Nobody is only
 	 * said after an unblock: a device that has forgotten its blocks never lifts the room's.
 	 */
-	tellRoom(send: (people: string[]) => boolean): void {
-		const first = !this.#room;
+	tellRoom(send: (people: string[]) => boolean, slow: boolean): void {
+		const first = slow && !this.#slow;
 		this.#room = send;
+		this.#slow = slow;
 		if (first && this.#here.length) this.#store();
 		const people = this.#here.slice(0, MAX_BLOCKS);
 		if (this.#told !== people.join() && send(people)) this.#told = people.join();
