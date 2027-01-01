@@ -2899,14 +2899,24 @@ test('a team member publishes as the team, and manages what it published', async
 		{ id, author: team.username }
 	]);
 
-	// Leaving the team, on the Account page: its items are no longer theirs to change.
-	await page.goto('/account');
-	await page.getByRole('button', { name: `Leave ${team.username}` }).tap();
+	// Account lists the team when opened from a page that hadn't asked for it, as FAQ hasn't
+	// (Library and My items have).
+	await page.goto('/faq');
+	await goTo(page, 'You', 'Profile');
+	await page
+		.getByTestId('profile-account')
+		.getByRole('button', { name: 'Account', exact: true })
+		.tap();
+	const sheet = page.getByRole('dialog', { name: 'Account', exact: true });
+	await expect(sheet.getByText(`You can publish as ${team.username}`)).toBeVisible();
+
+	// Leaving the team there: its items are no longer theirs to change.
+	await sheet.getByRole('button', { name: `Leave ${team.username}` }).tap();
 	await page
 		.getByRole('alertdialog', { name: `Stop working on ${team.username}?` })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(page.getByText(`You publish as ${team.username}`)).toHaveCount(0);
+	await expect(sheet.getByText(`You can publish as ${team.username}`)).toHaveCount(0);
 	expect((await post(page, `/api/workshop/items/${id}/remove`)).status).toBe(404);
 });
 
