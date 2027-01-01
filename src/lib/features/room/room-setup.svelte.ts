@@ -13,17 +13,20 @@ export type Location = 'person' | RoomPlace;
 
 interface RoomSetup {
 	place: Location;
+	/** In person, whether players bring their own devices: kept while Online, which needs them. */
+	ownDevices: boolean;
 	/** Online, a new game seats the people in the room in a random order. */
 	random: boolean;
 }
 
 /** Online until told otherwise: the Room is a place to talk before any game. */
-const DEFAULTS: RoomSetup = { place: 'online', random: true };
+const DEFAULTS: RoomSetup = { place: 'online', ownDevices: true, random: true };
 
 function parse(raw: unknown): RoomSetup {
 	const stored = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 	return {
 		place: LOCATIONS.find((place) => place === stored.place) ?? DEFAULTS.place,
+		ownDevices: stored.ownDevices !== false,
 		random: stored.random !== false
 	};
 }
