@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
+	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { roomHost } from './host.svelte.ts';
 
@@ -21,9 +21,13 @@
 	let asking = $state(false);
 </script>
 
-<Button variant="danger" icon="close" disabled={!host.code} onclick={() => (asking = true)}
-	>{t('room.lobby.close')}</Button
->
+<ActionRow
+	icon="close"
+	label={t('room.lobby.close')}
+	danger
+	disabled={!host.code}
+	onclick={() => (asking = true)}
+/>
 <ConfirmDialog
 	bind:open={asking}
 	title={t('room.lobby.closeTitle')}

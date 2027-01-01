@@ -170,6 +170,7 @@ export const ICON_SLOTS = {
 	print: { label: 'Print', choices: ['ph:printer'] },
 	pasteJson: { label: 'Paste JSON', choices: ['ph:clipboard-text', 'ph:clipboard'] },
 	signOut: { label: 'Sign out', choices: ['ph:sign-out'] },
+	leave: { label: 'Leave', choices: ['ph:sign-out', 'ph:door'], later: true },
 	uploadFile: { label: 'Upload file', choices: ['ph:upload-simple', 'ph:file-arrow-up'] },
 	/** Reads a script from a photo of its printed sheet (plan M54). */
 	photo: { label: 'Take a photo', choices: ['ph:camera-plus', 'ph:camera'] },
