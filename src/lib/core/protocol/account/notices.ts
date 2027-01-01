@@ -85,8 +85,11 @@ export type NewNotice =
 	| { at: number; picture: 'held' | 'removed'; item?: string; table?: true; rule?: ReportRule }
 	/** A group they were in that an admin deleted, never why or whose fault. */
 	| { at: number; closedGroup: string }
-	/** An event they suggested, by its name; `added` is its id once it is on the Events page. */
-	| { at: number; event: string; added?: string };
+	/**
+	 * An event they suggested, by its name; `added` is its id once it is on the Events page, and
+	 * `edited` its id when an admin changed it and they are asked to approve that.
+	 */
+	| { at: number; event: string; added?: string; edited?: string };
 export type AccountNotice = NewNotice & { id: number };
 
 /** `POST` with `{ id }`: they read the notice, and it goes. */

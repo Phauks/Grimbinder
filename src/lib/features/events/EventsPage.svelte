@@ -47,6 +47,20 @@
 	);
 	/** Beside the list something is always open: the next one, until another is chosen. */
 	const event = $derived(id ? events.find(id) : wide ? (found[0] ?? events.waiting[0]) : undefined);
+	/** An admin is told who suggested each, and anyone else has only their own here. */
+	const isMine = (event: ListedEvent) =>
+		isWaiting(event) && (!account.admin || event.by === account.user?.username);
+	/** Those whose turn it is to act, and those that wait for somebody else's yes. */
+	const turns = $derived(
+		Map.groupBy(events.waiting, (event) =>
+			event.edited ? (isMine(event) ? 'approve' : 'unapproved') : 'check'
+		)
+	);
+	const TURNS = $derived([
+		['approve', t('events.toApprove')],
+		['check', t(account.admin ? 'events.toCheck' : 'events.yours')],
+		['unapproved', t('events.unapproved')]
+	] as const);
 	/** It has the page to itself. */
 	const alone = $derived(!wide && id !== undefined);
 
@@ -85,6 +99,8 @@
 			await events.add(event);
 			await goto(resolve('/events/[id]', { id }), { replaceState: true });
 		}, t('events.failedAdd'));
+	const approve = (event: WaitingEvent) =>
+		act(() => events.approve(event), t('events.failedApprove'));
 	const remove = ({ id }: ListedEvent) =>
 		act(async () => {
 			await events.remove(id);
@@ -153,6 +169,10 @@
 	);
 </script>
 
+<svelte:head>
+	{#if id && event}<title>{event.name}</title>{/if}
+</svelte:head>
+
 {#snippet toolbar()}
 	<SearchField
 		label={t('events.search')}
@@ -209,8 +229,12 @@
 			<Button variant="quiet" disabled={busy} onclick={() => void write(event)}
 				>{t('events.edit')}</Button
 			>
-			{#if account.admin && isWaiting(event)}
-				<Button disabled={busy} onclick={() => void add(event)}>{t('events.add')}</Button>
+			{#if isWaiting(event) && event.edited && isMine(event)}
+				<Button disabled={busy} onclick={() => void approve(event)}>{t('events.approve')}</Button>
+			{:else if account.admin && isWaiting(event)}
+				<Button disabled={busy || event.edited !== undefined} onclick={() => void add(event)}
+					>{t('events.add')}</Button
+				>
 			{/if}
 		</div>
 	{/if}
@@ -225,14 +249,12 @@
 				{/if}
 			</div>
 		{:else}
-			{#if events.waiting.length}
-				<EventRows
-					label={t(account.admin ? 'events.toCheck' : 'events.yours')}
-					events={events.waiting}
-					current={event?.id}
-					testid="events-waiting"
-				/>
-			{/if}
+			{#each TURNS as [turn, label] (turn)}
+				{@const held = turns.get(turn)}
+				{#if held}
+					<EventRows {label} events={held} current={event?.id} testid="events-{turn}" />
+				{/if}
+			{/each}
 			{#each months as [month, held] (month)}
 				<EventRows label={month} events={held} current={event?.id} />
 			{:else}
@@ -259,6 +281,7 @@
 					<EventDetail
 						{event}
 						admin={account.admin}
+						mine={isMine(event)}
 						named={wide}
 						tools={wide ? toolsAndMore : undefined}
 						{decide}
