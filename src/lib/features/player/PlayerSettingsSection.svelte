@@ -8,8 +8,7 @@
 	import { jinxesOnlyLabel } from './jinxes-only-label.svelte.ts';
 </script>
 
-<!-- Name, picture and laurel are in the Profile, from the button beside Settings' X (Trevor,
-     2026-10-27). -->
+<!-- Name, picture and laurel are in the Profile, under You in the menu (Trevor, 2027-01-01). -->
 
 <!-- Also the eye on the Grim tab, as a note's own (Trevor, 2026-10-26). -->
 <SettingToggle

@@ -47,7 +47,7 @@
 	 * their screen looks. Their seat as others see it stays pinned, at the top on a phone or in
 	 * its own column on a wide screen, with who they are signed in as under it; every laurel,
 	 * colour, motion and word they share is below it. One view for the Profile page and the
-	 * dialog Settings opens over a game (Trevor, 2026-12-18: Profile and Account on one page,
+	 * dialog the menu opens over a game (Trevor, 2026-12-18: Profile and Account on one page,
 	 * the account behind one button, A).
 	 */
 	let {
