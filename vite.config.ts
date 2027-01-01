@@ -18,6 +18,7 @@ import { CHANGE_HISTORY_PATH } from './src/lib/features/about/changelog.ts';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
 import { sentSize } from './scripts/lib/sent-size.ts';
 import { guideTexts } from './guide-texts.ts';
+import { preloadLists } from './preload-lists.ts';
 import { wordingByModule } from './wording-by-module.ts';
 import { svelteNestedFlush } from './svelte-nested-flush.ts';
 import { workerTests } from './worker/testing/vitest-project.ts';
@@ -305,6 +306,7 @@ export default defineConfig({
 		Icons({ compiler: 'svelte' }),
 		wordingByModule(),
 		guideTexts(),
+		preloadLists(),
 		buildNotes(),
 		changeHistory(),
 		ocrFiles(),
