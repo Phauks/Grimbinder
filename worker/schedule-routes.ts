@@ -9,6 +9,7 @@ import {
 	draftWords,
 	MAX_POSTED_GAMES,
 	parseDraft,
+	parseScheduleCoverPath,
 	parseSchedulePath,
 	PUBLIC_VISIBILITY,
 	SCHEDULE_ANSWERS,
@@ -32,6 +33,8 @@ import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { knownTags } from '../src/lib/core/sync/public-games.ts';
 import { normaliseGroupCode } from '../src/lib/core/protocol/groups/groups-protocol.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
+import { isAdmin } from './admins.ts';
+import { coverData, coverFile, coverShown, setCover } from './schedule-cover.ts';
 import { isSuspended, publicPlayRefusal, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
@@ -258,6 +261,8 @@ export async function view(
 				})
 		)
 	).filter((g) => g !== undefined);
+	const game = scheduledGame(env, id);
+	const cover = game ? await coverShown(env, game, record, viewer) : {};
 	const role = roleOf(record, viewer);
 	const postedBy = (await account(env, record.poster)) ?? {
 		id: record.poster,
@@ -267,6 +272,7 @@ export async function view(
 	return {
 		...summary(id, record, host, viewer),
 		about: record.draft.about,
+		...cover,
 		// Kept before the tags changed (2026-12-23): tags this build doesn't know read as none.
 		tags: knownTags(record.draft.tags),
 		players: record.draft.players ?? 'everyone',
@@ -608,7 +614,15 @@ export async function accountSchedule(env: Env, accountId: string): Promise<Sche
 			return record && view(env, id, record, accountId);
 		})
 	);
-	return games.filter((g) => g !== undefined);
+	const found = games.filter((g) => g !== undefined);
+	return Promise.all(
+		found.map(async (game) => {
+			const stub = game.mine && game.cover ? scheduledGame(env, game.id) : undefined;
+			const record = await stub?.get(now);
+			const picture = stub && record && (await coverData(stub, record));
+			return picture ? { ...game, picture } : game;
+		})
+	);
 }
 
 /** Called when an account is deleted: it leaves every game, and the games it posted go. */
@@ -656,15 +670,29 @@ export async function handleSchedule(
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		return json({ games: await readList(env, PUBLIC_LIST, viewer) } satisfies ScheduleListBody);
 	}
+	const covered = parseScheduleCoverPath(path);
+	if (covered) {
+		const game = scheduledGame(env, covered.id);
+		if (method !== 'GET' || !game) return fail(405, 'Method not allowed');
+		return coverFile(request, env, url, game, covered.hash);
+	}
 	const target = parseSchedulePath(path);
 	if (target && !target.action) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		const record = await scheduledGame(env, target.id)?.get(Date.now());
 		if (!record) return fail(404, 'This game is no longer scheduled.');
-		return json(await view(env, target.id, record, viewer));
+		const shown = await view(env, target.id, record, viewer);
+		const admin = shown.cover && auth && (await isAdmin(env, url, auth));
+		return json(admin ? { ...shown, admin: true } : shown);
 	}
 
 	if (!viewer) return fail(401, 'Sign in first.');
+	// A picture is longer than the other changes' bodies.
+	if (target?.action === 'cover' && method === 'POST') {
+		const game = scheduledGame(env, target.id);
+		if (!game) return fail(503, 'Scheduled games aren’t available on this site.');
+		return setCover(request, env, url, target.id, game);
+	}
 	if (path === SCHEDULE_API) {
 		if (method === 'GET') {
 			// One they can't go to leaves their own list, unless they posted it.

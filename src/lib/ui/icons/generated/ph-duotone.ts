@@ -96,6 +96,7 @@ import ph_device_mobile_duotone from '~icons/ph/device-mobile-duotone';
 import ph_device_tablet_duotone from '~icons/ph/device-tablet-duotone';
 import ph_diamond_duotone from '~icons/ph/diamond-duotone';
 import ph_dice_five_duotone from '~icons/ph/dice-five-duotone';
+import ph_dice_three_duotone from '~icons/ph/dice-three-duotone';
 import ph_discord_logo_duotone from '~icons/ph/discord-logo-duotone';
 import ph_door_duotone from '~icons/ph/door-duotone';
 import ph_door_open_duotone from '~icons/ph/door-open-duotone';
@@ -434,6 +435,7 @@ const icons: IconMap = {
 	'ph:device-tablet-duotone': ph_device_tablet_duotone,
 	'ph:diamond-duotone': ph_diamond_duotone,
 	'ph:dice-five-duotone': ph_dice_five_duotone,
+	'ph:dice-three-duotone': ph_dice_three_duotone,
 	'ph:discord-logo-duotone': ph_discord_logo_duotone,
 	'ph:door-duotone': ph_door_duotone,
 	'ph:door-open-duotone': ph_door_open_duotone,

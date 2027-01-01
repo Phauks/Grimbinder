@@ -151,6 +151,8 @@ export const ICON_SLOTS = {
 	forward: { label: 'Forward', choices: ['ph:caret-right', 'ph:arrow-right'] },
 	check: { label: 'Selected', choices: ['ph:check'] },
 	random: { label: 'Random selection', choices: ['ph:shuffle', 'ph:dice-five'] },
+	/** The dice of the open table. */
+	roll: { label: 'Roll', choices: ['ph:dice-five', 'ph:dice-three'] },
 	/** Deal at random on the Draw page: the bag split out to the seats, not the shuffle of Random selection (Trevor, 2026-10-29). */
 	deal: { label: 'Deal at random', choices: ['ph:arrows-split', 'ph:cards'] },
 	/** Takes a card of the open table into your hand. */

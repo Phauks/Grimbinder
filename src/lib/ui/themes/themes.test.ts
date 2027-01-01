@@ -9,10 +9,10 @@ import {
 } from '#lib/core/themes/contrast.ts';
 import { daylight } from './daylight/theme.ts';
 import { grimoire } from './grimoire/theme.ts';
-import { BOOK_LOOKS } from './ledger/look-ids.ts';
 import { lookOf } from './ledger/theme.ts';
 import { THEMES } from './registry.ts';
 import type { Theme } from './types.ts';
+import { BOOK_LOOKS } from '#lib/core/themes/book-looks.ts';
 import { FIXED_COLORS } from '#lib/core/themes/team-colors.ts';
 import { EDGE_PAIRS } from '#lib/core/themes/tokens.test-support.ts';
 import { SEMANTIC_TOKENS, TEXT_PAIRS } from '#lib/core/themes/tokens.ts';
@@ -34,7 +34,7 @@ describe.each(BOOK_LOOKS)("the book's look %s", (id) => {
 	it.each(['--book-tab-1', '--book-tab-2', '--book-tab-3', '--book-tab-on-cover'])(
 		"its ribbons' words can be read on %s",
 		(tab) =>
-			expect(contrastRatio(at(book, '--book-tab-ink'), at(book, tab))).toBeGreaterThanOrEqual(4.5)
+			expect(contrastRatio(at(book, `${tab}-ink`), at(book, tab))).toBeGreaterThanOrEqual(4.5)
 	);
 
 	it.each(['--book-tab-on-cover', '--book-tab-2', '--book-tab-3'])(

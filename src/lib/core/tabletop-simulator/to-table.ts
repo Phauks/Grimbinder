@@ -11,12 +11,14 @@
  */
 import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import {
+	facesOf,
 	MAX_PIECES,
 	MAX_PILE,
 	MAX_SQUARES,
 	MAX_TABLE_SIZE,
 	MAX_WORDS,
 	TABLE_SIZE,
+	turnsRound,
 	type BagItem,
 	type FacePicture,
 	type Piece,
@@ -24,7 +26,8 @@ import {
 	type PieceSides,
 	type Size
 } from '../open-table/pieces.ts';
-import { headingOf, liesDown, placeIn, quarterOf, seenFromFar } from './lying.ts';
+import { liveOf } from './dice.ts';
+import { headingOf, liesDown, placeIn, quarterOf, seenFromFar, transformOf } from './lying.ts';
 import {
 	CARDS,
 	DECKS,
@@ -79,9 +82,14 @@ const FLAT = new Set([
 	'Figurine_Custom'
 ]);
 const BAGS = new Set(['Bag', 'Custom_Model_Bag', 'Infinite_Bag', 'Custom_Model_Infinite_Bag']);
+/** What one of these is in its units at a scale of 1, going by how near makers put them. */
+const LIVE_SIZE = {
+	die: { width: 0.8, height: 0.8 },
+	counter: { width: 2.6, height: 1.3 },
+	clock: { width: 3.2, height: 1.5 }
+} as const;
 /** Zones, text and scenery: nothing anyone picks up. */
-const NOT_PIECES =
-	/Trigger$|^3DText$|^Custom_Assetbundle|^Custom_PDF$|^Tablet$|^Digital_Clock$|^Counter$|Table|^Notecard$/;
+const NOT_PIECES = /Trigger$|^3DText$|^Custom_Assetbundle|^Custom_PDF$|^Tablet$|Table|^Notecard$/;
 
 const number = (value: unknown, otherwise = 0): number =>
 	typeof value === 'number' && Number.isFinite(value) ? value : otherwise;
@@ -94,6 +102,23 @@ function colourOf(piece: Json): string {
 			.toString(16)
 			.padStart(2, '0');
 	return `#${part(tint.r)}${part(tint.g)}${part(tint.b)}`;
+}
+
+/** A die, a counter or a clock as a piece without its place; none for anything else. */
+export function liveItem(piece: Json): BagItem | undefined {
+	const from = transformOf(piece);
+	const live = liveOf(piece, placeIn(from, 'rot', 0));
+	if (!live) return undefined;
+	const wide = (Math.abs(number(from.scaleX, 1)) || 1) * UNIT;
+	const { width, height } = LIVE_SIZE[live.shape];
+	// Never too small to read, and as wide for its height as it is.
+	const scale = Math.max(wide, LEAST / height);
+	const size = {
+		width: Math.min(width * scale, TABLE_SIZE.width),
+		height: Math.min(height * scale, TABLE_SIZE.height)
+	};
+	const face: PieceFace = { ...named(piece.Nickname), colour: colourOf(piece) };
+	return { ...live, size, pile: [{ front: face, back: face }] };
 }
 
 /** What its own scripts call it. */
@@ -236,6 +261,9 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 		};
 	}
 
+	const live = liveItem(piece);
+	if (live) return { ...live, ...own };
+
 	if (!kind || NOT_PIECES.test(kind)) return undefined;
 	const face: PieceFace = { ...named(piece.Nickname), colour: colourOf(piece) };
 	return {
@@ -246,8 +274,12 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 	};
 }
 
-/** Whether it has a picture, so it is kept before a plain one when there are too many. */
-const pictured = ({ pile, shape }: Item) => shape === 'bag' || !!pile[0].front.picture;
+/**
+ * Whether there is something to see or use on it, so it is kept before a plain one when there are
+ * too many, and where a plain one is scenery.
+ */
+const wanted = ({ pile, shape }: Item) =>
+	['bag', 'die', 'counter', 'clock'].includes(shape) || !!pile[0].front.picture;
 
 /** The table in this JSON, laid out; its pictures are still links (`withPictures`). */
 export function layTable(json: Json, name: string): TableLayout {
@@ -261,7 +293,7 @@ export function layTable(json: Json, name: string): TableLayout {
 		if (Math.abs(x) > half.x || Math.abs(z) > half.z) return [];
 		const item = itemOf(piece);
 		// A plain piece that can't be picked up is part of the furniture.
-		if (!item || (piece.Locked === true && !pictured(item))) return [];
+		if (!item || (piece.Locked === true && !wanted(item))) return [];
 		return [
 			{
 				piece,
@@ -274,8 +306,8 @@ export function layTable(json: Json, name: string): TableLayout {
 		];
 	});
 	const kept = [
-		...found.filter(({ item }) => pictured(item)),
-		...found.filter(({ item }) => !pictured(item))
+		...found.filter(({ item }) => wanted(item)),
+		...found.filter(({ item }) => !wanted(item))
 	].slice(0, MAX_PIECES);
 
 	const span = (values: number[]) => ({
@@ -306,16 +338,16 @@ export function layTable(json: Json, name: string): TableLayout {
 			x: place(origin.x + x * UNIT, size.width),
 			y: place(origin.y - z * UNIT, size.height),
 			z: at + 1,
-			// A bag looks the same from every side, so its count and name stay the right way up.
-			turn: item.shape === 'bag' ? 0 : quarterOf(heading, far),
+			// What looks the same from every side stays the right way up, for what is written on it.
+			turn: turnsRound(item.shape) ? quarterOf(heading, far) : 0,
 			...(piece.Locked === true ? { locked: true as const } : {})
 		}));
 	const pieceCount = all.filter((piece) => !NOT_PIECES.test(String(piece.Name ?? ''))).length;
 	return { name, size, pieces, leftOut: Math.max(0, pieceCount - pieces.length), origin, far };
 }
 
-const sidesOf = ({ pieces }: TableLayout): PieceSides[] =>
-	pieces.flatMap(({ pile, inside }) => [...pile, ...(inside ?? []).flatMap((item) => item.pile)]);
+const allFaces = ({ pieces }: TableLayout): PieceFace[] =>
+	pieces.flatMap((piece) => [piece, ...(piece.inside ?? [])].flatMap(facesOf));
 
 /** A picture to copy to the room: a whole one, or the part of a large sheet some cards are on. */
 export interface PictureCopy {
@@ -367,14 +399,13 @@ function copyOf({ file: link, square }: FacePicture): {
 /** Everything to copy, each once, what is on the most pieces first. */
 export function pictureCopies(layout: TableLayout): PictureCopy[] {
 	const uses = new Map<string, { copy: PictureCopy; count: number }>();
-	for (const { front, back } of sidesOf(layout))
-		for (const { picture } of [front, back]) {
-			if (!picture) continue;
-			const { copy } = copyOf(picture);
-			const use = uses.get(copy.key);
-			if (use) use.count++;
-			else uses.set(copy.key, { copy, count: 1 });
-		}
+	for (const { picture } of allFaces(layout)) {
+		if (!picture) continue;
+		const { copy } = copyOf(picture);
+		const use = uses.get(copy.key);
+		if (use) use.count++;
+		else uses.set(copy.key, { copy, count: 1 });
+	}
 	return [...uses.values()].sort((a, b) => b.count - a.count).map(({ copy }) => copy);
 }
 
@@ -392,10 +423,17 @@ export function withPictures(
 		const there = pictures.get(copy.key);
 		// Without its picture its words show, on the colour a piece with none has.
 		if (!there) return { colour: NO_PICTURE_COLOUR, ...rest };
-		return { ...rest, picture: { file: there.file, ...(square ? { square } : {}) } };
+		const over = picture.over ? { over: picture.over } : {};
+		return { ...rest, picture: { file: there.file, ...(square ? { square } : {}), ...over } };
 	};
-	const finish = <T extends { pile: PieceSides[]; size?: LaidSize }>(item: T) => {
-		const { size, pile, ...rest } = item;
+	/** A die's own colour shows where a side's picture isn't there. */
+	const dieFace = ({ colour: _colour, ...side }: PieceFace): PieceFace => {
+		const { colour: _plain, ...made } = face(side);
+		void [_colour, _plain];
+		return made;
+	};
+	const finish = <T extends Pick<Piece, 'pile' | 'die'> & { size?: LaidSize }>(item: T) => {
+		const { size, pile, die, ...rest } = item;
 		// Only a piece with a whole picture takes its shape from it.
 		const link = pile[0].front.picture?.file;
 		const ratio = (link !== undefined && pictures.get(link)?.ratio) || 1;
@@ -403,6 +441,7 @@ export function withPictures(
 		return {
 			...rest,
 			...(size ? { size: { width: size.width, height: Math.max(height!, LEAST) } } : {}),
+			...(die ? { die: die.faces ? { ...die, faces: die.faces.map(dieFace) } : die } : {}),
 			pile: pile.map((sides) => ({ ...sides, front: face(sides.front), back: face(sides.back) }))
 		};
 	};

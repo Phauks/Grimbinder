@@ -96,6 +96,7 @@ import ph_device_mobile_bold from '~icons/ph/device-mobile-bold';
 import ph_device_tablet_bold from '~icons/ph/device-tablet-bold';
 import ph_diamond_bold from '~icons/ph/diamond-bold';
 import ph_dice_five_bold from '~icons/ph/dice-five-bold';
+import ph_dice_three_bold from '~icons/ph/dice-three-bold';
 import ph_discord_logo_bold from '~icons/ph/discord-logo-bold';
 import ph_door_bold from '~icons/ph/door-bold';
 import ph_door_open_bold from '~icons/ph/door-open-bold';
@@ -434,6 +435,7 @@ const icons: IconMap = {
 	'ph:device-tablet-bold': ph_device_tablet_bold,
 	'ph:diamond-bold': ph_diamond_bold,
 	'ph:dice-five-bold': ph_dice_five_bold,
+	'ph:dice-three-bold': ph_dice_three_bold,
 	'ph:discord-logo-bold': ph_discord_logo_bold,
 	'ph:door-bold': ph_door_bold,
 	'ph:door-open-bold': ph_door_open_bold,

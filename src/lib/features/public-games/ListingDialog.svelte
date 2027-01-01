@@ -32,7 +32,7 @@
 
 	/**
 	 * The Storyteller's public listing: what strangers read about the game in Public games. From
-	 * New game it is kept for the game about to start; in a game (`inGame`, More > Session) it
+	 * New game it is kept for the game about to start; in a game (`inGame`, the Call view) it
 	 * also lists the room, or takes it off the list. Seats are the game's own, never set here.
 	 */
 	let {

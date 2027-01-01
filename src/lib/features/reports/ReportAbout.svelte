@@ -26,7 +26,8 @@
 		group: 'groups',
 		item: 'library',
 		post: 'forum',
-		event: 'events'
+		event: 'events',
+		scheduled: 'timer'
 	};
 	const about = $derived(report.about);
 	const name = $derived(subjectName(report));

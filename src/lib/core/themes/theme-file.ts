@@ -6,12 +6,21 @@
  *
  *     { "kind": "theme", "format": 1, "id": "harbour", "name": "Harbour",
  *       "colors": { "background": "#0c1a22", "text": "#e6eef0", … },
- *       "font": "andika", "icons": "ph-bold", "buttons": "pill" }
+ *       "font": "andika", "icons": "ph-bold", "buttons": "pill",
+ *       "book": { "look": "midnight", "cover": "#123a4c" } }
  *
  * Every colour in `THEME_COLORS` is named. A theme whose text can't be read is refused, before
  * it is published and when it is added.
  */
 import { isObject } from '#lib/core/data/validate.ts';
+import {
+	BOOK_COLORS,
+	DEFAULT_BOOK_LOOK,
+	isBookLook,
+	knownBookColors,
+	type ThemeBook
+} from './book-looks.ts';
+import { bookClashes } from './book-styles.ts';
 import {
 	THEME_COLORS,
 	themeClashes,
@@ -41,6 +50,8 @@ export interface ThemeFile extends Partial<Record<StylePart, string>> {
 	font?: string;
 	/** One of the app's icon weights, by its id; a build without it uses its own. */
 	icons?: string;
+	/** The look of the book in a game and the leather round it (M241); people's own without one. */
+	book?: ThemeBook;
 }
 
 /** Why a file isn't a theme this app can use. */
@@ -67,6 +78,12 @@ const COLOR_NAMES = Object.keys(THEME_COLORS) as ThemeColorName[];
 export function isThemeFile(json: unknown): boolean {
 	return isObject(json) && json.kind === THEME_KIND;
 }
+
+/** What can't be read on a theme's book. */
+export const clashesOf = (book: ThemeBook | undefined): ThemeClash[] =>
+	book
+		? bookClashes(isBookLook(book.look) ? book.look : DEFAULT_BOOK_LOOK, knownBookColors(book))
+		: [];
 
 /** A theme file, cleaned up (anything it doesn't know is left out), or what is wrong with it. */
 export function readThemeFile(raw: unknown): ThemeRead {
@@ -110,6 +127,17 @@ export function readThemeFile(raw: unknown): ThemeRead {
 		}
 		theme[field] = value;
 	}
-	const clashes = themeClashes(theme.colors);
+	if (raw.book !== undefined) {
+		const book = isObject(raw.book) ? raw.book : {};
+		if (book.look !== undefined && (typeof book.look !== 'string' || !ID.test(book.look)))
+			return { ok: false, problem: 'bad-choice', where: 'book.look' };
+		for (const color of BOOK_COLORS) {
+			const value = book[color];
+			if (value !== undefined && (typeof value !== 'string' || !HEX.test(value)))
+				return { ok: false, problem: 'bad-color', where: `book.${color}` };
+		}
+		theme.book = { ...(book.look !== undefined && { look: book.look }), ...knownBookColors(book) };
+	}
+	const clashes = [...themeClashes(theme.colors), ...clashesOf(theme.book)];
 	return clashes.length ? { ok: false, problem: 'low-contrast', clashes } : { ok: true, theme };
 }

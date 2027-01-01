@@ -15,7 +15,7 @@
 		type ColorToken
 	} from '#lib/ui/themes/colors.ts';
 	import { allThemes, themeById } from '#lib/ui/themes/library-themes.svelte.ts';
-	import SaveThemeDialog from '#lib/features/themes/SaveThemeDialog.svelte';
+	import SaveThemeRow from '#lib/features/themes/SaveThemeRow.svelte';
 	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
@@ -38,12 +38,6 @@
 	const colors = $derived(preferences.current.colors);
 	const groups = Object.entries(COLOR_GROUPS) as [ColorGroup, readonly ColorToken[]][];
 	const name = (token: ColorToken) => t(`settings.color.${token.slice(2)}` as PlainMessageKey);
-
-	let saving = $state(false);
-	/** Something here is the person's own, so there is a theme to save. */
-	const changed = $derived(
-		Object.keys(colors).length > 0 || Object.keys(preferences.current.styles).length > 0
-	);
 
 	/** Picks a style; the theme's own is no change to it. */
 	function setStyle(part: StylePart, value: string) {
@@ -100,16 +94,7 @@
 		<Button icon="search" onclick={() => openSearch('theme')}>{t('themes.find')}</Button>
 	{/snippet}
 </SettingRow>
-<!-- What is changed below, kept as a theme in the Library, from where it can be shared
-     (Trevor, 2026-12-22). In place but disabled until one is changed. -->
-<SettingRow label={t('themes.yours')}>
-	{#snippet control()}
-		<Button icon="appearance" disabled={!changed} onclick={() => (saving = true)}>
-			{t('themes.save')}
-		</Button>
-	{/snippet}
-</SettingRow>
-<SaveThemeDialog bind:open={saving} />
+<SaveThemeRow />
 {#if flat}
 	<SettingHeading title={t('themes.styles')} />
 	{@render styles()}

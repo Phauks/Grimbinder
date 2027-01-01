@@ -59,6 +59,8 @@ export interface GameRecord extends StoredGame {
 	cohosts?: string[];
 	/** The accounts its poster showed the place to; missing from an older data Worker. */
 	shown?: string[];
+	/** Its cover picture, and whether the check passed it (plan M240), likewise. */
+	cover?: { hash: string; passed: boolean };
 }
 
 /** Whether the poster picks who sees the place: from the first time the game is public, for good. */
@@ -71,6 +73,13 @@ export interface DueReminders {
 	at: number;
 	people: string[];
 	next: number | null;
+}
+
+/** A cover picture as kept: the hash of its bytes names it. */
+export interface Cover {
+	hash: string;
+	type: string;
+	bytes: ArrayBuffer;
 }
 
 export class ScheduledGame extends DurableObject {
@@ -112,6 +121,13 @@ export class ScheduledGame extends DurableObject {
 			CREATE TABLE IF NOT EXISTS shown (id TEXT PRIMARY KEY);
 			-- The groups whose members were told of it (plan M242), so none hears twice.
 			CREATE TABLE IF NOT EXISTS told (code TEXT PRIMARY KEY);
+			-- The cover picture, here so that it goes whenever the game does (plan M240).
+			CREATE TABLE IF NOT EXISTS cover (
+				hash TEXT NOT NULL,
+				type TEXT NOT NULL,
+				bytes BLOB NOT NULL,
+				passed INTEGER NOT NULL DEFAULT 0
+			);
 		`);
 	}
 
@@ -176,6 +192,52 @@ export class ScheduledGame extends DurableObject {
 				this.sql.exec('INSERT OR IGNORE INTO told (code) VALUES (?) RETURNING code', code).toArray()
 					.length > 0
 		);
+	}
+
+	#cover(): { hash: string; passed: boolean } | undefined {
+		const [row] = this.sql
+			.exec<{ hash: string; passed: number }>('SELECT hash, passed FROM cover')
+			.toArray();
+		return row && { hash: row.hash, passed: row.passed === 1 };
+	}
+
+	/** The poster gives the game a cover picture, or takes it out (plan M240). */
+	async setCover(poster: string, picture: Cover | null, now: number): Promise<boolean> {
+		const game = await this.#open(now);
+		if (!game || game.poster !== poster) return false;
+		this.sql.exec('DELETE FROM cover');
+		if (picture) {
+			this.sql.exec(
+				'INSERT INTO cover (hash, type, bytes) VALUES (?, ?, ?)',
+				picture.hash,
+				picture.type,
+				picture.bytes
+			);
+		}
+		return true;
+	}
+
+	/** An admin takes the cover out: answers with whom to tell, undefined with none to take. */
+	async takeCover(now: number): Promise<{ poster: string } | undefined> {
+		const game = await this.#current(now);
+		if (!game || !this.#cover()) return undefined;
+		this.sql.exec('DELETE FROM cover');
+		return { poster: game.poster };
+	}
+
+	async cover(hash: string): Promise<{ type: string; bytes: ArrayBuffer } | undefined> {
+		const [row] = this.sql
+			.exec<{ type: string; bytes: ArrayBuffer }>(
+				'SELECT type, bytes FROM cover WHERE hash = ?',
+				hash
+			)
+			.toArray();
+		return row && { type: row.type, bytes: row.bytes };
+	}
+
+	/** The picture check passed it: everyone who sees the game sees it. */
+	async passCover(hash: string): Promise<void> {
+		this.sql.exec('UPDATE cover SET passed = 1 WHERE hash = ?', hash);
 	}
 
 	/** Everyone told of the game or listing it: going, waiting or answered, once each. */
@@ -261,7 +323,8 @@ export class ScheduledGame extends DurableObject {
 				shown: this.#shown(),
 				maybe: this.#answered('maybe'),
 				declined: this.#answered('declined'),
-				cohosts: this.#cohosts()
+				cohosts: this.#cohosts(),
+				cover: this.#cover()
 			}
 		);
 	}
@@ -320,6 +383,7 @@ export class ScheduledGame extends DurableObject {
 		if (!game || game.poster !== poster) return undefined;
 		const { visibility, name, at } = game.draft;
 		this.#leave(poster);
+		this.sql.exec('DELETE FROM cover');
 		this.sql.exec("DELETE FROM answer WHERE answer = 'declined'");
 		const people = [
 			...this.#people().map((p) => p.id),

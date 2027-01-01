@@ -1,5 +1,6 @@
 /** The kinds that change how things look: art packs, backgrounds, laurels and themes. */
-import { EXAMPLE_COLORS } from '#lib/core/themes/example-colors.ts';
+import { EXAMPLE_BOOK, EXAMPLE_COLORS } from '#lib/core/themes/example-colors.ts';
+import { BOOK_LOOKS, DEFAULT_BOOK_LOOK, type ThemeBook } from '#lib/core/themes/book-looks.ts';
 import { DEFAULT_STYLES, THEME_STYLES } from '#lib/core/themes/styles.ts';
 import {
 	ART_PACK_FORMAT,
@@ -439,6 +440,7 @@ export const LAUREL_MOTION_GUIDE: FileGuide = {
 };
 
 const color = (about: string) => ({ type: 'colour', about });
+const bookColor = (about: string) => ({ ...color(about), optional: true as const });
 
 export const THEME_GUIDE: FileGuide = {
 	about: 'The whole app’s colours, with one of its fonts, icon weights and button styles.',
@@ -487,6 +489,11 @@ export const THEME_GUIDE: FileGuide = {
 					optional: true,
 					about: `How a section’s heading is drawn. Left out, ${DEFAULT_STYLES.headings}.`,
 					values: THEME_STYLES.headings
+				},
+				book: {
+					type: 'object',
+					optional: true,
+					about: 'The book beside a game, and the leather round it. Left out, the first look.'
 				}
 			})
 		),
@@ -515,6 +522,26 @@ export const THEME_GUIDE: FileGuide = {
 				onSheet: color('Words on the sheet.'),
 				onSheetMuted: color('Quieter words on the sheet.')
 			})
+		),
+		one(
+			'book',
+			'The book’s look, and its colours. One left out is the look’s.',
+			rows<ThemeBook>({
+				look: {
+					type: 'text',
+					optional: true,
+					about: `The look to start from. Left out, or unknown, ${DEFAULT_BOOK_LOOK}.`,
+					values: BOOK_LOOKS
+				},
+				cover: bookColor('The leather, and the frame round the game.'),
+				line: bookColor('The line pressed into the leather.'),
+				page: bookColor('The paper.'),
+				ink: bookColor('Words on the page.'),
+				heading: bookColor('Headings on the page.'),
+				ribbon1: bookColor('The first tabs.'),
+				ribbon2: bookColor('The second tabs.'),
+				ribbon3: bookColor('The third tabs.')
+			})
 		)
 	],
 	example: {
@@ -524,6 +551,7 @@ export const THEME_GUIDE: FileGuide = {
 		name: 'Harbour',
 		colors: EXAMPLE_COLORS,
 		font: 'andika',
-		buttons: 'pill'
+		buttons: 'pill',
+		book: EXAMPLE_BOOK
 	}
 };

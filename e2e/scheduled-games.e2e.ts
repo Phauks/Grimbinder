@@ -8,11 +8,16 @@ import { fakePush } from './push.ts';
 // game from Join game's Coming up, people say they're going on its page, someone else can host
 // it, and its host opens it from New game, which gives everyone going a Join.
 
+const PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGMQCVgAQQxwFgA5vAYZJsxGQwAAAABJRU5ErkJggg==',
+	'base64'
+);
+
 /** Schedules a game from Join game's Private tab; its page's address. */
 async function schedule(
 	page: Page,
 	name: string,
-	{ host = 'Me', visibility = [] as string[] } = {}
+	{ host = 'Me', visibility = [] as string[], cover = false } = {}
 ): Promise<string> {
 	await page.goto('/join-game');
 	const form = page.getByTestId('schedule-form');
@@ -20,6 +25,12 @@ async function schedule(
 	// Schedule is off until the page knows this device is signed in.
 	await page.getByTestId('schedule-game').tap();
 	await form.getByLabel('Name').fill(name);
+	if (cover) {
+		await form
+			.getByTestId('schedule-cover-file')
+			.setInputFiles({ name: 'table.png', mimeType: 'image/png', buffer: PNG });
+		await expect(form.getByRole('button', { name: 'Remove cover picture' })).toBeVisible();
+	}
 	// Tomorrow, so it is never near enough to say who is here yet.
 	await form.getByRole('combobox', { name: 'Date' }).tap();
 	await page.getByRole('option', { name: 'Tomorrow', exact: true }).tap();
@@ -207,6 +218,33 @@ test('maybe, can’t go and a co-host who changes it and stops', async ({ browse
 	await expect(row).toHaveCount(0);
 });
 
+test('a cover picture: anyone with the link sees it and may report it', async ({
+	browser,
+	page
+}) => {
+	test.slow();
+	const host = await signedIn(browser, 'cover');
+	const name = unique('Covered night ');
+	const path = await schedule(host.page, name, { cover: true });
+	const cover = host.page.getByTestId('scheduled-cover').getByRole('img');
+	await expect(cover).toHaveJSProperty('complete', true);
+	await expect(cover).not.toHaveJSProperty('naturalWidth', 0);
+
+	// Signed out, the link shows it, with Report in the page's own menu.
+	await page.goto(path);
+	await expect(page.getByTestId('scheduled-cover')).toBeVisible();
+	await (await pageAction(page, 'Report')).tap();
+	await expect(page.getByRole('dialog').getByLabel('Title')).toHaveValue(`${name}: `);
+	await expect(page.getByRole('dialog')).toContainText('The scheduled game');
+
+	// Its poster takes it out again.
+	await (await pageAction(host.page, 'Edit')).tap();
+	const form = host.page.getByTestId('schedule-form');
+	await form.getByRole('button', { name: 'Remove cover picture' }).tap();
+	await host.page.getByRole('button', { name: 'Save', exact: true }).tap();
+	await expect(host.page.getByTestId('scheduled-cover')).toHaveCount(0);
+});
+
 test('going to two games at about the same time asks first', async ({ browser }) => {
 	test.slow();
 	const host = await signedIn(browser, 'double');
@@ -219,10 +257,16 @@ test('going to two games at about the same time asks first', async ({ browser })
 	await player.page.goto(paths[0]);
 	await answers.getByText('Going', { exact: true }).tap();
 	await expect(answers.getByRole('radio', { name: 'Going' })).toBeChecked();
+	// Your own games come late here: an answer waits for them, so it never skips the question.
+	await player.page.route('**/api/scheduled', async (route) => {
+		await new Promise((done) => setTimeout(done, 2000));
+		await route.continue();
+	});
 	await player.page.goto(paths[1]);
 	const dialog = player.page.getByRole('alertdialog', { name: 'Go to both?' });
 	await answers.getByText('Going', { exact: true }).tap();
 	await expect(dialog).toContainText(`You’re also going to ${first} at`);
+	await player.page.unroute('**/api/scheduled');
 	await dialog.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(answers.getByRole('radio', { name: 'Going' })).not.toBeChecked();
 	await answers.getByText('Maybe', { exact: true }).tap();
