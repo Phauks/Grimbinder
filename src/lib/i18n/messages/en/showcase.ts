@@ -99,6 +99,8 @@ export const showcase = {
 	'showcase.callWhereLine': 'On the seats, beside the board or in a row under it.',
 	'showcase.callBlur': 'Blur my background',
 	'showcase.callBlurLine': 'Hide what’s behind you on camera.',
+	'showcase.callCentre': 'Keep my face in the middle',
+	'showcase.callCentreLine': 'Your camera zooms in and follows you as you move.',
 	'showcase.callFloat': 'Call over your other tabs',
 	'showcase.callFloatLine': 'Keep whoever is talking on screen while you use another tab.',
 	'showcase.privateTalks': 'Private talks',
