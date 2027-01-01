@@ -47,7 +47,7 @@ test('Twitch waits to be connected before its chat can do anything', async ({ pa
 	await expect(page.getByText('Twitch isn’t open to everyone yet.')).toBeVisible();
 	await expectWayBack(page);
 	await signIn(page, listedAdmin(testInfo, 35));
-	await goTo(page, 'Social', 'Extensions');
+	await page.goto('/extensions');
 	await page.getByTestId('extensions-list').getByRole('link', { name: 'Twitch' }).tap();
 	await expect(page).toHaveURL(/\/extensions\/twitch$/);
 	const pane = page.getByTestId('extension');
