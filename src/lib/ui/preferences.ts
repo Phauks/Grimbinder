@@ -25,6 +25,7 @@ import {
 	parseTokenAppearance,
 	type TokenAppearance
 } from '#lib/ui/token/token-appearance.ts';
+import { parseSavedReplies } from '#lib/ui/saved-replies.ts';
 import type { Theme } from '#lib/ui/themes/types.ts';
 import { DEFAULT_STYLES, knownStyles, type ThemeStyles } from '#lib/core/themes/styles.ts';
 import { parseColors, type CustomColors } from '#lib/ui/themes/colors.ts';
@@ -203,6 +204,8 @@ export interface Preferences {
 	timerShowTime: boolean;
 	/** Calling the town opens the day's nominations on players' devices too (Trevor, 2026-12-24). */
 	nominationsWithTown: boolean;
+	/** The Storyteller's saved replies (plan M233); null while they are the app's own. */
+	savedReplies: string[] | null;
 	/** What players' phones show beside Setup (Trevor, 2026-10-28). */
 	setupForPlayers: SetupLook;
 	/**
@@ -469,6 +472,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	timerMinutes: 0,
 	timerShowTime: false,
 	nominationsWithTown: false,
+	savedReplies: null,
 	setupForPlayers: 'candles',
 	dayForPlayers: true,
 	coverPin: false,
@@ -611,7 +615,8 @@ export function parsePreferences(raw: unknown): Preferences {
 				: DEFAULT_PREFERENCES.timerPerPlayer,
 		timerMinutes: timerMinutesOf(input.timerMinutes),
 		timerShowTime: input.timerShowTime === true,
-		nominationsWithTown: input.nominationsWithTown === true
+		nominationsWithTown: input.nominationsWithTown === true,
+		savedReplies: parseSavedReplies(input.savedReplies)
 	};
 }
 
