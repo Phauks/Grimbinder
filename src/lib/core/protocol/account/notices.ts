@@ -58,6 +58,8 @@ export type NewNotice =
 			support?: true;
 			/** With a gift: how many months of Pro it is. */
 			months?: number;
+			/** With a gift: what the friend wrote with it. */
+			message?: string;
 			/** With `give-pro`: from a code they used, whose Pro waited until now. */
 			fromCode?: true;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */

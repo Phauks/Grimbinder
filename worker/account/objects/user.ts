@@ -30,10 +30,9 @@ import {
 } from '../../../src/lib/core/protocol/account/account-files.ts';
 import type { AccountEnv } from '../objects.ts';
 import {
-	putBackDocs,
+	putBackParts,
 	putBackProfile,
 	readAccount,
-	readDocs,
 	saveAccount,
 	type AccountSummary
 } from '../../copies/account.ts';
@@ -709,6 +708,11 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return gifts.giftTo(this.sql, id, order);
 	}
 
+	/** When a gift it was given ends; undefined while that one waits. */
+	async giftUntil(id: string): Promise<number | undefined> {
+		return gifts.giftUntil(this.sql, id);
+	}
+
 	async giftsGiven(): Promise<KeptGift[]> {
 		return gifts.giftsGiven(this.sql);
 	}
@@ -776,13 +780,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!this.stored()) putBackProfile(this.sql, copy);
 		await this.directory()?.add(this.accountId());
 		this.sql.exec('INSERT OR IGNORE INTO listed (id) VALUES (1)');
-		let count = 0;
-		// Broken off halfway, it is safe to run again: what is back already is left alone.
-		for (let part = 0; part < copy.parts; part++) {
-			const docs = await readDocs(copies, folder, part);
-			count += putBackDocs(this.sql, copy, docs, replace, Date.now());
-		}
-		return count;
+		return putBackParts(this.sql, copies, folder, copy, replace);
 	}
 
 	/** Deletes the user and everything stored for them. Returns the email and name to release. */

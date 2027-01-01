@@ -43,7 +43,10 @@ export async function withGiverNames<T extends FromFriends>(env: Env, user: T): 
 	const names = await giftNames(env, user.id, ids);
 	const named = <G extends object>(it: G): G => {
 		const id = from(it);
-		return id === undefined ? it : { ...it, from: names.get(id)! };
+		if (id === undefined) return it;
+		const name = names.get(id)!;
+		// What they wrote goes with their name.
+		return { ...it, from: name, ...(!name && 'message' in it && { message: undefined }) };
 	};
 	return {
 		...user,

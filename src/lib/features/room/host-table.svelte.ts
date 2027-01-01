@@ -6,6 +6,7 @@ import { seatChanges } from '#lib/core/sync/room-seating.ts';
 import { scriptToSend } from '#lib/core/sync/room.ts';
 import { seatRoles } from '#lib/core/sync/seat-roles.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
+import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { drawnLayout, parseSeatLayout, spotsPlaced } from '#lib/ui/seating/seat-layout.ts';
 import { BoardLook } from './board-look.svelte.ts';
@@ -55,6 +56,7 @@ export class HostTable {
 		const host = this.#host;
 		this.#stopWatching?.();
 		this.game = game;
+		gameSettings.hosted = game.game.gameId;
 		this.#stopWatching = $effect.root(() => {
 			// The whole grimoire, for Grim view while anyone has it, an admin or a transfer.
 			$effect(() => host.grimoire.follow(game, notes));
@@ -244,6 +246,7 @@ export class HostTable {
 	/** Lets go of the game, so the room is never told of it again. */
 	clear(): void {
 		this.#stopWatching?.();
+		gameSettings.hosted = undefined;
 		this.game = this.#published = this.published = this.#script = this.#roles = undefined;
 		this.#ended = this.#result = this.ended = this.#following = undefined;
 	}

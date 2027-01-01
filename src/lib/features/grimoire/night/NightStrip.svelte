@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import { bookLook } from '#lib/ui/layout/book-look.svelte.ts';
+	import { setOverlayLook } from '#lib/ui/primitives/overlay-look.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { rise } from '#lib/ui/motion.ts';
@@ -63,6 +65,9 @@
 		attack
 	}: Props = $props();
 
+	// A leaf of the book beside the board (Trevor, 2027-01-01).
+	const look = bookLook();
+	setOverlayLook(() => look.current);
 	const game = $derived(grimoire.game);
 	const step = $derived(steps[index]);
 	const holders = $derived(step ? stepHolders(game, step, grimoire.open.characters) : []);
@@ -98,6 +103,8 @@
      walk-through starts or ends, not only inside this component. -->
 <section
 	class="strip"
+	{...look.current}
+	data-frame="leaf"
 	aria-label="Night walk-through"
 	data-testid="night-strip"
 	data-walk
@@ -210,9 +217,6 @@
 		height: var(--strip-h);
 		box-sizing: border-box;
 		padding: var(--space-1);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		background: var(--surface-raised);
 	}
 	/* Previous and Next are the big targets down each side, under the Stop corner. */
 	.strip > :global(button:not(.step)) {

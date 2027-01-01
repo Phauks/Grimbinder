@@ -44,16 +44,22 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-		padding: var(--space-1) var(--space-2);
+		padding: var(--space-1) calc(0.75 * var(--u));
 		/* Its actions drop their icons when the strip is narrow (DealCheckBar). */
 		container: bank-ask / inline-size;
 		border-start-start-radius: inherit;
 		border-end-start-radius: inherit;
-		/* Opaque, so the tokens under it don't show through. */
+	}
+	/* Its answers are filled, so no words sit on the grain. */
+	.ask :global(:is(.chip, .button):not([aria-pressed='true'], [data-variant='accent'])) {
 		background: var(--surface);
 	}
-	/* The strip's captions and handle bar go while it asks: its question is on that edge. */
-	:global([data-tray]:has([data-bank-ask]) :is(.caption, .grab)) {
+	.ask :global(:is(.chip, .button):not([aria-pressed='true'], [data-variant='accent']):hover) {
+		background: var(--surface-selected);
+	}
+	/* The strip's tokens, captions and handle bar go while it asks: its question is on that edge,
+	   and the tray's leather shows behind its answers. */
+	:global([data-tray]:has([data-bank-ask]) :is(.row, .caption, .grab, .bar)) {
 		visibility: hidden;
 	}
 	/* On the strip's top edge, as its captions are; one line, so nothing moves (no reflow). */
@@ -71,9 +77,10 @@
 		margin: 0;
 		padding: 0 var(--space-2);
 		overflow: hidden;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-full);
-		background: var(--surface-raised);
+		border: 1px solid var(--label-edge);
+		border-radius: calc(0.15 * var(--u));
+		background: var(--label-paper);
+		color: var(--label-ink);
 		font-size: 0.8rem;
 		white-space: nowrap;
 		transform: translateY(-50%);

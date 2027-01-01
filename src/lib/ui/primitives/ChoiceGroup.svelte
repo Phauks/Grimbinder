@@ -10,6 +10,8 @@
 	interface Option {
 		value: T;
 		label: string;
+		/** Drawn before its label. */
+		icon?: IconSlot;
 		/** Shown but not choosable, unlike the others. */
 		disabled?: boolean;
 	}
@@ -115,7 +117,9 @@
 			>
 				<RadioGroup.ItemControl />
 				<RadioGroup.ItemText>
-					{#if item}{@render item(option)}{:else}{option.label}{/if}
+					{#if item}{@render item(option)}{:else if option.icon}<span class="with-icon"
+							><Icon name={option.icon} />{option.label}</span
+						>{:else}{option.label}{/if}
 				</RadioGroup.ItemText>
 				{#if layout === 'list'}<span class="tick" class:shown={option.value === value}
 						><Icon name="check" /></span
@@ -207,6 +211,11 @@
 		font-family: var(--font-control);
 		width: 100%;
 	}
+	.with-icon {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
 	/* One pill: the options share their edges, only the outer ends are rounded. */
 	:global([data-scope='radio-group'][data-layout='joined']) .options {
 		display: flex;
@@ -232,6 +241,9 @@
 	:global([data-scope='radio-group'][data-layout='joined'] [data-part='item']:last-child) {
 		border-start-end-radius: var(--radius-full);
 		border-end-end-radius: var(--radius-full);
+	}
+	:global([data-scope='radio-group'][data-layout='joined']) .with-icon {
+		justify-content: center;
 	}
 	/* The chosen option's whole edge shows over its neighbours'. */
 	:global(

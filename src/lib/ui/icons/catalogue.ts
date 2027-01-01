@@ -372,6 +372,8 @@ export const ICON_SLOTS = {
 	siteGithub: { label: 'GitHub', choices: ['ph:github-logo'], later: true },
 	/** The other services the app works with (Trevor, 2026-12-31). */
 	extensions: { label: 'Extensions', choices: ['ph:puzzle-piece', 'ph:plug'] },
+	/** Playing online, not round one table (Trevor, 2027-01-01). */
+	online: { label: 'Online', choices: ['ph:globe-simple', 'ph:globe'], later: true },
 	/** A link to any other site. */
 	website: { label: 'Website', choices: ['ph:globe-simple'], later: true },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

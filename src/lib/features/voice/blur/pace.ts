@@ -1,6 +1,6 @@
 /**
  * How often the person is found in the camera's picture, and how the models are picked
- * (blurred-camera.ts). Finding them is the costly part, so it runs less often than the picture
+ * (blur-step.ts). Finding them is the costly part, so it runs less often than the picture
  * is drawn, and less often still on a device that is slow at it.
  */
 

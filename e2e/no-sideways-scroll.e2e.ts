@@ -29,6 +29,7 @@ const STATIC_ROUTES = [
 	'/contribute',
 	'/achievements',
 	'/use-a-code',
+	'/your-gift',
 	'/credits',
 	'/credits/pictures-and-fonts',
 	'/credits/voice-and-video',

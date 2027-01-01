@@ -5,7 +5,7 @@
  * Leaving them out of the blur is what stops their colours glowing round their outline.
  * Without a mask the whole picture comes out blurred.
  */
-import { chipContext } from './graphics-chip.ts';
+import { chipContext } from '../camera/graphics-chip.ts';
 import { EDGE, SHRINK } from './pace.ts';
 import type { Painter } from './painter.ts';
 

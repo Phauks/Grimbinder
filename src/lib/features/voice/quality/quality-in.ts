@@ -27,5 +27,6 @@ export const qualityIn = (call: VoiceCall | undefined, found: DeviceFound): Qual
 	qualityOf(found, {
 		people: peopleIn(call),
 		call: mostIn(call),
-		blur: callSettings.current.blur
+		blur: callSettings.current.blur,
+		centre: callSettings.current.centre
 	});

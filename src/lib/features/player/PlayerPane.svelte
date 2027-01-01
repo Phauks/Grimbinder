@@ -301,7 +301,7 @@
 					<!-- ☰ as on the Storyteller's board; the Storyteller's player view is a dialog, whose
 					     own X is its way back. -->
 					{#if !inDialog}<GameLead /><GameLogo fixed {night} />{/if}
-					<span class="status">{@render status?.()}</span>
+					<span class="status" data-frame="key">{@render status?.()}</span>
 					{#if room && following && placement && !inDialog}{@render followPill(room, false)}{/if}
 					<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22); the
 					     Storyteller's look at a player's screen has its own on the board. -->

@@ -3,7 +3,7 @@ import type { SeatId } from '#lib/core/model/index.ts';
 import type { NominationOffer } from './room-nomination-vote.ts';
 import { nightInfoMessage } from './room-night-info.ts';
 import type { ClientMessage } from './room-protocol.ts';
-import { agreeStandIn, offerStandIn, STORYTELLER_AWAY_MS } from './room-stand-in.ts';
+import { agreeStandIn, offerStandIn, SLOW_AWAY_MS } from './room-stand-in.ts';
 import { STORYTELLER } from './room-voice.ts';
 import { newRoom, publishTable, type RoomState } from './room.ts';
 import { isSlowNewsPath, slowNews, slowNewsPath } from './slow-news.ts';
@@ -111,7 +111,7 @@ describe('news of a slow game', () => {
 	});
 
 	it('tells of an offer to run the game, and who offered once players agree', () => {
-		const now = STORYTELLER_AWAY_MS;
+		const now = SLOW_AWAY_MS;
 		const away = { ...night(), storytellerLeftAt: 0, standInCopy: 'g1' };
 		const offered = offerStandIn(away, 'dan', true, now);
 		expect(slowNews(away, offered, now)).toEqual([{ to: STORYTELLER, news: 'stand-in' }]);

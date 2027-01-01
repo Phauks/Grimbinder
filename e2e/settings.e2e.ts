@@ -376,6 +376,8 @@ test('settings are one list by topic, with no audience groups or Applies to line
 	await nav.getByRole('button', { name: 'Hosting', exact: true }).tap();
 	await expect(dialog.getByRole('heading', { level: 3 })).toHaveText([
 		'Day timer',
+		// Someone takes over when the Storyteller disappears (plan M232).
+		'Online games',
 		'PIN and locks',
 		'Share',
 		'QR codes'

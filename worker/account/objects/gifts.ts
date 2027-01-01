@@ -22,7 +22,8 @@ export const GIFT_TABLES = `
 		until INTEGER,
 		told INTEGER NOT NULL DEFAULT 0
 	);
-	-- What it paid for: its owner sees these, and can have one back for a while.
+	-- What it paid for: its owner sees these, and can have one back for a while. The account is
+	-- '@open' for one behind a link (worker/payments/open-gifts.ts).
 	CREATE TABLE IF NOT EXISTS gift_given (
 		provider TEXT NOT NULL,
 		id TEXT NOT NULL,
@@ -48,8 +49,8 @@ export type GiftChange =
 	/** Starts the one that has waited longest. Asked only of an account with no other Pro. */
 	| { start: true; now: number }
 	| { end: string; now: number }
-	/** Tells the person of the gift `tell`, once. */
-	| { tell: string; now: number }
+	/** Tells the person of the gift `tell`, once, with what the friend wrote. */
+	| { tell: string; message: string; now: number }
 	/** It goes to pay for one. */
 	| { order: { id: string; toId: string }; now: number }
 	/** It paid for one, by the order. */
@@ -120,7 +121,8 @@ export function changeGift(
 			action: 'give-pro',
 			...giver(gift),
 			months,
-			...(until !== null && { until })
+			...(until !== null && { until }),
+			...(change.message && { message: change.message })
 		});
 	} else if ('order' in change && 'now' in change) {
 		sql.exec('DELETE FROM gift_order WHERE at < ?', change.now - 30 * DAY_MS);
@@ -148,7 +150,7 @@ export function changeGift(
 		else sql.exec("UPDATE gift SET giver_id = '' WHERE until <= ?", change.over);
 		// Nor does a notice nobody has closed yet still say who, once no plan is shared with them.
 		sql.exec(
-			`UPDATE notice SET body = json_set(body, '$.from', '')
+			`UPDATE notice SET body = json_remove(json_set(body, '$.from', ''), '$.message')
 			 WHERE json_extract(body, '$.from') IS NOT NULL
 			   AND json_extract(body, '$.from') NOT IN
 			   (SELECT giver_id FROM gift UNION SELECT payer_id FROM shared_plan)`
@@ -184,6 +186,9 @@ export function giftsGiven(sql: SqlStorage): KeptGift[] {
 		)
 		.toArray();
 }
+
+export const giftUntil = (sql: SqlStorage, id: string): number | undefined =>
+	rows(sql, 'id = ?', id)[0]?.until ?? undefined;
 
 /** What it was given, for "Download my data". */
 export const giftsReceived = (

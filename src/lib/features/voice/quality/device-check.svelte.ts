@@ -23,17 +23,22 @@ class DeviceCheck {
 		if (this.running) return true;
 		this.#own = {};
 		this.running = 'camera';
+		let close = () => {};
 		try {
 			const { measureCamera, measureProcessor } = await import('./measure-device.ts');
-			this.#own = { camera: await measureCamera(camera, device) };
+			const found = await measureCamera(camera, device);
+			close = found.close;
+			this.#own = { camera: found.lines };
 			this.running = 'processor';
 			this.#own = { ...this.#own, processor: await measureProcessor() };
+			close();
 			this.running = 'download';
 			await speedTest.run();
 			return !speedTest.failed;
 		} catch {
 			return false;
 		} finally {
+			close();
 			this.running = undefined;
 		}
 	}

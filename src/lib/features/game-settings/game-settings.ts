@@ -42,6 +42,11 @@ export interface GameSettings extends TalkChoices {
 	phoneVotes?: boolean;
 	/** Calling the town opens the day's nominations on players' devices too. */
 	nominationsWithTown: boolean;
+	/**
+	 * Played online, the players may choose someone to run the game once its Storyteller has been
+	 * away for a few minutes (core/sync/room-stand-in.ts). A slow game has its own (`slow`).
+	 */
+	standIn: boolean;
 	/** The day timer's starting seconds per living player. */
 	timerPerPlayer: number;
 	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
@@ -74,6 +79,7 @@ export function settingsFrom(prefs: Preferences): GameSettings {
 		setupForPlayers: prefs.setupForPlayers,
 		dayForPlayers: prefs.dayForPlayers,
 		nominationsWithTown: prefs.nominationsWithTown,
+		standIn: prefs.standIn,
 		timerPerPlayer: prefs.timerPerPlayer,
 		timerMinutes: prefs.timerMinutes,
 		timerShowTime: prefs.timerShowTime,
@@ -119,6 +125,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 		...(atNight ? { atNight } : {}),
 		...(privateWith ? { privateWith } : {}),
 		nominationsWithTown: bool(r.nominationsWithTown, fallback.nominationsWithTown),
+		standIn: bool(r.standIn, fallback.standIn),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&
 			(seconds as number) >= DAY_SECONDS_PER_ALIVE_MIN &&
