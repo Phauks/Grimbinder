@@ -14,7 +14,7 @@ import {
 	nightUnderway,
 	nightViews,
 	type EndedGame
-} from '#lib/features/board/device-notes.ts';
+} from '#lib/features/board/game-progress.ts';
 import { phaseText } from '#lib/features/reference/phase-text.ts';
 
 export interface StorytellerGames {

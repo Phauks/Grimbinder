@@ -1,9 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { picturePath } from '#lib/core/workshop/workshop-pictures.ts';
-	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
-	import { withProfile, type CreditedAccount } from '#lib/core/workshop/credited-accounts.ts';
-	import { picturePlace } from '#lib/core/workshop/item-credits.ts';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -11,20 +7,22 @@
 	import PictureDialog from './PictureDialog.svelte';
 
 	/**
-	 * An item's gallery at the top of its page (Trevor, 2026-12-28, picked "C"): its kind's live
-	 * preview first, then its pictures, each opening full size. Every slide shares one place, so
-	 * choosing another moves nothing under it.
+	 * The pictures of a Workshop item or an event, each opening full size, after an item's live
+	 * preview (Trevor, 2026-12-28, picked "C"). Every slide shares one place, so choosing another
+	 * moves nothing under it.
 	 */
 	interface Props {
-		item: Pick<WorkshopItem, 'id' | 'pictures' | 'credits'>;
-		/** Whose account each credited name is. */
-		accounts?: readonly CreditedAccount[];
-		/** The kind's live preview. */
+		/** Where each loads from. */
+		pictures: readonly string[];
+		/** Who made one of them, by its place. */
+		peopleOf?: (picture: number) => ComponentProps<typeof PictureDialog>['people'];
+		/** An item's live preview. */
 		preview?: Snippet;
+		/** One didn't load, as one the picture check holds back doesn't. */
+		onLost?: (src: string) => void;
 	}
-	let { item, accounts = [], preview }: Props = $props();
+	let { pictures, peopleOf, preview, onLost }: Props = $props();
 
-	const pictures = $derived((item.pictures ?? []).map((hash) => picturePath(item.id, hash)));
 	/** The slide the pictures start at. */
 	const first = $derived(preview ? 1 : 0);
 	const count = $derived(first + pictures.length);
@@ -40,13 +38,6 @@
 		(chosen = first + ((shown + by + pictures.length) % pictures.length));
 
 	let open = $state(false);
-	/** Who made the one that is on show. */
-	const people = $derived(
-		(
-			item.credits?.find(({ place }) => place === picturePlace(item.pictures?.[shown] ?? ''))
-				?.people ?? []
-		).map((person) => withProfile(accounts, person))
-	);
 	const position = $derived(t('workshop.pictures.of', { n: shown + 1, total: pictures.length }));
 </script>
 
@@ -63,7 +54,13 @@
 						class="open"
 						aria-label={t('workshop.pictures.open', { n: shown + 1 })}
 						onclick={() => (open = true)}
-						><img src={pictures[shown]} alt="" decoding="async" draggable="false" /></button
+						><img
+							src={pictures[shown]}
+							alt=""
+							decoding="async"
+							draggable="false"
+							onerror={() => onLost?.(pictures[shown])}
+						/></button
 					>
 					{#if count > 1}
 						<span class="arrow before">
@@ -106,7 +103,14 @@
 							aria-label={t('workshop.pictures.show', { n: i + 1 })}
 							aria-current={picture === i}
 							onclick={() => (chosen = first + i)}
-							><img {src} alt="" loading="lazy" decoding="async" draggable="false" /></button
+							><img
+								{src}
+								alt=""
+								loading="lazy"
+								decoding="async"
+								draggable="false"
+								onerror={() => onLost?.(src)}
+							/></button
 						>
 					</li>
 				{/each}
@@ -118,7 +122,7 @@
 			bind:open
 			name={t('workshop.pictures.one', { n: shown + 1 })}
 			src={pictures[shown]}
-			{people}
+			people={peopleOf?.(shown) ?? []}
 			onStep={pictures.length > 1 ? stepPicture : undefined}
 		/>
 	{/if}
