@@ -97,7 +97,8 @@ export async function setCover(
 			at: now,
 			admin: auth.userId,
 			action: 'game-picture-removed',
-			reason: taken.name
+			// The id only: the log outlives the game, and its name may hold anything.
+			account: taken.poster
 		});
 		await userStub(env, taken.poster).moderate({ tell: { at: now, picture: 'removed' } });
 		return answer({ ok: true, id });

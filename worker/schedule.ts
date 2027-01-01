@@ -218,11 +218,11 @@ export class ScheduledGame extends DurableObject {
 	}
 
 	/** An admin takes the cover out: answers with whom to tell, undefined with none to take. */
-	async takeCover(now: number): Promise<{ poster: string; name: string } | undefined> {
+	async takeCover(now: number): Promise<{ poster: string } | undefined> {
 		const game = await this.#current(now);
 		if (!game || !this.#cover()) return undefined;
 		this.sql.exec('DELETE FROM cover');
-		return { poster: game.poster, name: game.draft.name };
+		return { poster: game.poster };
 	}
 
 	async cover(hash: string): Promise<{ type: string; bytes: ArrayBuffer } | undefined> {

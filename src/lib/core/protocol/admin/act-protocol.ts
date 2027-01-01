@@ -81,7 +81,7 @@ export type NewsAction = 'news-saved' | 'news-removed';
 /** What was done to an event on the Events page (worker/events/routes.ts), its name the reason. */
 export type EventAction = 'event-added' | 'event-changed' | 'event-declined' | 'event-removed';
 
-/** An admin took a scheduled game's cover picture out (plan M240), the game's name the reason. */
+/** An admin took a scheduled game's cover picture out (plan M240), on its poster's account. */
 export type GameAction = 'game-picture-removed';
 
 /** What was done to a code an admin hands out (worker/promo/admin.ts), with its name as the reason. */

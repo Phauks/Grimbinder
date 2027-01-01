@@ -124,6 +124,9 @@ describe('a scheduled game’s cover picture', () => {
 		expect(await see(poster, id)).not.toHaveProperty('cover');
 		expect((await poster.session()).user?.notices).toMatchObject([{ picture: 'removed' }]);
 		const { lines } = (await (await boss.post(ADMIN_LOG_API)).json()) as AdminLog;
-		expect(lines[0]).toMatchObject({ action: 'game-picture-removed' });
+		expect(lines[0]).toMatchObject({
+			action: 'game-picture-removed',
+			account: poster.id
+		});
 	});
 });
