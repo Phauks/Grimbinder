@@ -450,7 +450,7 @@ export class Room extends DurableObject<RoomEnv> {
 			return giveNightInfo(live.ctx, given, message);
 		}
 		const secret = !voted && secretChoiceMessage(room, by, message);
-		if (secret) return secret === room ? undefined : this.save(secret);
+		if (secret) return secret === room ? undefined : live.save(secret);
 		const id = crypto.randomUUID();
 		const desk = voted || deskMessage(room, by, message, Date.now(), id);
 		if (desk) {
@@ -512,6 +512,8 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** Stores the room and sends every device its updated view. */
 	private async save(given: RoomState): Promise<void> {
+		// One town's view of the room is put back in it first (`liveTown`).
+		if (given.seenFrom !== undefined) throw new Error('Only one town of the room, not saved');
 		const kept = await dropOldCopy(given, this.ctx.storage);
 		const room = inEachTown(kept, (seen) => settleFollowing(seen, Date.now()));
 		const before = room.public?.slow && (await this.load());

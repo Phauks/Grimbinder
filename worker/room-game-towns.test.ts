@@ -52,6 +52,22 @@ it('gives each player their own town, and nothing of the other', async () => {
 		expect(phone.messages.some((m) => /game-town|shared|storytellers/.test(m.type))).toBe(false);
 });
 
+it('keeps a choice in secret to its own town', async () => {
+	const { morgan, phones } = await twoTowns();
+	const options = ['rock', 'paper'].map((id) => ({ id, name: id, icon: 'rock' }));
+	const rule = { id: 'hands', name: 'Hands', from: 'list', options, who: 'two' };
+	const start = {
+		type: 'secret-choice',
+		id: 'c1',
+		rule: { ...rule, wins: 'most', draw: 'nobody', seen: 'everyone' },
+		choosers: ['s1', 's2']
+	};
+	morgan.send({ type: 'in-game-town', town: 1, message: start } as never);
+	await phones[1].until(() => view(phones[1])?.secretChoice, 'the choice in town 2');
+	expect(view(phones[0])?.secretChoice).toBeUndefined();
+	expect(view(phones[0])).toMatchObject({ gameId: 'one', place: { town: 0, of: 2 } });
+});
+
 it('opens another town for a Storyteller, who then runs that one', async () => {
 	const { morgan, phones } = await twoTowns();
 	await morgan.until(() => host(morgan).members.every((m) => m.name === 'Ana'), 'only Ana');

@@ -48,6 +48,7 @@ const PARTS: Record<Exclude<keyof Required<RoomState>, 'members'>, 'town' | 'roo
 	noSpectators: 'room',
 	transfer: 'room',
 	removed: 'room',
+	secretChoice: 'town',
 	seatingOpen: 'town',
 	countOff: 'town',
 	nominating: 'town',
