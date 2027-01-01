@@ -161,8 +161,7 @@ async function save(
 	request: Request,
 	env: RoutesEnv,
 	bucket: R2Bucket,
-	writer: EventWriter,
-	keyed = false
+	writer: EventWriter
 ): Promise<Changed> {
 	if (!(await allowed(env, env.SHARE_CREATES, writer.account)))
 		return refuse(429, 'Too many tries. Wait a minute, then try again.');
@@ -171,9 +170,6 @@ async function save(
 	const asked = readSaveEvent(await readBody(request, MAX_EVENT_CHARS), now);
 	const sent = asked && (await readSent(asked));
 	if (!asked || !sent?.names) return refuse(400, 'Bad request');
-	// The app draws a picture again before it sends it, so nothing but the picture is in the file.
-	if (keyed && sent.added.size)
-		return refuse(400, 'An API key can’t send pictures. Add them in the app.');
 	const refused = refuseWords(...eventWords(asked));
 	if (refused) return refused;
 	// One it doesn't bring must be its own already: another event's isn't its to show.
@@ -284,7 +280,7 @@ async function withKey(
 	if (!bucket) return refuse(503, 'This site doesn’t keep events.');
 	const writer = { account: requester.userId, admin: false };
 	const done = saving
-		? await save(request, env, bucket, writer, true)
+		? await save(request, env, bucket, writer)
 		: await settle(request, env, bucket, writer, 'remove');
 	return done instanceof Response ? done : json({ ok: true, id: done.id } satisfies KeyedEvent);
 }

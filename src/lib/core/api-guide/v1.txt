@@ -266,8 +266,8 @@ POST /api/v1/events · What to send · ages: text
 POST /api/v1/events · What to send · conduct: https link
 POST /api/v1/events · What to send · links: list of https links, required
 POST /api/v1/events · What to send · about: text, required
-POST /api/v1/events · What to send · logo: picture hash
-POST /api/v1/events · What to send · pictures: list of picture hashes, required
+POST /api/v1/events · What to send · logo: data: URL
+POST /api/v1/events · What to send · pictures: list of data: URLs, required
 POST /api/v1/events · place · venue: text, required
 POST /api/v1/events · place · city: text, required
 POST /api/v1/events · place · country: text, required
