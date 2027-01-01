@@ -3,6 +3,7 @@
  * public table and asks the Storyteller for a name and a seat. The phone's key is its own
  * secret, kept on the device, so it is the same member when it comes back.
  */
+import { asFollowed } from './followed-view.ts';
 import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
@@ -234,7 +235,7 @@ export class RoomPlayer {
 							t('room.nameSharedDetail', { name: m.shownAs })
 						);
 					}
-					this.view = m;
+					this.view = asFollowed(m);
 					news.saw(!!m.public?.slow);
 					noteSlowRoom(code, !!m.public?.slow);
 					if (joining && m.me?.name) {
@@ -254,7 +255,7 @@ export class RoomPlayer {
 					// Grim view taken away: the grimoire goes at once.
 					if (!m.grimView) this.#grimView = undefined;
 					// Closed, taken back or dawn: the night step's Grimoire goes at once.
-					if (m.nightInfo?.id !== this.#nightGrimoire?.id) this.#nightGrimoire = undefined;
+					if (this.view?.nightInfo?.id !== this.#nightGrimoire?.id) this.#nightGrimoire = undefined;
 					const storyteller = m.public?.storytellerName?.trim();
 					const storytellerLook = m.public?.storyteller;
 					const travellers = travellersInPlay(m.public?.seats ?? []);
@@ -289,6 +290,8 @@ export class RoomPlayer {
 				} else if (m.type === 'town-sound') {
 					const command = parseTownSound(m);
 					if (command) this.sounds.hear(command);
+				} else if (m.type === 'follow-refused') {
+					toast(t('room.follow.refused'));
 				} else if (m.type === 'transfer-offer') {
 					this.transferOffers++;
 				} else if (m.type === 'message-delivered') {
@@ -536,6 +539,7 @@ export class RoomPlayer {
 
 	/** Tells the Storyteller this player has seen their character (Trevor, 2026-10-26). */
 	roleSeen(): void {
+		if (this.view?.following) return;
 		this.#socket.send({ type: 'role-seen' });
 	}
 

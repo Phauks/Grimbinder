@@ -280,7 +280,6 @@
 		margin: 0;
 		padding-block: var(--space-2);
 		outline: none;
-		color: var(--heading);
 		font: 600 1.05rem var(--font-heading);
 	}
 	p,

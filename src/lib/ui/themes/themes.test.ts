@@ -12,18 +12,28 @@ import { SEMANTIC_TOKENS, TEXT_PAIRS } from '#lib/core/themes/tokens.ts';
 
 const components = readFileSync('src/lib/ui/tokens/components.css', 'utf8');
 
-describe("the ledger's leather tabs", () => {
-	it.each(['--book-tab-1', '--book-tab-2', '--book-tab-3'] as const)('can be read on %s', (tab) => {
-		const ink = ledgerMaterials['--book-tab-ink'];
-		expect(contrastRatio(ink, ledgerMaterials[tab])).toBeGreaterThanOrEqual(4.5);
-	});
+describe("the ledger's ribbon tabs", () => {
+	it.each(['--book-tab-1', '--book-tab-2', '--book-tab-3', '--book-tab-on-cover'] as const)(
+		'can be read on %s',
+		(tab) => {
+			const ink = ledgerMaterials['--book-tab-ink'];
+			expect(contrastRatio(ink, ledgerMaterials[tab])).toBeGreaterThanOrEqual(4.5);
+		}
+	);
 });
 
-describe("the ledger's leather tabs' edge", () => {
-	it('stands out from the cover', () => {
-		const { '--book-tab-edge': edge, '--book-cover': cover } = ledgerMaterials;
-		expect(contrastRatio(edge, cover)).toBeGreaterThanOrEqual(3);
-	});
+describe("the ledger's ribbon tabs' rim", () => {
+	it.each(['--book-tab-on-cover', '--book-tab-2', '--book-tab-3'] as const)(
+		'stands out from the cover on %s',
+		(tab) => {
+			const [red, green, blue, share] = ledgerMaterials['--book-rim'].match(/[\d.]+/g)!.map(Number);
+			const rim = parseHex(ledgerMaterials[tab]).map((part, i) =>
+				Math.round(part * (1 - share) + [red, green, blue][i] * share)
+			);
+			const hex = `#${rim.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+			expect(contrastRatio(hex, ledgerMaterials['--book-cover'])).toBeGreaterThanOrEqual(3);
+		}
+	);
 });
 
 describe('contrast helpers', () => {

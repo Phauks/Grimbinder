@@ -81,6 +81,14 @@
 			onChange={(on) => host.inbox.allowSpectators(on)}
 		/>
 		<SettingToggle
+			label={t('room.follow.setting')}
+			testid="follow-setting"
+			description={t('room.follow.settingHelp')}
+			checked={host.spectators.mayFollow}
+			disabled={host.status !== 'open' || !!values.slow}
+			onChange={(on) => host.spectators.allowFollowing(on)}
+		/>
+		<SettingToggle
 			label={t('room.waiting.setting')}
 			description={t('room.waiting.settingHelp')}
 			checked={host.waiting.on}

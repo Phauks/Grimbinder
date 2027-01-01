@@ -17,12 +17,12 @@
 	import { CornerText } from './corner-text.svelte.ts';
 
 	/**
-	 * The lower left corner of a player's grim and the Public Town (Trevor, 2026-10-17): the
+	 * The lower left corner of a player's grim (Trevor, 2026-10-17): the
 	 * script's name, small and clear of the seats, the game being played (Trevor, 2026-12-17),
 	 * with the game's mode and rules, the author, the Storyteller, the join code and Game time
 	 * under it, and who watches above it. Its lines are the ones the Storyteller's board sends
 	 * (plan J13, corner-lines.ts); its name opens a read-only Game info (TownGameInfo). The
-	 * Storyteller's own board has the same words on a line under the bank (BoardInfoLine).
+	 * Storyteller's own board and Public Town have the same words on one line (InfoLine).
 	 */
 	interface Props {
 		meta?: ScriptMeta;

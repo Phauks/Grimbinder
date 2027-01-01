@@ -31,6 +31,7 @@ import {
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
+import { setFollowing } from '../src/lib/core/sync/room-follow.ts';
 import { setSpectators } from '../src/lib/core/sync/room-spectators.ts';
 import { recordGame } from './friends/routes.ts';
 import { cryptoRandom } from './random.ts';
@@ -56,6 +57,7 @@ import {
 import { callTown, callTownSound, playTownSound } from './room-town.ts';
 import { hostTownMessage } from './room-towns.ts';
 import { hostTransfer, keepsTransferGame } from './room-transfer.ts';
+import { voiceToTown } from './room-voice.ts';
 import { keepStandInOff } from '../src/lib/core/sync/room-stand-in.ts';
 
 type Message<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
@@ -124,6 +126,8 @@ export async function storytellerSays(
 			return save(setSpectatorMessages(room, message.allow));
 		case 'spectators':
 			return save(setSpectators(room, message.allow));
+		case 'following':
+			return save(setFollowing(room, message.allow));
 		case 'art':
 		case 'sound-packs':
 		case 'needs':
@@ -158,11 +162,14 @@ export async function storytellerSays(
 		case 'roles':
 			return save(setRoles(room, message));
 		case 'call-town': {
-			// Not kept: only phones here now hear it (plan U2).
+			// Not kept: only phones here now hear it (plan U2). They ring first, as the call's own
+			// change can wait behind others.
 			const now = Date.now();
-			if (!canCallTown(lastCalls.get(ctx), now)) return;
-			lastCalls.set(ctx, now);
-			return callTown(ctx, env, callTownSound(message.sound));
+			if (canCallTown(lastCalls.get(ctx), now)) {
+				lastCalls.set(ctx, now);
+				callTown(ctx, env, callTownSound(message.sound));
+			}
+			return voiceToTown(live, room);
 		}
 		case 'town-sound':
 			return playTownSound(ctx, message);

@@ -205,4 +205,86 @@ test.describe('on a laptop', () => {
 		await page.getByTestId('pane-window-button').click();
 		await expect(panel(page, 'sidebar')).toBeVisible();
 	});
+
+	test("a call's videos have a panel of their own, and go back under the board", async ({
+		page
+	}) => {
+		await demoRoom(page);
+		const sidebar = panel(page, 'sidebar');
+		await sidebar.getByRole('tab', { name: /^Call/ }).click();
+		await sidebar.getByText('Video', { exact: true }).click();
+		await sidebar.getByText('Under the board', { exact: true }).click();
+		const faces = page.getByTestId('call-panel');
+		const seat = page.getByTestId('seat').first();
+		await expect(faces).toBeVisible();
+
+		await move(page).click();
+		await drag(page, 'videos', 120, 300);
+		await done(page);
+		await expect(panel(page, 'videos').getByTestId('call-panel')).toBeVisible();
+		await expect(faces).toHaveCount(1);
+		const videos = await box(panel(page, 'videos'));
+		expect(videos.x).toBe(0);
+		expect((await box(seat)).x).toBeGreaterThanOrEqual(videos.width);
+
+		// Dropped at the board's foot, they are a row under it again.
+		await move(page).click();
+		const board = await box(page.getByTestId('panel-mover'));
+		await drag(page, 'videos', 600, board.height - 60);
+		await done(page);
+		await expect(panel(page, 'videos')).toHaveCount(0);
+		await expect(faces).toBeVisible();
+
+		// Its X does the same, and so does picking a place in the Call view.
+		for (const within of ['videos', 'sidebar']) {
+			await move(page).click();
+			await chip(page, 'videos').getByRole('button').press('Enter');
+			await page.getByRole('menuitem', { name: 'Left of the board' }).click();
+			await done(page);
+			await expect(panel(page, 'videos')).toBeVisible();
+			const back = panel(page, within);
+			if (within === 'videos') await back.getByRole('button', { name: 'Under the board' }).click();
+			else await back.getByText('Under the board', { exact: true }).click();
+			await expect(panel(page, 'videos')).toHaveCount(0);
+			await expect(faces).toBeVisible();
+		}
+	});
+
+	test('panels dropped on one another are tabs of one page, and come apart again', async ({
+		page
+	}) => {
+		await demoRoom(page);
+		await move(page).click();
+		await drag(page, 'notes', 120, 450);
+		const page1 = await box(panel(page, 'notes'));
+		await drag(page, 'chat', page1.x + page1.width / 2, 450);
+		await done(page);
+
+		// The one dropped is in front, with the other a press away.
+		const shared = page.getByTestId('panel-book');
+		await expect(shared).toHaveCount(1);
+		await expect(shared.getByRole('tab')).toHaveText(['Notes', 'Chat']);
+		await expect(shared.getByTestId('chat-panel')).toBeVisible();
+		await expect(shared.getByTestId('game-notes')).toBeHidden();
+		await shared.getByRole('tab', { name: 'Notes' }).click();
+		await expect(shared.getByTestId('game-notes')).toBeVisible();
+		await page.reload();
+		await expect(shared.getByRole('tab', { name: 'Notes', selected: true })).toBeVisible();
+
+		// The X puts back the one in front, and the other has the page to itself.
+		await shared.getByRole('button', { name: 'Back in the sidebar' }).click();
+		await expect(shared.getByRole('heading', { name: 'Chat' })).toBeVisible();
+		await expect(panel(page, 'sidebar').getByTestId('game-notes')).toBeVisible();
+
+		// By the keyboard too, and dragged to the foot of its own page it is a half of its own.
+		await move(page).click();
+		await chip(page, 'notes').getByRole('button').press('Enter');
+		await page.getByRole('menuitem', { name: 'As a tab with Chat' }).click();
+		await expect(shared.getByRole('tab')).toHaveCount(2);
+		await drag(page, 'notes', 120, 840);
+		await done(page);
+		await expect(shared).toHaveCount(2);
+		await expect(panel(page, 'chat')).toHaveAttribute('data-half', 'over');
+		await expect(panel(page, 'notes')).toHaveAttribute('data-half', 'under');
+	});
 });
