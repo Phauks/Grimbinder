@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demoRoom } from './demo-room.ts';
 
-// A game's sidebar as an old ledger with leather tabs (plan M224; Trevor, 2026-12-31: "if the
+// A game's sidebar as an old ledger with ribbon tabs (plan M224; Trevor, 2026-12-31: "if the
 // right sidebar looked more like a book, and the buttons were tabs").
 
 const LAPTOP = {
