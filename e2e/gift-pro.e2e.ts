@@ -105,6 +105,8 @@ test('someone buys Pro as a link, and whoever opens it starts it', async ({
 	browser,
 	request
 }, testInfo) => {
+	// Two accounts and a payment: 20 seconds here, over 30 on a busy runner.
+	test.slow();
 	const gifter = unique('gifter');
 	// A second try needs another admin: the first has said they are an adult.
 	await signIn(page, listedAdmin(testInfo, 39 + testInfo.retry), gifter);
