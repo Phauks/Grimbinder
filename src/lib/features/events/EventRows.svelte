@@ -88,13 +88,15 @@
 		min-width: 0;
 	}
 	.days {
-		color: var(--heading);
 		font-family: var(--font-heading);
 		font-size: 1.35rem;
 		font-weight: var(--font-heading-weight);
 		font-variant-numeric: tabular-nums;
 		line-height: 1.1;
 		white-space: nowrap;
+	}
+	a[aria-current] .days {
+		color: var(--heading);
 	}
 	.dash {
 		margin-inline: 0.1em;
