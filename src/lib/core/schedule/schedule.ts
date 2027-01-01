@@ -32,6 +32,7 @@ export const SCHEDULE_ACTIONS = [
 	'host',
 	'open',
 	'here',
+	'cover',
 	'remind',
 	'place'
 ] as const;
@@ -44,6 +45,17 @@ export const SCHEDULE_ID_LENGTH = 10;
 export const schedulePath = (id: string) => `${SCHEDULE_API}/${id}`;
 export const scheduleActionPath = (id: string, action: ScheduleAction) =>
 	`${SCHEDULE_API}/${id}/${action}`;
+
+/**
+ * A game's cover picture (plan M240), named by the hash of its bytes, so it can be kept a day.
+ */
+export const scheduleCoverPath = (id: string, hash: string) =>
+	`${SCHEDULE_API}/${id}/cover/${hash}`;
+export function parseScheduleCoverPath(pathname: string): { id: string; hash: string } | undefined {
+	const match = pathname.match(/^(.*)\/cover\/([0-9a-f]{64})$/);
+	const game = match && parseSchedulePath(match[1]);
+	return game && !game.action ? { id: game.id, hash: match[2] } : undefined;
+}
 
 /** The game's id in a path under SCHEDULE_API, and the action if any; undefined otherwise. */
 export function parseSchedulePath(
@@ -355,6 +367,12 @@ export interface ScheduleView extends ScheduleSummary {
 	postedBy: ScheduleAccount;
 	/** Whether the viewer posted it, so may edit or cancel it. */
 	mine: boolean;
+	/** Its cover picture's hash (`scheduleCoverPath`): for others, only one that passed the check. */
+	cover?: string;
+	/** For its poster: nobody else sees the cover until the picture check passes it. */
+	coverHeld?: true;
+	/** The viewer is an admin, so may take the cover out. */
+	admin?: true;
 	people: SchedulePerson[];
 	/** Those who answered Maybe (plan M240). */
 	maybe: ScheduleAccount[];

@@ -15,11 +15,12 @@
 		</li>
 		<li>
 			A scheduled game keeps what the person who posted it wrote (its name, description, place, date
-			and time, their time zone, seats and games), who posted it, who hosts it and their co-hosts,
-			who is going, might go or can't, who is waiting for a seat, and when each person going last
-			had its page open. Anyone with its link can see the game, who posted it, who hosts it and how
-			many are going. An app you paste the link into can show its name, games, seats and start. It
-			also shows in the groups the poster picks, and to anyone if they make it public.
+			and time, their time zone, seats and games, and a cover picture if they add one), who posted
+			it, who hosts it and their co-hosts, who is going, might go or can't, who is waiting for a
+			seat, and when each person going last had its page open. Anyone with its link can see the
+			game, who posted it, who hosts it and how many are going. An app you paste the link into can
+			show its name, games, seats and start. It also shows in the groups the poster picks, and to
+			anyone if they make it public.
 		</li>
 		<li>
 			The usernames and profile icons of the co-hosts and of the people going to a scheduled game,

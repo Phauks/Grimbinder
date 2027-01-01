@@ -7,6 +7,7 @@
 		clashingGame,
 		SCHEDULE_HERE_FROM_MS,
 		MAX_SCHEDULE_COHOSTS,
+		scheduleCoverPath,
 		type ScheduleAccount,
 		type ScheduleChange,
 		type SchedulePerson,
@@ -19,6 +20,7 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { schedulePush } from '#lib/features/friends/invite-push.svelte.ts';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import ListingTags from '#lib/features/public-games/ListingTags.svelte';
@@ -239,6 +241,30 @@
 					}
 				]
 			: []),
+		...(game?.cover && game.admin && !game.mine
+			? [
+					{
+						value: 'remove-cover',
+						label: t('schedule.removeCover'),
+						onSelect: () => void change(() => scheduleApi.cover(id, null))
+					}
+				]
+			: []),
+		// Anyone but its poster may report it, signed in or not.
+		...(game && !game.mine
+			? [
+					{
+						value: 'report',
+						label: t('schedule.report'),
+						onSelect: () =>
+							reportDialog.show({
+								kind: 'removal',
+								title: `${game!.name}: `,
+								about: { kind: 'scheduled', id }
+							})
+					}
+				]
+			: []),
 		...(role === 'host' && !cancelled
 			? [
 					{
@@ -449,6 +475,12 @@
 	{#if missing}
 		<NoneState text={t(missing === 'gone' ? 'schedule.gone' : 'schedule.loadFailed')} />
 	{:else if game}
+		{#if game.cover}
+			<figure class="cover" data-testid="scheduled-cover">
+				<img src={scheduleCoverPath(id, game.cover)} alt={t('schedule.cover')} />
+				{#if game.coverHeld}<figcaption class="muted">{t('pictures.waiting')}</figcaption>{/if}
+			</figure>
+		{/if}
 		<PageSection title={t('schedule.going')}>
 			{#snippet aside()}<span class="muted" data-testid="scheduled-count"
 					>{[
@@ -557,6 +589,19 @@
 <style>
 	.muted {
 		color: var(--on-surface-muted);
+	}
+	/* Its shape is kept while it loads, and with an image that never comes. */
+	.cover {
+		margin: 0;
+		max-inline-size: 32rem;
+	}
+	.cover img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		border-radius: var(--radius-md);
+		background: var(--artwork-ground);
 	}
 	.name {
 		display: block;

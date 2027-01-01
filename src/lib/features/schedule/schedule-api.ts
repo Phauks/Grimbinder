@@ -58,6 +58,9 @@ export const scheduleApi = {
 	edit: (id: string, draft: ScheduleDraft) =>
 		askingAge(() => call<ScheduleChange>(scheduleActionPath(id, 'edit'), 'POST', { draft })),
 	cancel: (id: string) => call<ScheduleChange>(scheduleActionPath(id, 'cancel'), 'POST'),
+	/** The poster's cover picture as a `data:` address, or null to take it out (an admin may). */
+	cover: (id: string, picture: string | null) =>
+		call<ScheduleChange>(scheduleActionPath(id, 'cover'), 'POST', { picture }),
 	/** With every seat taken, `wait` joins the waiting list (plan M171) instead of being refused. */
 	going: (id: string, going: boolean, wait = false) =>
 		askingAge(() => call<ScheduleChange>(scheduleActionPath(id, 'going'), 'POST', { going, wait })),

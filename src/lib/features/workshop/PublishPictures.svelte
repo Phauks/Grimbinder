@@ -2,8 +2,7 @@
 	import { MAX_PICTURES } from '#lib/core/workshop/workshop-pictures.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import PictureTile from '#lib/ui/primitives/PictureTile.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { choosePicture, type ChosenPicture, type ChosenPictures } from './item-pictures.ts';
 
@@ -48,26 +47,36 @@
 </script>
 
 {#snippet tile(picture: ChosenPicture, name: string, onremove: () => void)}
-	<li class="tile" data-testid="publish-picture">
-		<img src={picture.src} alt={name} />
-		{#if picture.asked}<span class="tag">{t('pictures.waiting')}</span
-			>{:else if picture.scripts}<span class="tag">{t('workshop.pictures.scripts')}</span>{/if}
-		<span class="remove">
-			<IconButton
-				icon="close"
-				label={t('workshop.pictures.remove', { name })}
-				disabled={reading}
-				onclick={onremove}
-			/>
-		</span>
+	<li data-testid="publish-picture">
+		<PictureTile
+			src={picture.src}
+			{name}
+			tag={picture.asked
+				? t('pictures.waiting')
+				: picture.scripts
+					? t('workshop.pictures.scripts')
+					: undefined}
+			add=""
+			addText=""
+			removeLabel={t('workshop.pictures.remove', { name })}
+			disabled={reading}
+			onAdd={() => {}}
+			onRemove={onremove}
+		/>
 	</li>
 {/snippet}
 
 {#snippet add(label: string, input: HTMLInputElement | undefined)}
-	<li class="tile add">
-		<button type="button" aria-label={label} disabled={reading} onclick={() => input?.click()}
-			><Icon name="add" /> {t('workshop.pictures.add')}</button
-		>
+	<li>
+		<PictureTile
+			name=""
+			add={label}
+			addText={t('workshop.pictures.add')}
+			removeLabel=""
+			disabled={reading}
+			onAdd={() => input?.click()}
+			onRemove={() => {}}
+		/>
 	</li>
 {/snippet}
 
@@ -135,57 +144,5 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-	.tile {
-		position: relative;
-		aspect-ratio: 16 / 9;
-		border: var(--card-border);
-		border-radius: var(--radius-md);
-		background: var(--artwork-ground);
-		overflow: hidden;
-	}
-	.tile img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-	}
-	.tag {
-		position: absolute;
-		inset: auto auto 0.3rem 0.3rem;
-		padding: 0 0.5em;
-		border-radius: var(--radius-full);
-		background: var(--accent);
-		color: var(--on-accent);
-		font-size: 0.8em;
-	}
-	.remove {
-		position: absolute;
-		inset: 0 0 auto auto;
-		color: var(--on-artwork-ground);
-	}
-	.remove :global(svg) {
-		box-sizing: content-box;
-		padding: 0.2em;
-		border-radius: 50%;
-		background: var(--artwork-ground);
-	}
-	.add {
-		border-style: dashed;
-		background: none;
-	}
-	.add button {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.4em;
-		width: 100%;
-		height: 100%;
-		min-height: var(--tap-target);
-		border: 0;
-		background: none;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
 	}
 </style>
