@@ -435,9 +435,19 @@
 		[data-beside='under'],
 		:not([data-beside], [data-alone])
 	)::before {
-	inset: 0;
+	inset: calc(-1 * var(--menu-inset)) 0 0; /* up over the room its host keeps above it */
 	border-radius: 0;
 	box-shadow: none;
+}
+/* Behind the phone's status bar, where nothing is over the pane. A real element, as the app's own
+   strip there is (routes/+layout.svelte), its leather meeting the cover's. */
+.subject-pane[data-look='book'] > .top-edge {
+	position: fixed;
+	inset: 0 0 auto;
+	height: var(--app-top);
+	background: var(--leather) var(--book-cover);
+	background-position: 0 100%;
+	background-blend-mode: multiply;
 }
 .subject-pane[data-look='book']:is(
 		[data-beside='under'],
