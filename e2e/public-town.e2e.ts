@@ -203,16 +203,7 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 	// Trevor, 2026-12-18: "Public Town will need some sort of name, for example, if there were
 	// two. Or a quick way to add a public town from this part of the screen"; "move trash into a
 	// ... menu".
-	await addBackgrounds(page);
 	const board = await startGame(page);
-	await (
-		await openBoardTheme(page, 'Background')
-	)
-		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Green cloth', exact: true })
-		.tap();
-	await closePane(page);
-	await expect(page.getByTestId('board-background')).toHaveAttribute('data-layers', '1');
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
@@ -260,8 +251,7 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 	await row.getByRole('button', { name: 'See as Town' }).tap();
 	const preview = page.getByTestId('town-preview');
 	await expect(preview.getByTestId('grim-seat')).toHaveCount(8);
-	// On the board's own background, with its line of game info (Trevor, 2026-12-31).
-	await expect(preview.getByTestId('preview-background')).toHaveAttribute('data-layers', '1');
+	// With the board's line of game info (Trevor, 2026-12-31).
 	await expect(preview.getByTestId('board-room-code')).toContainText(code.slice(3));
 	await expect(preview.getByRole('button')).toHaveCount(0);
 	const toolbarToggle = page.getByTestId('see-as-town');
@@ -389,9 +379,20 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await page.getByRole('link', { name: 'Binder' }).tap();
+	// See as Town, on the Storyteller's own device, has it too (Trevor, 2026-12-31).
+	await page.getByTestId('see-as-town').tap();
+	const preview = page.getByTestId('town-preview');
+	await expect(preview.getByTestId('preview-background')).toHaveAttribute('data-layers', '1');
+	await page.getByTestId('see-as-town').tap();
+	await expect(preview).toBeHidden();
 
 	// The tablet's own sheet background is parchment, which themes its whole screen.
-	const tabletContext = await browser.newContext({ ...testInfo.project.use });
+	// It holds the snow still: which background it has is checked, and moving one over a whole
+	// tablet takes a machine with no graphics card most of its time.
+	const tabletContext = await browser.newContext({
+		...testInfo.project.use,
+		reducedMotion: 'reduce'
+	});
 	await tabletContext.addInitScript(() =>
 		localStorage.setItem(
 			'grim-games:player-settings:v1',
