@@ -308,6 +308,8 @@ test('the seat the room gives a phone has a ring on its Grim, with no way to mar
 }, testInfo) => {
 	// Trevor (2026-10-27): a steady ring on the player's own seat. Players are seated by the
 	// room now, so the seat sheet's "This is me" is gone (Trevor, 2026-10-31).
+	// Two devices, near the 30 s limit on a busy runner.
+	test.slow();
 	const code = await openRoom(page);
 	await nameSeat(page, 2, 'Ana');
 	const phone = await joinAs(browser, testInfo, code, 'Ana');

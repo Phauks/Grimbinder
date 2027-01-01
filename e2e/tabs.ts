@@ -37,8 +37,12 @@ export async function openTab(page: Page | Locator, name: string) {
 	// before the game screen takes its place: what has gone is looked for again.
 	await expect(async () => {
 		if (!(await tab.count()) && (await playerFrame(page).count())) {
-			// Beside the pane the grim is always shown.
-			if (name === 'Grim') return;
+			// Beside the pane the grim is always shown. With a bar it has a tab, which came after
+			// the first look.
+			if (name === 'Grim') {
+				await expect(page.getByTestId('player-screen-bar')).toHaveCount(0, { timeout: 500 });
+				return;
+			}
 			const subject = PANE_SUBJECT[name];
 			// Its name carries a count when something waits there (Players: unread chat).
 			if (subject)
