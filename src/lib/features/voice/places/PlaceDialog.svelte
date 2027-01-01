@@ -8,7 +8,7 @@
 	import { hostRoom } from '#lib/features/room/host-storage.ts';
 	import { PictureRefused, uploadPlaceLook } from '#lib/features/room/room-images.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
+	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -135,8 +135,7 @@
 	</form>
 </Dialog>
 
-{#snippet closing()}<Button variant="danger" onclick={close}>{t('voice.place.close')}</Button
-	>{/snippet}
+{#snippet closing()}<DeleteButton label={t('voice.place.close')} onclick={close} />{/snippet}
 
 <style>
 	form {
