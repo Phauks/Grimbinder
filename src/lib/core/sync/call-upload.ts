@@ -36,6 +36,17 @@ export const downloadFor = (people: number, lines: Lines): number =>
 export const uploadFor = (people: number, lines: Lines, near = 0): number =>
 	Math.max(0, people - near) * downloadFor(people, lines);
 
+/**
+ * Mbps that computer receives: everyone's voice and small picture, and everyone's large one when
+ * each person shows a different face big, the most there can be. Worked out, never measured.
+ */
+export const hostDownloadFor = (people: number, lines: Lines): number =>
+	people * (EACH + LARGE[lines]);
+
+/** A need in Mbps as it is shown: up to the next half, or whole past 3, so it is never too little. */
+export const shownNeed = (mbps: number): number =>
+	mbps > 3 ? Math.ceil(mbps) : Math.ceil(mbps * 2) / 2;
+
 const carries = (up: number, people: number, lines: Lines, near: number): boolean =>
 	uploadFor(people, lines, near) <= up * UPLOAD_SHARE;
 

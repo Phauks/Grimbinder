@@ -465,6 +465,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.api',
 				line: 'showcase.apiLine',
 				target: { page: '/developers' }
+			},
+			{
+				// Discord, OBS Studio and the rest, each with its settings beside it (2026-12-31).
+				id: 'extensions',
+				icon: 'extensions',
+				title: 'showcase.extensions',
+				line: 'showcase.extensionsLine',
+				target: { page: '/extensions' }
 			}
 		]
 	},
@@ -593,6 +601,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.useCode',
 				line: 'showcase.useCodeLine',
 				target: { page: '/use-a-code' }
+			},
+			{
+				// The card itself, with a sample survey (Trevor, 2026-12-31: "small and easy to dismiss").
+				id: 'survey',
+				icon: 'feedback',
+				title: 'showcase.survey',
+				line: 'showcase.surveyLine',
+				target: { page: '/faq' },
+				spot: '[data-testid="survey-card"]'
 			}
 		]
 	},

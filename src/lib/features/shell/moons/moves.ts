@@ -6,11 +6,16 @@
  * - To add one, add an entry to `MOON_MOVES`.
  * - To choose what plays when, name a move in `MOON_MOMENTS`, or `null` for nothing.
  *
- * The moons change as the real one does (Trevor, 2026-12-23: "more reflective of how the moon
- * actually transitions"): new, waxing crescent, first quarter, gibbous, full, then back through
- * the last quarter, the light always crossing from right to left as it does seen from the north
- * (https://science.nasa.gov/moon/moon-phases/). A frame names the phase it reaches, and a moon
- * always goes forward through the month to get there, never back.
+ * A move is written for the left moon, and the right one is always its mirror image (Trevor,
+ * 2026-12-31: "the left and right moon need to animate in different directions, right now right
+ * moon moves a lot"). So both do the same amount, and light that leaves the left moon one way
+ * leaves the right moon the other way.
+ *
+ * The moons still change as the real one does (Trevor, 2026-12-23: "more reflective of how the
+ * moon actually transitions"), through crescent, quarter and gibbous. Its light crosses from
+ * right to left seen from the north and from left to right seen from the south
+ * (https://science.nasa.gov/moon/moon-phases/), so one moon is always the north's and the other
+ * the south's. A frame names the phase it reaches, and a moon goes the short way round to it.
  *
  * Then run `npm run moons:sync`, which copies the opening's moves into the loading screen
  * (`src/app.html`), shown before any of the app's code is there. `moves.test.ts` checks that
@@ -29,7 +34,7 @@ export const MOON_PHASES = {
 export interface MoonPose {
 	/** How far it has sunk behind the word: 0 in its place, 1 out of sight. */
 	sunk?: number;
-	/** Its phase. Left out, the crescent the logo has it as: the left waning, the right waxing. */
+	/** The left moon's phase; the right one is lit on the other side. Left out, its crescent. */
 	phase?: keyof typeof MOON_PHASES;
 	/** How far it has swung on its outer edge, in degrees, as a saloon door. */
 	turn?: number;
@@ -41,7 +46,8 @@ export type MoonEase = 'steady' | 'smooth' | 'settle';
 export interface MoonFrame extends MoonPose {
 	/** When, from 0 at the move's start to 1 at its end. */
 	at: number;
-	/** Whole months it goes through on its way here, as well as the part it needs. */
+	/** Whole months it goes through on its way here, as well as the part it needs: the left moon
+	 * forward, the right one back. */
 	months?: number;
 	/** `smooth` when left out. */
 	ease?: MoonEase;
@@ -57,8 +63,7 @@ export interface MoonMove {
 }
 
 export const MOON_MOVES = {
-	/** Two full moons rise from behind the word, then wane: the left to its last crescent, the
-	 * right on through new moon to its first. */
+	/** Two full moons rise from behind the word, then their light draws apart to the crescents. */
 	moonrise: {
 		ms: 2600,
 		stagger: 180,
@@ -82,11 +87,11 @@ export const MOON_MOVES = {
 			{ at: 1 }
 		]
 	},
-	/** Both moons go on to full: the right waxes, the left goes through new moon first. */
+	/** Both crescents fill towards each other until they are full. */
 	'turn-full': { ms: 2200, stagger: 0, frames: [{ at: 0 }, { at: 1, phase: 'full' }] },
-	/** Both go on from full to the crescents. */
+	/** Both draw apart from full to the crescents. */
 	'turn-crescent': { ms: 2200, stagger: 0, frames: [{ at: 0, phase: 'full' }, { at: 1 }] },
-	/** A whole month at an even speed, so each moon looks like a ball spinning in the light. */
+	/** A whole month at an even speed, so the moons look like balls spinning opposite ways. */
 	spin: { ms: 2400, stagger: 0, frames: [{ at: 0 }, { at: 1, months: 1, ease: 'steady' }] }
 } satisfies Record<string, MoonMove>;
 

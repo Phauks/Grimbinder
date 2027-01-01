@@ -8,6 +8,40 @@
 [data-board-colours] {
 	--page-background: var(--surface-texture, var(--surface));
 	/*
+	 * Over the backdrop, which starts one inset above the screen and ends one below it. No header
+	 * or footer on any screen (2026-10-22/23): it fades to the theme's --surface at the top and
+	 * bottom edges. A phone's status and navigation bars take that flat colour (the theme-color
+	 * meta, apply.ts) and can't show a gradient, so they run into the screen instead of standing
+	 * apart from it (Trevor, 2026-10-19, on a Pixel). Solid over the bars themselves, then fading.
+	 */
+	--edge-top: calc(2 * env(safe-area-inset-top));
+	--edge-bottom: calc(2 * env(safe-area-inset-bottom));
+	--backdrop-edges:
+		linear-gradient(
+			var(--surface) var(--edge-top),
+			transparent calc(var(--edge-top) + 4 * var(--u))
+		),
+		linear-gradient(
+			to top,
+			var(--surface) var(--edge-bottom),
+			transparent calc(var(--edge-bottom) + 4 * var(--u))
+		);
+	/*
+	 * The lights that drift behind every page (PageGlow, Trevor 2026-12-31: "Ember glow"): the
+	 * theme's glow colour and its neighbours round the colour wheel, so any theme's go with it.
+	 * As light as the glow, which every text colour is checked against, but for a theme's own
+	 * `--ember-lift`. A theme whose glow is nearly grey has a grey one, or names its own lights.
+	 */
+	--ember-lift: 1;
+	--ember-red: oklch(from var(--surface-glow) calc(l * var(--ember-lift)) calc(c * 1.8) h);
+	--ember-amber: oklch(
+		from var(--surface-glow) calc(l * var(--ember-lift)) calc(c * 1.25) calc(h + 42)
+	);
+	--ember-plum: oklch(from var(--surface-glow) calc(l * 0.93) calc(c * 1.25) calc(h - 58));
+	--ember-rust: oklch(from var(--surface-glow) l calc(c * 1.55) calc(h + 17));
+	/* What is pinned on a page and has rows pass under it: solid, as the lights move behind it. */
+	--page-pin: color-mix(in srgb, var(--surface-glow) 40%, var(--surface));
+	/*
 	 * Where a caret section's pinned heading stops at the top of whatever scrolls, and what it
 	 * is filled with so rows pass under it (Collapsible, Trevor 2026-10-31: "pin ... for
 	 * everything"). A page scrolls under the status bar; a dialog or sheet resets both. On a
@@ -262,6 +296,8 @@
 	/* The Supporter and Pro label (PlanMarkBand, PlanMarkPill): one gold, so it is known anywhere. */
 	--plan-mark: rgb(226 189 98); /* colour-ok: the label looks the same on every theme */
 	--on-plan-mark: rgb(43 26 8); /* colour-ok: dark on that gold */
+	--discord-mark: rgb(88 101 242); /* colour-ok: Discord's own colour */
+	--on-service-mark: rgb(255 255 255); /* colour-ok: a service's mark on its own colour */
 	/* The microphone's level (Sensitivity): a bar at rest, one loud enough to be sent, one lit. */
 	--level-bar: color-mix(in srgb, var(--on-surface) 14%, var(--dialog-background));
 	--level-bar-loud: color-mix(in srgb, var(--call-speaking) 26%, var(--dialog-background));

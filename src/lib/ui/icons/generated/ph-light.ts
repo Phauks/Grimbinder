@@ -223,6 +223,7 @@ import ph_phone_x_light from '~icons/ph/phone-x-light';
 import ph_plant_light from '~icons/ph/plant-light';
 import ph_play_light from '~icons/ph/play-light';
 import ph_play_circle_light from '~icons/ph/play-circle-light';
+import ph_plug_light from '~icons/ph/plug-light';
 import ph_plugs_connected_light from '~icons/ph/plugs-connected-light';
 import ph_plus_light from '~icons/ph/plus-light';
 import ph_plus_circle_light from '~icons/ph/plus-circle-light';
@@ -557,6 +558,7 @@ const icons: IconMap = {
 	'ph:plant-light': ph_plant_light,
 	'ph:play-light': ph_play_light,
 	'ph:play-circle-light': ph_play_circle_light,
+	'ph:plug-light': ph_plug_light,
 	'ph:plugs-connected-light': ph_plugs_connected_light,
 	'ph:plus-light': ph_plus_light,
 	'ph:plus-circle-light': ph_plus_circle_light,

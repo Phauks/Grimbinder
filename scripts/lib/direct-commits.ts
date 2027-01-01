@@ -1,5 +1,3 @@
-// Kept apart from changelog.ts, which reads the build's injected history when loaded, so the
-// build (build-info.ts) can use it before that history exists.
 import type { Change } from '../../src/lib/features/about/changelog.ts';
 
 /**
