@@ -26,6 +26,7 @@ import {
 	ONE,
 	thingIn,
 	seatIn,
+	takeLast,
 	after,
 	tagged,
 	THING,
@@ -54,7 +55,9 @@ function handArea(host: CommandHost, name: string): LuaValue {
 		up: { x: 0, y: 1, z: 0 },
 		...{ pos_x: at.x, pos_y: at.y, pos_z: at.z, rot_x: 0, rot_y: turned, rot_z: 0 },
 		...{ scale_x: scale.x, scale_y: scale.y, scale_z: scale.z },
-		...{ trigger_forward_x: forward.x, trigger_forward_y: 0, trigger_forward_z: forward.z }
+		...{ trigger_forward_x: forward.x, trigger_forward_y: 0, trigger_forward_z: forward.z },
+		...{ trigger_right_x: Math.cos(angle), trigger_right_y: 0, trigger_right_z: -Math.sin(angle) },
+		...{ trigger_up_x: 0, trigger_up_y: 1, trigger_up_z: 0 }
 	};
 }
 type PersonCommand = (host: CommandHost, name: string, args: LuaValue[]) => LuaValue;
@@ -303,6 +306,7 @@ const GROUPS_MISSING = [
 
 const GLOBALS_MISSING = [
 	...['spawnObjectJSON', 'spawnObjectData', 'copy', 'paste', 'group', 'clearPixelPaint'],
+	'clearVectorPaint',
 	...[
 		'getNotebookTabs',
 		'setNotebookTab',
@@ -326,7 +330,11 @@ export const KNOWN = {
 	person: [...Object.keys(PERSON), ...PERSON_MISSING],
 	global: [...Object.keys(GLOBALS), ...GLOBALS_MISSING],
 	// The first of each group is there so that the group is.
-	group: [...Object.keys(GROUPED), ...GROUPS_MISSING.map((name) => `${name}.enabled?`)]
+	group: [
+		...Object.keys(GROUPED),
+		...GROUPS_MISSING.map((name) => `${name}.enabled?`),
+		...['UI.show', 'UI.hide', 'MusicPlayer.play', 'MusicPlayer.pause', 'Lighting.apply']
+	]
 };
 
 /** What a script's command does and answers; `name` is as the prelude writes it. */
@@ -347,6 +355,7 @@ export function runCommand(host: CommandHost, name: string, args: LuaValue[]): L
 		if (!thing) {
 			// One that has gone answers nothing, as makers' own checks for it expect.
 			if (command === 'isDestroyed') return true;
+			if (command === 'takeObject') return takeLast(host, first.guid, args.slice(1));
 			return command === 'getGUID' ? first.guid : undefined;
 		}
 		if (command === 'set') {
@@ -379,6 +388,8 @@ export function runCommand(host: CommandHost, name: string, args: LuaValue[]): L
 	if (name === 'group.get') {
 		const group = words(first);
 		if (group === 'Time' && second === 'time') return host.now / 1000;
+		if (group === 'Time' && /delta_time$/.test(words(second))) return FRAME / 1000;
+		if (group === 'Time' && second === 'frame_count') return Math.floor(host.now / FRAME);
 		if (group === 'Turns' && second === 'turn_color') return host.world.seats[0]?.color ?? '';
 		host.missing(`${group}.${words(second)}`);
 		return undefined;

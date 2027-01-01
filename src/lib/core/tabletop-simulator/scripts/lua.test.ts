@@ -91,6 +91,36 @@ describe("a table's Lua", () => {
 		]);
 	});
 
+	it('tells the time in a routine', () => {
+		const { lua, asked } = script(
+			`function tell() print(os.time() > 1000, os.clock() > 1000) return 1 end
+			startLuaCoroutine(Global, 'tell')`
+		);
+		lua.resume();
+		expect(asked).toEqual([['print', 'true\ttrue']]);
+	});
+
+	it('finds a command written with a capital', () => {
+		const { asked, call } = script(
+			`function f(thing) Wait.Time(1) thing.Call('g') return thing.Other end`
+		);
+		call('f', { guid: 'aaaaaa' });
+		expect(asked).toEqual([
+			['Wait.time', 1],
+			['thing.call', { guid: 'aaaaaa' }, 'g'],
+			['thing.get', { guid: 'aaaaaa' }, 'Other']
+		]);
+	});
+
+	it('picks a number from a range past 32 bits', () => {
+		const { call } = script(
+			`function f() local n = math.random(9999999999999) return n >= 1 and n <= 9999999999999 and n % 1 == 0 end
+			function g() return math.random(3, 3) end`
+		);
+		expect(call('f')).toBe(true);
+		expect(call('g')).toBe(3);
+	});
+
 	it('says which line went wrong, and goes on after it', () => {
 		const { call } = script('function f() local a\n return a.b end function g() return 1 end');
 		expect(() => call('f')).toThrow(/^Global:2: attempt to index a nil value/);

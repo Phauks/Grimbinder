@@ -11,6 +11,11 @@ local command, known = ...
 local things, players = {}, {}
 local Thing, Person = {}, {}
 
+-- MoonSharp finds a command written with a capital too, such as Timer.Create.
+local function uncapped(name)
+	return type(name) == 'string' and name:match('^%u') and name:sub(1, 1):lower() .. name:sub(2)
+end
+
 local function bound(store, on, name)
 	local own = rawget(on, store)
 	if not own[name] then
@@ -47,6 +52,8 @@ Thing.__index = function(on, name)
 		return function() return nothing end
 	end
 	if known.thing[name] then return bound('thing', on, name) end
+	local plain = uncapped(name)
+	if plain and known.thing[plain] then return bound('thing', on, plain) end
 	return command('thing.get', on, name)
 end
 Thing.__newindex = function(on, name, value) command('thing.set', on, name, value) end
@@ -191,6 +198,8 @@ __vector, __color = Vector.new, Color.new
 local function group(name)
 	return setmetatable({}, {
 		__index = function(_, key)
+			local plain = uncapped(key)
+			if plain and known.group[name .. '.' .. plain] then key = plain end
 			if known.group[name .. '.' .. key] then
 				return function(...) return command(name .. '.' .. key, ...) end
 			end
@@ -243,9 +252,12 @@ string.gfind = string.gmatch
 -- MoonSharp has one kind of number, so a fraction is cut down where Lua 5.3 refuses it.
 local random, format = math.random, string.format
 math.random = function(a, b)
-	if b then return random(math.floor(a), math.floor(b)) end
-	if a then return random(math.floor(a)) end
-	return random()
+	if not a then return random() end
+	if not b then a, b = 1, a end
+	a, b = math.floor(a), math.floor(b)
+	-- Lua here counts in 32 bits, and makers number their timers from far larger ranges.
+	if b - a >= 2^31 - 1 or b >= 2^31 then return a + math.floor(random() * (b - a + 1)) end
+	return random(a, b)
 end
 string.format = function(how, ...)
 	local values, at = { ... }, 0

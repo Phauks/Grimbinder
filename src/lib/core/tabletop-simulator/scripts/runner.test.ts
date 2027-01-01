@@ -115,6 +115,44 @@ describe("a table's scripts", () => {
 		expect(pieces.size).toBe(4);
 	});
 
+	it('empty a deck, its last card too, but not once that card is on its own', () => {
+		const { said, named } = play(`
+			function onLoad()
+				local deck = getObjectFromGUID('deck01')
+				for i = 1, 3 do deck.takeObject({ position = {i * 5, 1, 0} }) end
+				printToAll(tostring(deck.takeObject({})))
+			end`);
+		expect(said()).toEqual(['nil']);
+		const [one, two, three] = [named('Card 1'), named('Card 2'), named('Card 3')];
+		expect([two.x - one.x, three.x - two.x].map((by) => Math.round(by * 10) / 10)).toEqual([
+			22.5, 22.5
+		]);
+
+		const later = play(`
+			function onLoad()
+				local deck = getObjectFromGUID('deck01')
+				deck.takeObject({})
+				deck.takeObject({})
+				Wait.time(function() printToAll(tostring(deck.takeObject({}))) end, 1)
+			end`);
+		later.wait(2000);
+		expect(later.said()).toEqual(['nil']);
+	});
+
+	it('go on past screens, music and lights the table has none of', () => {
+		const { said } = play(`
+			function onLoad()
+				UI.hide('menu')
+				UI.show('menu')
+				MusicPlayer.pause()
+				clearVectorPaint()
+				local hand = Player.White.getHandTransform()
+				printToAll(hand.trigger_right_x .. ' ' .. tostring(Time.fixed_delta_time > 0))
+			end`);
+		expect(said()).toHaveLength(1);
+		expect(said()[0]).toMatch(/^-?1(\.0)? true$/);
+	});
+
 	it('deal to the people who are here, whose cards only they have', () => {
 		const { pieces, said } = play(`
 			function onLoad()
