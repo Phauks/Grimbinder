@@ -124,4 +124,21 @@ describe('what viewers of a stream see', () => {
 		await expect.element(screen.getByTestId('stream-title')).toHaveTextContent('Crooked Council');
 		await expect.element(screen.getByText('8 players')).toBeVisible();
 	});
+
+	it.each(['table', 'rows'] as const)('shows chat’s guesses by each seat, %s', async (layout) => {
+		await page.viewport(1280, 720);
+		const chat = { title: 'Who is evil?', voters: 214, shares: { s4: 41, s5: 14 } };
+		const screen = render(StreamView, {
+			view: game({ layout, chat }),
+			code: '482913',
+			media: [],
+			stats: () => undefined
+		});
+		const shares = screen.getByTestId('chat-share');
+		await expect.element(shares.first()).toHaveTextContent('41%');
+		await expect.element(shares.last()).toHaveTextContent('14%');
+		await expect.element(shares.first()).toHaveAttribute('data-most');
+		await expect.element(shares.last()).not.toHaveAttribute('data-most');
+		await expect.element(screen.getByTestId('stream-chat')).toHaveTextContent('Type !evil');
+	});
 });

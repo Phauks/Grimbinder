@@ -76,6 +76,7 @@ import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { callHost } from '#lib/i18n/messages/en/call-host.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { extensions } from '#lib/i18n/messages/en/extensions.ts';
+import { twitch } from '#lib/i18n/messages/en/twitch.ts';
 import { notifications } from '#lib/i18n/messages/en/notifications.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
@@ -146,6 +147,7 @@ export const en = {
 	...callHost,
 	...rulings,
 	...extensions,
+	...twitch,
 	...notifications,
 	...discord,
 	...forum,
