@@ -380,3 +380,29 @@ describe('a game scheduled in a group', () => {
 		expect(await heard(bob)).toBe(first);
 	});
 });
+
+describe('friends going', () => {
+	it('are counted in a list, only for someone who may read the names', async () => {
+		const { id, ann, cat } = await fullGame();
+		const now = Date.now();
+		const friendsWith = async (a: Person, b: Person) => {
+			await friendBook(testEnv, a.id).befriend(b.id, now);
+			await friendBook(testEnv, b.id).befriend(a.id, now);
+		};
+		await friendsWith(cat, ann);
+		for (const who of [ann, cat]) await who.put('/api/account/adult', { adult: true });
+		const open = await schedule(ann, { visibility: ['public'], name: 'Open night' });
+		const listed = async (who: Person) =>
+			((await (await who.get('/api/scheduled/public')).json()) as ScheduleList).games.find(
+				(game) => game.id === open
+			);
+		await act(ann, open, 'going', { going: true });
+		// A stranger to a public game reads only how many are going.
+		expect(await listed(cat)).not.toHaveProperty('friends');
+		await answer(cat, open, 'maybe');
+		expect(await listed(cat)).toMatchObject({ friends: 1 });
+		// A private game lists for those in it.
+		await act(cat, id, 'answer', { answer: 'maybe' });
+		expect((await mine(cat)).find((game) => game.id === id)).toMatchObject({ friends: 1 });
+	});
+});

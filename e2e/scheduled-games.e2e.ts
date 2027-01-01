@@ -207,6 +207,42 @@ test('maybe, can’t go and a co-host who changes it and stops', async ({ browse
 	await expect(row).toHaveCount(0);
 });
 
+test('going to two games at about the same time asks first', async ({ browser }) => {
+	test.slow();
+	const host = await signedIn(browser, 'double');
+	const first = unique('Early town ');
+	const second = unique('Late town ');
+	const paths = [await schedule(host.page, first), await schedule(host.page, second)];
+
+	const player = await signedIn(browser, 'busy');
+	const answers = player.page.getByTestId('scheduled-going');
+	await player.page.goto(paths[0]);
+	await answers.getByText('Going', { exact: true }).tap();
+	await expect(answers.getByRole('radio', { name: 'Going' })).toBeChecked();
+	await player.page.goto(paths[1]);
+	const dialog = player.page.getByRole('alertdialog', { name: 'Go to both?' });
+	await answers.getByText('Going', { exact: true }).tap();
+	await expect(dialog).toContainText(`You’re also going to ${first} at`);
+	await dialog.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(answers.getByRole('radio', { name: 'Going' })).not.toBeChecked();
+	await answers.getByText('Maybe', { exact: true }).tap();
+	await expect(answers.getByRole('radio', { name: 'Maybe' })).toBeChecked();
+
+	// The list marks the clash, and asks there too.
+	await player.page.goto('/join-game');
+	await player.page.getByRole('tab', { name: 'Private' }).tap();
+	const row = player.page
+		.getByTestId('coming-up')
+		.getByRole('listitem')
+		.filter({ hasText: second });
+	await expect(row.getByRole('img', { name: `Clashes with ${first}` })).toBeVisible();
+	await row.getByTestId('coming-up-answer').tap();
+	await player.page.getByRole('option', { name: 'Going', exact: true }).tap();
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(row.getByTestId('coming-up-answer')).toContainText('Going');
+	await expect(row.getByTestId('schedule-clash')).toHaveCount(0);
+});
+
 test("a game scheduled from a group's page shows in that group's Coming up", async ({
 	browser
 }) => {

@@ -85,6 +85,8 @@ export const SCHEDULE_OVER_AFTER_MS = 6 * 60 * 60 * 1000;
 export const SCHEDULE_HERE_MS = 90 * 1000;
 /** From this long before it starts, the page says who is here. */
 export const SCHEDULE_HERE_FROM_MS = 30 * 60 * 1000;
+/** Two games starting closer together than this clash (plan M242). */
+export const SCHEDULE_CLASH_MS = 3 * 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -312,6 +314,26 @@ export interface ScheduleSummary {
 	cancelled?: true;
 	/** The viewer's reminder, in minutes before the start; 0 for none. */
 	remind: ScheduleReminder;
+	/** How many friends are going (plan M242), in a list, for a viewer who may see who is. */
+	friends?: number;
+}
+
+/**
+ * The game among the viewer's own that a seat in `game` would clash with (plan M242): one they
+ * host or go to, starting close to it. None for a game they already host or go to.
+ */
+export function clashingGame(
+	game: Pick<ScheduleSummary, 'id' | 'at' | 'role'>,
+	mine: readonly ScheduleSummary[]
+): ScheduleSummary | undefined {
+	if (game.role === 'going' || game.role === 'host') return undefined;
+	return mine.find(
+		(other) =>
+			other.id !== game.id &&
+			!other.cancelled &&
+			(other.role === 'going' || other.role === 'host') &&
+			Math.abs(other.at - game.at) < SCHEDULE_CLASH_MS
+	);
 }
 
 /** One scheduled game's page. */

@@ -2,7 +2,11 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { PUBLIC_VISIBILITY, type ScheduleSummary } from '#lib/core/schedule/schedule.ts';
+	import {
+		clashingGame,
+		PUBLIC_VISIBILITY,
+		type ScheduleSummary
+	} from '#lib/core/schedule/schedule.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
@@ -10,11 +14,13 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { answerOf, answerOptions, giveAnswer, type Answer } from './answers.ts';
+	import ClashConfirm from './ClashConfirm.svelte';
 	import { groupScheduled, myScheduled, publicScheduled } from './schedule-api.ts';
 	import { refusedText, rowText, whenText } from './schedule-text.ts';
 
@@ -34,6 +40,11 @@
 	const key = $derived(typeof list === 'string' ? list : `group:${list.group}`);
 
 	let games = $state<ScheduleSummary[]>();
+	/** Your own games, for warning of a clash in a list of other people's (plan M242). */
+	let mine = $state<ScheduleSummary[]>([]);
+	/** An answer waiting while you're asked about a clash. */
+	let asking = $state<{ game: ScheduleSummary; value: Answer; clash: ScheduleSummary }>();
+	let askingOpen = $state(false);
 	let scheduling = $state(false);
 	/** Rows whose answer is being changed. */
 	let busy = $state<Record<string, boolean>>({});
@@ -50,7 +61,11 @@
 		} catch {
 			games ??= [];
 		}
+		if (list !== 'mine')
+			mine = account.status === 'signed-in' ? await myScheduled().catch(() => mine) : [];
 	}
+
+	const own = $derived(list === 'mine' ? (games ?? []) : mine);
 
 	// On showing, and again on signing in or out, which changes what is shown.
 	$effect(() => {
@@ -73,8 +88,14 @@
 		return answerOf(game.role) ? [...list, { value: '', label: t('schedule.noAnswer') }] : list;
 	}
 
-	async function answer(game: ScheduleSummary, value: Answer | '') {
+	async function answer(game: ScheduleSummary, value: Answer | '', asked = false) {
 		if (!(await ensureSignedIn(t('schedule.signInBody')))) return;
+		const clash = value === 'going' && !asked ? clashingGame(game, own) : undefined;
+		if (value && clash) {
+			asking = { game, value, clash };
+			askingOpen = true;
+			return;
+		}
 		busy[game.id] = true;
 		try {
 			const full = game.role !== 'going' && game.going >= game.seats;
@@ -98,9 +119,24 @@
 </script>
 
 {#snippet label(game: ScheduleSummary)}
+	{@const clash = clashingGame(game, own)}
 	<span class="when">{whenText(game.at)}</span>
-	<a class="title" href={page(game.id)}>{game.name}</a>
-	<span class="from">{rowText(game)}</span>
+	<!-- The mark goes by the name: the time would be cut short on a phone. -->
+	<span class="title">
+		{#if clash}
+			<span class="clash" data-testid="schedule-clash">
+				<Icon name="warning" label={t('schedule.clash.mark', { name: clash.name })} />
+			</span>
+		{/if}
+		<a href={page(game.id)}>{game.name}</a>
+	</span>
+	<span class="from">
+		<!-- First, so a long host name never cuts it off. -->
+		{#if game.friends}
+			<span class="friends">{t('schedule.friends', { count: game.friends })} ·</span>
+		{/if}
+		{rowText(game)}
+	</span>
 {/snippet}
 
 {#snippet actions(game: ScheduleSummary)}
@@ -147,6 +183,12 @@
 	{/if}
 </PageSection>
 
+<ClashConfirm
+	bind:open={askingOpen}
+	clash={asking?.clash}
+	onConfirm={() => asking && void answer(asking.game, asking.value, true)}
+/>
+
 <LazyDialog
 	load={() => import('./ScheduleDialog.svelte')}
 	bind:open={scheduling}
@@ -168,7 +210,22 @@
 		font-size: 0.85rem;
 		font-weight: 600;
 	}
+	.clash {
+		color: var(--danger);
+	}
+	.friends {
+		color: var(--heading);
+	}
 	.title {
+		display: flex;
+		/* The link is a finger tall, its name at the top. */
+		align-items: flex-start;
+		gap: var(--space-1);
+	}
+	.title a {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		color: inherit;
 		text-decoration: none;
 	}
