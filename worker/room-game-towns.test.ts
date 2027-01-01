@@ -1,44 +1,11 @@
 import { expect, it } from 'vitest';
 import type { HostView } from '../src/lib/core/sync/room-protocol.ts';
 import type { StorytellersView } from '../src/lib/core/sync/room-storytellers.ts';
-import { memberId, openRoom, RoomPhone, type FromRoom } from './testing/client.ts';
+import { RoomPhone } from './testing/client.ts';
 import { inRoom, view } from './testing/slow-room.ts';
+import { fromTown, state, twoTowns } from './testing/two-towns.ts';
 
-const LOG = { entries: [{ at: 1, command: 'SetDead', events: [] }], cursor: 1 } as never;
-const state = (...seats: string[]) =>
-	({
-		seats: seats.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false }))
-	}) as never;
 const host = (device: RoomPhone) => device.last('host-view') as unknown as HostView;
-const fromTown = (device: RoomPhone, type: string) =>
-	device.messages.filter(
-		(m) => m.type === 'from-game-town' && (m.message as FromRoom).type === type
-	);
-
-/** A Storyteller with two towns, and Ana in the first, Bo in the second. */
-async function twoTowns() {
-	const { code, host: morgan } = await openRoom();
-	const phones: RoomPhone[] = [];
-	for (const name of ['Ana', 'Bo']) {
-		const phone = await RoomPhone.connect(code, 'player');
-		phones.push(phone);
-		phone.send({ type: 'request', name });
-		await phone.until(() => view(phone)?.me.name, 'its name');
-	}
-	morgan.send({ type: 'game-towns', games: ['one', 'two'] });
-	await morgan.until(() => morgan.last('game-towns'), 'the towns');
-	for (const [town, gameId] of ['one', 'two'].entries()) {
-		const say = (message: { type: string }) =>
-			morgan.send({ type: 'in-game-town', town, message } as never);
-		say({ type: 'publish', gameId, state: state('s1', 's2') } as never);
-		say({ type: 'share-game', id: gameId, gameId, version: 1, log: LOG, desk: {} } as never);
-		say({ type: 'seat', memberId: await memberId(phones[town].key), seatId: 's1' } as never);
-	}
-	for (const [i, phone] of phones.entries())
-		await phone.until(() => view(phone)?.gameId === ['one', 'two'][i] && view(phone)?.me.seatId);
-	await morgan.until(() => fromTown(morgan, 'shared-game').length, 'the other town’s game');
-	return { code, morgan, phones };
-}
 
 it('gives each player their own town, and nothing of the other', async () => {
 	const { phones } = await twoTowns();

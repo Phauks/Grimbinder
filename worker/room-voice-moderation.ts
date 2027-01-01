@@ -15,9 +15,11 @@ import {
 	type ModerationServerMessage,
 	type VoiceModeration
 } from '../src/lib/core/sync/room-voice-moderation.ts';
+import { everyTown, severalTowns } from '../src/lib/core/sync/room-game-towns.ts';
 import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vote.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { rosterOf, seatsOf } from './room-voice-roster.ts';
+import { rosterOf, seatsOf, speakersOf } from './room-voice-roster.ts';
+import { callTowns, speakerTown } from './room-voice-towns.ts';
 import { sendText } from './room-sockets.ts';
 
 const MODERATION_KEY = 'voice-moderation';
@@ -34,7 +36,25 @@ export function loadModeration(ctx: DurableObjectState): Promise<VoiceModeration
 
 /** The moderation as it holds in the room now, with any open nomination. */
 export async function moderationIn(ctx: DurableObjectState, room: RoomState) {
-	return moderationNow(await loadModeration(ctx), nominationVoteHostView(room), seatsOf(room));
+	return moderationOf(await loadModeration(ctx), room);
+}
+
+const moderationOf = (mod: VoiceModeration | undefined, room: RoomState) =>
+	severalTowns(room) && room.seenFrom === undefined
+		? moderationAcross(everyTown(room).map((seen) => ({ seen, now: inThisTown(mod, seen) })))
+		: inThisTown(mod, room);
+
+const inThisTown = (mod: VoiceModeration | undefined, room: RoomState) =>
+	moderationNow(mod, nominationVoteHostView(room), seatsOf(room));
+
+/** For the whole call: a nomination in one town silences nobody in another. */
+function moderationAcross(
+	towns: { seen: RoomState; now: ReturnType<typeof moderationNow> }[]
+): ReturnType<typeof moderationNow> {
+	const [{ now: first }] = towns;
+	if (!first || towns.every(({ now }) => !now?.heard)) return first;
+	const heard = towns.flatMap(({ seen, now }) => now?.heard ?? speakersOf(seen));
+	return { ...first, heard: [...new Set(heard)] };
 }
 
 /** The call went off: what was done to people in it is forgotten. */
@@ -57,9 +77,10 @@ export async function tellModeration(
 	room: RoomState,
 	sockets: readonly VoiceSocket[]
 ): Promise<void> {
-	const mod = await moderationIn(ctx, room);
-	const roster = rosterOf(room);
+	const mod = await loadModeration(ctx);
+	const towns = callTowns(room).map((at) => ({ ...at, mod: moderationOf(mod, at.room) }));
 	for (const { ws, speaker } of sockets) {
+		const { mod, roster } = towns[speakerTown(ctx, room, speaker)];
 		const message: ModerationServerMessage = {
 			type: 'voice-moderation',
 			view: moderationView(mod, roster, speaker)

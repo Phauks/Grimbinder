@@ -10,6 +10,7 @@ import {
 	followRoom,
 	leaveStream,
 	newStreamState,
+	streamAmong,
 	STREAM_SCREENS,
 	streamedSpeakers,
 	type StreamedRoom,
@@ -19,6 +20,12 @@ import {
 import { shownChat, streamGame } from '../src/lib/core/stream/stream-chat.ts';
 import type { StreamServerMessage, StreamStatus } from '../src/lib/core/stream/stream-protocol.ts';
 import { streamView, townAsleep } from '../src/lib/core/stream/stream-view.ts';
+import {
+	everyTown,
+	inTown,
+	severalTowns,
+	townCount
+} from '../src/lib/core/sync/room-game-towns.ts';
 import {
 	isCamera,
 	nextUnclosedRetry,
@@ -38,6 +45,9 @@ import { accountOn, changedSeats, NO_ACCOUNT } from './record/seat-accounts.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
 import { stopSending, syncOne, type SfuState, type SyncFor } from './room-voice-sync.ts';
 import { namesOf } from './room-voice-roster.ts';
+import { speakerOf } from './room-voice-sockets.ts';
+import { callTown, heardIn, speakerTown } from './room-voice-towns.ts';
+import { townContext } from './town-context.ts';
 import { chatOf, forgetChat, tellStreamer } from './room-stream-chat.ts';
 import { copyNotes, forgetStreamed, noteConsents, noteStreamed } from './stream-notes.ts';
 
@@ -65,10 +75,17 @@ export const streamAvailable = (env: StreamEnv): boolean => env.STREAM_VIEW === 
 
 /** What of the room its stream follows: a game with no Storyteller has an id of its own. */
 function streamedRoom(room: RoomState): StreamedRoom {
-	const gameId = room.party ? room.party.game?.gameId : room.gameId;
+	const towns = everyTown(room);
+	// With several towns it is one stream of them all, so moving between them never ends it.
+	const gameId = severalTowns(room)
+		? towns.map((town) => town.gameId).join('+')
+		: room.party
+			? room.party.game?.gameId
+			: room.gameId;
+	const over = towns.every((town) => town.ended?.gameId === (town.party?.game ?? town).gameId);
 	return {
 		...(gameId && { gameId }),
-		over: !!gameId && room.ended?.gameId === gameId,
+		over: !!gameId && over,
 		host: room.hostKeyHash
 	};
 }
@@ -107,6 +124,24 @@ export async function streamerOf(
 ): Promise<string | undefined> {
 	const by = (await linkOf(storage, room))?.by;
 	return by && (namesOf(room)[by] ?? '');
+}
+
+/** The town the stream shows, as the room and the call have it; the whole of both with one game. */
+function shownTown(
+	ctx: DurableObjectState,
+	room: RoomState,
+	voice: VoiceState | undefined,
+	state: StreamState
+) {
+	const { by = STORYTELLER, town: chosen } = state.link ?? {};
+	const follows = chosen === undefined || chosen >= townCount(room);
+	const at = callTown(room, follows ? speakerTown(ctx, room, by, voice) : chosen);
+	const isHere = (who: string) => speakerTown(ctx, room, who, voice) === at.town;
+	return {
+		...at,
+		voice: heardIn(voice, at.town),
+		state: severalTowns(room) ? streamAmong(state, isHere) : state
+	};
 }
 
 /** Applies `change` to the stream, keeps it and tells everyone; `true` when anything changed. */
@@ -169,17 +204,24 @@ function tellStatus(
 		const who = ws.deserializeAttachment() as Attachment | null;
 		if (who?.role !== 'host' && who?.role !== 'player') continue;
 		const speaker = who.role === 'host' ? STORYTELLER : who.memberId;
+		const { ended } = inTown(room, speakerTown(ctx, room, speakerOf(who)));
 		const status: StreamStatus = {
 			type: 'stream-status',
 			on: state.on,
 			...(link && {
-				live: { by: link.by, name: names[link.by] ?? '', at: link.at, layout: link.layout }
+				live: {
+					by: link.by,
+					name: names[link.by] ?? '',
+					at: link.at,
+					layout: link.layout,
+					...(link.town !== undefined && { town: link.town })
+				}
 			}),
 			me:
 				who.role === 'host' && who.co
 					? { voice: false, camera: false }
 					: { voice: state.optedIn.includes(speaker), camera: state.cameras.includes(speaker) },
-			...(state.over && { over: room.ended?.winner ? { winner: room.ended.winner } : {} })
+			...(state.over && { over: ended?.winner ? { winner: ended.winner } : {} })
 		};
 		sendText(ws, JSON.stringify(status));
 	}
@@ -285,8 +327,10 @@ export async function tellPages(
 	const state = await loadStream(ctx.storage, room);
 	if (!state?.link) return;
 	const chat = await chatOf(ctx.storage, state.link);
-	const script = (await ctx.storage.get<ScriptView>('script'))?.script.meta?.name;
-	const view = streamView(state, room, voice, Date.now(), script);
+	const shown = shownTown(ctx, room, voice, state);
+	const { storage } = townContext(ctx, shown.town);
+	const script = (await storage.get<ScriptView>('script'))?.script.meta?.name;
+	const view = streamView(shown.state, shown.room, shown.voice, Date.now(), script);
 	if (!view) return;
 	const game = streamGame(view);
 	tellStreamer(ctx, state.link.by, game);
@@ -364,11 +408,16 @@ type Streams = (speaker: string, kind: MediaKind) => boolean;
  * It is night when the call or the Storyteller's board says so, whichever the room hears first.
  */
 function mayStream(
+	ctx: DurableObjectState,
 	saved: StreamState | undefined,
-	room: RoomState,
-	{ voice, roster }: Pick<SyncFor, 'voice' | 'roster'>
+	whole: RoomState,
+	{ voice: call, roster: everyone }: Pick<SyncFor, 'voice' | 'roster'>
 ): Streams {
-	const state = townAsleep(room, voice) ? undefined : saved;
+	if (!saved) return () => false;
+	const at = shownTown(ctx, whole, call, saved);
+	const { room, voice = call, state: shown } = at;
+	const roster = severalTowns(whole) ? at.roster : everyone;
+	const state = townAsleep(room, voice) ? undefined : shown;
 	const yes = {
 		audio: new Set(state ? streamedSpeakers(state, voice, roster, 'audio') : []),
 		video: new Set(state ? streamedSpeakers(state, voice, roster, 'video') : [])
@@ -402,7 +451,7 @@ export async function pageListeners(
 	rules: Pick<SyncFor, 'voice' | 'roster'>
 ): Promise<PageListener[]> {
 	const { pubs } = await loadPages(ctx);
-	const hears = mayStream(await loadStream(ctx.storage, room), room, rules);
+	const hears = mayStream(ctx, await loadStream(ctx.storage, room), room, rules);
 	return pageSockets(ctx).flatMap(({ ws, page }) =>
 		pubs[page] ? [{ id: pubs[page].sessionId, hears, tell: (m) => tellPage(ws, m) }] : []
 	);
@@ -423,7 +472,9 @@ export async function syncStreamPages(
 ): Promise<number | undefined> {
 	const pages = await loadPages(ctx);
 	if (!Object.keys(pages.pubs).length) return undefined;
-	const may = mayStream(await loadStream(ctx.storage, room), room, rules);
+	const saved = await loadStream(ctx.storage, room);
+	const may = mayStream(ctx, saved, room, rules);
+	const place = saved && severalTowns(room) && shownTown(ctx, room, rules.voice, saved).town;
 	const only = streamed(may, call.pubs);
 	const open = new Map(pageSockets(ctx).map(({ page, ws }) => [page, ws]));
 	const state: SfuState = { ...pages, pubs: { ...call.pubs, ...pages.pubs } };
@@ -437,7 +488,12 @@ export async function syncStreamPages(
 					if (!state.pulls[page]?.length) forgetPage(state, page);
 					return;
 				}
-				const roster = [...rules.roster, { memberId: page, seated: false }];
+				const listener = {
+					memberId: page,
+					seated: false,
+					...(typeof place === 'number' && { place })
+				};
+				const roster = [...rules.roster, listener];
 				await syncOne(sfu, state, { ...rules, roster, speaker: page, only }, (m) =>
 					tellPage(ws, m)
 				);
@@ -492,7 +548,7 @@ export async function offerHolds(
 	rules: Pick<SyncFor, 'voice' | 'roster'>,
 	page: string
 ): Promise<boolean> {
-	const only = streamed(mayStream(await loadStream(ctx.storage, room), room, rules), call);
+	const only = streamed(mayStream(ctx, await loadStream(ctx.storage, room), room, rules), call);
 	const offered = (await loadPages(ctx)).pending[page] ?? [];
 	return offered.every((pull) => only({ ...pull, sessionId: '' }));
 }
