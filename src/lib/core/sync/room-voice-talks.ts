@@ -7,7 +7,8 @@
  *
  * Spectators may watch any talk, a hidden one too, and its people are told who watches (Trevor,
  * 2026-12-22: "Hidden talks not hidden from viewers, but show that number of viewers or names are
- * watching"). A watcher hears and sees that talk alone, and is heard by nobody.
+ * watching"). A watcher hears and sees that talk alone, and is heard by nobody. Someone who
+ * follows a player watches the talk that player is in, if they let them, and chooses no other.
  *
  * A player may ask the Storyteller into a talk as they ask anyone else (Trevor, 2026-12-24: "Need
  * to be able to select storyteller for players so they can request a private chat"). The
@@ -69,6 +70,30 @@ export function mayWatch(voice: VoiceState, members: readonly VoiceMember[], who
 	);
 }
 
+/** Whom `who` is taken along with, so they choose no talk themselves. */
+const alongWith = (members: readonly VoiceMember[], who: string) =>
+	members.find((member) => member.memberId === who)?.along;
+
+/**
+ * Who comes along into a talk of `people`: whoever follows one of them, if that player lets them
+ * and nobody there blocked them or is blocked by them.
+ */
+export function comersTo(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	people: readonly string[]
+): string[] {
+	return members
+		.filter(
+			({ memberId, along }) =>
+				along !== undefined &&
+				people.includes(along) &&
+				mayWatch(voice, members, memberId) &&
+				!voice.apart?.[memberId]?.some((id) => people.includes(id))
+		)
+		.map((member) => member.memberId);
+}
+
 /** What a device may ask of private talks, on the room socket beside the call's own messages. */
 export type TalkClientMessage = { type: 'voice-talk' } & TalkAction;
 
@@ -124,10 +149,24 @@ export function parseTalkMessage(raw: unknown): TalkClientMessage | null {
 /** `talk` with `who` not watching it. */
 function unwatched(talk: VoiceTalk, who: string): VoiceTalk {
 	if (!talk.watching?.includes(who)) return talk;
-	const { watching, ...rest } = talk;
+	const { watching, along, ...rest } = talk;
 	const left = watching.filter((id) => id !== who);
-	return left.length ? { ...rest, watching: left } : rest;
+	const taken = along?.filter((id) => id !== who);
+	return {
+		...rest,
+		...(left.length && { watching: left }),
+		...(taken?.length && { along: taken })
+	};
 }
+
+/** `talks` with `who` watching the one with this id, and no other. */
+const watchedBy = (talks: readonly VoiceTalk[], who: string, id: string | undefined): VoiceTalk[] =>
+	talks.map((talk) => {
+		if (talk.id !== id) return unwatched(talk, who);
+		return talk.watching?.includes(who)
+			? talk
+			: { ...talk, watching: [...(talk.watching ?? []), who] };
+	});
 
 const without = (talk: VoiceTalk, who: string): VoiceTalk => ({
 	...talk,
@@ -265,7 +304,7 @@ export function applyTalk(
 		case 'leave': {
 			const own = ownTalk(voice, sender);
 			if (own) return change(voice, own.id, (talk) => without(talk, sender));
-			if (!talkSeenBy(voice, sender)) return voice;
+			if (!talkSeenBy(voice, sender) || alongWith(members, sender)) return voice;
 			return withTalks(
 				voice,
 				voice.talks!.map((talk) => unwatched(talk, sender))
@@ -274,15 +313,8 @@ export function applyTalk(
 		case 'watch': {
 			const talk = find(action.talk);
 			if (talk?.since === undefined || talk.watching?.includes(sender)) return voice;
-			if (!mayWatch(voice, members, sender)) return voice;
-			return withTalks(
-				voice,
-				voice.talks!.map((one) =>
-					one === talk
-						? { ...one, watching: [...(one.watching ?? []), sender] }
-						: unwatched(one, sender)
-				)
-			);
+			if (!mayWatch(voice, members, sender) || alongWith(members, sender)) return voice;
+			return withTalks(voice, watchedBy(voice.talks!, sender, talk.id));
 		}
 		case 'enter':
 			return st && find(action.talk)?.since !== undefined
@@ -314,7 +346,23 @@ export function settleTalks(voice: VoiceState, members: readonly VoiceMember[]):
 			asking: talk.asking.filter(may)
 		}))
 	);
-	return JSON.stringify(next.talks) === JSON.stringify(voice.talks) ? voice : next;
+	const talks =
+		next.talks &&
+		members.reduce<VoiceTalk[]>((all, { memberId, along }) => {
+			if (along === undefined)
+				return all.map((talk) =>
+					talk.along?.includes(memberId) ? unwatched(talk, memberId) : talk
+				);
+			const talk = talkOf(next, along);
+			const comes = talk && comersTo(voice, members, talk.people).includes(memberId);
+			return watchedBy(all, memberId, comes ? talk.id : undefined).map((one) =>
+				comes && one.id === talk.id && !one.along?.includes(memberId)
+					? { ...one, along: [...(one.along ?? []), memberId] }
+					: one
+			);
+		}, next.talks);
+	if (JSON.stringify(talks) === JSON.stringify(voice.talks)) return voice;
+	return talks ? withTalks(next, talks) : next;
 }
 
 /** A talk as someone outside it sees it. */
@@ -322,7 +370,10 @@ export interface TalkSeen {
 	id: string;
 	people: string[];
 	since: number;
-	/** Who watches it, told to the Storyteller and the spectators. */
+	/**
+	 * Who watches it, told to the Storyteller and the spectators; to someone who asks to join, with
+	 * those who'd come along with them.
+	 */
 	watching?: string[];
 }
 
@@ -334,6 +385,8 @@ export interface TalksView {
 	mayWatch?: true;
 	/** The one of them they watch. */
 	watching?: string;
+	/** They follow a player into theirs, and choose none themselves. */
+	along?: true;
 	/** The talk they are in, or wait in for an answer (no `since` yet). */
 	mine?: {
 		id: string;
@@ -345,9 +398,11 @@ export interface TalksView {
 		asking: string[];
 		/** The spectators watching it. */
 		watching?: string[];
+		/** Those who come along with whoever was asked, or asks. */
+		coming?: string[];
 	};
-	/** Talks they are invited to, oldest first. */
-	invites?: { id: string; by: string; people: string[] }[];
+	/** Talks they are invited to, oldest first, with who watches or comes along to watch. */
+	invites?: { id: string; by: string; people: string[]; watching?: string[] }[];
 	/** Talks they asked to join. */
 	asked?: string[];
 	/** Everyone else's talks, where the game shows them; always for the Storyteller and spectators. */
@@ -366,33 +421,47 @@ export function talksView(
 	const view: TalksView = {};
 	if (mayTalk(voice, members, viewer)) view.may = true;
 	const watches = mayWatch(voice, members, viewer);
-	if (watches) view.mayWatch = true;
+	if (watches) {
+		if (alongWith(members, viewer)) view.along = true;
+		else view.mayWatch = true;
+	}
 	const talks = voice.talks ?? [];
 	const mine = ownTalk(voice, viewer);
 	if (mine) {
+		const all = [...mine.people, ...mine.invited.map((one) => one.who), ...mine.asking];
+		const coming = comersTo(voice, members, all).filter((id) => !mine.watching?.includes(id));
 		view.mine = {
 			id: mine.id,
 			people: mine.people,
 			...(mine.since === undefined ? {} : { since: mine.since }),
 			invited: mine.invited.map((one) => one.who),
 			asking: mine.asking,
-			...(mine.watching && { watching: mine.watching })
+			...(mine.watching && { watching: mine.watching }),
+			...(coming.length && { coming })
 		};
 	}
+	/** Who would watch `talk` with this person in it. */
+	const withMe = ({ people, watching = [] }: VoiceTalk) => [
+		...new Set([...watching, ...comersTo(voice, members, [...people, viewer])])
+	];
 	const invites = talks.flatMap((talk) => {
 		const one = talk.invited.find((other) => other.who === viewer);
-		return one ? [{ id: talk.id, by: one.by, people: talk.people }] : [];
+		if (!one) return [];
+		const { id, people } = talk;
+		const watching = withMe(talk);
+		return [{ id, by: one.by, people, ...(watching.length && { watching }) }];
 	});
 	if (invites.length) view.invites = invites;
 	const asked = talks.filter((talk) => talk.asking.includes(viewer)).map((talk) => talk.id);
 	if (asked.length) view.asked = asked;
 	const all = viewer === STORYTELLER || watches;
 	if (all || seenByAll(voice)) {
-		const others = talks.flatMap(({ id, people, since, watching }) =>
-			since === undefined || id === mine?.id
-				? []
-				: [{ id, people, since, ...(all && watching && { watching }) }]
-		);
+		const others = talks.flatMap((talk) => {
+			const { id, people, since } = talk;
+			if (since === undefined || id === mine?.id) return [];
+			const watching = all ? talk.watching : asked.includes(id) ? withMe(talk) : undefined;
+			return [{ id, people, since, ...(watching?.length && { watching }) }];
+		});
 		if (others.length) view.others = others;
 		const watched = watches && talkSeenBy(voice, viewer);
 		if (watched) view.watching = watched.id;

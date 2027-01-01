@@ -15,13 +15,13 @@ import {
 	type ClientMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
-import { agreeToFollowers, refuseFollower } from '../src/lib/core/sync/room-follow.ts';
+import { agreeToFollowers, chooseShare, refuseFollower } from '../src/lib/core/sync/room-follow.ts';
 import { agreeStandIn, offerStandIn } from '../src/lib/core/sync/room-stand-in.ts';
 import { setRoomPushAddress } from './push.ts';
 import { setSlowNewsAddress } from './room-slow-news.ts';
 import { cryptoRandom } from './random.ts';
 import { keepFeedback } from './room-accounts.ts';
-import { followMessage } from './room-follow.ts';
+import { askFollowNotes, followMessage, passFollowNotes } from './room-follow.ts';
 import { guessMessage } from './room-guesses.ts';
 import { refusesRunner } from './room-listing.ts';
 import type { LiveRoom } from './room-live.ts';
@@ -78,6 +78,12 @@ export async function playerSays(
 			return followMessage(live, room, ws, id, message.seatId);
 		case 'followers':
 			return change(agreeToFollowers(room, id, message.on));
+		case 'follower-share':
+			return change(chooseShare(room, id, message.what, message.on));
+		case 'follow-notes':
+			return passFollowNotes(ctx, room, id, message.notes);
+		case 'follow-notes-wanted':
+			return askFollowNotes(ctx, room, id);
 		case 'follower-stop':
 			return change(refuseFollower(room, id, message.memberId, Date.now()));
 		case 'stand-in':

@@ -92,6 +92,8 @@ export interface VoiceState {
 	screenAt?: string;
 	/** Private talks among players, by invitation (room-voice-talks.ts). */
 	talks?: VoiceTalk[];
+	/** Who isn't taken along to whom, by follower: one of the two blocked the other. */
+	apart?: Record<string, string[]>;
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
 	communication?: Communication;
 	/**
@@ -139,6 +141,8 @@ export interface VoiceMember extends ChannelStanding {
 	dead?: true;
 	/** Where the game itself has them (Two Cabins): they reach only people in the same place. */
 	place?: number;
+	/** Follows this player, who takes them along into private talks (room-follow.ts). */
+	along?: string;
 }
 
 /** Whether a game lets people talk aloud or see each other at any time: if not, it has no call. */
