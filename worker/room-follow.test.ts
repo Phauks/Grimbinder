@@ -93,6 +93,28 @@ describe('a follower', () => {
 		expect(JSON.stringify(dana.messages)).not.toContain('Still too early');
 	}, 20_000);
 
+	it('gets what is typed in Town and privately, not in the Storyteller’s call or a talk', async () => {
+		const anaId = await memberId(ana.key);
+		await follows();
+		say(host, { type: 'voice-call', members: [anaId] });
+		await ana.until(
+			() => (ana.last('voice-view') as unknown as { view: { called?: boolean } })?.view.called,
+			'the call'
+		);
+		const line = await types(ana, 'Only for the Storyteller');
+		say(ana, { type: 'voice-chat-edit', id: line.id, text: 'Still only for them' });
+		await ana.until(() => ana.last('voice-chat-edit'), 'the edit');
+		say(host, { type: 'voice-call', members: [] });
+		await ana.until(
+			() => !(ana.last('voice-view') as unknown as { view: { called?: boolean } }).view.called,
+			'the call’s end'
+		);
+		await types(ana, 'For everyone');
+		await dana.until(() => followed(dana).includes('For everyone'), 'Town’s');
+		expect(followed(dana)).toEqual(['For everyone']);
+		expect(JSON.stringify(dana.messages)).not.toContain('only for');
+	}, 20_000);
+
 	it('is held back by a block between them and the player, or whoever writes', async () => {
 		const [anaId, benId, danaId] = await Promise.all(
 			[ana, ben, dana].map((phone) => memberId(phone.key))

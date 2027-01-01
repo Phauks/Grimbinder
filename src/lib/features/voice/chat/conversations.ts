@@ -291,7 +291,7 @@ export const followedChat = (id: string): string => `followed:${id}`;
 
 /**
  * The chats of the player this device follows, as that player's own device has them, to read
- * only: where they are, the Storyteller, then everyone they have private messages with.
+ * only: Town, the Storyteller, then everyone they have private messages with.
  */
 function followedConversations(
 	source: ChatSource,
@@ -314,14 +314,11 @@ function followedConversations(
 			...coverBlocked(before, source.blocked).filter((line) => !ids.has(line.id)),
 			...said
 		];
-		const { people = {}, rooms = [] } = source.view ?? {};
-		const at = Object.keys(people).find((room) => people[room]?.includes(player));
-		const room = rooms.find((r) => r.id === at);
 		list.push({
 			id: followedChat(ROOM_CHAT),
 			kind: 'room',
-			title: room?.name ?? t(source.noStoryteller ? 'voice.chat.room' : 'voice.call.town'),
-			subtitle: t(room || source.noStoryteller ? 'voice.chat.roomWho' : 'voice.chat.townWho'),
+			title: t(source.noStoryteller ? 'voice.chat.room' : 'voice.call.town'),
+			subtitle: t(source.noStoryteller ? 'voice.chat.roomWho' : 'voice.chat.townWho'),
 			lines: all,
 			unread: unread(ROOM_CHAT, all),
 			people: [],

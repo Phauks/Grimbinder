@@ -127,8 +127,8 @@ function tell(sockets: ChatSocket[], to: Iterable<string>, message: VoiceServerM
  * spectators' chat goes to the Storyteller and every spectator, never to a seat; a private
  * message only to its two people. Town's is for everyone in the room by its rules then, connected
  * or not, but those the Storyteller took out of the call (`removed`), and so are private ones in
- * a slow game, which keeps them. Whoever follows a player who gets it gets it as theirs
- * (room-follow.ts). Returns the line, once it went.
+ * a slow game, which keeps them. Whoever follows a player who gets one in Town or a
+ * private one gets it as theirs (room-follow.ts). Returns the line, once it went.
  */
 export function relayChat(
 	host: ChatHost,
@@ -211,7 +211,10 @@ export function relayChat(
 		...(privateTo && { to: privateTo }),
 		...(message.replyTo && { replyTo: message.replyTo })
 	};
-	const followers = readers.filter((r) => to.includes(r.player)).map((r) => r.follower);
+	// Only where the writer is told a follower reads along: not a talk, a place or the
+	// Storyteller's call.
+	const shared = scope === TOWN || scope === PRIVATE;
+	const followers = readers.filter((r) => shared && to.includes(r.player)).map((r) => r.follower);
 	remember(ctx, line.id, { from: sender, to, ...(followers.length && { followers }) });
 	keepLine(host, room, line, to, account);
 	tell(sockets, to, { type: 'voice-chat', message: line });
