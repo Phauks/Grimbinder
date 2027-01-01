@@ -1,7 +1,7 @@
 /**
  * A player's look in the room (plan R6): their avatar, frame and own picture, which the
  * Storyteller's device puts on their seat, and the words on their profile (pronouns, tag-line and details,
- * Trevor 2026-11-01, and the achievements they show, 2026-12-18). Purely decorative, so no approval, but a picture the Storyteller took away
+ * Trevor 2026-11-01, and the achievements they show, 2026-12-18). Purely decorative, so no approval, but a picture or drawn laurel the Storyteller took away
  * stays away for the game (room-pictures.ts).
  */
 import { parseAvatarId } from '#lib/core/avatars/index.ts';
@@ -17,7 +17,7 @@ import { parseShownFlags, sameFlags } from '#lib/core/profile/flags.ts';
 import { parseMarkAsked } from '#lib/core/profile/plan-mark.ts';
 import { parseNameColour } from '#lib/core/profile/name-colour.ts';
 import { isImageHash } from './room-images.ts';
-import { mayShowPicture } from './room-pictures.ts';
+import { mayShowFrame, mayShowPicture } from './room-pictures.ts';
 import type { RoomMember, RoomState } from './room.ts';
 
 type Look =
@@ -102,7 +102,7 @@ export function setLook(
 	const member = room.members.find((m) => m.memberId === memberId);
 	if (!member) return room;
 	const avatar = parseAvatarId(raw.avatar);
-	const frame = parseFrameId(raw.frame);
+	const frame = mayShowFrame(room, memberId, parseFrameId(raw.frame));
 	const ok = isImageHash(raw.picture) && raw.picture === uploaded;
 	const picture = ok && mayShowPicture(room, memberId) ? uploaded : undefined;
 	const flags = parseShownFlags(raw.flags);

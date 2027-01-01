@@ -1,6 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { setPlayerName } from './player-name.ts';
-import { openSettingsDialog } from './shell.ts';
+import { openProfile, setPlayerName } from './player-name.ts';
 import { paneButton } from './players.ts';
 
 const BASE_THREE = ['First Round', 'Bad Blood', 'Loose Talk'];
@@ -177,15 +176,14 @@ export async function openCustomSheet(page: Page, scope: Page | Locator = page) 
 }
 
 /**
- * Names the Storyteller: the Profile's name, set from Settings over the board, which the board
+ * Names the Storyteller: the Profile's name, set from the menu over the board, which the board
  * then gives its game (Trevor, 2026-10-30: "All connected to profile name").
  */
 export async function nameStoryteller(page: Page, name: string): Promise<void> {
-	const settings = await openSettingsDialog(page);
-	await settings.getByRole('button', { name: 'Profile', exact: true }).tap();
+	const profile = await openProfile(page);
 	await setPlayerName(page, name);
 	await page.keyboard.press('Escape');
-	await expect(settings).toBeHidden();
+	await expect(profile).toBeHidden();
 }
 
 /**

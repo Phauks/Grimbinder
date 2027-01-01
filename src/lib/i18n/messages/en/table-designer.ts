@@ -27,6 +27,8 @@ export const tableDesigner = {
 	'table-designer.played.bluff': 'Made-up answers',
 	'table-designer.played.bluffAbout':
 		'The app runs it: pick out the fake answers, like Fool’s Gold',
+	'table-designer.played.trick': 'Tricks',
+	'table-designer.played.trickAbout': 'The app runs it: follow suit and take tricks, like Hearts',
 	'table-designer.played.rooms': 'Two rooms',
 	'table-designer.played.roomsAbout':
 		'The app runs it: two rooms trade players each round, like Two Cabins',
@@ -43,6 +45,7 @@ export const tableDesigner = {
 	'table-designer.start.places': 'Secret place',
 	'table-designer.start.quick': 'Guess the word',
 	'table-designer.start.bluff': 'One true answer',
+	'table-designer.start.trick': 'Most tricks',
 	'table-designer.start.rooms': 'Two rooms',
 	'table-designer.teams': 'Teams',
 	'table-designer.roles': 'Roles',

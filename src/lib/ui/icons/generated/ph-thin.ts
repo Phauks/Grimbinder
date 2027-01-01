@@ -69,7 +69,9 @@ import ph_chats_thin from '~icons/ph/chats-thin';
 import ph_check_thin from '~icons/ph/check-thin';
 import ph_check_circle_thin from '~icons/ph/check-circle-thin';
 import ph_check_square_thin from '~icons/ph/check-square-thin';
+import ph_circle_thin from '~icons/ph/circle-thin';
 import ph_circle_dashed_thin from '~icons/ph/circle-dashed-thin';
+import ph_circle_notch_thin from '~icons/ph/circle-notch-thin';
 import ph_circles_three_thin from '~icons/ph/circles-three-thin';
 import ph_clipboard_thin from '~icons/ph/clipboard-thin';
 import ph_clipboard_text_thin from '~icons/ph/clipboard-text-thin';
@@ -96,6 +98,7 @@ import ph_device_mobile_thin from '~icons/ph/device-mobile-thin';
 import ph_device_tablet_thin from '~icons/ph/device-tablet-thin';
 import ph_diamond_thin from '~icons/ph/diamond-thin';
 import ph_dice_five_thin from '~icons/ph/dice-five-thin';
+import ph_dice_three_thin from '~icons/ph/dice-three-thin';
 import ph_discord_logo_thin from '~icons/ph/discord-logo-thin';
 import ph_door_thin from '~icons/ph/door-thin';
 import ph_door_open_thin from '~icons/ph/door-open-thin';
@@ -273,6 +276,7 @@ import ph_spade_thin from '~icons/ph/spade-thin';
 import ph_sparkle_thin from '~icons/ph/sparkle-thin';
 import ph_speaker_high_thin from '~icons/ph/speaker-high-thin';
 import ph_speaker_slash_thin from '~icons/ph/speaker-slash-thin';
+import ph_spinner_thin from '~icons/ph/spinner-thin';
 import ph_square_thin from '~icons/ph/square-thin';
 import ph_square_split_horizontal_thin from '~icons/ph/square-split-horizontal-thin';
 import ph_squares_four_thin from '~icons/ph/squares-four-thin';
@@ -407,7 +411,9 @@ const icons: IconMap = {
 	'ph:check-thin': ph_check_thin,
 	'ph:check-circle-thin': ph_check_circle_thin,
 	'ph:check-square-thin': ph_check_square_thin,
+	'ph:circle-thin': ph_circle_thin,
 	'ph:circle-dashed-thin': ph_circle_dashed_thin,
+	'ph:circle-notch-thin': ph_circle_notch_thin,
 	'ph:circles-three-thin': ph_circles_three_thin,
 	'ph:clipboard-thin': ph_clipboard_thin,
 	'ph:clipboard-text-thin': ph_clipboard_text_thin,
@@ -434,6 +440,7 @@ const icons: IconMap = {
 	'ph:device-tablet-thin': ph_device_tablet_thin,
 	'ph:diamond-thin': ph_diamond_thin,
 	'ph:dice-five-thin': ph_dice_five_thin,
+	'ph:dice-three-thin': ph_dice_three_thin,
 	'ph:discord-logo-thin': ph_discord_logo_thin,
 	'ph:door-thin': ph_door_thin,
 	'ph:door-open-thin': ph_door_open_thin,
@@ -611,6 +618,7 @@ const icons: IconMap = {
 	'ph:sparkle-thin': ph_sparkle_thin,
 	'ph:speaker-high-thin': ph_speaker_high_thin,
 	'ph:speaker-slash-thin': ph_speaker_slash_thin,
+	'ph:spinner-thin': ph_spinner_thin,
 	'ph:square-thin': ph_square_thin,
 	'ph:square-split-horizontal-thin': ph_square_split_horizontal_thin,
 	'ph:squares-four-thin': ph_squares_four_thin,

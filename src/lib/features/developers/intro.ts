@@ -6,7 +6,7 @@ import {
 	KEY_HEADER,
 	type ApiCall
 } from '#lib/core/api-guide/index.ts';
-import { API_BASE } from '#lib/core/api-guide/version.ts';
+import { API_BASE, API_GUIDE_TEXT } from '#lib/core/api-guide/version.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** One part of a page; what it has is shown in this order, on the page and in the download. */
@@ -24,7 +24,7 @@ export interface IntroPart {
 }
 
 export interface IntroPage {
-	/** Its place in the address, `/developers/<id>`. */
+	/** Its place in the address, `/developer-api/<id>`. */
 	id: string;
 	title: string;
 	parts: readonly IntroPart[];
@@ -78,7 +78,12 @@ export function introPages(admin: boolean): readonly IntroPage[] {
 					code: KEY_HEADER
 				},
 				{ title: t('developers.sending.from'), text: t('developers.sending.fromText') },
-				{ title: t('developers.answer'), text: t('developers.sending.answerText') }
+				{ title: t('developers.answer'), text: t('developers.sending.answerText') },
+				{
+					title: t('developers.sending.agents'),
+					text: t('developers.sending.agentsText'),
+					code: SITE_URL + API_GUIDE_TEXT
+				}
 			],
 			example: checkKey && { call: checkKey, withKey: true, answer: checkKey.example.answer }
 		},

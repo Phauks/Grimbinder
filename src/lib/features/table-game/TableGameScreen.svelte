@@ -11,6 +11,8 @@
 		content: Snippet;
 		/** Only beside a wide table; a phone shows it under the ring instead. */
 		wideOnly?: boolean;
+		/** Only on a phone; beside a wide table it is part of the turn. */
+		phoneOnly?: boolean;
 	}
 
 	/** A player in the ring. */
@@ -27,6 +29,8 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
+	import ActionList from '#lib/ui/primitives/ActionList.svelte';
+	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import CloseRoom from '#lib/features/room/CloseRoom.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
@@ -50,7 +54,6 @@
 	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import SeatRing from '#lib/ui/seating/SeatRing.svelte';
 	import { whenChanged } from '#lib/ui/when-changed.svelte.ts';
 
@@ -94,6 +97,15 @@
 		 * nothing scrolls. The turn is then only the pane's, beside a wide one.
 		 */
 		board?: Snippet<[wide: boolean]>;
+		/**
+		 * This player's own cards, along the foot of the table on every screen (Trevor, 2027-01-01,
+		 * picked "A. Along the foot of the board"). The ring takes the room they leave, so nothing
+		 * scrolls, and the turn is then only the pane's, beside a wide one.
+		 */
+		hand?: Snippet<[wide: boolean]>;
+		/** What a seat has put down in front of it, and how wide (SeatRing's `down`). */
+		down?: Snippet<[seat: number]>;
+		downWide?: number;
 		/** The game's own buttons in the top bar. */
 		tools?: Snippet;
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
@@ -104,7 +116,7 @@
 		 * room always has Players, with these and the room's chat; one phone passed round has none.
 		 */
 		people?: Snippet;
-		/** More's Session, in place of New game and Close room. */
+		/** More's Session, ActionLists in place of New game's and Close room's. */
 		session?: Snippet;
 		/** The turn's view as the pane names it, when it isn't a turn. */
 		turnView?: { label: string; icon: IconSlot };
@@ -124,6 +136,9 @@
 		screenInCentre = false,
 		stage,
 		board,
+		hand,
+		down,
+		downWide,
 		tools,
 		turn,
 		views = [],
@@ -181,7 +196,9 @@
 			: seats
 	);
 
-	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
+	/** The table fits its room, and nothing on it scrolls. */
+	const fits = $derived(!!board || !!hand);
+	const shownViews = $derived(views.filter((v) => (wide ? !v.phoneOnly : !v.wideOnly)));
 
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
@@ -292,13 +309,14 @@
 							<ThemePanel bands={['text', 'book', 'icons', 'colours']} />
 						{/await}
 					{:else if view === 'session'}
-						<div class="actions">
-							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new-game')}
-									>{t('word-games.newGame')}</Button
-								>{#if gameCall?.holdsSwitches}<CloseRoom
-										text={t('room.lobby.closeGame')}
-									/>{/if}{/if}
-						</div>
+						{#if session}{@render session()}{:else}
+							<ActionList title={t('room.pane.game')}>
+								<ActionRow icon="add" label={t('word-games.newGame')} href={resolve('/new-game')} />
+							</ActionList>
+							{#if gameCall?.holdsSwitches}<ActionList title={t('room.lobby.title')}>
+									<CloseRoom text={t('room.lobby.closeGame')} />
+								</ActionList>{/if}
+						{/if}
 					{:else if view === 'people'}
 						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}
@@ -335,13 +353,13 @@
 		value={choice.tab}
 		onChoose={(tab) => choice.choose(tab)}
 		overTop="var(--board-toolbar-height)"
-		scroll={!board}
+		scroll={!fits}
 		{pane}
 		foot={gameCall?.captioned ? captions : undefined}
 		barMiddle={call?.reachable ? callButtons : undefined}
 		testid="{testid}-screen"
 	>
-		<div class="table" class:fits={!!board}>
+		<div class="table" class:fits>
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
 				{#if wide}<GameLogo fixed {night} />{/if}
@@ -366,6 +384,8 @@
 									seats={shownSeats}
 									{onseat}
 									face={faces ? seatFace : undefined}
+									{down}
+									{downWide}
 									testid="table-seat"
 								>
 									{#if call && screenInCentre && gameCall?.screenInMiddle}
@@ -377,7 +397,8 @@
 							</CallBeside>
 						</div>
 					{/if}
-					{#if !wide && !board}<div class="turn under words">{@render turn(false)}</div>{/if}
+					{#if hand}<div class="hand">{@render hand(wide)}</div>
+					{:else if !wide && !board}<div class="turn under words">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>
 			</div>
 		</div>
@@ -450,6 +471,13 @@
 	/* A call's faces in a row under the ring add their height, so its seats keep theirs. */
 	.ring:has(:global([data-faces-below])) {
 		min-height: min-content;
+	}
+	/* Over a hand of cards the ring fits what is left, however short the screen. */
+	.fits .ring {
+		min-height: 0;
+	}
+	.hand {
+		flex: none;
 	}
 	.stage {
 		display: grid;

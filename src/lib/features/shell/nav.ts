@@ -109,6 +109,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			place('build-game', '/game-designer', 'buildMode'),
 			// Board backgrounds made of layers (Trevor, 2026-12-25).
 			place('build-background', '/background-builder', 'background'),
+			// Laurels made of layers and drawn shapes (plan M245, Trevor 2027-01-01).
+			place('build-laurel', '/laurel-builder', 'laurel'),
 			// Info tokens and the Character Analyzer are made or tested here too (plan M63, Trevor
 			// 2026-11-05: "characters should be moved to create", "info tokens are likely create
 			// too"). The Analyzer is open to everyone (plan M45, Trevor 2026-11-04: "So not admin
@@ -222,7 +224,7 @@ export const APP_ITEMS: readonly NavItem[] = [
 	place('extensions', '/extensions', 'extensions'),
 	// What other people's apps, scripts and sites may call (Trevor, 2026-12-26: "there should be a
 	// page for it here as well").
-	place('developers', '/developers', 'api'),
+	place('developers', '/developer-api', 'api'),
 	place('changelog', '/changelog', 'notes'),
 	ROADMAP_ITEM,
 	// Its own page, out of About (Trevor, 2026-10-28).

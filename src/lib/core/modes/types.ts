@@ -15,6 +15,7 @@ import type { AskParts } from '#lib/core/data/ruleset/read-ask.ts';
 import type { BluffParts } from '#lib/core/data/ruleset/read-bluff.ts';
 import type { QuickParts } from '#lib/core/data/ruleset/read-quick.ts';
 import type { RoomsParts } from '#lib/core/data/ruleset/read-rooms.ts';
+import type { TrickParts } from '#lib/core/data/ruleset/read-trick.ts';
 import type { PlaceParts } from '#lib/core/data/ruleset/read-place.ts';
 import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
@@ -336,9 +337,22 @@ export interface RoomsFile extends GameFileHeader {
 	game: RoomsParts;
 }
 
+/** A whole trick-taking card game: as the others, with the parts one has. */
+export interface TrickFile extends GameFileHeader {
+	game: TrickParts;
+}
+
 /** A game the app runs itself, on a screen of its own, with nothing for a Storyteller to run. */
 export type TableFile =
-	ElectionFile | NightFile | WordFile | AskFile | PlaceFile | BluffFile | QuickFile | RoomsFile;
+	| ElectionFile
+	| NightFile
+	| WordFile
+	| AskFile
+	| PlaceFile
+	| BluffFile
+	| QuickFile
+	| RoomsFile
+	| TrickFile;
 
 /** A whole game's file, whichever way it is played. */
 export type AnyGameFile = GameFile | TableFile;

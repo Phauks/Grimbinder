@@ -15,6 +15,7 @@ import type { ElectionRules } from '#lib/core/elections/rules.ts';
 import type { NightRules } from '#lib/core/one-night/rules.ts';
 import type { AskRules } from '#lib/core/word-games/ask-rules.ts';
 import type { BluffRules } from '#lib/core/word-games/bluff-rules.ts';
+import type { TrickRules } from '#lib/core/data/ruleset/read-trick.ts';
 import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 import type { PlaceRules } from '#lib/core/word-games/place-rules.ts';
 import type { RoomsRules } from '#lib/core/two-rooms/rules.ts';
@@ -29,6 +30,7 @@ import {
 	isPlaceFile,
 	isQuickFile,
 	isRoomsFile,
+	isTrickFile,
 	isWordFile,
 	tableFileRules,
 	type TableFile
@@ -94,6 +96,7 @@ export const askGame = (id: string): AskRules | undefined => ownRules(id, isAskF
 export const placeGame = (id: string): PlaceRules | undefined => ownRules(id, isPlaceFile);
 export const bluffGame = (id: string): BluffRules | undefined => ownRules(id, isBluffFile);
 export const quickGame = (id: string): QuickRules | undefined => ownRules(id, isQuickFile);
+export const trickGame = (id: string): TrickRules | undefined => ownRules(id, isTrickFile);
 export const roomsGame = (id: string): RoomsRules | undefined => ownRules(id, isRoomsFile);
 
 /** A role's name in a game played without a board ("Kingpin"); none for a role it doesn't have. */
@@ -262,6 +265,15 @@ const quick = (rules: QuickRules): TableGame =>
 		() => OWN_PAGES.quick(rules.id)
 	);
 
+/** The entry of a trick-taking card game, its name read from its file. */
+const tricks = (rules: TrickRules): TableGame =>
+	forPoints(
+		rules,
+		async () =>
+			(await import('#lib/features/trick-games/trick-games.svelte.ts')).trickGameStore(rules.id),
+		() => OWN_PAGES.trick(rules.id)
+	);
+
 /**
  * The entry of a game of two rooms, its name read from its file. It keeps no game on this device
  * (the room server holds it), so there is none to clear, and History keeps none.
@@ -283,6 +295,7 @@ const OWN_PAGES: Readonly<Record<TableKindId, (id: string) => string>> = {
 	place: (game) => resolve('/place-games/[game]', { game }),
 	bluff: (game) => resolve('/bluff-games/[game]', { game }),
 	quick: (game) => resolve('/quick-games/[game]', { game }),
+	trick: (game) => resolve('/trick-games/[game]', { game }),
 	rooms: (game) => resolve('/two-rooms/[game]', { game })
 };
 
@@ -300,6 +313,7 @@ function entry(own: TableFile): TableGame {
 	if (isPlaceFile(own)) return places(tableFileRules(own));
 	if (isBluffFile(own)) return madeUp(tableFileRules(own));
 	if (isQuickFile(own)) return quick(tableFileRules(own));
+	if (isTrickFile(own)) return tricks(tableFileRules(own));
 	if (isRoomsFile(own)) return twoRooms(tableFileRules(own));
 	return oneNight(tableFileRules(own));
 }

@@ -36,8 +36,8 @@ test('each extension opens beside the list, or in its place on a phone', async (
 	await page.getByRole('main').getByRole('link', { name: 'Extensions' }).tap();
 	await expect(page).toHaveURL(/\/extensions$/);
 	await list.getByRole('link', { name: 'Your Own App' }).tap();
-	await pane.getByRole('link', { name: 'Developers' }).tap();
-	await expect(page).toHaveURL(/\/developers$/);
+	await pane.getByRole('link', { name: 'Developer API' }).tap();
+	await expect(page).toHaveURL(/\/developer-api$/);
 });
 
 // Twitch is on Extensions for admins alone until it has been tried on a real channel

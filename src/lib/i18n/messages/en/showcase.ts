@@ -34,7 +34,7 @@ export const showcase = {
 	'showcase.townsLine': 'Split a big group into towns that play side by side.',
 	'showcase.openTable': 'Open table',
 	'showcase.openTableLine':
-		'Put cards, tokens and boards on a table everyone in the room can move.',
+		'Put cards, dice and counters on a table everyone in the room can move.',
 	'showcase.roomVote': 'Room vote',
 	'showcase.roomVoteLine': 'Everyone in the room votes on what to play next.',
 	'showcase.ownScreen': 'Your own screen',
@@ -140,7 +140,7 @@ export const showcase = {
 	'showcase.theme': 'Theme',
 	'showcase.themeLine': 'Themes, backgrounds, token frames and sizes for the board.',
 	'showcase.bookLook': 'Your book’s look',
-	'showcase.bookLookLine': 'Five looks for the book and the leather round your game.',
+	'showcase.bookLookLine': 'Five looks for the book round your game, or colours of your own.',
 	'showcase.readAloud': 'Read aloud',
 	'showcase.readAloudLine':
 		'A speaker button that reads character details, rules and the {Host}’s messages.',
@@ -308,6 +308,8 @@ export const showcase = {
 	'showcase.buildBackground': 'Background Builder',
 	'showcase.buildBackgroundLine':
 		'Make a board background from clouds, light, particles, your own pictures or a shader.',
+	'showcase.buildLaurel': 'Laurel Builder',
+	'showcase.buildLaurelLine': 'Make a laurel from bands, rings and shapes you draw.',
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine': 'Make your own game, or change one with a mode or rule.',
 	'showcase.narratorPauses': "The narrator's pauses",
@@ -328,7 +330,7 @@ export const showcase = {
 		'Start from a plain one night game, then change its roles and how each side wins.',
 	'showcase.roundDesigner': 'Make a game of questions',
 	'showcase.roundDesignerLine':
-		'Change each screen of a round, for games like Moonword and Two Cabins.',
+		'Change each screen of a round, for games like Moonword and Hearts.',
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
 		'Start from a plain word game, then change its cards, clues, vote and points.',
@@ -400,7 +402,7 @@ export const showcase = {
 	'showcase.laurels': 'Laurels',
 	'showcase.motions': 'Laurel motions',
 	'showcase.motionsLine': 'Ways for your laurel to move.',
-	'showcase.laurelsLine': 'Put a wreath around your seat, in any colour.',
+	'showcase.laurelsLine': 'Wear a wreath, a crown or a shape you drew, in any colour.',
 	'showcase.sampleOnly': 'These people are made up, so this does nothing here.',
 	'showcase.switchAccounts': 'Several accounts',
 	'showcase.switchAccountsLine':

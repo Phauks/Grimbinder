@@ -69,7 +69,9 @@ import ph_chats_fill from '~icons/ph/chats-fill';
 import ph_check_fill from '~icons/ph/check-fill';
 import ph_check_circle_fill from '~icons/ph/check-circle-fill';
 import ph_check_square_fill from '~icons/ph/check-square-fill';
+import ph_circle_fill from '~icons/ph/circle-fill';
 import ph_circle_dashed_fill from '~icons/ph/circle-dashed-fill';
+import ph_circle_notch_fill from '~icons/ph/circle-notch-fill';
 import ph_circles_three_fill from '~icons/ph/circles-three-fill';
 import ph_clipboard_fill from '~icons/ph/clipboard-fill';
 import ph_clipboard_text_fill from '~icons/ph/clipboard-text-fill';
@@ -96,6 +98,7 @@ import ph_device_mobile_fill from '~icons/ph/device-mobile-fill';
 import ph_device_tablet_fill from '~icons/ph/device-tablet-fill';
 import ph_diamond_fill from '~icons/ph/diamond-fill';
 import ph_dice_five_fill from '~icons/ph/dice-five-fill';
+import ph_dice_three_fill from '~icons/ph/dice-three-fill';
 import ph_discord_logo_fill from '~icons/ph/discord-logo-fill';
 import ph_door_fill from '~icons/ph/door-fill';
 import ph_door_open_fill from '~icons/ph/door-open-fill';
@@ -273,6 +276,7 @@ import ph_spade_fill from '~icons/ph/spade-fill';
 import ph_sparkle_fill from '~icons/ph/sparkle-fill';
 import ph_speaker_high_fill from '~icons/ph/speaker-high-fill';
 import ph_speaker_slash_fill from '~icons/ph/speaker-slash-fill';
+import ph_spinner_fill from '~icons/ph/spinner-fill';
 import ph_square_fill from '~icons/ph/square-fill';
 import ph_square_split_horizontal_fill from '~icons/ph/square-split-horizontal-fill';
 import ph_squares_four_fill from '~icons/ph/squares-four-fill';
@@ -407,7 +411,9 @@ const icons: IconMap = {
 	'ph:check-fill': ph_check_fill,
 	'ph:check-circle-fill': ph_check_circle_fill,
 	'ph:check-square-fill': ph_check_square_fill,
+	'ph:circle-fill': ph_circle_fill,
 	'ph:circle-dashed-fill': ph_circle_dashed_fill,
+	'ph:circle-notch-fill': ph_circle_notch_fill,
 	'ph:circles-three-fill': ph_circles_three_fill,
 	'ph:clipboard-fill': ph_clipboard_fill,
 	'ph:clipboard-text-fill': ph_clipboard_text_fill,
@@ -434,6 +440,7 @@ const icons: IconMap = {
 	'ph:device-tablet-fill': ph_device_tablet_fill,
 	'ph:diamond-fill': ph_diamond_fill,
 	'ph:dice-five-fill': ph_dice_five_fill,
+	'ph:dice-three-fill': ph_dice_three_fill,
 	'ph:discord-logo-fill': ph_discord_logo_fill,
 	'ph:door-fill': ph_door_fill,
 	'ph:door-open-fill': ph_door_open_fill,
@@ -611,6 +618,7 @@ const icons: IconMap = {
 	'ph:sparkle-fill': ph_sparkle_fill,
 	'ph:speaker-high-fill': ph_speaker_high_fill,
 	'ph:speaker-slash-fill': ph_speaker_slash_fill,
+	'ph:spinner-fill': ph_spinner_fill,
 	'ph:square-fill': ph_square_fill,
 	'ph:square-split-horizontal-fill': ph_square_split_horizontal_fill,
 	'ph:squares-four-fill': ph_squares_four_fill,

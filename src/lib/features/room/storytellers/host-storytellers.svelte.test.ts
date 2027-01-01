@@ -1,9 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { replay, toSavedGame } from '#lib/core/engine/index.ts';
+import { replay, SAVED_GAME_VERSION, toSavedGame } from '#lib/core/engine/index.ts';
 import type { StorytellersView } from '#lib/core/sync/room-storytellers.ts';
+import type { ServerMessage } from '#lib/core/sync/room.ts';
 import { marked } from '#lib/core/sync/shared-game.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { gameStore } from '#lib/features/game/game-store.ts';
+import { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { hostRoom } from '../host-storage.ts';
 import type { RoomHost } from '../host.svelte.ts';
 import { HostStorytellers } from './host-storytellers.svelte.ts';
@@ -53,4 +56,48 @@ it('keeps the whole game once it is over', async () => {
 	before.left();
 	await new Promise((done) => setTimeout(done, 50));
 	expect(await notes()).toHaveLength(1);
+});
+
+// A page that loads again hears the room's game while it is still opening its own.
+it('shares the game again when its page opened it as the room told of it', async () => {
+	const { session } = scenario(['outlaw', 'barkeep']);
+	const { gameId } = session.game;
+	const log = marked(session.log, 'morgan');
+	await gameStore().save(toSavedGame({ ...session, log }, 1));
+	const open = (await OpenGame.open(testGameData(), gameId))!;
+	const sent: string[] = [];
+	const told: ServerMessage = {
+		type: 'shared-game',
+		gameId,
+		version: SAVED_GAME_VERSION,
+		last: 'a',
+		recent: ['a'],
+		log,
+		desk: {}
+	};
+	const room = {
+		resend: () => {},
+		clearGame: () => {},
+		send: ({ type }: { type: string }) => {
+			sent.push(type);
+			if (type === 'want-shared-game') storytellers.receive(told);
+			return true;
+		},
+		get storytellers() {
+			return storytellers;
+		}
+	} as unknown as RoomHost;
+	hostRoom.write({ code: 'ABCDEF', key: 'key', together: { gameId } });
+	const storytellers: HostStorytellers = new HostStorytellers(room);
+	storytellers.restore(hostRoom.read()?.together);
+	storytellers.receive(list);
+	// The save the room's game waits for is when this page opens its own.
+	const save = vi.spyOn(gameStore(), 'save').mockImplementationOnce(async () => {
+		storytellers.attach(open);
+	});
+	storytellers.receive(told);
+	await vi.waitFor(() => expect(open.shared).toBe(true));
+	save.mockRestore();
+	open.run({ type: 'SetStorytellerName', name: 'Morgan and Riley' });
+	expect(sent).toContain('shared-change');
 });

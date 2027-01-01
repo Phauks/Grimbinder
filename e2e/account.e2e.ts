@@ -700,9 +700,8 @@ test('a forgotten password signs in with a code instead', async ({ page }) => {
 test('Profile in the menu keeps its icon with a character token chosen', async ({ page }) => {
 	await signInWithCode(page, uniqueEmail('icon'));
 	await expect(page.getByRole('button', { name: 'Change icon' })).toHaveCount(0);
-	const settings = await openSettingsDialog(page);
-	await settings.getByRole('button', { name: 'Profile', exact: true }).tap();
-	const profile = page.getByRole('dialog', { name: 'Profile', exact: true });
+	await goTo(page, 'You', 'Profile');
+	const profile = page.getByTestId('profile');
 	// The character token is a detail (Trevor, 2026-11-16).
 	await profile.getByTestId('profile-detail-new').tap();
 	const form = page.getByRole('dialog', { name: 'New detail' });
@@ -717,8 +716,7 @@ test('Profile in the menu keeps its icon with a character token chosen', async (
 		.tap();
 	await expect(picker).toBeHidden();
 	await form.getByRole('button', { name: 'Save' }).tap();
-	await profile.getByRole('button', { name: 'Close' }).first().tap();
-	await expect(profile).toBeHidden();
+	await expect(form).toBeHidden();
 
 	const link = (await menuAt(page, 'You')).getByRole('link', { name: 'Profile', exact: true });
 	await expect(link.getByTestId('profile-icon')).toHaveCount(0);

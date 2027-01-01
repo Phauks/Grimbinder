@@ -6,7 +6,13 @@
  * and names it in its look; the room puts it on the phone's seat for the whole table. Any other
  * phone can report it; the Storyteller lets it stand or takes that player's picture away until
  * the next game. The room keeps the verdicts per game, so a new game starts clean.
+ *
+ * A laurel with a shape someone drew is reported and judged the same way (plan M245, Trevor
+ * 2027-01-01: "Needs a way to report a laurel and take it off"). Its code (core/frames) stands
+ * where a picture's hash does: one starts `l;` and the other is hex, so neither passes for the
+ * other. Taking a laurel away leaves the player's picture, and any laurel of the app's shapes.
  */
+import { drawnLaurel, hasDrawnShape, type FrameId } from '#lib/core/frames/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { RoomMember, RoomState } from './room.ts';
 import { isImageHash } from './room-images.ts';
@@ -16,8 +22,12 @@ export const AVATAR_PICTURE_SIDE = 256;
 /** Largest avatar picture a room takes; a 256 px JPEG is a small part of it. */
 export const MAX_AVATAR_PICTURE_BYTES = 128 * 1024;
 
-/** One picture reported by other phones, waiting for the Storyteller. */
+/** What of a player's look may be reported. */
+export type Reportable = 'picture' | 'laurel';
+
+/** One picture or drawn laurel reported by other phones, waiting for the Storyteller. */
 export interface PictureReport {
+	/** The picture's hash, or the laurel's code. */
 	hash: string;
 	/** Whose picture it is. */
 	memberId: string;
@@ -34,6 +44,8 @@ export interface RoomPictures {
 	allowed: string[];
 	/** Members whose picture the Storyteller took away: they show their initials this game. */
 	revoked: string[];
+	/** Members whose drawn laurel the Storyteller took away: they wear none with a drawn shape. */
+	revokedLaurels?: string[];
 }
 
 /** What the Storyteller's device is shown of one report. */
@@ -53,6 +65,20 @@ const picturesOf = (room: RoomState): RoomPictures => room.pictures ?? NONE;
 export function mayShowPicture(room: RoomState, memberId: string): boolean {
 	return !picturesOf(room).revoked.includes(memberId);
 }
+
+/** The frame a member may show: none with a drawn shape once theirs was taken away this game. */
+export function mayShowFrame(
+	room: RoomState,
+	memberId: string,
+	frame: FrameId | undefined
+): FrameId | undefined {
+	const away = picturesOf(room).revokedLaurels?.includes(memberId);
+	return away && drawnLaurel(frame) ? undefined : frame;
+}
+
+/** What a report of a member's picture or laurel would name, when they show one. */
+const shownBy = (member: RoomMember, what: Reportable): string | undefined =>
+	what === 'picture' ? member.picture : drawnLaurel(member.frame);
 
 /** Each seated player's picture, by seat, for every grim at the table. */
 export function seatPictures(members: readonly RoomMember[]): Partial<Record<SeatId, string>> {
@@ -75,21 +101,22 @@ export function parseSeatPictures(value: unknown): Partial<Record<SeatId, string
 }
 
 /**
- * A phone reports the picture on `seatId`. Nothing changes for an empty seat, the reporter's
- * own picture, one the Storyteller already let stand, or a second report from the same phone.
+ * A phone reports the picture or the drawn laurel on `seatId`. Nothing changes for an empty seat, the reporter's
+ * own, one the Storyteller already let stand, or a second report from the same phone.
  */
 export function reportPicture(
 	room: RoomState,
 	reporterId: string,
 	seatId: unknown,
-	at: number
+	at: number,
+	what: Reportable = 'picture'
 ): RoomState {
 	if (typeof seatId !== 'string') return room;
-	const owner = room.members.find((m) => m.seatId === seatId && m.picture);
-	if (!owner?.picture || owner.memberId === reporterId) return room;
+	const owner = room.members.find((m) => m.seatId === seatId);
+	const hash = owner && shownBy(owner, what);
+	if (!hash || owner.memberId === reporterId) return room;
 	if (!room.members.some((m) => m.memberId === reporterId)) return room;
 	const pictures = picturesOf(room);
-	const hash = owner.picture;
 	if (pictures.allowed.includes(hash)) return room;
 	const old = pictures.reports.find((r) => r.hash === hash && r.memberId === owner.memberId);
 	if (old?.reporters.includes(reporterId)) return room;
@@ -103,8 +130,8 @@ export function reportPicture(
 }
 
 /**
- * The Storyteller's verdict on a reported picture: let it stand (`allow`), or take the player's
- * picture away for the rest of this game. Either way its reports are done with.
+ * The Storyteller's verdict on a reported picture or laurel: let it stand (`allow`), or take the
+ * player's away for the rest of this game. Either way its reports are done with.
  */
 export function judgePicture(room: RoomState, hash: unknown, allow: unknown): RoomState {
 	const pictures = picturesOf(room);
@@ -117,25 +144,33 @@ export function judgePicture(room: RoomState, hash: unknown, allow: unknown): Ro
 			pictures: { ...pictures, reports, allowed: [...pictures.allowed, report.hash] }
 		};
 	}
-	const revoked = [...new Set([...pictures.revoked, report.memberId])];
+	const laurel = hasDrawnShape(report.hash);
+	const key = laurel ? 'revokedLaurels' : 'revoked';
+	const revoked = [...new Set([...(pictures[key] ?? []), report.memberId])];
 	return {
 		...room,
-		pictures: { ...pictures, reports, revoked },
-		members: room.members.map((m) => (m.memberId === report.memberId ? withoutPicture(m) : m))
+		pictures: { ...pictures, reports, [key]: revoked },
+		members: room.members.map((m) =>
+			m.memberId === report.memberId ? without(m, laurel ? 'frame' : 'picture') : m
+		)
 	};
 }
 
-function withoutPicture(member: RoomMember): RoomMember {
-	const { picture: _picture, ...rest } = member;
-	void _picture;
+function without(member: RoomMember, part: 'picture' | 'frame'): RoomMember {
+	const rest = { ...member };
+	delete rest[part];
 	return rest;
 }
 
-/** The reports waiting for the Storyteller, oldest first, of pictures still shown. */
+/** The reports waiting for the Storyteller, oldest first, of what is still shown. */
 export function pictureReports(room: RoomState): PictureReportView[] {
 	return picturesOf(room)
 		.reports.filter((r) =>
-			room.members.some((m) => m.memberId === r.memberId && m.picture === r.hash)
+			room.members.some(
+				(m) =>
+					m.memberId === r.memberId &&
+					shownBy(m, hasDrawnShape(r.hash) ? 'laurel' : 'picture') === r.hash
+			)
 		)
 		.sort((a, b) => a.at - b.at)
 		.map((r) => ({ hash: r.hash, memberId: r.memberId, count: r.reporters.length, at: r.at }));

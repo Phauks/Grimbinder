@@ -5,6 +5,7 @@
 import type { SiteScriptRef } from '#lib/core/connectors/connector-open.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import {
+	type FavouriteResult,
 	itemPath,
 	WORKSHOP_LIST_API,
 	type WorkshopDownload,
@@ -140,10 +141,7 @@ export function fetchNumbers(id?: string): Promise<WorkshopNumbers> {
 }
 
 /** Adds the item to the account's favourites, or takes it off; its new count. */
-export function setFavourite(
-	id: string,
-	on: boolean
-): Promise<{ favourite: boolean; favourites: number }> {
+export function setFavourite(id: string, on: boolean): Promise<FavouriteResult> {
 	return callItem(id, itemPath(id, 'favourite'), 'POST', { on });
 }
 

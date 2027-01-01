@@ -225,6 +225,18 @@
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		<div id="app-root" style="display: contents">%sveltekit.body%</div>
+		<!-- For what reads a page without running it, such as an AI agent (API_GUIDE_TEXT). -->
+		<noscript>
+			<style>
+				#boot-loading {
+					display: none !important;
+				}
+			</style>
+			<p>
+				This app needs JavaScript. Its API guide is also
+				<a href="/developer-api/guide.txt">plain text</a>.
+			</p>
+		</noscript>
 		<!-- The old town and the logo while the app loads. The logo: npm run moons:sync, never by hand. -->
 		<!-- prettier-ignore -->
 		<div id="boot-loading" role="status" aria-label="Loading"><div class="town"><i class="shops first"></i><i class="shops second"></i><i class="shops first third"></i><i class="shops second behind"></i><i class="shade"></i></div><!-- moons:sync -->

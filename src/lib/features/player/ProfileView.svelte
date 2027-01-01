@@ -47,7 +47,7 @@
 	 * their screen looks. Their seat as others see it stays pinned, at the top on a phone or in
 	 * its own column on a wide screen, with who they are signed in as under it; every laurel,
 	 * colour, motion and word they share is below it. One view for the Profile page and the
-	 * dialog Settings opens over a game (Trevor, 2026-12-18: Profile and Account on one page,
+	 * dialog the menu opens over a game (Trevor, 2026-12-18: Profile and Account on one page,
 	 * the account behind one button, A).
 	 */
 	let {
@@ -254,7 +254,8 @@
 		align-items: start;
 	}
 	/* The seat stays in view while the choices scroll under it: held at the dialog's own top,
-	   over the dialog's padding, in the dialog's colour. */
+	   its padding over the dialog's, in the dialog's colour. It starts under the dialog's
+	   header, clear of the title and Close. */
 	.pinned {
 		position: sticky;
 		top: calc(-1 * var(--space-4));
@@ -262,9 +263,6 @@
 		display: grid;
 		justify-items: center;
 		gap: var(--space-3);
-		margin-block-start: calc(
-			-1 * var(--space-4)
-		); /* overlap-ok: over the dialog's own top padding, so the pinned seat covers what scrolls under it */
 		padding-block: var(--space-4) var(--space-2);
 		border-bottom: var(--control-border);
 		background: var(--dialog-background);
@@ -274,7 +272,6 @@
 	.page .pinned {
 		position: relative;
 		z-index: auto;
-		margin-block-start: 0;
 		padding-block-start: 0;
 		background: none;
 	}

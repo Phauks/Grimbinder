@@ -1,0 +1,362 @@
+{
+	"tests": [
+		{
+			"name": "plays with 3 to 5 players",
+			"source": "Hearts as it is usually played with a 52-card pack; nobody owns it.",
+			"steps": [
+				{
+					"probe": "trick.starts",
+					"players": 2,
+					"is": false
+				},
+				{
+					"probe": "trick.starts",
+					"players": 3,
+					"is": true
+				},
+				{
+					"probe": "trick.starts",
+					"players": 5,
+					"is": true
+				},
+				{
+					"probe": "trick.starts",
+					"players": 6,
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "everyone passes three cards to the left, and the 2 of Clubs leads",
+			"source": "Hearts as it is usually played with a 52-card pack; nobody owns it.",
+			"cast": ["player", "player", "player", "player"],
+			"steps": [
+				{
+					"probe": "trick.table",
+					"at": "phase",
+					"is": "pass"
+				},
+				{
+					"deals": [
+						["clubs-2", "clubs-10", "hearts-5", "spades-12"],
+						["clubs-14", "diamonds-3", "hearts-9", "spades-4"],
+						["diamonds-7", "diamonds-9", "hearts-2", "spades-13"],
+						["clubs-7", "diamonds-13", "hearts-14", "spades-5"]
+					]
+				},
+				{
+					"passes": [
+						["clubs-10", "hearts-5", "spades-12"],
+						["diamonds-3", "hearts-9", "spades-4"],
+						["diamonds-9", "hearts-2", "spades-13"],
+						["diamonds-13", "hearts-14", "spades-5"]
+					]
+				},
+				{
+					"probe": "trick.table",
+					"at": "phase",
+					"is": "play"
+				},
+				{
+					"probe": "trick.table",
+					"at": "waiting",
+					"includes": "@0"
+				},
+				{
+					"probe": "trick.seat",
+					"seat": 0,
+					"at": "may",
+					"includes": "clubs-2"
+				},
+				{
+					"probe": "trick.seat",
+					"seat": 0,
+					"at": "may",
+					"includes": "hearts-9",
+					"not": true
+				},
+				{
+					"probe": "trick.seat",
+					"seat": 1,
+					"at": "hand",
+					"includes": "spades-12"
+				}
+			]
+		},
+		{
+			"name": "a player follows the suit led if they can, and the highest card of it takes the trick",
+			"source": "Hearts as it is usually played with a 52-card pack; nobody owns it.",
+			"cast": ["player", "player", "player", "player"],
+			"steps": [
+				{
+					"deals": [
+						["clubs-2", "clubs-10", "hearts-5", "spades-12"],
+						["clubs-14", "diamonds-3", "hearts-9", "spades-4"],
+						["diamonds-7", "diamonds-9", "hearts-2", "spades-13"],
+						["clubs-7", "diamonds-13", "hearts-14", "spades-5"]
+					]
+				},
+				{
+					"passes": [
+						["clubs-10", "hearts-5", "spades-12"],
+						["diamonds-3", "hearts-9", "spades-4"],
+						["diamonds-9", "hearts-2", "spades-13"],
+						["diamonds-13", "hearts-14", "spades-5"]
+					]
+				},
+				{
+					"plays": ["clubs-2"]
+				},
+				{
+					"probe": "trick.seat",
+					"seat": 1,
+					"at": "may",
+					"includes": "clubs-10"
+				},
+				{
+					"probe": "trick.seat",
+					"seat": 1,
+					"at": "may",
+					"includes": "clubs-14"
+				},
+				{
+					"probe": "trick.seat",
+					"seat": 1,
+					"at": "may",
+					"includes": "spades-12",
+					"not": true
+				},
+				{
+					"plays": ["clubs-14", "diamonds-7", "clubs-7"]
+				},
+				{
+					"probe": "trick.table",
+					"at": "taker",
+					"is": "@1"
+				},
+				{
+					"taken": true
+				},
+				{
+					"probe": "trick.table",
+					"at": "waiting",
+					"includes": "@1"
+				}
+			]
+		},
+		{
+			"name": "hearts can’t be led until someone has thrown one away",
+			"source": "Hearts as it is usually played with a 52-card pack; nobody owns it.",
+			"cast": ["player", "player", "player", "player"],
+			"steps": [
+				{
+					"deals": [
+						["clubs-2", "clubs-10", "hearts-5", "spades-12"],
+						["clubs-14", "diamonds-3", "hearts-9", "spades-4"],
+						["diamonds-7", "diamonds-9", "hearts-2", "spades-13"],
+						["clubs-7", "diamonds-13", "hearts-14", "spades-5"]
+					]
+				},
+				{
+					"passes": [
+						["clubs-10", "hearts-5", "spades-12"],
+						["diamonds-3", "hearts-9", "spades-4"],
+						["diamonds-9", "hearts-2", "spades-13"],
+						["diamonds-13", "hearts-14", "spades-5"]
+					]
+				},
+				{
+					"plays": ["clubs-2", "clubs-14", "diamonds-7", "clubs-7"]
+				},
+				{
+					"taken": true
+				},
+				{
+					"probe": "trick.seat",
+					"seat": 1,
+					"at": "may",
+					"includes": "spades-12"
+				},
+				{
+					"probe": "trick.seat",
+					"seat": 1,
+					"at": "may",
+					"includes": "hearts-5",
+					"not": true
+				},
+				{
+					"plays": ["clubs-10", "hearts-9", "diamonds-9", "diamonds-13"]
+				},
+				{
+					"taken": true
+				},
+				{
+					"probe": "trick.seat",
+					"seat": 1,
+					"at": "may",
+					"includes": "hearts-5"
+				}
+			]
+		},
+		{
+			"name": "each heart is a point and the Queen of Spades is 13",
+			"source": "Hearts as it is usually played with a 52-card pack; nobody owns it.",
+			"cast": ["player", "player", "player", "player"],
+			"steps": [
+				{
+					"deals": [
+						["clubs-2", "clubs-10", "hearts-5", "spades-12"],
+						["clubs-14", "diamonds-3", "hearts-9", "spades-4"],
+						["diamonds-7", "diamonds-9", "hearts-2", "spades-13"],
+						["clubs-7", "diamonds-13", "hearts-14", "spades-5"]
+					]
+				},
+				{
+					"passes": [
+						["clubs-10", "hearts-5", "spades-12"],
+						["diamonds-3", "hearts-9", "spades-4"],
+						["diamonds-9", "hearts-2", "spades-13"],
+						["diamonds-13", "hearts-14", "spades-5"]
+					]
+				},
+				{
+					"plays": [
+						"clubs-2",
+						"clubs-14",
+						"diamonds-7",
+						"clubs-7",
+						"clubs-10",
+						"hearts-9",
+						"diamonds-9",
+						"diamonds-13",
+						"hearts-5",
+						"spades-4",
+						"hearts-2",
+						"hearts-14",
+						"spades-5",
+						"spades-12",
+						"diamonds-3",
+						"spades-13"
+					]
+				},
+				{
+					"taken": true
+				},
+				{
+					"probe": "trick.table",
+					"at": "phase",
+					"is": "round"
+				},
+				{
+					"probe": "trick.table",
+					"at": "points.@0",
+					"is": 3
+				},
+				{
+					"probe": "trick.table",
+					"at": "points.@1",
+					"is": 1
+				},
+				{
+					"probe": "trick.table",
+					"at": "points.@2",
+					"is": 0
+				},
+				{
+					"probe": "trick.table",
+					"at": "points.@3",
+					"is": 13
+				}
+			]
+		},
+		{
+			"name": "the next round passes to the right",
+			"source": "Hearts as it is usually played with a 52-card pack; nobody owns it.",
+			"cast": ["player", "player", "player", "player"],
+			"steps": [
+				{
+					"deals": [
+						["clubs-2", "clubs-10", "hearts-5", "spades-12"],
+						["clubs-14", "diamonds-3", "hearts-9", "spades-4"],
+						["diamonds-7", "diamonds-9", "hearts-2", "spades-13"],
+						["clubs-7", "diamonds-13", "hearts-14", "spades-5"]
+					]
+				},
+				{
+					"nextRound": true
+				},
+				{
+					"probe": "trick.table",
+					"at": "round",
+					"is": 2
+				},
+				{
+					"probe": "trick.table",
+					"at": "sends.0.to",
+					"is": "right"
+				}
+			]
+		},
+		{
+			"name": "whoever wins every point scores nothing, and everyone else scores 26",
+			"source": "Hearts as it is usually played with a 52-card pack; nobody owns it.",
+			"cast": ["player", "player", "player", "player"],
+			"steps": [
+				{
+					"deals": [
+						["clubs-2", "spades-12", "hearts-3", "hearts-4"],
+						["diamonds-3", "spades-3", "hearts-5", "hearts-6"],
+						["diamonds-4", "spades-5", "hearts-7", "hearts-8"],
+						["diamonds-5", "spades-14", "hearts-14", "hearts-13"]
+					]
+				},
+				{
+					"passes": [
+						["spades-12", "hearts-3", "hearts-4"],
+						["spades-3", "hearts-5", "hearts-6"],
+						["spades-5", "hearts-7", "hearts-8"],
+						["spades-14", "hearts-14", "hearts-13"]
+					]
+				},
+				{
+					"plays": [
+						"clubs-2",
+						"hearts-3",
+						"diamonds-4",
+						"diamonds-5",
+						"spades-14",
+						"spades-12",
+						"spades-3",
+						"spades-5",
+						"hearts-14",
+						"hearts-4",
+						"hearts-5",
+						"hearts-7",
+						"hearts-13",
+						"diamonds-3",
+						"hearts-6",
+						"hearts-8"
+					]
+				},
+				{
+					"taken": true
+				},
+				{
+					"probe": "trick.table",
+					"at": "points.@0",
+					"is": 0
+				},
+				{
+					"probe": "trick.table",
+					"at": "points.@1",
+					"is": 26
+				},
+				{
+					"probe": "trick.table",
+					"at": "points.@3",
+					"is": 26
+				}
+			]
+		}
+	]
+}

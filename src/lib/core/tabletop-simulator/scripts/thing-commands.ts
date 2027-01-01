@@ -1,6 +1,7 @@
 /**
  * What each command a thing has does here, in Tabletop Simulator's scripts (commands.ts).
  */
+import { clockSeconds, steppedClock, type ClockStep } from '../../open-table/live-parts.ts';
 import { MAX_WORDS } from '../../open-table/pieces.ts';
 import { headingOf, liesDown } from '../lying.ts';
 import { isObject, text, type Json } from '../save-json.ts';
@@ -23,12 +24,17 @@ export interface CommandHost {
 	readonly lua: Lua;
 	/** Milliseconds since the scripts started. */
 	readonly now: number;
+	/** The time of day, in milliseconds, which a clock on the table runs by. */
+	readonly time: number;
 	readonly buttons: Map<string, ThingButton[]>;
 	/** Shows this to everyone, or to one person. */
 	say(words: string, loud: boolean, to?: Seat): void;
 	missing(name: string): void;
 	/** Opens the script of something that came out of a bag, or was copied. */
 	started(thing: Thing): void;
+	/** It was rolled, by this colour when there is one, and is on its way for a moment. */
+	rolled(thing: Thing, by?: string): void;
+	isRolling(thing: Thing): boolean;
 	wait(waiting: Omit<Waiting, 'id'>): number;
 	stopWaiting(which: (waiting: Waiting) => boolean): boolean;
 }
@@ -70,6 +76,8 @@ const TYPES: [RegExp, string][] = [
 	[/^Custom_Board|board/i, 'Board'],
 	[/^Figurine/, 'Figurine'],
 	[/^Die_|^Custom_Dice/, 'Dice'],
+	[/^Quarter$/, 'Coin'],
+	[/^Digital_Clock/, 'Clock'],
 	[/^Block/, 'Block'],
 	[/^Chip_/, 'Chip'],
 	[/^ScriptingTrigger/, 'Scripting'],
@@ -80,10 +88,14 @@ const TYPES: [RegExp, string][] = [
 	[/^Notecard/, 'Notecard'],
 	[/^Custom_Model|^Custom_Assetbundle/, 'Generic']
 ];
+/** What a model its maker brought is used as, by its `TypeIndex`. */
+const MODELS = ['Generic', 'Figurine', 'Dice', 'Coin', 'Board', 'Chip', 'Bag', 'Infinite'];
 function typeOf(host: CommandHost, thing: Thing): string {
 	const piece = host.world.pieceOf(thing);
 	if (piece?.shape === 'card') return piece.pile.length > 1 ? 'Deck' : 'Card';
 	const name = String(thing.save.Name ?? '');
+	const model = [thing.save.CustomMesh, thing.save.CustomAssetbundle].find(isObject);
+	if (model) return MODELS[num(model.TypeIndex as LuaValue, 0)] ?? 'Generic';
 	return TYPES.find(([pattern]) => pattern.test(name))?.[1] ?? 'Generic';
 }
 
@@ -296,11 +308,44 @@ const quantity = (host: CommandHost, thing: Thing): number => {
 	return many || (piece && piece.shape === 'bag') ? many : -1;
 };
 
-const valueOf = ({ save }: Thing): LuaValue =>
-	isObject(save.Counter)
-		? num(save.Counter.value as LuaValue, 0)
-		: ((save.Value as LuaValue) ??
-			(save.Text && isObject(save.Text) ? words(save.Text.Text as LuaValue) : 0));
+function valueOf({ world, time }: CommandHost, thing: Thing): LuaValue {
+	const { save } = thing;
+	const { counter, clock } = world.pieceOf(thing) ?? {};
+	if (counter !== undefined) return counter;
+	if (clock) return clockSeconds(clock, time);
+	if (isObject(save.Counter)) return num(save.Counter.value as LuaValue, 0);
+	return (
+		world.sideValue(thing) ??
+		(save.Value as LuaValue) ??
+		(isObject(save.Text) ? words(save.Text.Text as LuaValue) : 0)
+	);
+}
+function setValue(host: CommandHost, thing: Thing, [value]: LuaValue[]): LuaValue {
+	const { world } = host;
+	const { save } = thing;
+	const { counter, clock } = world.pieceOf(thing) ?? {};
+	const number = num(value, 0);
+	if (counter !== undefined) world.setLive(thing, { counter: number });
+	else if (clock) stepClock(host, thing, { to: 'down', seconds: Math.round(number) });
+	if (isObject(save.Counter)) save.Counter = { ...save.Counter, value: number };
+	else if (isObject(save.Text)) save.Text = { ...save.Text, Text: words(value) };
+	else if (!clock && !world.showSide(thing, typeof value === 'number' ? value : words(value)))
+		save.Value = value;
+	return true;
+}
+function stepClock({ world, time }: CommandHost, thing: Thing, step: ClockStep): boolean {
+	const clock = world.pieceOf(thing)?.clock;
+	if (!clock) return false;
+	const next = steppedClock(clock, step, time);
+	if (next !== clock) world.setLive(thing, { clock: next });
+	return true;
+}
+/** Rolls a die, or mixes what is in a pile or a bag. */
+function shake(host: CommandHost, thing: Thing, [by]: LuaValue[]): LuaValue {
+	const rolled = host.world.roll(thing);
+	if (rolled || host.world.shuffle(thing)) host.rolled(thing, words(by) || undefined);
+	return true;
+}
 
 const tagsOf = ({ save }: Thing): string[] =>
 	Array.isArray(save.Tags) ? save.Tags.filter((tag) => typeof tag === 'string') : [];
@@ -312,8 +357,10 @@ export const tagged = (thing: Thing, tag: LuaValue) =>
 function dataOf(host: CommandHost, thing: Thing): LuaValue {
 	const { at, turned, scale, save } = thing;
 	const clean = JSON.parse(JSON.stringify(save)) as Table;
+	const { counter } = host.world.pieceOf(thing) ?? {};
 	return {
 		...clean,
+		...(counter === undefined ? {} : { Counter: { value: counter } }),
 		GUID: thing.guid,
 		Transform: {
 			...{ posX: at.x, posY: at.y, posZ: at.z, rotX: turned.x, rotY: turned.y, rotZ: turned.z },
@@ -423,15 +470,8 @@ export const THING: Record<string, ThingCommand> = {
 		return true;
 	},
 	shuffle: ({ world }, thing) => world.shuffle(thing),
-	randomize: (host, thing) => {
-		if (host.world.shuffle(thing)) return true;
-		if (typeOf(host, thing) === 'Dice') {
-			const sides = Number(/\d+$/.exec(String(thing.save.Name))?.[0] ?? 6);
-			thing.save.Value = 1 + Math.floor(host.world.random() * sides);
-		}
-		return true;
-	},
-	roll: (host, thing) => THING.randomize(host, thing, []),
+	randomize: shake,
+	roll: (host, thing) => shake(host, thing, []),
 	takeObject: take,
 	putObject: (host, thing, [other]) => {
 		const added = thingIn(host, other);
@@ -491,17 +531,39 @@ export const THING: Record<string, ThingCommand> = {
 		return true;
 	},
 
-	getValue: (_host, thing) => valueOf(thing),
-	setValue: (_host, { save }, [value]) => {
-		if (isObject(save.Counter)) save.Counter = { ...save.Counter, value: num(value, 0) };
-		else if (isObject(save.Text)) save.Text = { ...save.Text, Text: words(value) };
-		else save.Value = value;
+	getValue: valueOf,
+	setValue,
+	getRotationValue: valueOf,
+	setRotationValue: setValue,
+	getRotationValues: ({ world }, thing) =>
+		(world.sides(thing) ?? []).map(({ value, turned }) => ({ value, rotation: vector(turned) })),
+	setRotationValues: ({ world }, thing, [values]) => {
+		thing.save.RotationValues = list(values).map((side) => {
+			const { value, rotation } = table(side);
+			return { Value: value, Rotation: place(rotation, NONE) };
+		});
+		world.remakeDie(thing);
 		return true;
 	},
-	getRotationValue: (_host, thing) => valueOf(thing),
-	setRotationValue: (_host, { save }, [value]) => {
-		save.Value = value;
+	/** Of these only a die's kind: a picture from a script isn't in the room. */
+	setCustomObject: (host, thing, [how]) => {
+		const { type } = table(how);
+		const { save } = thing;
+		if (save.Name !== 'Custom_Dice') host.missing('setCustomObject');
+		else if (type !== undefined) {
+			const image = isObject(save.CustomImage) ? save.CustomImage : {};
+			save.CustomImage = { ...image, CustomDice: { Type: num(type, 1) } };
+			host.world.remakeDie(thing);
+		}
 		return true;
+	},
+	/** What a clock's own commands do: the prelude calls it for them. */
+	clock: (host, thing, [name]) => {
+		if (name === 'showCurrentTime') return stepClock(host, thing, { to: 'time' });
+		if (name === 'startStopwatch')
+			return stepClock(host, thing, { to: 'up' }) && stepClock(host, thing, { to: 'go' });
+		const running = host.world.pieceOf(thing)?.clock?.startedAt !== undefined;
+		return stepClock(host, thing, { to: running ? 'pause' : 'go' });
 	},
 	getStateId: (_host, { save }) => {
 		if (!isObject(save.States)) return -1;
@@ -606,12 +668,17 @@ export const READ: Record<string, ThingCommand> = {
 	name: (_host, { save }) => words(save.Name as LuaValue),
 	locked: (_host, { save }) => save.Locked === true,
 	interactable: (_host, { save }) => save.interactable !== false,
-	resting: yes,
+	resting: (host, thing) => !host.isRolling(thing),
 	loading_custom: no,
 	spawning: no,
 	is_face_down: (_host, { turned }) => liesDown(turned),
 	held_by_color: () => undefined,
-	value: (_host, thing) => valueOf(thing),
+	value: valueOf,
+	is_clock: ({ world }, thing) => !!world.pieceOf(thing)?.clock,
+	clock_paused: ({ world }, thing) => {
+		const clock = world.pieceOf(thing)?.clock;
+		return !!clock && clock.mode !== 'time' && clock.startedAt === undefined;
+	},
 	script_code: field('LuaScript'),
 	script_state: field('LuaScriptState'),
 	memo: field('Memo'),
@@ -626,17 +693,19 @@ export const WRITE: Record<string, (host: CommandHost, thing: Thing, value: LuaV
 	script_code: (_host, { save }, value) => void (save.LuaScript = words(value)),
 	script_state: (_host, { save }, value) => void (save.LuaScriptState = words(value)),
 	memo: (_host, { save }, value) => void (save.Memo = words(value)),
-	value: (_host, { save }, value) => void (save.Value = value)
+	value: (host, thing, value) => void setValue(host, thing, [value]),
+	clock_paused: (host, thing, value) =>
+		void stepClock(host, thing, { to: value === true ? 'pause' : 'go' })
 };
 
 /** Commands and values the maker's guide lists that have no counterpart here. */
 export const THING_MISSING = new Set([
-	...['setState', 'shuffleStates', 'setCustomObject', 'setInvisibleTo', 'setHiddenFrom'],
+	...['setState', 'shuffleStates', 'setInvisibleTo', 'setHiddenFrom'],
 	...['attachHider', 'attachInvisibleHider', 'cut', 'split', 'spread', 'reset', 'search'],
 	...['dealToColorWithOffset', 'getSelectingPlayers', 'addToPlayerSelection', 'getComponent'],
-	...['removeFromPlayerSelection', 'attachTo', 'getRotationValues', 'setRotationValues'],
+	...['removeFromPlayerSelection', 'attachTo'],
 	...['getComponents', 'getChildren', 'getChild', 'removeAttachments', 'destroyAttachment'],
 	...['getComponentInChildren', 'getComponentsInChildren', 'getVars'],
 	...['destroyAttachments', 'getFogOfWarReveal', 'setFogOfWarReveal', 'setAt', 'getBook'],
-	...['Clock', 'AssetBundle', 'Book', 'Browser', 'RPGFigurine', 'LayoutZone']
+	...['AssetBundle', 'Book', 'Browser', 'RPGFigurine', 'LayoutZone']
 ]);

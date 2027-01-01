@@ -439,6 +439,7 @@
 				{@const pictureReport = line.report}
 				<ChatReport
 					name={nameOf(line.from)}
+					reported={pictureReport.picture}
 					src={call.desk.pictureUrl?.(pictureReport.picture)}
 					count={pictureReport.count}
 					onJudge={(allow) => call.desk?.judge?.(pictureReport.picture, allow)}

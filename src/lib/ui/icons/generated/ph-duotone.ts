@@ -69,7 +69,9 @@ import ph_chats_duotone from '~icons/ph/chats-duotone';
 import ph_check_duotone from '~icons/ph/check-duotone';
 import ph_check_circle_duotone from '~icons/ph/check-circle-duotone';
 import ph_check_square_duotone from '~icons/ph/check-square-duotone';
+import ph_circle_duotone from '~icons/ph/circle-duotone';
 import ph_circle_dashed_duotone from '~icons/ph/circle-dashed-duotone';
+import ph_circle_notch_duotone from '~icons/ph/circle-notch-duotone';
 import ph_circles_three_duotone from '~icons/ph/circles-three-duotone';
 import ph_clipboard_duotone from '~icons/ph/clipboard-duotone';
 import ph_clipboard_text_duotone from '~icons/ph/clipboard-text-duotone';
@@ -96,6 +98,7 @@ import ph_device_mobile_duotone from '~icons/ph/device-mobile-duotone';
 import ph_device_tablet_duotone from '~icons/ph/device-tablet-duotone';
 import ph_diamond_duotone from '~icons/ph/diamond-duotone';
 import ph_dice_five_duotone from '~icons/ph/dice-five-duotone';
+import ph_dice_three_duotone from '~icons/ph/dice-three-duotone';
 import ph_discord_logo_duotone from '~icons/ph/discord-logo-duotone';
 import ph_door_duotone from '~icons/ph/door-duotone';
 import ph_door_open_duotone from '~icons/ph/door-open-duotone';
@@ -273,6 +276,7 @@ import ph_spade_duotone from '~icons/ph/spade-duotone';
 import ph_sparkle_duotone from '~icons/ph/sparkle-duotone';
 import ph_speaker_high_duotone from '~icons/ph/speaker-high-duotone';
 import ph_speaker_slash_duotone from '~icons/ph/speaker-slash-duotone';
+import ph_spinner_duotone from '~icons/ph/spinner-duotone';
 import ph_square_duotone from '~icons/ph/square-duotone';
 import ph_square_split_horizontal_duotone from '~icons/ph/square-split-horizontal-duotone';
 import ph_squares_four_duotone from '~icons/ph/squares-four-duotone';
@@ -407,7 +411,9 @@ const icons: IconMap = {
 	'ph:check-duotone': ph_check_duotone,
 	'ph:check-circle-duotone': ph_check_circle_duotone,
 	'ph:check-square-duotone': ph_check_square_duotone,
+	'ph:circle-duotone': ph_circle_duotone,
 	'ph:circle-dashed-duotone': ph_circle_dashed_duotone,
+	'ph:circle-notch-duotone': ph_circle_notch_duotone,
 	'ph:circles-three-duotone': ph_circles_three_duotone,
 	'ph:clipboard-duotone': ph_clipboard_duotone,
 	'ph:clipboard-text-duotone': ph_clipboard_text_duotone,
@@ -434,6 +440,7 @@ const icons: IconMap = {
 	'ph:device-tablet-duotone': ph_device_tablet_duotone,
 	'ph:diamond-duotone': ph_diamond_duotone,
 	'ph:dice-five-duotone': ph_dice_five_duotone,
+	'ph:dice-three-duotone': ph_dice_three_duotone,
 	'ph:discord-logo-duotone': ph_discord_logo_duotone,
 	'ph:door-duotone': ph_door_duotone,
 	'ph:door-open-duotone': ph_door_open_duotone,
@@ -611,6 +618,7 @@ const icons: IconMap = {
 	'ph:sparkle-duotone': ph_sparkle_duotone,
 	'ph:speaker-high-duotone': ph_speaker_high_duotone,
 	'ph:speaker-slash-duotone': ph_speaker_slash_duotone,
+	'ph:spinner-duotone': ph_spinner_duotone,
 	'ph:square-duotone': ph_square_duotone,
 	'ph:square-split-horizontal-duotone': ph_square_split_horizontal_duotone,
 	'ph:squares-four-duotone': ph_squares_four_duotone,

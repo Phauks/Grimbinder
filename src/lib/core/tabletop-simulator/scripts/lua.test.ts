@@ -61,7 +61,7 @@ describe("a table's Lua", () => {
 
 	it('gives places as vectors, read by letter or number and added up', () => {
 		const { call } = script(
-			'function f(p) local q = p + {0, 1, 0} * Vector(1, 2, 1) return { p.x, p[2], q.y, p:distance(q) } end'
+			'function f(p) local q = p + {0, 1, 0} * vector(1, 2, 1) return { p.x, p[2], q.y, p:distance(q) } end'
 		);
 		expect(call('f', { x: 1, y: 2, z: 3 })).toEqual([1, 2, 4, 2]);
 	});

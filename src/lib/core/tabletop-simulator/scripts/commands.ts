@@ -5,7 +5,8 @@
  * the list the host sees (`missing`).
  */
 import { SCRIPT_PIECE } from '../../open-table/piece-colours.ts';
-import { UNIT } from '../to-table.ts';
+import type { Json } from '../save-json.ts';
+import { liveItem, UNIT } from '../to-table.ts';
 import {
 	GLOBAL,
 	isLuaFunction,
@@ -151,17 +152,21 @@ function spawn(host: CommandHost, [given]: LuaValue[]): LuaValue {
 	const unseen = /Trigger$|^3DText$/.test(kind);
 	const face = { colour: SCRIPT_PIECE };
 	const size = 1.8 * UNIT;
+	const save: Json = { Name: kind, Nickname: '', ColorDiffuse: { r: 1, g: 1, b: 1 } };
+	const live = liveItem(save);
 	const thing = world.add(
-		{ Name: kind, Nickname: '' },
+		save,
 		unseen
 			? undefined
-			: {
-					shape: 'token',
-					square: true,
-					turn: 0,
-					size: { width: size, height: size },
-					pile: [{ front: face, back: face }]
-				}
+			: live
+				? { ...live, turn: 0 }
+				: {
+						shape: 'token',
+						square: true,
+						turn: 0,
+						size: { width: size, height: size },
+						pile: [{ front: face, back: face }]
+					}
 	);
 	world.move(thing, at);
 	world.turn(thing, place(how.rotation, { x: 0, y: 180, z: 0 }));

@@ -9,9 +9,17 @@
  *   POST  /api/events                       SaveEvent -> SavedEvent, suggests or changes one
  *   POST  /api/events/remove                { id } -> EventsAnswer
  *   POST  /api/events/add                   AddEvent -> EventsAnswer, for admins (404 to others)
+ *   POST  /api/events/approve               AddEvent -> EventsAnswer, for whoever suggested it
  *
- * Nobody says here that they are going, and the app keeps who suggested an event only until an
- * admin has looked at it.
+ * What an admin edits before it shows goes back to whoever suggested it, and is posted once they
+ * approve it (Trevor, 2027-01-01: "so they approve changes before posting"). Unanswered, it goes
+ * as any that waits does.
+ *
+ * With an API key the same addresses suggest, change and take back what the key's account
+ * suggested, and answer with a KeyedEvent; only the app lets one in.
+ *
+ * Nobody says here that they are going, and the app keeps who suggested an event only until it is
+ * posted or declined.
  */
 import { COUNTRY_CODES, type CountryCode } from '#lib/core/profile/country-flags.ts';
 import { parseLink, parseLinks, type ProfileLink } from '#lib/core/profile/links.ts';
@@ -25,6 +33,7 @@ import {
 
 export const EVENTS_API = '/api/events';
 export const EVENTS_ADD_API = `${EVENTS_API}/add`;
+export const EVENTS_APPROVE_API = `${EVENTS_API}/approve`;
 export const EVENTS_REMOVE_API = `${EVENTS_API}/remove`;
 
 export const MAX_EVENT_NAME = 80;
@@ -78,6 +87,21 @@ export interface EventContent extends ItemPictures {
 	links: ProfileLink[];
 }
 
+/** What an admin may change of one, in the order its page has them. */
+export const EVENT_PARTS = [
+	'name',
+	'when',
+	'where',
+	'tickets',
+	'ages',
+	'site',
+	'about',
+	'pictures',
+	'conduct',
+	'links'
+] as const;
+export type EventPart = (typeof EVENT_PARTS)[number];
+
 export interface AppEvent extends EventContent {
 	id: string;
 	/** When an admin last checked it. */
@@ -89,11 +113,13 @@ export interface WaitingEvent extends EventContent {
 	id: string;
 	/** Who suggested it, for the admins; none without a username. */
 	by?: string;
-	/** When it was last saved, which an admin's Add names. */
+	/** When it was last saved, which an admin's Add and its sender's Approve name. */
 	saved: number;
+	/** What an admin changed that whoever suggested it hasn't approved yet. */
+	edited?: EventPart[];
 }
 
-/** `saved` is that of the one the admin looked at; it is refused (409) when it changed since. */
+/** `saved` is that of the one they looked at; it is refused (409) when it changed since. */
 export interface AddEvent {
 	id: string;
 	saved: number;
@@ -108,6 +134,8 @@ export interface StoredEvent extends EventContent {
 	suggested?: number;
 	/** When it was last saved, until `checked`. */
 	saved?: number;
+	/** As in WaitingEvent: it is its sender's turn. */
+	edited?: EventPart[];
 }
 
 export interface EventsAnswer {
@@ -126,6 +154,12 @@ export interface SaveEvent extends EventContent {
 export interface SavedEvent extends EventsAnswer {
 	/** The one that was saved. */
 	saved: string;
+}
+
+/** What a key that suggested, changed or took one back is told. */
+export interface KeyedEvent {
+	ok: true;
+	id: string;
 }
 
 export const eventPicturePath = (id: string, hash: string): string =>
@@ -251,6 +285,28 @@ export interface EventWriter {
 export const mayChange = (event: StoredEvent, { account, admin }: EventWriter): boolean =>
 	admin || (!isChecked(event) && event.by === account);
 
+/** Whose turn it is: whoever suggested it, once an admin changed it. */
+export const mayApprove = (event: StoredEvent, { account }: EventWriter): boolean =>
+	!isChecked(event) && event.by === account && event.edited !== undefined;
+
+const partOf = (event: EventContent, part: EventPart): unknown =>
+	({
+		...event,
+		when: [event.from, event.to],
+		where: event.place && [event.place.venue, event.place.city, event.place.country],
+		pictures: [event.logo, event.pictures]
+	})[part];
+
+/** What is still to approve once `after` takes the place of `before`; undefined for nothing. */
+function editedParts(before: StoredEvent, after: EventContent): EventPart[] | undefined {
+	const parts = EVENT_PARTS.filter(
+		(part) =>
+			before.edited?.includes(part) ||
+			JSON.stringify(partOf(before, part)) !== JSON.stringify(partOf(after, part))
+	);
+	return parts.length ? parts : undefined;
+}
+
 export type SaveRefusal = 'gone' | 'full' | 'waiting';
 
 /**
@@ -266,10 +322,14 @@ export function savedEvents(
 	if (id !== undefined) {
 		const old = events.find((event) => event.id === id);
 		if (!old || !mayChange(old, writer)) return 'gone';
+		// Its sender's own change goes to the admins again; an admin's goes to its sender.
+		const edited = old.by === writer.account ? undefined : editedParts(old, content);
 		const saved: StoredEvent = {
 			...content,
 			id,
-			...(isChecked(old) ? { checked: now } : { by: old.by, suggested: old.suggested, saved: now })
+			...(isChecked(old)
+				? { checked: now }
+				: { by: old.by, suggested: old.suggested, saved: now, ...(edited && { edited }) })
 		};
 		return { events: events.map((event) => (event === old ? saved : event)), id };
 	}
@@ -279,7 +339,7 @@ export function savedEvents(
 	const made = slugOf(
 		content.name,
 		// Its address can't be one of ours.
-		['add', 'remove', ...events.map((event) => event.id)],
+		['add', 'approve', 'remove', ...events.map((event) => event.id)],
 		'event'
 	);
 	const saved: StoredEvent = {
@@ -290,14 +350,15 @@ export function savedEvents(
 	return { events: [...events, saved], id: made };
 }
 
-/** One an admin let in, without who suggested it. */
+/** One that is posted, without who suggested it. */
 export function checkedEvent(
-	{ by, suggested, saved, ...event }: StoredEvent,
+	{ by, suggested, saved, edited, ...event }: StoredEvent,
 	now: number
 ): AppEvent {
 	void by;
 	void suggested;
 	void saved;
+	void edited;
 	return { ...event, checked: now };
 }
 

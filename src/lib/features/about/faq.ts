@@ -16,7 +16,7 @@ export interface Question {
 	/** The speeds each video size needs, as a table under the answer. */
 	speeds?: true;
 	/** A page with more, as a button under the answer. */
-	more?: { label: string; icon: IconSlot; path: '/extensions/obs-studio' | '/developers' };
+	more?: { label: string; icon: IconSlot; path: '/extensions/obs-studio' | '/developer-api' };
 }
 
 export interface QuestionGroup {
@@ -67,7 +67,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 						join: t('shell.navJoinGame'),
 						public: t('room.tabPublic')
 					}),
-					more: { label: t('developers.title'), icon: 'api', path: '/developers' }
+					more: { label: t('developers.title'), icon: 'api', path: '/developer-api' }
 				}
 			]
 		},

@@ -28,6 +28,7 @@ import ph_cat from '~icons/ph/cat';
 import ph_certificate from '~icons/ph/certificate';
 import ph_chat_centered_text from '~icons/ph/chat-centered-text';
 import ph_check_square from '~icons/ph/check-square';
+import ph_circle_notch from '~icons/ph/circle-notch';
 import ph_circles_three from '~icons/ph/circles-three';
 import ph_clipboard from '~icons/ph/clipboard';
 import ph_clock from '~icons/ph/clock';
@@ -39,8 +40,7 @@ import ph_corners_in from '~icons/ph/corners-in';
 import ph_corners_out from '~icons/ph/corners-out';
 import ph_cross from '~icons/ph/cross';
 import ph_crown from '~icons/ph/crown';
-import ph_diamond from '~icons/ph/diamond';
-import ph_dice_five from '~icons/ph/dice-five';
+import ph_dice_three from '~icons/ph/dice-three';
 import ph_discord_logo from '~icons/ph/discord-logo';
 import ph_dots_three_circle from '~icons/ph/dots-three-circle';
 import ph_drop from '~icons/ph/drop';
@@ -110,6 +110,7 @@ import ph_snowflake from '~icons/ph/snowflake';
 import ph_sort_ascending from '~icons/ph/sort-ascending';
 import ph_sort_descending from '~icons/ph/sort-descending';
 import ph_spade from '~icons/ph/spade';
+import ph_spinner from '~icons/ph/spinner';
 import ph_square_split_horizontal from '~icons/ph/square-split-horizontal';
 import ph_stop from '~icons/ph/stop';
 import ph_subtitles from '~icons/ph/subtitles';
@@ -168,6 +169,7 @@ const icons: IconMap = {
 	'ph:certificate': ph_certificate,
 	'ph:chat-centered-text': ph_chat_centered_text,
 	'ph:check-square': ph_check_square,
+	'ph:circle-notch': ph_circle_notch,
 	'ph:circles-three': ph_circles_three,
 	'ph:clipboard': ph_clipboard,
 	'ph:clock': ph_clock,
@@ -179,8 +181,7 @@ const icons: IconMap = {
 	'ph:corners-out': ph_corners_out,
 	'ph:cross': ph_cross,
 	'ph:crown': ph_crown,
-	'ph:diamond': ph_diamond,
-	'ph:dice-five': ph_dice_five,
+	'ph:dice-three': ph_dice_three,
 	'ph:discord-logo': ph_discord_logo,
 	'ph:dots-three-circle': ph_dots_three_circle,
 	'ph:drop': ph_drop,
@@ -250,6 +251,7 @@ const icons: IconMap = {
 	'ph:sort-ascending': ph_sort_ascending,
 	'ph:sort-descending': ph_sort_descending,
 	'ph:spade': ph_spade,
+	'ph:spinner': ph_spinner,
 	'ph:square-split-horizontal': ph_square_split_horizontal,
 	'ph:stop': ph_stop,
 	'ph:subtitles': ph_subtitles,

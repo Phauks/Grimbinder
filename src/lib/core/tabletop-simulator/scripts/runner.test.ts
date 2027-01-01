@@ -56,6 +56,7 @@ function play(LuaScript: string, ObjectStates: Json[] = [DECK, BLOCK], saved = {
 		source: { json, size: layout.size, origin: layout.origin, far: layout.far },
 		saved,
 		now: () => time,
+		time: () => 1_000_000 + time,
 		id: () => `new-${ids++}`,
 		random: () => (seed = (seed * 16807) % 2147483647) / 2147483647,
 		send: (output) => {
@@ -96,6 +97,86 @@ function play(LuaScript: string, ObjectStates: Json[] = [DECK, BLOCK], saved = {
 }
 
 describe("a table's scripts", () => {
+	it('roll dice, which can be read once they have stopped', () => {
+		const die = { Name: 'Die_6', GUID: 'die001', Transform: at(0, 0) };
+		const { said, pieces, wait } = play(
+			`
+			function onObjectRandomize(what, color) printToAll('shaken by ' .. color) end
+			function onLoad()
+				local die = getObjectFromGUID('die001')
+				printToAll(die.type .. ' ' .. die.getValue() .. ' ' .. #die.getRotationValues())
+				die.setValue(6)
+				printToAll(tostring(die.getRotationValue() == 6))
+				die.randomize('Red')
+				Wait.condition(function()
+					local value = die.getRotationValue()
+					printToAll(tostring(value >= 1 and value <= 6))
+					die.setRotation(die.getRotationValues()[3].rotation)
+					printToAll(tostring(die.getValue()))
+				end, function() return die.resting end)
+				printToAll(tostring(die.resting))
+			end`,
+			[die]
+		);
+		expect(said()).toEqual(['Dice 2 6', 'true', 'false']);
+		wait(1000);
+		expect(said().slice(3)).toEqual(['shaken by Red', 'true', '3']);
+		expect([...pieces.values()][0].die).toMatchObject({ sides: 6, up: 2, rolls: 1 });
+	});
+
+	it('hear of a die somebody rolled', () => {
+		const die = { Name: 'Die_6', GUID: 'die001', Transform: at(0, 0) };
+		const { runner, said, pieces } = play(
+			`function onObjectRandomize(what, color)
+				printToAll(color .. ' ' .. what.getValue() .. ' ' .. tostring(what.resting))
+			end`,
+			[die]
+		);
+		const [piece] = pieces.values();
+		const rolled = { ...piece, die: { ...piece.die!, up: 4, rolls: 1 }, rev: 9 };
+		runner.receive({ type: 'change', by: 'bo', set: [rolled], gone: [] });
+		expect(said()).toEqual(['Red 5 false']);
+	});
+
+	it('set counters and run clocks', async () => {
+		const counter = { Name: 'Counter', GUID: 'count1', Transform: at(0, 0), Counter: { value: 4 } };
+		const clock = { Name: 'Digital_Clock', GUID: 'clock1', Transform: at(9, 0) };
+		const { runner, said, pieces, wait } = play(
+			`
+			function onLoad()
+				counter, clock = getObjectFromGUID('count1'), getObjectFromGUID('clock1')
+				counter.Counter.increment()
+				printToAll(tostring(counter.getValue()) .. ' ' .. tostring(counter.Clock))
+				clock.Clock.setValue(90)
+				printToAll(tostring(clock.Clock.paused))
+				clock.Clock.paused = false
+				Wait.time(function() printToAll(tostring(clock.getValue())) end, 30)
+				local more = spawnObject({ type = 'Counter', position = {5, 1, 5} })
+				more.setValue(7)
+			end`,
+			[counter, clock]
+		);
+		expect(said()).toEqual(['5 nil', 'true']);
+		wait(30_000);
+		expect(said().at(-1)).toBe('60');
+		const all = [...pieces.values()];
+		expect(all.flatMap((piece) => piece.counter ?? [])).toEqual([5, 7]);
+		expect(all.find((piece) => piece.clock)?.clock).toEqual({
+			...{ mode: 'down', durationMs: 90_000, elapsedMs: 0 },
+			startedAt: 1_000_000
+		});
+		const own = all.find((piece) => piece.counter === 5)!;
+		// The room has made their change by now, so the next one is someone else's.
+		await Promise.resolve();
+		runner.receive({
+			type: 'change',
+			by: 'bo',
+			set: [{ ...own, counter: 12, rev: 3 }],
+			gone: []
+		});
+		expect(runner.world.pieceOf(runner.world.things.get('count1')!)?.counter).toBe(12);
+	});
+
 	it('take cards from a deck, turn them over and put them somewhere', () => {
 		const { said, named, pieces } = play(`
 			function onLoad()
@@ -417,6 +498,7 @@ describe("a table's scripts", () => {
 		const runner = new ScriptRunner({
 			source: { json, size: layout.size, origin: layout.origin, far: layout.far },
 			now: () => 0,
+			time: () => 1_000_000,
 			id: () => 'new',
 			random: () => 0.5,
 			send: (output) => void out.push(output)

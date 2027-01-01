@@ -11,6 +11,7 @@ import { readNight, readNightParts, type NightRules } from './read-night.ts';
 import { readPlace, readPlaceParts, type PlaceRules } from './read-place.ts';
 import { readQuick, readQuickParts, type QuickRules } from './read-quick.ts';
 import { readRooms, readRoomsParts, type RoomsRules } from './read-rooms.ts';
+import { readTrick, readTrickParts, type TrickRules } from './read-trick.ts';
 import { readWord, readWordParts, type WordRules } from './read-word.ts';
 
 /** A game the app runs itself, whichever kind: its header and every part. */
@@ -22,7 +23,8 @@ export type TableRules =
 	| PlaceRules
 	| BluffRules
 	| QuickRules
-	| RoomsRules;
+	| RoomsRules
+	| TrickRules;
 
 interface KindReader {
 	/** Its parts, read under `path`. */
@@ -39,7 +41,8 @@ export const TABLE_READERS = {
 	place: { parts: readPlaceParts, rules: readPlace },
 	bluff: { parts: readBluffParts, rules: readBluff },
 	quick: { parts: readQuickParts, rules: readQuick },
-	rooms: { parts: readRoomsParts, rules: readRooms }
+	rooms: { parts: readRoomsParts, rules: readRooms },
+	trick: { parts: readTrickParts, rules: readTrick }
 } as const satisfies Record<string, KindReader>;
 
 export type TableKindId = keyof typeof TABLE_READERS;
@@ -51,7 +54,7 @@ export type TableKindId = keyof typeof TABLE_READERS;
 export function tableKindOf(parts: unknown): TableKindId | undefined {
 	if (!isObject(parts)) return undefined;
 	const { election, word, clues, places, accusations, questions, ending, vote, night } = parts;
-	const { answers, words, turns, rooms } = parts;
+	const { answers, words, turns, rooms, deck, lead } = parts;
 	if (election !== undefined) return 'election';
 	// A game of places asks questions as well, and a game of questions has a word, so each one's
 	// own parts are looked for first.
@@ -62,5 +65,6 @@ export function tableKindOf(parts: unknown): TableKindId | undefined {
 	if (vote !== undefined || oneNight) return 'one-night';
 	if (rooms !== undefined) return 'rooms';
 	if (answers !== undefined) return 'bluff';
+	if (deck !== undefined || lead !== undefined) return 'trick';
 	return words !== undefined || turns !== undefined ? 'quick' : undefined;
 }

@@ -69,7 +69,9 @@ import ph_chats_bold from '~icons/ph/chats-bold';
 import ph_check_bold from '~icons/ph/check-bold';
 import ph_check_circle_bold from '~icons/ph/check-circle-bold';
 import ph_check_square_bold from '~icons/ph/check-square-bold';
+import ph_circle_bold from '~icons/ph/circle-bold';
 import ph_circle_dashed_bold from '~icons/ph/circle-dashed-bold';
+import ph_circle_notch_bold from '~icons/ph/circle-notch-bold';
 import ph_circles_three_bold from '~icons/ph/circles-three-bold';
 import ph_clipboard_bold from '~icons/ph/clipboard-bold';
 import ph_clipboard_text_bold from '~icons/ph/clipboard-text-bold';
@@ -96,6 +98,7 @@ import ph_device_mobile_bold from '~icons/ph/device-mobile-bold';
 import ph_device_tablet_bold from '~icons/ph/device-tablet-bold';
 import ph_diamond_bold from '~icons/ph/diamond-bold';
 import ph_dice_five_bold from '~icons/ph/dice-five-bold';
+import ph_dice_three_bold from '~icons/ph/dice-three-bold';
 import ph_discord_logo_bold from '~icons/ph/discord-logo-bold';
 import ph_door_bold from '~icons/ph/door-bold';
 import ph_door_open_bold from '~icons/ph/door-open-bold';
@@ -273,6 +276,7 @@ import ph_spade_bold from '~icons/ph/spade-bold';
 import ph_sparkle_bold from '~icons/ph/sparkle-bold';
 import ph_speaker_high_bold from '~icons/ph/speaker-high-bold';
 import ph_speaker_slash_bold from '~icons/ph/speaker-slash-bold';
+import ph_spinner_bold from '~icons/ph/spinner-bold';
 import ph_square_bold from '~icons/ph/square-bold';
 import ph_square_split_horizontal_bold from '~icons/ph/square-split-horizontal-bold';
 import ph_squares_four_bold from '~icons/ph/squares-four-bold';
@@ -407,7 +411,9 @@ const icons: IconMap = {
 	'ph:check-bold': ph_check_bold,
 	'ph:check-circle-bold': ph_check_circle_bold,
 	'ph:check-square-bold': ph_check_square_bold,
+	'ph:circle-bold': ph_circle_bold,
 	'ph:circle-dashed-bold': ph_circle_dashed_bold,
+	'ph:circle-notch-bold': ph_circle_notch_bold,
 	'ph:circles-three-bold': ph_circles_three_bold,
 	'ph:clipboard-bold': ph_clipboard_bold,
 	'ph:clipboard-text-bold': ph_clipboard_text_bold,
@@ -434,6 +440,7 @@ const icons: IconMap = {
 	'ph:device-tablet-bold': ph_device_tablet_bold,
 	'ph:diamond-bold': ph_diamond_bold,
 	'ph:dice-five-bold': ph_dice_five_bold,
+	'ph:dice-three-bold': ph_dice_three_bold,
 	'ph:discord-logo-bold': ph_discord_logo_bold,
 	'ph:door-bold': ph_door_bold,
 	'ph:door-open-bold': ph_door_open_bold,
@@ -611,6 +618,7 @@ const icons: IconMap = {
 	'ph:sparkle-bold': ph_sparkle_bold,
 	'ph:speaker-high-bold': ph_speaker_high_bold,
 	'ph:speaker-slash-bold': ph_speaker_slash_bold,
+	'ph:spinner-bold': ph_spinner_bold,
 	'ph:square-bold': ph_square_bold,
 	'ph:square-split-horizontal-bold': ph_square_split_horizontal_bold,
 	'ph:squares-four-bold': ph_squares_four_bold,

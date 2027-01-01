@@ -2,6 +2,7 @@
 import {
 	EVENTS_ADD_API,
 	EVENTS_API,
+	EVENTS_APPROVE_API,
 	EVENTS_REMOVE_API,
 	type AddEvent,
 	type AppEvent,
@@ -52,10 +53,17 @@ class Events {
 		this.show(done);
 		return done.saved;
 	}
-	async add({ id, saved }: WaitingEvent): Promise<void> {
+	add(event: WaitingEvent): Promise<void> {
+		return this.post(EVENTS_ADD_API, event);
+	}
+	/** Says yes to what an admin changed, which posts it. */
+	approve(event: WaitingEvent): Promise<void> {
+		return this.post(EVENTS_APPROVE_API, event);
+	}
+	private async post(api: string, { id, saved }: WaitingEvent): Promise<void> {
 		this.asked++;
 		try {
-			this.show(await call<EventsAnswer>(EVENTS_ADD_API, 'POST', { id, saved } satisfies AddEvent));
+			this.show(await call<EventsAnswer>(api, 'POST', { id, saved } satisfies AddEvent));
 		} catch (e) {
 			// It may have been changed since: what it says now is there to look at.
 			void this.load();

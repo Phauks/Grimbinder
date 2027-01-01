@@ -115,12 +115,13 @@ export interface Env
 /** The route that answers from another site, for OTHER_SITES. */
 const OTHER_SITE_ROUTES = /^\/api\/homebrew-wiki(\/|$)/;
 
-/** The answer to a request, whichever part of the app it is for. */
+/** The answer to a request, whichever part of the app it is for; `inApi` at a versioned address. */
 async function route(
 	request: Request,
 	env: Env,
 	ctx: ExecutionContext,
-	url: URL
+	url: URL,
+	inApi: boolean
 ): Promise<Response> {
 	// Listed in run_worker_first so a former address can retire its service worker.
 	if (url.pathname === '/service-worker.js') {
@@ -217,7 +218,7 @@ async function route(
 	if (drafts) return drafts;
 	const forum = await handleForum(request, env, url);
 	if (forum) return forum;
-	const schedule = isKeyRequest(request) ? handleKeySchedule : handleSchedule;
+	const schedule = inApi || isKeyRequest(request) ? handleKeySchedule : handleSchedule;
 	const scheduled = await schedule(request, env, url, (p) => ctx.waitUntil(p));
 	if (scheduled) return scheduled;
 	const twitchPanel = await handleTwitchPanel(request, env, url);
@@ -244,28 +245,39 @@ async function route(
 	return appPage(request, env, url);
 }
 
+/** The answer to a request at one of the app's own addresses, with the headers every answer has. */
+async function answerTo(
+	request: Request,
+	env: Env,
+	ctx: ExecutionContext,
+	inApi: boolean
+): Promise<Response> {
+	const url = new URL(request.url);
+	if (foreignSocket(request, url)) {
+		logRefusal(request, url.pathname, 403);
+		return withAnswerHeaders(new Response('Not from another site', { status: 403 }));
+	}
+	const maintenance = url.pathname.startsWith('/api/') ? await currentMaintenance(env) : undefined;
+	const closed = maintenance && (await closedAnswer(request, env, url, maintenance));
+	if (closed) return tellMaintenance(withAnswerHeaders(closed), maintenance);
+	const answer = await route(request, env, ctx, url, inApi);
+	logRefusal(request, url.pathname, answer.status);
+	if (answer.status === 429) countLimited(request, env);
+	return tellMaintenance(withAnswerHeaders(answer), maintenance);
+}
+
 export default {
 	async fetch(asked, env, ctx): Promise<Response> {
-		const inVersion = await versionedRequest(asked, env, new URL(asked.url));
-		if (inVersion instanceof Response) {
-			logRefusal(asked, new URL(asked.url).pathname, inVersion.status);
-			return withAnswerHeaders(inVersion);
-		}
-		const request = inVersion ?? asked;
-		const url = new URL(request.url);
-		if (foreignSocket(request, url)) {
-			logRefusal(request, url.pathname, 403);
-			return withAnswerHeaders(new Response('Not from another site', { status: 403 }));
-		}
-		const maintenance = url.pathname.startsWith('/api/')
-			? await currentMaintenance(env)
-			: undefined;
-		const closed = maintenance && (await closedAnswer(request, env, url, maintenance));
-		if (closed) return tellMaintenance(withAnswerHeaders(closed), maintenance);
-		const answer = await route(request, env, ctx, url);
-		logRefusal(request, url.pathname, answer.status);
-		if (answer.status === 429) countLimited(request, env);
-		return tellMaintenance(withAnswerHeaders(answer), maintenance);
+		const versioned = await versionedRequest(asked, env, new URL(asked.url));
+		if (!versioned) return answerTo(asked, env, ctx, false);
+		const { request, anySite } = versioned;
+		let answer: Response;
+		if (request instanceof Response) {
+			logRefusal(asked, new URL(asked.url).pathname, request.status);
+			answer = withAnswerHeaders(request);
+		} else answer = await answerTo(request, env, ctx, true);
+		if (anySite) answer.headers.set('Access-Control-Allow-Origin', '*');
+		return answer;
 	},
 
 	/** Every five minutes, and each night (`triggers` in wrangler.jsonc). */

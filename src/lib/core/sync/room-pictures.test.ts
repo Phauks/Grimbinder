@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { frameId, hasDrawnShape, laurelCode, readLaurelFile } from '#lib/core/frames/index.ts';
+import fixtures from '#lib/core/frames/layered-laurels.fixture.json';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PublicGameState } from './public-projection.ts';
 import {
@@ -91,5 +93,45 @@ describe("players' pictures in a room", () => {
 		r = publish(r, 'g2', table('a', 'b'));
 		expect(r.pictures).toBeUndefined();
 		expect(setLook(r, 'alex', { avatar: 'initials', picture: B }, B).members[0].picture).toBe(B);
+	});
+});
+
+// Plan M245 (Trevor, 2027-01-01): "Needs a way to report a laurel and take it off".
+describe('laurels with a drawn shape in a room', () => {
+	const code = (id: string) => {
+		const read = readLaurelFile(fixtures.find((f) => f.id === id));
+		if (!read.ok) throw new Error(id);
+		return laurelCode(read.laurel);
+	};
+	const DRAWN = code('kites');
+	const PLAIN = code('crowned');
+	const wearing = (form: string) =>
+		setLook(room(), 'alex', { frame: frameId(form, 'gold'), picture: A }, A);
+
+	it('are reported in any color, and ones of the app’s own shapes never are', () => {
+		expect(hasDrawnShape(DRAWN)).toBe(true);
+		const plain = wearing(PLAIN);
+		expect(plain.members[0].frame).toBe(frameId(PLAIN, 'gold'));
+		expect(reportPicture(plain, 'sam', 'a', 1, 'laurel')).toBe(plain);
+		let r = reportPicture(wearing(DRAWN), 'sam', 'a', 1, 'laurel');
+		const report = { hash: DRAWN, memberId: 'alex', count: 1, at: 1 };
+		expect(hostView(r).pictureReports).toEqual([report]);
+		r = setLook(r, 'alex', { frame: frameId(DRAWN, 'silver'), picture: A }, A);
+		expect(hostView(r).pictureReports).toEqual([report]);
+		r = judgePicture(r, DRAWN, true);
+		expect(r.members[0].frame).toBe(frameId(DRAWN, 'silver'));
+		expect(reportPicture(r, 'jo', 'a', 2, 'laurel')).toBe(r);
+	});
+
+	it('stay away for the game once taken, and only they do', () => {
+		let r = judgePicture(reportPicture(wearing(DRAWN), 'sam', 'a', 1, 'laurel'), DRAWN, false);
+		expect(r.members[0].frame).toBeUndefined();
+		expect(r.members[0].picture).toBe(A);
+		const wear = (form: string) =>
+			setLook(r, 'alex', { frame: frameId(form, 'gold'), picture: A }, A).members[0].frame;
+		expect(wear(DRAWN)).toBeUndefined();
+		expect(wear(PLAIN)).toBe(frameId(PLAIN, 'gold'));
+		r = publish(r, 'g2', table('a', 'b'));
+		expect(wear(DRAWN)).toBe(frameId(DRAWN, 'gold'));
 	});
 });

@@ -78,17 +78,3 @@ export function groupedSections(
 		sections: list.filter((s) => (s.group ?? 'app') === group)
 	})).filter((g) => g.sections.length > 0);
 }
-
-let headerButtons: Component[] = [];
-
-/**
- * A button in Settings' header, beside the X, that opens something of its own: the player's
- * Profile (Trevor, 2026-10-27: "next to x button"; its own dialog since 2026-11-15).
- */
-export function registerSettingsHeaderButton(button: Component): void {
-	if (!headerButtons.includes(button)) headerButtons = [...headerButtons, button];
-}
-
-export function settingsHeaderButtons(): readonly Component[] {
-	return headerButtons;
-}

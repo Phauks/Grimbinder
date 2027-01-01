@@ -42,10 +42,27 @@ local function part(on)
 		clear = function() return set(nil, 0) end
 	}
 end
+local function clock(on)
+	local function step(name) return function() return command('thing.clock', on, name) end end
+	return setmetatable({
+		getValue = function() return on.getValue() end,
+		setValue = function(_, to)
+			if to == nil then to = _ end
+			return on.setValue(to)
+		end,
+		pauseStart = step('pauseStart'),
+		startStopwatch = step('startStopwatch'),
+		showCurrentTime = step('showCurrentTime')
+	}, {
+		__index = function(_, name) return command('thing.get', on, 'clock_' .. name) end,
+		__newindex = function(_, name, value) command('thing.set', on, 'clock_' .. name, value) end
+	})
+end
 -- The parts of an object's model, which there is none of here: they take anything and do nothing.
 local nothing = setmetatable({}, { __index = function() return function() end end })
 Thing.__index = function(on, name)
 	if name == 'UI' then return UI end
+	if name == 'Clock' then return command('thing.get', on, 'is_clock') and clock(on) or nil end
 	if name == 'Counter' or name == 'TextTool' then return part(on) end
 	if name == 'getComponent' or name == 'getComponentInChildren' or name == 'getChild' then
 		command('thing.get', on, name)
@@ -119,6 +136,8 @@ local function kind(name, letters, plain)
 end
 
 Vector = kind('Vector', { 'x', 'y', 'z' }, { 0, 0, 0 })
+-- Some scripts, such as Yahtzee Fully Scripted's (Workshop 2071922761), write it small.
+vector = Vector
 local function each(f)
 	return function(a, b)
 		local out = {}

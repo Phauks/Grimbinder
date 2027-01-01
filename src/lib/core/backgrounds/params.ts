@@ -97,7 +97,7 @@ export function cleanParams(set: { params: readonly BackgroundParam[] }, raw: un
 /** How a slider's value reads beside it. */
 export function formatParam(param: RangeParam, value: number): string {
 	if (param.unit === 'percent') return `${Math.round(value * 100)}%`;
-	if (param.unit === 'count') return String(Math.round(value));
+	if (param.unit === 'count') return String(cleanParam(param, value));
 	if (param.unit === 'degrees') return `${Math.round(value)}°`;
 	if (param.unit === 'perMinute') return value === 0 ? 'None' : String(Math.round(value));
 	return `${value.toFixed(2)}×`;
