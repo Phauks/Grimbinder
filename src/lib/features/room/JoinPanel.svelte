@@ -33,7 +33,7 @@
 	import { roomPlace } from './party-route.ts';
 	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
 	import SwitchPlace from './move/SwitchPlace.svelte';
-	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
+	import { followScript, unfollowRoom } from './followed-script.svelte.ts';
 	import { fetchRoomPreview, streamedText, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import type { JoinTerms } from '#lib/core/sync/room.ts';
@@ -158,7 +158,7 @@
 		const room = valid;
 		if (!sent || !room || !inRoom) return;
 		let cancelled = false;
-		void followRoomScript(sent, room, keep)
+		void followScript(sent, room, keep)
 			.then((loaded) => {
 				if (cancelled || !loaded) return;
 				if (valid) rememberRoom(valid, loaded.name);

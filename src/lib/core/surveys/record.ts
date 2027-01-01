@@ -8,6 +8,8 @@ import type { Answer, Answers } from './questions.ts';
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /** Opening the app after this long is coming back. */
 export const AWAY_MS = 30 * DAY_MS;
+/** The same survey never shows twice within this. */
+export const SURVEY_AGAIN_MS = 14 * DAY_MS;
 
 /** What someone can do that a survey follows, as the device notes it (features/surveys/moments.ts). */
 export const SURVEY_DID = [
@@ -34,6 +36,7 @@ export interface Moment {
 
 /** What became of a survey this device showed. */
 export interface MySurvey {
+	/** The last time. */
 	shown: number;
 	/** Once they answered: what they send further answers with. */
 	token?: string;
@@ -104,12 +107,16 @@ export function opened(record: SurveyRecord, now: number): SurveyRecord {
 	return { ...(back ? withMoment(record, 'came-back', now) : record), opened: now };
 }
 
-/** Without surveys that are over, but for a gift still waiting, and the one shown last. */
-export function withoutOld(record: SurveyRecord, live: readonly { id: string }[]): SurveyRecord {
-	const last = lastShown(record);
+/** Without surveys that are over, but for a gift still waiting, and any shown lately: an admin may turn one on again. */
+export function withoutOld(
+	record: SurveyRecord,
+	live: readonly { id: string }[],
+	now: number
+): SurveyRecord {
 	const mine = Object.fromEntries(
 		Object.entries(record.mine).filter(
-			([id, { gift, shown }]) => gift || shown === last || live.some((each) => each.id === id)
+			([id, { gift, shown }]) =>
+				gift || now - shown < SURVEY_AGAIN_MS || live.some((each) => each.id === id)
 		)
 	);
 	return { ...record, mine };

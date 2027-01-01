@@ -68,6 +68,11 @@
 		background: var(--discord-mark);
 		color: var(--on-service-mark);
 	}
+	.twitch {
+		border-color: transparent;
+		background: var(--twitch-mark);
+		color: var(--on-service-mark);
+	}
 	.words {
 		display: grid;
 	}

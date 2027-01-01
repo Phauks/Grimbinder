@@ -15,6 +15,7 @@ import {
 	currentStart,
 	MAX_SCHEDULE_WAITING,
 	nextReminder,
+	PUBLIC_VISIBILITY,
 	reminderAhead,
 	reminderDue,
 	SCHEDULE_CANCELLED_MS,
@@ -31,6 +32,8 @@ export interface StoredGame {
 	host: string | null;
 	room: string | null;
 	created: number;
+	/** It is or was public, so its poster picks who going sees the place. */
+	picksPlace?: true;
 	/** Cancelled: until when it still says so. */
 	cancelled?: number;
 }
@@ -47,7 +50,13 @@ export interface GameRecord extends StoredGame {
 	/** Waiting for a seat, first come first; missing from an older data Worker. */
 	waiting?: string[];
 	reminders?: ReminderRow[];
+	/** The accounts its poster showed the place to; missing from an older data Worker. */
+	shown?: string[];
 }
+
+/** Whether the poster picks who sees the place: from the first time the game is public, for good. */
+export const picksPlace = (game: StoredGame): boolean =>
+	game.picksPlace === true || game.draft.visibility.includes(PUBLIC_VISIBILITY);
 
 /** The people to remind now, and when to look again. */
 export interface DueReminders {
@@ -85,6 +94,8 @@ export class ScheduledGame extends DurableObject {
 				minutes INTEGER NOT NULL,
 				sent INTEGER
 			);
+			-- Whom the poster showed the place to.
+			CREATE TABLE IF NOT EXISTS shown (id TEXT PRIMARY KEY);
 		`);
 	}
 
@@ -121,9 +132,16 @@ export class ScheduledGame extends DurableObject {
 			.map(({ id, minutes, sent }) => ({ id, minutes, sent }));
 	}
 
-	/** Neither going nor waiting any more: their reminder goes too. */
+	#shown(): string[] {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM shown')
+			.toArray()
+			.map(({ id }) => id);
+	}
+
+	/** Neither going nor waiting any more: their reminder goes too, and sight of the place. */
 	#leave(id: string): void {
-		for (const table of ['going', 'waiting', 'reminder']) {
+		for (const table of ['going', 'waiting', 'reminder', 'shown']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
 		}
 	}
@@ -160,6 +178,7 @@ export class ScheduledGame extends DurableObject {
 			this.sql.exec('DELETE FROM going WHERE id IS NOT ?', game.host);
 			this.sql.exec('DELETE FROM waiting');
 			this.sql.exec('DELETE FROM reminder WHERE id IS NOT ?', game.host);
+			this.sql.exec('DELETE FROM shown WHERE id IS NOT ?', game.host);
 			this.sql.exec('UPDATE going SET seen = NULL');
 			this.#write(game);
 		}
@@ -187,7 +206,8 @@ export class ScheduledGame extends DurableObject {
 				...game,
 				people: this.#people(),
 				waiting: this.#waiting(),
-				reminders: this.#reminders()
+				reminders: this.#reminders(),
+				shown: this.#shown()
 			}
 		);
 	}
@@ -202,6 +222,7 @@ export class ScheduledGame extends DurableObject {
 		const game = await this.#open(now);
 		if (!game || game.poster !== poster) return false;
 		const moved = draft.at !== game.draft.at;
+		if (picksPlace(game)) game.picksPlace = true;
 		game.draft = draft;
 		if (moved) game.room = null;
 		if (host === 'me' && game.host === null) {
@@ -309,6 +330,19 @@ export class ScheduledGame extends DurableObject {
 			minutes,
 			reminderAhead(minutes, at, now) ? null : at
 		);
+		return true;
+	}
+
+	/** The poster shows someone going the place, or stops; false for anyone else. */
+	async showPlace(poster: string, id: string, on: boolean, now: number): Promise<boolean> {
+		const game = await this.#open(now);
+		if (!game || game.poster !== poster) return false;
+		if (!on) {
+			this.sql.exec('DELETE FROM shown WHERE id = ?', id);
+			return true;
+		}
+		if (!this.#people().some((p) => p.id === id)) return false;
+		this.sql.exec('INSERT OR IGNORE INTO shown (id) VALUES (?)', id);
 		return true;
 	}
 

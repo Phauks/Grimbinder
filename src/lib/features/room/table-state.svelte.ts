@@ -7,7 +7,7 @@ import {
 	type PublicGameState,
 	type PublicSeatLayout
 } from '#lib/core/sync/public-projection.ts';
-import { stageStarts } from '#lib/features/board/device-notes.ts';
+import { stageStarts } from '#lib/features/board/game-progress.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { gameSheetRules } from '#lib/features/modes/sheet-rules.ts';

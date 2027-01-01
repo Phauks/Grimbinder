@@ -36,6 +36,18 @@
 			},
 			{
 				icon: 'photo',
+				name: t('shell.townCredit'),
+				line: t('shell.townCredit.by'),
+				href: 'https://www.loc.gov/item/96511984/'
+			},
+			{
+				icon: 'photo',
+				name: t('shell.moreTownsCredit'),
+				line: t('shell.moreTownsCredit.by'),
+				href: 'https://www.cartermuseum.org/artists/charles-conrad-kuchel'
+			},
+			{
+				icon: 'photo',
 				name: t('shell.androidCredit'),
 				line: t('shell.androidCredit.by'),
 				href: 'https://developer.android.com/distribute/marketing-tools/brand-guidelines'

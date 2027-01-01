@@ -299,6 +299,7 @@
 	--plan-mark: rgb(226 189 98); /* colour-ok: the label looks the same on every theme */
 	--on-plan-mark: rgb(43 26 8); /* colour-ok: dark on that gold */
 	--discord-mark: rgb(88 101 242); /* colour-ok: Discord's own colour */
+	--twitch-mark: rgb(145 70 255); /* colour-ok: Twitch's own colour */
 	--on-service-mark: rgb(255 255 255); /* colour-ok: a service's mark on its own colour */
 	/* The microphone's level (Sensitivity): a bar at rest, one loud enough to be sent, one lit. */
 	--level-bar: color-mix(in srgb, var(--on-surface) 14%, var(--dialog-background));
