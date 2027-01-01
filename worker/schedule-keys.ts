@@ -163,6 +163,6 @@ export async function handleKeySchedule(
 		? ((await (
 				await act(env, account, target.id, target.action, body, waitUntil)
 			).json()) as ScheduleChange)
-		: await create(env, account, body?.draft);
+		: await create(env, account, body?.draft, waitUntil);
 	return change.ok ? json(change) : fail(...REFUSED[change.reason]);
 }

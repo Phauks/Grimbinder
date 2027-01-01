@@ -36,7 +36,7 @@ import { isSuspended, publicPlayRefusal, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
 import { tellDiscord } from './discord/group-posts.ts';
-import { pushNotice, pushOpen } from './schedule-push.ts';
+import { pushNotice, pushOpen, pushScheduled } from './schedule-push.ts';
 import { ringFor } from './schedule-ringer.ts';
 import { remote } from './shared-data.ts';
 import { picksPlace, type GameRecord, type ScheduledGame, type ScheduleList } from './schedule.ts';
@@ -308,7 +308,36 @@ async function checkVisibility(
 	return out;
 }
 
-export async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleChange> {
+/**
+ * A game newly showing in the groups `codes`: their members who asked to hear of games there
+ * are told, once each, however many of the groups they are in.
+ */
+async function tellMembers(
+	env: Env,
+	codes: string[],
+	game: { id: string; name: string; at: number },
+	poster: string
+): Promise<void> {
+	const told = new Set<string>();
+	try {
+		for (const code of codes) {
+			const group = friendGroup(env, code);
+			const [info, members] = await Promise.all([group.info(), group.notified(poster)]);
+			const people = members.filter((member) => !told.has(member));
+			for (const member of people) told.add(member);
+			if (info && people.length) await pushScheduled(env, info.name, { ...game, people });
+		}
+	} catch {
+		// Only the notification is missed; the game still shows in its groups.
+	}
+}
+
+export async function create(
+	env: Env,
+	poster: string,
+	raw: unknown,
+	waitUntil: (promise: Promise<unknown>) => void
+): Promise<ScheduleChange> {
 	const now = Date.now();
 	const draft = parseDraft(raw, now);
 	if (!draft || draft.at < now) return { ok: false, reason: 'invalid' };
@@ -339,6 +368,7 @@ export async function create(env: Env, poster: string, raw: unknown): Promise<Sc
 		await mine.add(id, now);
 		await Promise.all(shownLists(visibility).map((key) => list(env, key)?.add(id, now)));
 		await tellDiscord(env, groupsIn(visibility));
+		waitUntil(tellMembers(env, groupsIn(visibility), { id, ...rest }, poster));
 		return { ok: true, id };
 	}
 	return { ok: false, reason: 'invalid' };
@@ -348,7 +378,13 @@ export async function create(env: Env, poster: string, raw: unknown): Promise<Sc
 const publicRefusal = async (env: Env, account: string, visibility: readonly string[] = []) =>
 	visibility.includes(PUBLIC_VISIBILITY) ? publicPlayRefusal(env, account) : undefined;
 
-async function edit(env: Env, poster: string, id: string, raw: unknown): Promise<ScheduleChange> {
+async function edit(
+	env: Env,
+	poster: string,
+	id: string,
+	raw: unknown,
+	waitUntil: (promise: Promise<unknown>) => void
+): Promise<ScheduleChange> {
 	const now = Date.now();
 	const draft = parseDraft(raw, now);
 	if (!draft) return { ok: false, reason: 'invalid' };
@@ -381,6 +417,8 @@ async function edit(env: Env, poster: string, id: string, raw: unknown): Promise
 	]);
 	await afterChange(env, id, now);
 	await tellDiscord(env, groupsIn([...new Set([...before.draft.visibility, ...visibility])]));
+	const added = groupsIn(visibility).filter((code) => !before.draft.visibility.includes(code));
+	waitUntil(tellMembers(env, added, { id, ...rest }, poster));
 	return { ok: true, id };
 }
 
@@ -426,7 +464,7 @@ export async function act(
 	}
 	switch (action) {
 		case 'edit':
-			return json(await edit(env, accountId, id, body?.draft));
+			return json(await edit(env, accountId, id, body?.draft, waitUntil));
 		case 'cancel': {
 			const gone = await stub.cancel(accountId, now);
 			if (!gone) return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
@@ -622,7 +660,7 @@ export async function handleSchedule(
 		const body = await readBody(request, 8192);
 		const refused = refuseWords(...draftWords(body?.draft));
 		if (refused) return refused;
-		return json(await create(env, viewer, body?.draft));
+		return json(await create(env, viewer, body?.draft, waitUntil));
 	}
 	if (method !== 'POST') return fail(405, 'Method not allowed');
 	const body = await readBody(request, 8192);
