@@ -1,9 +1,9 @@
 /**
  * Frames around seat tokens (Trevor, 2026-10-22: "frame framework"). A frame is a data entry:
  * an id, a name and its drawing as plain SVG shapes. The app draws its own fixed forms; laurels
- * are Workshop items (Trevor, 2026-12-18: "Laurels should be moved to workshop"), each the
- * settings of a wreath, which a frame id carries as its form (`wreathCode`) so it shows at the
- * table without the laurel being downloaded. Nothing is locked: achievements unlock nothing.
+ * are Workshop items (Trevor, 2026-12-18: "Laurels should be moved to workshop"), each a
+ * wreath's settings or layers, which a frame id carries as its form (`laurelCode`) so it shows at
+ * the table without the laurel being downloaded. Nothing is locked: achievements unlock nothing.
  *
  * The drawings are our own (research/frames.md), never Clocktower art. They are drawn in a
  * 100 by 100 box whose inner circle, of radius `FACE_RADIUS`, is the token's face. On a seat
@@ -21,11 +21,11 @@ import {
 	leafPaths,
 	LAUREL_FACE_RADIUS,
 	type LaurelColour,
-	type Material,
-	type Wreath
+	type Material
 } from './laurel.ts';
 import { motionOfId, STILL, type Motion, type MotionId } from './motion.ts';
-import { wreathCode, wreathOfCode, type LaurelFile } from './laurel-file.ts';
+import { laurelCode, wreathOfCode, type LaurelFile } from './laurel-file.ts';
+import { drawLaurelLayers, hasDrawnShape, LAYERS_CODE, layersOfCode } from './laurel-layers.ts';
 
 /** The face's radius, in the frame's 100 by 100 box, while a frame is drawn around it. */
 export const FACE_RADIUS = 42;
@@ -55,6 +55,8 @@ export interface FrameForm {
 	draw: (colour: LaurelColour) => FrameShape[];
 	/** The face's radius inside this form, when it is not `FACE_RADIUS`. */
 	faceRadius?: number;
+	/** Cut to a ring clear of the face's middle (`CLIP_RING`), however far its shapes reach. */
+	clipped?: true;
 }
 
 export interface Frame {
@@ -64,6 +66,8 @@ export interface Frame {
 	drawing: readonly FrameShape[];
 	/** The face's radius inside this frame, when it is not `FACE_RADIUS`. */
 	faceRadius?: number;
+	/** Cut to a ring clear of the face's middle (`CLIP_RING`), however far its shapes reach. */
+	clipped?: true;
 	/** The form and colour it is drawn in; None has neither. */
 	form?: string;
 	colour?: LaurelColour;
@@ -269,37 +273,49 @@ export const FRAME_FORMS: readonly FrameForm[] = [
 /** The name a laurel shows under when its file isn't on this device. */
 export const LAUREL_NAME = 'Laurel';
 
-const wreathForms = new Map<string, FrameForm>();
+/** What a layered laurel is cut to: the token's box outside, and the face's middle inside. */
+export const CLIP_RING = { inner: LAUREL_FACE_RADIUS - 6, outer: 50 } as const;
 
-function wreathForm(code: string, wreath: Wreath, name: string): FrameForm {
-	let form = wreathForms.get(code);
-	if (!form || (name !== LAUREL_NAME && form.name !== name)) {
-		form = {
-			id: code,
-			name,
-			colour: 'gold',
-			draw: (colour) => drawWreath(wreath, colour),
-			faceRadius: LAUREL_FACE_RADIUS
-		};
-		wreathForms.set(code, form);
+const laurelForms = new Map<string, FrameForm>();
+
+/** What a laurel's code draws, whoever it came from; undefined when it names none. */
+function drawingOfCode(code: string): Pick<FrameForm, 'draw' | 'clipped'> | undefined {
+	if (code.startsWith(LAYERS_CODE)) {
+		const layers = layersOfCode(code);
+		return layers && { draw: painted((m) => drawLaurelLayers(layers, m)), clipped: true };
 	}
+	const wreath = code.startsWith('w_') ? wreathOfCode(code) : undefined;
+	return wreath && { draw: painted((m) => drawWreath(wreath, m)) };
+}
+
+/** The form a laurel's code names, called `name` when that is known here. */
+function formOfCode(code: string, name?: string): FrameForm | undefined {
+	const known = laurelForms.get(code);
+	if (known && (name === undefined || known.name === name)) return known;
+	const drawing = known ?? drawingOfCode(code);
+	if (!drawing) return undefined;
+	const form: FrameForm = {
+		id: code,
+		name: name ?? LAUREL_NAME,
+		colour: 'gold',
+		draw: drawing.draw,
+		faceRadius: LAUREL_FACE_RADIUS,
+		...(drawing.clipped ? { clipped: true } : {})
+	};
+	laurelForms.set(code, form);
 	return form;
 }
 
 /** A laurel from the Library as a form, under its own name. */
 export function laurelForm(laurel: LaurelFile): FrameForm {
-	return wreathForm(wreathCode(laurel.wreath), laurel.wreath, laurel.name);
+	const form = formOfCode(laurelCode(laurel), laurel.name);
+	if (!form) throw new Error(`The laurel ${laurel.id} doesn't draw`);
+	return form;
 }
 
-/** The form a frame id's form part names: one the app draws, else a laurel's wreath. */
-function formById(id: string): FrameForm | undefined {
-	const fixed = FRAME_FORMS.find((form) => form.id === id);
-	if (fixed || !id.startsWith('w_')) return fixed;
-	const known = wreathForms.get(id);
-	if (known) return known;
-	const wreath = wreathOfCode(id);
-	return wreath && wreathForm(id, wreath, LAUREL_NAME);
-}
+/** The form a frame id's form part names: one the app draws, else a laurel. */
+const formById = (id: string): FrameForm | undefined =>
+	FRAME_FORMS.find((form) => form.id === id) ?? formOfCode(id);
 
 /**
  * How far the widest frame reaches past the token's edge, as a share of the token's size:
@@ -350,6 +366,7 @@ export function frameOf(
 			form: form.id,
 			colour,
 			...(form.faceRadius === undefined ? {} : { faceRadius: form.faceRadius }),
+			...(form.clipped ? { clipped: true } : {}),
 			...(moves ? { motion, moves } : {})
 		};
 		drawn.set(id, frame);
@@ -378,6 +395,15 @@ export function frameById(id: FrameId | undefined): Frame | undefined {
 /** A saved frame id, kept only when it names a frame; otherwise undefined. */
 export function parseFrameId(raw: unknown): FrameId | undefined {
 	return typeof raw === 'string' ? frameById(raw)?.id : undefined;
+}
+
+/**
+ * The laurel in a frame someone drew a shape for, by its code, whatever its colour and motion:
+ * what others at the table may report (core/sync/room-pictures.ts). Undefined for any other.
+ */
+export function drawnLaurel(id: FrameId | undefined): string | undefined {
+	const code = frameById(id)?.form;
+	return code && hasDrawnShape(code) ? code : undefined;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { PLAY_BAD_BLOOD } from './main-game.ts';
 import { expectInRoom, expectRoomClosed } from './player-status.ts';
-import { oliveFrame } from './laurels.ts';
+import { kitesFrame, oliveFrame } from './laurels.ts';
 import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
 import { expectNothingCovered } from './occlusion.ts';
 import { expect, test, type Page } from '@playwright/test';
@@ -3406,6 +3406,71 @@ test("a player's own picture goes on their seat, and a report lets the Storytell
 	await alexContext.close();
 	await samContext.close();
 });
+
+test(
+	'a laurel with a drawn shape is reported, and the Storyteller takes it off for the game',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		// Plan M245 (Trevor, 2027-01-01): laurels of "Layers and your own shapes", with "a way to
+		// report a laurel and take it off". Three devices, as the picture's test.
+		test.setTimeout(60_000);
+		const board = await startGame(page);
+		await page.goto(`${board}/room`);
+		await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+		const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+		const KITES = kitesFrame('gold');
+
+		const alexContext = await browser.newContext({ ...testInfo.project.use });
+		await alexContext.addInitScript((frame) => {
+			const key = 'grim-games:player-settings:v1';
+			if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ frame }));
+		}, KITES);
+		const alex = await alexContext.newPage();
+		await alex.goto(`/join/${code}`);
+		await seatSheet(alex);
+		await setPlayerName(alex, 'Alex Kim');
+		await alex.keyboard.press('Escape');
+		await expect(page.getByTestId('status-players')).toHaveText('1 player');
+		await nameSeat(page, 3, 'Alex Kim');
+
+		// The board and every device draw it, without having the laurel's file.
+		const worn = page
+			.locator('[data-testid="seat"][aria-label^="Seat 3: Alex Kim"]')
+			.locator(`svg[data-frame="${KITES}"]`);
+		await expect(worn).toBeAttached();
+		const samContext = await browser.newContext({ ...testInfo.project.use });
+		const sam = await samContext.newPage();
+		await sam.goto(`/join/${code}`);
+		await openTab(sam, 'Grim');
+		const alexSeat = sam.getByTestId('grim-seat').nth(2);
+		await expect(alexSeat.locator(`svg[data-frame="${KITES}"]`)).toBeAttached();
+
+		await alexSeat.tap();
+		const sheet = sam.getByRole('dialog', { name: 'Seat 3 · Alex Kim' });
+		await sheet.getByRole('button', { name: 'More for this seat' }).tap();
+		await expect(sam.getByRole('menuitem', { name: 'Report picture' })).toBeDisabled();
+		await sam.getByRole('menuitem', { name: 'Report laurel' }).tap();
+		await sheet.getByRole('button', { name: 'More for this seat' }).tap();
+		await expect(sam.getByRole('menuitem', { name: 'Laurel reported' })).toBeDisabled();
+		await sam.keyboard.press('Escape');
+
+		const report = (await playerChat(page, 'Alex Kim')).getByTestId('chat-report');
+		await expect(report).toContainText('Laurel reported by 1 player');
+		await expect(report.getByRole('img', { name: "Alex Kim's laurel" })).toBeVisible();
+		await report.getByRole('button', { name: "Remove Alex Kim's laurel for this game" }).tap();
+		await expect(report).toHaveCount(0);
+		await closePane(page);
+		await expect(worn).toHaveCount(0);
+		await expect(alexSeat.locator('svg[data-frame]')).toHaveCount(0);
+
+		// Alex's device still has it picked; the room keeps it off their seat this game.
+		await alex.reload();
+		await expect(alex.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
+		await expect(worn).toHaveCount(0);
+		await alexContext.close();
+		await samContext.close();
+	}
+);
 
 test("Scan a code on Join game reads the Share screen's QR code into the code boxes", async ({
 	page,

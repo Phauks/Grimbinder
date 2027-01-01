@@ -1,6 +1,6 @@
 /**
- * The laurel generator: draws a wreath, laid out by its settings, in a chosen colour as frame
- * shapes, so a laurel draws wherever a frame does (seat tokens, the player's grim, the profile).
+ * The wreath, the first kind of laurel (the others are layers, laurel-layers.ts): drawn, laid
+ * out by its settings, in a chosen colour as frame shapes, so a laurel draws wherever a frame does (seat tokens, the player's grim, the profile).
  * Our own drawing, never Clocktower art (research/frames.md). The wreaths themselves are
  * Workshop items (Trevor, 2026-12-18: "Laurels should be moved to workshop"): a laurel file holds
  * only the settings below (laurel-file.ts), never a drawing of its own.
@@ -164,7 +164,7 @@ function at(r: number, degrees: number): Point {
 }
 
 /** The same numbers every time: ivy's uneven leaves must not change between draws. */
-function seeded(seed: number) {
+export function seeded(seed: number) {
 	let s = seed;
 	return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
@@ -232,8 +232,7 @@ function dot([x, y]: Point, r: number): string {
 }
 
 /** A wreath's shapes in a colour: a full wreath, the same all the way round. */
-export function drawWreath(o: Wreath, colour: LaurelColour): FrameShape[] {
-	const [base, light, dark, ink] = LAUREL_COLOURS[colour];
+export function drawWreath(o: Wreath, [base, light, dark, ink]: Material): FrameShape[] {
 	const nodes = o.nodes;
 	const R = o.stemRadius ?? 43.4;
 	const rand = seeded(9);

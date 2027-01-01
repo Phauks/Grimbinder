@@ -113,6 +113,8 @@ describe('admin routes', () => {
 			flavour: 'Something cruel',
 			details: [{ label: 'Playing since', text: '2023' }],
 			links: ['https://cruel.example/'],
+			// A laurel with a shape they drew (plan M245).
+			frame: 'l;p0;#M100L1GGL1a0Z1-gold',
 			flags: { ids: ['pirate'], place: 'name', agreed: '2023-01-01T00:00:00.000Z' }
 		};
 		await profile({ ...words, avatar: 'initials', publicProfile: true }, 0);

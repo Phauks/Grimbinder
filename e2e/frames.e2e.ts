@@ -1,15 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openSettingsDialog } from './shell.ts';
 import { openTheme } from './theme.ts';
-import { motionOf, oliveFrame, withMotions, withOlive } from './laurels.ts';
+import {
+	KITES,
+	kitesFrame,
+	motionOf,
+	OLIVE,
+	oliveFrame,
+	withLaurels,
+	withMotions
+} from './laurels.ts';
 
 // Laurels round seat tokens (L4, A1): each player's own pick in their Profile. The fixed
 // frames are laurel forms, and the Storyteller's Board default is gone (Trevor, 2026-10-27).
 // Laurels and their motions come from the Library (Trevor, 2026-12-18 and 2026-12-25): Olive and
-// the ten motions are put there first.
+// the ten motions are put there first, with Kites, a laurel of layers and a drawn shape (M245).
 
 test.beforeEach(async ({ page }) => {
-	await withOlive(page);
+	await withLaurels(page, [OLIVE, KITES]);
 	await withMotions(page);
 });
 
@@ -168,6 +176,25 @@ test('a player picks a laurel form, its colour and its motion, and keeps them', 
 			.getByTestId('profile-preview')
 			.locator(`svg[data-frame="${oliveFrame('demon', motionOf('Clockwise shimmer'))}"]`)
 	).toBeAttached();
+});
+
+test('a laurel of layers is worn like any other, cut to its ring, and takes a motion', async ({
+	page
+}) => {
+	await page.goto('/');
+	const preview = (await openProfile(page)).getByTestId('profile-preview');
+	const worn = (motion = '') =>
+		preview.locator(`svg[data-frame="${kitesFrame('minion', motion)}"]`);
+	await choose(page, 'Your laurel', 'Kites');
+	await choose(page, 'Colour', 'Orange');
+	// However far its shapes reach, it stays off the face and inside its box.
+	await expect(worn().locator('> g').first()).toHaveAttribute('clip-path', /^url\(#.+-ring\)$/);
+	await choose(page, 'Motion', 'Clockwise shimmer');
+	await expect(worn(motionOf('Clockwise shimmer')).locator('[data-shimmer]')).toBeAttached();
+	await page.reload();
+	const again = await openProfile(page);
+	await expect(again.getByTestId('player-frame-setting')).toContainText('Kites');
+	await expect(worn(motionOf('Clockwise shimmer'))).toBeAttached();
 });
 
 test('every motion can be picked and keeps the laurel (Trevor, 2026-10-28)', async ({ page }) => {

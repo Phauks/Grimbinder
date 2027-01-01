@@ -164,6 +164,8 @@ export type ClientMessage =
 	  }
 	/** Reports the picture on another player's seat to the Storyteller (2026-10-27). */
 	| { type: 'report-picture'; seatId: SeatId }
+	/** The same for a laurel with a drawn shape (plan M245). */
+	| { type: 'report-laurel'; seatId: SeatId }
 	/** To the Storyteller (2026-10-27); `replyTo` answers a line of their chat (two-way). */
 	| { type: 'message'; text: string; consult?: boolean; replyTo?: string }
 	/** Changes this side's own line `id` of the Storyteller chat (storyteller-chat.ts). */
@@ -389,7 +391,7 @@ export type ClientMessage =
 	 * apps, which send none, reach the Public Town alone.
 	 */
 	| ({ type: 'town-sound'; to?: SoundOutput } & SoundFor & TownSoundCommand)
-	/** Lets a reported picture stand, or takes that player's picture away for this game. */
+	/** Lets a reported picture or laurel stand, or takes that player's away for this game. */
 	| { type: 'judge-picture'; hash: string; allow: boolean }
 	| { type: 'read-messages'; ids: string[] } // The Storyteller opened these messages.
 	/** The Storyteller writes in `memberId`'s chat (two-way only). */
