@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { menuAt } from './shell.ts';
 import { openTab, playerFrame } from './tabs.ts';
 
 /**
@@ -42,24 +43,29 @@ export async function openPlayerSettings(phone: Page) {
 }
 
 /**
- * Opens this phone's Profile (name, picture, laurel) from the button beside Settings' X
- * (Trevor, 2026-10-27): its own dialog over its room, in Settings' place (2026-11-15).
+ * Opens this device's Profile (name, picture, laurel) from You in the menu, on a game's screen:
+ * its own dialog there, over the game (Trevor, 2027-01-01: not in Settings). Elsewhere the same
+ * row goes to the Profile's page.
  */
 export async function openProfile(phone: Page) {
-	const settings = await openCogSettings(phone);
-	await settings.getByRole('button', { name: 'Profile', exact: true }).tap();
-	await expect(settings).toBeHidden();
 	const profile = phone.getByRole('dialog', { name: 'Profile', exact: true });
-	await expect(profile).toBeVisible();
+	// A room's script turns a script's page into the game screen as it arrives, so a try the
+	// switch interrupts goes again.
+	await expect(async () => {
+		if (await profile.isVisible()) return;
+		const menu = await menuAt(phone, 'You');
+		await menu.getByRole('link', { name: 'Profile', exact: true }).tap({ timeout: 2000 });
+		await expect(profile).toBeVisible({ timeout: 2000 });
+	}).toPass();
 	return profile;
 }
 
 /**
- * Sets this phone's name from its Profile, open over its room: the name row's pencil
+ * Sets this phone's name from its Profile, over its room or on its page: the name row's pencil
  * opens its own modal with Save (Trevor, 2026-10-27), which closes back onto the Profile.
  */
 export async function setPlayerName(phone: Page, name: string) {
-	const profile = phone.getByRole('dialog', { name: 'Profile', exact: true });
+	const profile = phone.getByTestId('profile');
 	await profile.getByRole('button', { name: 'Edit your name' }).tap();
 	const modal = phone.getByRole('dialog', { name: 'Your name' });
 	await modal.getByRole('textbox', { name: 'Your name' }).fill(name);
