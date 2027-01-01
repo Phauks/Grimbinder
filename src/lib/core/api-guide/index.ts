@@ -8,6 +8,7 @@ import { EVENT_PICTURE_CALL, EVENTS_CALL, SUGGEST_CALL, TAKE_BACK_CALL } from '.
 import type { ApiCall, ApiCallGroup } from './guide.ts';
 import { ANSWER_CALL, ASK_CALL, FRIENDS_CALL, REMOVE_CALL, REQUESTS_CALL } from './friends.ts';
 import { FEEDBACK_CALL, HISTORY_CALL } from './history.ts';
+import { ISSUE_CALL, ISSUE_STATE_CALL, OPEN_ISSUE_CALL, REPLY_CALL } from './issues.ts';
 import {
 	FILE_READ_CALL,
 	FILE_WRITE_CALL,
@@ -61,6 +62,7 @@ export const API_CALLS: readonly ApiCallGroup[] = [
 			ITEM_CALL,
 			FILE_CALL,
 			PICTURE_CALL,
+			ISSUE_CALL,
 			NEWS_CALL,
 			NEWS_FILE_CALL
 		]
@@ -105,7 +107,8 @@ export const API_CALLS: readonly ApiCallGroup[] = [
 			AI_CALL,
 			FAVOURITE_CALL
 		]
-	}
+	},
+	{ id: 'issues', calls: [OPEN_ISSUE_CALL, REPLY_CALL, ISSUE_STATE_CALL] }
 ];
 
 /** What an admin sees: the calls of an admin key too, last. */
