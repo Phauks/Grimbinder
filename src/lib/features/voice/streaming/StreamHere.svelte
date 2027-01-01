@@ -5,7 +5,7 @@
 	/**
 	 * When someone starts to stream the game, everyone else is asked once, with both switches off,
 	 * whether their voice and camera go on it; closing it leaves them off. A late joiner is asked
-	 * as they arrive. The streamer has the same switches beside their link (StreamThis), and their
+	 * as they arrive. The streamer has the same switches beside their link (StreamDialog), and their
 	 * device reads Twitch, once they have connected it.
 	 */
 	interface Props {
