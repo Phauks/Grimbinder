@@ -5,19 +5,25 @@ import { BRAND } from '#lib/core/brand.ts';
  * change it in the same PR as the feature it describes, as on the FAQ.
  */
 export const about = {
-	'about.intro': BRAND.tagline,
+	'about.intro': 'Play games with your friends, around a table or far apart.',
 	'about.madeBy': `Made by ${BRAND.maker}`,
 	'about.features': 'See the features',
 	'about.questions': 'Common questions',
 	'about.does': 'What it does',
+	'about.does.kinds': 'Many kinds of games',
+	'about.does.kinds.text':
+		'Play hidden role, word, drawing and guessing games. Find more in the Workshop.',
 	'about.does.where': 'Around a table or online',
 	'about.does.where.text': 'Play in person on one device, or online with voice, video and chat.',
 	'about.does.host': 'Host, or let the app host',
 	'about.does.host.text':
-		'Hosts get notes, timers and the night order. The app can also run some games itself.',
+		'Hosts get notes, timers and each step in order. The app can also run some games itself.',
+	'about.does.table': 'An open table',
+	'about.does.table.text':
+		'Online, play any game by hand with cards, dice and boards everyone can move.',
 	'about.does.make': 'Make your own',
 	'about.does.make.text':
-		'Build scripts, characters and whole games, then share them in the Workshop.',
+		'Build a whole game, or new characters for one, then share it in the Workshop.',
 	'about.does.free': 'No account needed',
 	'about.does.free.text':
 		'Open the site and play. An account adds friends, groups and public games.',
