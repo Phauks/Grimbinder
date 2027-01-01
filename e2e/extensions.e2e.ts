@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { listedAdmin, signIn } from './admin.ts';
 import { expectWayBack, goTo } from './shell.ts';
 
 // Extensions, the other services the app works with (plan M227; Trevor, 2026-12-31, picked "B, a
@@ -37,4 +38,24 @@ test('each extension opens beside the list, or in its place on a phone', async (
 	await list.getByRole('link', { name: 'Your Own App' }).tap();
 	await pane.getByRole('link', { name: 'Developers' }).tap();
 	await expect(page).toHaveURL(/\/developers$/);
+});
+
+// Twitch is on Extensions for admins alone until it has been tried on a real channel
+// (core/twitch/open.ts); features/twitch/twitch.svelte.test.ts plays the rest against a stand-in.
+test('Twitch waits to be connected before its chat can do anything', async ({ page }, testInfo) => {
+	await page.goto('/extensions/twitch');
+	await expect(page.getByText('Twitch isn’t open to everyone yet.')).toBeVisible();
+	await expectWayBack(page);
+	await signIn(page, listedAdmin(testInfo, 35));
+	await goTo(page, 'Social', 'Extensions');
+	await page.getByTestId('extensions-list').getByRole('link', { name: 'Twitch' }).tap();
+	await expect(page).toHaveURL(/\/extensions\/twitch$/);
+	const pane = page.getByTestId('extension');
+	await expect(pane.getByRole('button', { name: 'Connect Twitch' })).toBeVisible();
+	await expect(pane.getByRole('img', { name: 'An example of a Twitch chat' })).toBeVisible();
+	for (const name of ['Chat guesses who’s evil', 'Predict who wins', 'Answer !script'])
+		await expect(pane.getByRole('checkbox', { name })).toBeDisabled();
+	// It fits the screen, however narrow.
+	const wider = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+	expect(await page.evaluate(wider)).toBeLessThanOrEqual(0);
 });

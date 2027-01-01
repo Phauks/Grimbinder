@@ -57,6 +57,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/admin-log': 'admins only',
 	'/team': 'admins only',
 	'/extensions/discord': 'admins only until it opens (DISCORD_BOT_OPEN), then a row',
+	'/extensions/twitch': 'admins only until it opens (TWITCH_OPEN), then a row',
 	'/downloads/older-versions': 'older files, opened from Downloads, which is shown',
 	'/news/[id]': 'one post, opened from News, which is shown',
 	'/forum/[n]': 'one post, opened from the Forum, which is shown',

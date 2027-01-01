@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { STREAM_LAYOUTS, type StreamLayout } from '#lib/core/stream/stream-rules.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
+	import { TWITCH_OPEN } from '#lib/core/twitch/open.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { STREAM_CHAT } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -30,6 +32,7 @@
 	let open = $state(false);
 	let shown = $state(false);
 	let settingUp = $state(false);
+	let chatting = $state(false);
 	/** Dots in place of the link: its length says nothing. */
 	const COVER = '•'.repeat(28);
 
@@ -87,6 +90,10 @@
 				<p>{link ? t('stream.desktop') : t('stream.lost')}</p>
 				<div class="set-up">
 					<Button icon="stream" onclick={() => (settingUp = true)}>{t('obs.title')}</Button>
+					{#if TWITCH_OPEN || account.admin}<Button
+							icon="siteTwitch"
+							onclick={() => (chatting = true)}>{t('extensions.twitch')}</Button
+						>{/if}
 				</div>
 			</div>
 			<ChoiceGroup
@@ -125,6 +132,7 @@
 	{/snippet}
 </Dialog>
 <LazyDialog load={() => import('./SetUpObsDialog.svelte')} bind:open={settingUp} {link} />
+<LazyDialog load={() => import('#lib/features/twitch/TwitchDialog.svelte')} bind:open={chatting} />
 
 <style>
 	/* No wider than the dialog, however long the link. */
@@ -152,6 +160,9 @@
 		font-size: 1.05rem;
 	}
 	.set-up {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 		padding-block-start: var(--space-1);
 	}
 	.field p {
