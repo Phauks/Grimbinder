@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openProfile } from './player-name.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openTheme } from './theme.ts';
@@ -82,6 +82,19 @@ test('the Profile is its own dialog: from the menu, with the seat pinned while i
 	const dialog = await openProfile(page);
 	await expect(page).toHaveURL(/\/play$/);
 	const preview = dialog.getByTestId('profile-preview');
+	// The seat starts under the header: it covered the foot of the title and of the X. The
+	// title's start is over the seat's column; the X is round, so its middle is its foot.
+	const footClear = (part: Locator, across: number) =>
+		part.evaluate((el, share) => {
+			const { left, width, bottom } = el.getBoundingClientRect();
+			return el.contains(document.elementFromPoint(left + 2 + width * share, bottom - 2));
+		}, across);
+	expect(await footClear(dialog.getByRole('heading', { name: 'Profile', exact: true }), 0)).toBe(
+		true
+	);
+	expect(
+		await footClear(dialog.getByRole('button', { name: 'Close', exact: true }).first(), 0.5)
+	).toBe(true);
 	await choose(page, 'Your laurel', 'Olive');
 	await dialog.getByRole('button', { name: 'Motion', exact: true }).tap();
 	// Scrolling the choices to the end leaves the seat in view, held at the dialog's top.

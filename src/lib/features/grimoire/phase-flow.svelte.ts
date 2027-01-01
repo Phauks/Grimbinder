@@ -26,6 +26,9 @@ import { gameStarts, nightStarts } from '#lib/features/board/game-progress.ts';
 import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.ts';
 import { notLooked } from '#lib/features/room/show-characters.ts';
+import type { SecretStakes } from '#lib/core/secret-choice/round.ts';
+import type { Chooser, SecretChoiceRule } from '#lib/core/secret-choice/types.ts';
+import { secretChoices } from '#lib/features/secret-choice/secret-choices.svelte.ts';
 import type { ReminderHand } from '#lib/features/board/reminder-hand.svelte.ts';
 import { tonight } from '#lib/core/rules/night/board-steps.ts';
 import { pendingSetup, type TrayItem } from '#lib/features/board/setup-tray.ts';
@@ -81,6 +84,10 @@ export class PhaseFlow {
 	executeChosen = $state<SeatId>();
 	/** A mad player broke madness: the character whose madness executes them (L84). */
 	executeCause = $state<CharacterId>();
+	/** What saves them or `dies`, once the secret choice played for it says (settleChoice). */
+	executeSave = $state<CharacterId | 'dies'>();
+	/** Why they were to be executed, kept while that choice is played. */
+	#playedCause: CharacterId | undefined;
 	/**
 	 * The executed player is being tapped on the board (Trevor, 2026-11-06, option B):
 	 * `picking` while the board's bar asks, and the pick so far: a seat, No execution, or the
@@ -98,6 +105,7 @@ export class PhaseFlow {
 			if (this.endDayOpen) return;
 			this.executeChosen = undefined;
 			this.executeCause = undefined;
+			this.executeSave = undefined;
 		});
 		// A token picked up, or the game ending, ends the Execution pick.
 		$effect(() => {
@@ -228,6 +236,26 @@ export class PhaseFlow {
 	}
 
 	/**
+	 * A save that is played for (the Execution sheet's Play, `protects.choice`): the sheet makes
+	 * way for the secret choice in the middle of the board, which asks again once it is over.
+	 */
+	playChoice(rule: SecretChoiceRule, against: Chooser, stakes: SecretStakes): void {
+		const { game, setDayOpen } = this.#context();
+		this.#playedCause = this.executeChosen === stakes.seatId ? this.executeCause : undefined;
+		this.endDayOpen = false;
+		setDayOpen(false);
+		secretChoices.start(game, rule, [stakes.seatId, against], stakes);
+	}
+
+	/** What it decided, filled in on the Execution sheet, which the Storyteller may still change. */
+	settleChoice({ seatId, savedBy }: SecretStakes, saved: boolean): void {
+		this.executeChosen = seatId;
+		this.executeCause = this.#playedCause;
+		this.executeSave = saved ? savedBy : 'dies';
+		this.endDayOpen = true;
+	}
+
+	/**
 	 * Execution ends the day (Trevor, 2026-10-22): the player chosen is executed first, unless
 	 * that execution is already logged, so the rules checked at dusk see it.
 	 */
@@ -246,6 +274,8 @@ export class PhaseFlow {
 		}
 		const logged = game.today.entries.some((e) => e.kind === 'execution' && e.seatId === seatId);
 		const cause = seatId === this.executeChosen ? this.executeCause : undefined;
+		const played = secretChoices.of(game);
+		if (played?.stakes) secretChoices.close(played);
 		if (seatId && !logged)
 			grimoire.run({
 				type: 'Execute',

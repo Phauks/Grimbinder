@@ -30,6 +30,7 @@
 	onpass={(cards) => act({ type: 'pass', at, cards })}
 	onplay={(card, power) => act({ type: 'play', at, card, ...(power ? { power } : {}) })}
 	onpower={(use) => act({ type: 'power', at, ...use })}
+	ontrade={(card, wanted) => act({ type: 'trade', at, card, wanted })}
 	onnext={() => {
 		const next = { type: 'next', at } as const;
 		if (room.mine) act(next);

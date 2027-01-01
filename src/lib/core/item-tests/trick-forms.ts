@@ -45,6 +45,12 @@ const STEPS = {
 		}),
 		read: ({ usesPower }) => (isObject(usesPower) ? { ...usesPower } : undefined)
 	},
+	trades: {
+		fields: [card, field('wanted', 'text')],
+		cast: true,
+		write: ({ card: given, wanted }) => ({ trades: { card: given, wanted } }),
+		read: ({ trades }) => (isObject(trades) ? { ...trades } : undefined)
+	},
 	goesOn: flagStep('goesOn')
 } satisfies Record<TrickStepId, EntryForm>;
 
@@ -71,7 +77,9 @@ const CHECKS = {
 	isNow: seesAt(
 		TABLE,
 		'phase',
-		field('phase', 'choice', { of: ['choose', 'pass', 'play', 'trick', 'round', 'done'] })
+		field('phase', 'choice', {
+			of: ['choose', 'pass', 'aside', 'show', 'pot', 'power', 'play', 'trick', 'round', 'done']
+		})
 	),
 	canPlay: canPlay('trick.starts'),
 	probe: PROBE_FORM
@@ -96,6 +104,7 @@ const STEP_PARTS: Record<TrickStepId, TrickPart> = {
 	plays: 'play',
 	playsWithPower: 'play',
 	usesPower: 'play',
+	trades: 'play',
 	goesOn: 'play',
 	taken: 'points',
 	nextRound: 'points'

@@ -265,6 +265,8 @@ function trickLine(id: TrickFormId, v: EntryValues, test: AnyItemTest): string {
 			});
 		case 'playsWithPower':
 			return t('trick-tests.step.playsWithPower', { card });
+		case 'trades':
+			return t('trick-tests.step.trades', { card, wanted: String(v.wanted) });
 		case 'usesPower':
 			return t('trick-tests.step.usesPower', { seat });
 		case 'takes':
