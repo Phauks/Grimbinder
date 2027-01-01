@@ -53,9 +53,9 @@
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
+	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
 	import { gameHasNights, phaseTab } from '#lib/features/reference/game-words.svelte.ts';
-	import FollowPill from './FollowPill.svelte';
 	import HideGuessesButton from './HideGuessesButton.svelte';
 
 	/**
@@ -302,7 +302,7 @@
 					     own X is its way back. -->
 					{#if !inDialog}<GameLead /><GameLogo fixed {night} />{/if}
 					<span class="status">{@render status?.()}</span>
-					{#if room && following && placement && !inDialog}<FollowPill player={room} />{/if}
+					{#if room && following && placement && !inDialog}{@render followPill(room, false)}{/if}
 					<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22); the
 					     Storyteller's look at a player's screen has its own on the board. -->
 					{#if placement && !inDialog && controls}<CallControls call={controls} />{/if}
@@ -333,7 +333,16 @@
 {#snippet callButtons()}{#if controls}<CallControls
 			call={controls}
 			bar
-		/>{:else if room && following}<FollowPill player={room} bar />{/if}{/snippet}
+		/>{:else if room && following}{@render followPill(room, true)}{/if}{/snippet}
+
+<!-- Downloaded by the spectators who follow someone, not by every game. -->
+{#snippet followPill(
+	player: RoomPlayer,
+	bar: boolean
+)}{#await import('./FollowPill.svelte') then { default: FollowPill }}<FollowPill
+			{player}
+			{bar}
+		/>{/await}{/snippet}
 
 {#snippet pane(only?: View)}
 	<div

@@ -7,8 +7,8 @@
 	import TalkRow from '#lib/features/voice/talks/TalkRow.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import FollowDialog from './FollowDialog.svelte';
 	import SeatSheetRow from './SeatSheetRow.svelte';
 
 	/**
@@ -63,7 +63,14 @@
 				>{/if}
 		</span>
 	</SeatSheetRow>
-	<FollowDialog bind:open={asking} {player} {seat} name={nameOf(seat)} onFollow={onsent} />
+	<LazyDialog
+		load={() => import('./FollowDialog.svelte')}
+		bind:open={asking}
+		{player}
+		{seat}
+		name={nameOf(seat)}
+		onFollow={onsent}
+	/>
 {/if}
 
 <style>
