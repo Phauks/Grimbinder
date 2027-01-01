@@ -21,7 +21,9 @@ import { isItemId } from '../src/lib/core/workshop/workshop.ts';
 import { nameStub, userStub } from './account/objects.ts';
 import { forum } from './forum/api.ts';
 import type { ItemDraftEnv } from './drafts/item-draft.ts';
+import { parseSchedulePath, schedulePath } from '../src/lib/core/schedule/schedule.ts';
 import { shownEvent, type EventsEnv } from './events/routes.ts';
+import { scheduledGame } from './schedule-routes.ts';
 import { friendGroup } from './friends/groups.ts';
 import type { FriendsEnv } from './friends/routes.ts';
 
@@ -73,6 +75,12 @@ async function item(env: AboutEnv, id: string): Found {
 async function event(env: AboutEnv, id: string): Found {
 	const found = await shownEvent(env, id);
 	return found && { kind: 'event', id, name: found.name };
+}
+
+async function scheduled(env: AboutEnv, id: string): Found {
+	const parsed = parseSchedulePath(schedulePath(id));
+	const record = parsed && (await scheduledGame(env, id)?.get(Date.now()));
+	return record && { kind: 'scheduled', id, name: record.draft.name, account: record.poster };
 }
 
 /** An item's draft, for someone who works on it; with a copy of it as it is now. */
@@ -136,6 +144,7 @@ export async function reportAbout(
 		if (target.kind === 'group') return await group(env, target.id);
 		if (target.kind === 'item') return await item(env, target.id);
 		if (target.kind === 'event') return await event(env, target.id);
+		if (target.kind === 'scheduled') return await scheduled(env, target.id);
 		return await game(env, target, sender);
 	} catch (error) {
 		// The report matters more than the link to what it is about.

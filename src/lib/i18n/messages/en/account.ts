@@ -476,6 +476,8 @@ export const account = {
 	'account.notice.eventAddedText': 'Thanks for suggesting {name}.',
 	'account.notice.eventDeclined': 'We didn’t add your event',
 	'account.notice.eventDeclinedText': '{name} isn’t on the Events page.',
+	'account.notice.eventEdited': 'We edited your event',
+	'account.notice.eventEditedText': 'Approve the changes to {name} and we’ll post it.',
 	'account.notice.eventSee': 'See it',
 	'account.notice.groupClosed': 'A group you were in was closed',
 	'account.notice.groupClosedText': '{name} was closed, and its chat and polls were deleted.',

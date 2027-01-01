@@ -3,7 +3,7 @@ import {
 	boardTimer as openBoardTimer,
 	paneIsSheet,
 	paneButton,
-	sessionSection,
+	settingsWindow,
 	timerControls,
 	timerSettings
 } from './players.ts';
@@ -64,7 +64,7 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(timerSheet).toBeHidden();
-	const gameSettings = await sessionSection(page, 'Players’ devices');
+	const gameSettings = await settingsWindow(page, 'Day and votes');
 	await gameSettings.getByRole('combobox', { name: 'Picture before the game starts' }).tap();
 	await page.getByRole('option', { name: 'Town', exact: true }).tap();
 	await expect(setupSky).toHaveAttribute('data-look', 'town');

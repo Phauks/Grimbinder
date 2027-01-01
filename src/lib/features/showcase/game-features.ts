@@ -179,7 +179,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.followPlayer',
 				line: 'showcase.followPlayerLine',
 				target: { demo: 'day', view: 'session' },
-				spot: 'section:has([data-testid="follow-setting"])'
+				spot: '[data-testid="menu-room-settings"]'
 			},
 			{
 				id: 'narrator',

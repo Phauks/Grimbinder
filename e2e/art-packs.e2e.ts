@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { adult, liveRoom, signedIn } from './friends.ts';
-import { sessionSection } from './players.ts';
+import { openListing } from './players.ts';
 import { letIn } from './waiting.ts';
 
 // Trevor (2026-12-17): "allow loading art packs separate from games, so that players can use
@@ -180,9 +180,7 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 	await host.page.keyboard.press('Escape');
 	const { board, code } = await liveRoom(host.page);
 	await host.page.goto(board);
-	const session = await sessionSection(host.page, 'Online room');
-	await session.getByRole('button', { name: 'Public listing' }).tap();
-	const listing = host.page.getByRole('dialog', { name: 'Public listing' });
+	const listing = await openListing(host.page);
 	await listing.getByText('Listed in Public games', { exact: true }).tap();
 	const name = `Inked ${code}`;
 	await listing.getByLabel('Name').fill(name);

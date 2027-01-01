@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 import { joinCall, toRoomCall, withCallService } from './call-service.ts';
 import { demoRoom } from './demo-room.ts';
-import { openPane, sessionSection } from './players.ts';
+import { closePane, openPane, settingsWindow } from './players.ts';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
 
 /**
@@ -223,7 +223,8 @@ test('during a game people wait too, and the Storyteller sees to them from its P
 }, testInfo) => {
 	test.setTimeout(120_000);
 	const code = await demoRoom(page);
-	await flip(await sessionSection(page, 'Players’ devices'));
+	await flip(await settingsWindow(page, 'Who can come in'));
+	await closePane(page);
 
 	const bob = await arrives(browser, testInfo, code, 'Bob');
 	await expect(bob.getByTestId('waiting-game')).toHaveText('First Round');

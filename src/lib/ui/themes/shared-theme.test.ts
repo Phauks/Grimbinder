@@ -42,6 +42,15 @@ describe('a shared theme', () => {
 		expect(resolveStyles(own, theme)).toMatchObject({ buttons: 'raised', headings: 'band' });
 	});
 
+	it('brings its book, in a look this build has', () => {
+		expect(themeOfFile(file).book).toBeUndefined();
+		expect(themeOfFile({ ...file, book: { look: 'green', line: '#c0c0c0' } }).book).toEqual({
+			look: 'green',
+			colors: { line: '#c0c0c0' }
+		});
+		expect(themeOfFile({ ...file, book: { look: 'vellum' } }).book?.look).toBe('oxblood');
+	});
+
 	it('sets a title-only font on titles alone', () => {
 		const theme = themeOfFile({ ...file, font: 'cinzel' });
 		expect(theme.fonts.heading).toBe('cinzel');

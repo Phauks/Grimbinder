@@ -7,7 +7,7 @@
 	/**
 	 * One game's settings on Character selection (Trevor, 2026-10-28): each changes this game
 	 * only. Settings › each game's tab holds the same rows as the default for new games, and the
-	 * board's pane has the same groups as sections of Session. Tabs, so the dialog fits a phone
+	 * board's pane has its day and its room as windows from Session. Tabs, so the dialog fits a phone
 	 * without a long scroll (Trevor, 2026-10-29).
 	 */
 	let { gameId }: { gameId: string } = $props();

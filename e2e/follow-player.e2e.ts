@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demoRoom, join } from './demo-room.ts';
 import { addNote, expectNotes, newNoteRow, noteRows } from './notes.ts';
-import { closePane, openPane, sessionSection } from './players.ts';
+import { closePane, openPane, settingsWindow } from './players.ts';
 import { openChat, words } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
 
@@ -35,7 +35,7 @@ test('someone watching follows a player who agrees, and reads their private chat
 
 	// Off at first: nobody is asked until the Storyteller allows it.
 	await expect(cat.getByTestId('followers-card')).toHaveCount(0);
-	const settings = await sessionSection(page, 'Players’ devices');
+	const settings = await settingsWindow(page, 'Who can come in');
 	const allow = settings.getByRole('checkbox', {
 		name: 'Spectators can follow a player',
 		includeHidden: true
@@ -158,7 +158,7 @@ test('a player chooses what a follower gets: notes and guesses, private messages
 	const mina = await join(browser, use, code, 'Mina');
 	const call = await openPane(page, 'Call');
 	await call.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
-	const settings = await sessionSection(page, 'Players’ devices');
+	const settings = await settingsWindow(page, 'Who can come in');
 	await settings.getByText('Spectators can follow a player', { exact: true }).tap();
 	await closePane(page);
 
@@ -232,7 +232,7 @@ test('a player brings who follows them into private talks and rooms, and everyon
 	const call = await openPane(page, 'Call');
 	await call.getByText('Voice', { exact: true }).tap();
 	await expect(call.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
-	const settings = await sessionSection(page, 'Players’ devices');
+	const settings = await settingsWindow(page, 'Who can come in');
 	await settings.getByText('Spectators can follow a player', { exact: true }).tap();
 	await closePane(page);
 	const use = testInfo.project.use;

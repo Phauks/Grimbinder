@@ -8,15 +8,26 @@ import {
 	type TableDone
 } from './acts.ts';
 import {
+	counted,
+	NEW_CLOCK,
+	rolled,
+	steppedClock,
+	upWords,
+	type DieSides,
+	type LiveParts
+} from './live-parts.ts';
+import {
 	canHold,
 	canStack,
 	countOf,
 	cutOf,
 	faceUp,
+	hasBack,
 	MAX_PIECES,
 	MAX_PILE,
 	onTable,
 	sizeOfPiece,
+	turnsRound,
 	type BagItem,
 	type Piece,
 	type PieceFace,
@@ -53,6 +64,16 @@ function newSides(shape: PieceShape, words: string, colour: string): PieceSides 
 	const front: PieceFace = { colour, ...(words ? { words } : {}) };
 	return { front, back: shape === 'card' ? {} : { colour } };
 }
+
+/** What a new piece of this shape reads. */
+function newParts(shape: PieceShape, sides: DieSides = 6): LiveParts {
+	if (shape === 'die') return { die: { sides, up: sides - 1 } };
+	if (shape === 'counter') return { counter: 0 };
+	return shape === 'clock' ? { clock: NEW_CLOCK } : {};
+}
+
+/** Presses of one counter this close together are one line of the log. */
+const COUNTING_MS = 10_000;
 
 /** A pile turned over is upside down too, so what was at its bottom is on top. */
 function turnedOver<T extends Pick<Piece, 'pile' | 'down'>>(piece: T): T {
@@ -101,8 +122,10 @@ export function actAtTable(
 			set = [],
 			gone = [],
 			added = [],
+			reads,
+			undone,
 			count = of?.shape === 'bag' ? 1 : (of?.pile.length ?? 1)
-		}: Partial<TableChange> & { before?: Piece[]; added?: string[]; count?: number }
+		}: Partial<TableChange> & Partial<Pick<TableDone, 'before' | 'added' | 'count' | 'reads'>>
 	): TableChange => {
 		const words = of && faceUp(of).words;
 		const line: TableDone = {
@@ -113,11 +136,39 @@ export function actAtTable(
 			...(of ? { shape: of.shape } : {}),
 			...(words ? { words } : {}),
 			...(count > 1 ? { count } : {}),
+			...(reads === undefined ? {} : { reads }),
 			before,
 			added
 		};
-		return { set, gone, line };
+		return { set, gone, line, ...(undone === undefined ? {} : { undone }) };
 	};
+
+	/** Rolls these, as one line with every side that came up. */
+	const roll = (dice: readonly Piece[]): TableChange | undefined => {
+		const free = dice.filter(({ die, locked }) => die && !locked);
+		if (!free.length) return undefined;
+		const set = free.map((piece) => ({ ...piece, die: rolled(piece.die!, random), rev }));
+		const reads = set.map(({ die }) => upWords(die)).join(', ');
+		return done('roll', set[0], { before: free, set, count: set.length, reads });
+	};
+	if (act.do === 'roll-all')
+		return roll(all.filter(({ holder }) => holder === undefined).sort((a, b) => a.x - b.x));
+
+	if (act.do === 'add' && act.shape === 'die') {
+		// Dice never make a pile, so several lie in a row.
+		if (!roomFor(act.count)) return undefined;
+		const apart = sizeOfPiece({ shape: 'die' }).width * 1.2;
+		const set = Array.from({ length: act.count }, (_, i): Piece => ({
+			id: id(),
+			shape: 'die',
+			...onTable(act.x + (i - (act.count - 1) / 2) * apart, act.y, table.size),
+			z: top + i,
+			turn: 0,
+			...newParts('die', act.sides),
+			pile: [newSides('die', act.words, act.colour)]
+		}));
+		return done('add', set[0], { set, added: set.map((die) => die.id), count: set.length });
+	}
 
 	if (act.do === 'add' || act.do === 'add-deck') {
 		if (!roomFor(1)) return undefined;
@@ -130,6 +181,7 @@ export function actAtTable(
 				: {
 						...base,
 						shape: act.shape,
+						...newParts(act.shape),
 						// Only cards and tokens are ever in a pile.
 						pile: Array.from({ length: canHold(act.shape) ? act.count : 1 }, () =>
 							newSides(act.shape, act.words, act.colour)
@@ -285,12 +337,54 @@ export function actAtTable(
 			if (piece.locked) return undefined;
 			return putDown(piece, act, 'move', { gone: [], added: [] });
 		case 'turn-over': {
-			if (piece.shape === 'bag') return undefined;
+			if (!hasBack(piece.shape)) return undefined;
 			const over = { ...turnedOver(piece), rev };
 			// The line names what everyone sees now, never what has just been hidden.
 			return done('turn-over', over, { before, set: [over] });
 		}
+		case 'roll':
+			return roll([piece]);
+		case 'side': {
+			const { die } = piece;
+			if (!die || piece.locked || act.up < 0 || act.up >= die.sides || act.up === die.up)
+				return undefined;
+			const turned = { ...die, up: act.up };
+			return done('side', piece, {
+				before,
+				set: [{ ...piece, die: turned, rev }],
+				reads: upWords(turned)
+			});
+		}
+		case 'count': {
+			if (piece.counter === undefined) return undefined;
+			const counter = counted(piece.counter + act.by);
+			if (counter === piece.counter) return undefined;
+			const last = table.log.at(-1);
+			const same =
+				last?.did === 'count' &&
+				canUndo(last) &&
+				last.by === name &&
+				now - last.at < COUNTING_MS &&
+				last.before[0]?.id === piece.id;
+			return done('count', piece, {
+				before: same ? last.before : before,
+				set: [{ ...piece, counter, rev }],
+				reads: String(counter),
+				...(same ? { undone: last.id } : {})
+			});
+		}
+		case 'clock': {
+			if (!piece.clock) return undefined;
+			const clock = steppedClock(piece.clock, act.step, now);
+			if (clock === piece.clock) return undefined;
+			const { to } = act.step;
+			return done(to === 'go' || to === 'pause' ? `clock-${to}` : 'clock-set', piece, {
+				before,
+				set: [{ ...piece, clock, rev }]
+			});
+		}
 		case 'rotate':
+			if (!turnsRound(piece.shape)) return undefined;
 			return done('rotate', piece, { before, set: [{ ...piece, turn: (piece.turn + 1) % 4 }] });
 		case 'take': {
 			// The last of a pile is the piece itself, which is on the table already.

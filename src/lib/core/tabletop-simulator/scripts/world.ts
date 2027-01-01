@@ -7,17 +7,22 @@
  * An object the open table has no place for, such as a zone or a hidden block, is here all the
  * same, so a script that asks for it goes on.
  */
+import { counted, rolled, type Die, type LiveParts } from '../../open-table/live-parts.ts';
 import {
+	canBag,
 	canHold,
 	cutOf,
+	hasBack,
 	MAX_PILE,
 	onTable,
 	sizeOfPiece,
+	turnsRound,
 	type BagItem,
 	type Piece,
 	type PieceSides
 } from '../../open-table/pieces.ts';
 import type { ScriptChange } from '../../open-table/script-change.ts';
+import { diceSides, dieOf, ownSides, readValue, sideUp, type Side } from '../dice.ts';
 import {
 	handsOf,
 	headingFrom,
@@ -58,7 +63,7 @@ export interface Thing {
 }
 
 export type Happening =
-	| { what: 'move' | 'turn'; thing: Thing; by: string }
+	| { what: 'move' | 'turn' | 'shake'; thing: Thing; by: string }
 	| { what: 'spawn' | 'destroy'; thing: Thing }
 	| { what: 'leave' | 'enter'; container: Thing; thing: Thing }
 	| { what: 'zone-in' | 'zone-out'; zone: Thing; thing: Thing };
@@ -200,7 +205,11 @@ export class World {
 
 	/** What the file would say of a piece it doesn't have, such as a pile people made. */
 	#plainSave(piece: Piece): Json {
-		const names = { card: 'Card', token: 'Custom_Tile', board: 'Custom_Board', bag: 'Bag' };
+		const names = {
+			...{ card: 'Card', token: 'Custom_Tile', board: 'Custom_Board', bag: 'Bag' },
+			...{ counter: 'Counter', clock: 'Digital_Clock' },
+			die: piece.die?.sides === 2 ? 'Quarter' : `Die_${piece.die?.sides}`
+		};
 		const many = piece.shape === 'card' && piece.pile.length > 1;
 		return {
 			Name: many ? 'DeckCustom' : names[piece.shape],
@@ -235,8 +244,15 @@ export class World {
 			if (shown.x !== piece.x || shown.y !== piece.y)
 				thing.at = { ...this.#placeOf(piece), y: Math.max(thing.at.y, 1) };
 		}
+		if (piece.die) {
+			// It lies with the same side up as here, however it came to.
+			const sides = this.sides(thing);
+			if (sides && sideUp(sides, thing.turned) !== piece.die.up)
+				thing.turned = { ...sides[piece.die.up].turned };
+			return;
+		}
 		const heading = headingOf(thing.turned);
-		const same = quarterOf(heading, this.#far) === piece.turn || piece.shape === 'bag';
+		const same = quarterOf(heading, this.#far) === piece.turn || !turnsRound(piece.shape);
 		if (!same || liesDown(thing.turned) !== !!piece.down)
 			thing.turned = {
 				x: 0,
@@ -295,7 +311,9 @@ export class World {
 				if (container) out.push({ what: 'leave', container, thing });
 				else out.push({ what: 'spawn', thing });
 			}
-			if (then.turned !== thing.turned && by !== undefined && !fresh)
+			const shaken = !!was && wasShaken(was, piece);
+			if (shaken && by !== undefined) out.push({ what: 'shake', thing, by: color });
+			if (then.turned !== thing.turned && by !== undefined && !fresh && !shaken)
 				out.push({ what: 'turn', thing, by: color });
 			if ((then.at !== thing.at || fresh) && by !== undefined)
 				out.push({ what: 'move', thing, by: color });
@@ -470,13 +488,19 @@ export class World {
 		thing.turned = { x: wrap(to.x), y: wrap(to.y), z: wrap(to.z) };
 		const piece = this.pieceOf(thing);
 		if (!piece) return;
+		if (piece.die) {
+			const sides = this.sides(thing);
+			const up = sides ? sideUp(sides, to) : piece.die.up;
+			if (up !== piece.die.up) this.#keep(thing, { ...piece, die: { ...piece.die, up } }, true);
+			return;
+		}
 		const { down: was, ...rest } = piece;
-		const over = down !== !!was && piece.shape !== 'bag';
+		const over = down !== !!was && hasBack(piece.shape);
 		const now: Piece = {
 			...(over ? { ...rest, ...(down ? { down: true as const } : {}) } : piece),
 			// Turned over, what was at the bottom of the pile is on top.
 			...(over ? { pile: piece.pile.toReversed() } : {}),
-			turn: piece.shape === 'bag' ? 0 : quarterOf(headingOf(to), this.#far)
+			turn: turnsRound(piece.shape) ? quarterOf(headingOf(to), this.#far) : 0
 		};
 		this.#keep(thing, now, over && piece.pile.length > 1);
 	}
@@ -512,6 +536,64 @@ export class World {
 	repaint(thing: Thing, paint: (sides: PieceSides) => PieceSides): void {
 		const piece = this.pieceOf(thing);
 		if (piece) this.#keep(thing, { ...piece, pile: piece.pile.map(paint) }, true);
+	}
+
+	/* Dice, counters and clocks. */
+
+	/** The ways it can lie that mean something, and what each means: a die's sides, or its maker's. */
+	sides(thing: Thing): Side[] | undefined {
+		const own = ownSides(thing.save);
+		return diceSides(thing.save) ?? (own.length ? own : undefined);
+	}
+	/** What the side that is up means; none for a thing that has no such sides. */
+	sideValue(thing: Thing): string | number | undefined {
+		const sides = this.sides(thing);
+		return sides?.[this.pieceOf(thing)?.die?.up ?? sideUp(sides, thing.turned)]?.value;
+	}
+	/** Turns it to the side that means this; false when none does. */
+	showSide(thing: Thing, value: string | number): boolean {
+		const sides = this.sides(thing);
+		const found = sides?.find((side) => side.value === readValue(value));
+		if (!found) return false;
+		this.turn(thing, found.turned);
+		return true;
+	}
+	/** Rolls a die; false for anything else. */
+	roll(thing: Thing): boolean {
+		const piece = this.pieceOf(thing);
+		const sides = this.sides(thing);
+		if (!piece?.die || !sides) return false;
+		const die = rolled(piece.die, this.random);
+		thing.turned = { ...sides[die.up].turned };
+		this.#keep(thing, { ...piece, die }, true);
+		return true;
+	}
+	/** Another kind of die, or other values for its sides, once its `save` says so. */
+	remakeDie(thing: Thing): void {
+		const piece = this.pieceOf(thing);
+		const made = piece?.die && dieOf(thing.save, thing.turned);
+		if (!piece?.die || !made) return;
+		// Its pictures are in the room only as they were when the table was opened.
+		const was = piece.die.sides === made.sides ? piece.die.faces : undefined;
+		const faces = (made.faces ?? was)?.map((_face, i) => {
+			const words = made.faces?.[i].words;
+			const picture = was?.[i].picture;
+			return { ...(words ? { words } : {}), ...(picture ? { picture } : {}) };
+		});
+		const { rolls } = piece.die;
+		const die: Die = {
+			...{ sides: made.sides, up: made.up },
+			...(faces ? { faces } : {}),
+			...(rolls ? { rolls } : {})
+		};
+		this.#keep(thing, { ...piece, die }, true);
+	}
+	/** Changes what a counter or a clock reads. */
+	setLive(thing: Thing, to: Pick<LiveParts, 'counter' | 'clock'>): void {
+		const piece = this.pieceOf(thing);
+		if (!piece) return;
+		const counter = to.counter === undefined ? {} : { counter: counted(to.counter) };
+		this.#keep(thing, { ...piece, ...to, ...counter }, true);
 	}
 
 	remove(thing: Thing): void {
@@ -583,7 +665,7 @@ export class World {
 	/** Puts it in the bag, or on the deck or card, under the names they have. */
 	putIn(container: Thing, thing: Thing): boolean {
 		const [onto, piece] = [this.pieceOf(container), this.pieceOf(thing)];
-		if (!onto || !piece || onto.id === piece.id || !canHold(piece.shape)) return false;
+		if (!onto || !piece || onto.id === piece.id || !canBag(piece.shape)) return false;
 		if (countAll(onto) + piece.pile.length > MAX_PILE) return false;
 		if (onto.shape === 'bag') {
 			const item: BagItem = {
@@ -595,7 +677,7 @@ export class World {
 			};
 			this.#keep(container, { ...onto, inside: [...(onto.inside ?? []), item] }, true);
 		} else {
-			if (onto.shape !== piece.shape) return false;
+			if (onto.shape !== piece.shape || !canHold(piece.shape)) return false;
 			const pile = !!onto.down === !!piece.down ? piece.pile : piece.pile.toReversed();
 			const card = onto.pile.length === 1;
 			this.#keep(container, { ...onto, pile: [...onto.pile, ...pile] }, true);
@@ -664,6 +746,15 @@ export class World {
 		return change.set.length || change.gone.length ? change : undefined;
 	}
 }
+
+/** Whether it was rolled, or is a pile that was shuffled: as many, the same way up, another order. */
+const wasShaken = (was: Piece, now: Piece): boolean =>
+	now.die
+		? (now.die.rolls ?? 0) > (was.die?.rolls ?? 0)
+		: now.pile.length > 1 &&
+			now.pile.length === was.pile.length &&
+			!!now.down === !!was.down &&
+			now.rev !== was.rev;
 
 const countAll = (piece: Piece): number => piece.pile.length + (piece.inside?.length ?? 0);
 

@@ -1,13 +1,15 @@
 <script lang="ts">
-	import type { BookLook } from '#lib/ui/themes/ledger/look-ids.ts';
+	import type { BookLook, OwnBookColors } from '#lib/core/themes/book-looks.ts';
 	import { lookOf, styleOf } from '#lib/ui/themes/ledger/theme.ts';
 
 	/** A look of the book as a small picture: its cover, a page of lines and its ribbons. */
 	interface Props {
 		look: BookLook;
+		/** The colours changed in it. */
+		colors: OwnBookColors;
 	}
-	let { look }: Props = $props();
-	const made = $derived(lookOf(look));
+	let { look, colors }: Props = $props();
+	const made = $derived(lookOf(look, colors));
 </script>
 
 <span class="cover" style={styleOf(made.page, made.book)} aria-hidden="true">

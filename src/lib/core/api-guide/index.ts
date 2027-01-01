@@ -4,6 +4,7 @@
  * people's scripts gets an entry here; `api-guide.test.ts` fails for a permission no call uses.
  */
 import { ADMIN_CALLS } from './admin.ts';
+import { EVENT_PICTURE_CALL, EVENTS_CALL, SUGGEST_CALL, TAKE_BACK_CALL } from './events.ts';
 import type { ApiCall, ApiCallGroup } from './guide.ts';
 import { ANSWER_CALL, ASK_CALL, FRIENDS_CALL, REMOVE_CALL, REQUESTS_CALL } from './friends.ts';
 import { FEEDBACK_CALL, HISTORY_CALL } from './history.ts';
@@ -54,6 +55,8 @@ export const API_CALLS: readonly ApiCallGroup[] = [
 		calls: [
 			OPEN_GAMES_CALL,
 			PUBLIC_SCHEDULE_CALL,
+			EVENTS_CALL,
+			EVENT_PICTURE_CALL,
 			LIST_CALL,
 			ITEM_CALL,
 			FILE_CALL,
@@ -76,6 +79,7 @@ export const API_CALLS: readonly ApiCallGroup[] = [
 			ANSWER_GAME_CALL
 		]
 	},
+	{ id: 'events', calls: [SUGGEST_CALL, TAKE_BACK_CALL] },
 	{
 		id: 'friends',
 		calls: [GROUPS_CALL, FRIENDS_CALL, REMOVE_CALL, REQUESTS_CALL, ASK_CALL, ANSWER_CALL]

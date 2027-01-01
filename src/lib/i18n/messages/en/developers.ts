@@ -11,6 +11,7 @@ export const developers = {
 	'developers.group.open': 'No key needed',
 	'developers.group.key': 'Your key',
 	'developers.group.scheduled': 'Scheduled games',
+	'developers.group.events': 'Events',
 	'developers.group.friends': 'Friends and groups',
 	'developers.group.history': 'Game history',
 	'developers.group.profile': 'Profile and settings',

@@ -7,6 +7,7 @@ import {
 	type ThemeColorName,
 	type ThemeColors
 } from '#lib/core/themes/theme-colors.ts';
+import { DEFAULT_BOOK_LOOK, isBookLook, knownBookColors } from '#lib/core/themes/book-looks.ts';
 import { knownStyles } from '#lib/core/themes/styles.ts';
 import { parseHex } from '#lib/core/themes/contrast.ts';
 import { FONT_ROLES, isFontFor } from '#lib/ui/fonts/catalogue.ts';
@@ -28,7 +29,7 @@ const dimmed = (hex: string) =>
  * this build has.
  */
 export function themeOfFile(file: ThemeFile): Theme {
-	const { colors, font, icons } = file;
+	const { colors, font, icons, book } = file;
 	const scheme = themeScheme(colors);
 	return {
 		id: libraryThemeId(file.id),
@@ -60,7 +61,13 @@ export function themeOfFile(file: ThemeFile): Theme {
 		},
 		icons: grimoire.icons,
 		iconSet: isIconSetId(icons) ? icons : grimoire.iconSet,
-		styles: knownStyles(file)
+		styles: knownStyles(file),
+		...(book && {
+			book: {
+				look: isBookLook(book.look) ? book.look : DEFAULT_BOOK_LOOK,
+				colors: knownBookColors(book)
+			}
+		})
 	};
 }
 

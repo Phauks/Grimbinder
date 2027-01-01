@@ -78,6 +78,29 @@ describe('theme files', () => {
 		});
 	});
 
+	it('takes a look and colours for its book, and nothing else there', () => {
+		const book = { look: 'midnight', cover: '#1c3a4a' };
+		expect(readThemeFile({ ...harbour, book: { ...book, css: 'x' } })).toEqual({
+			ok: true,
+			theme: { ...harbour, book }
+		});
+		// A look a later build adds is kept; this build draws the first instead.
+		expect(readThemeFile({ ...harbour, book: { look: 'vellum' } })).toMatchObject({ ok: true });
+		expect(readThemeFile({ ...harbour, book: { look: 'x; }' } })).toMatchObject({
+			problem: 'bad-choice',
+			where: 'book.look'
+		});
+		expect(readThemeFile({ ...harbour, book: { ribbon2: 'url(x)' } })).toMatchObject({
+			problem: 'bad-color',
+			where: 'book.ribbon2'
+		});
+	});
+
+	it("refuses a book whose words can't be read", () => {
+		const read = readThemeFile({ ...harbour, book: { ink: '#d8c8a8' } });
+		expect(read).toMatchObject({ ok: false, problem: 'low-contrast' });
+	});
+
 	it('leaves out anything it does not know', () => {
 		const read = readThemeFile({
 			...withColors({ evil: '#00ff00', '--evil': '#00ff00' }),

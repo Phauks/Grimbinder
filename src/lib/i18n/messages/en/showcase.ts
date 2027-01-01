@@ -34,7 +34,7 @@ export const showcase = {
 	'showcase.townsLine': 'Split a big group into towns that play side by side.',
 	'showcase.openTable': 'Open table',
 	'showcase.openTableLine':
-		'Put cards, tokens and boards on a table everyone in the room can move.',
+		'Put cards, dice and counters on a table everyone in the room can move.',
 	'showcase.roomVote': 'Room vote',
 	'showcase.roomVoteLine': 'Everyone in the room votes on what to play next.',
 	'showcase.ownScreen': 'Your own screen',
@@ -140,7 +140,7 @@ export const showcase = {
 	'showcase.theme': 'Theme',
 	'showcase.themeLine': 'Themes, backgrounds, token frames and sizes for the board.',
 	'showcase.bookLook': 'Your book’s look',
-	'showcase.bookLookLine': 'Five looks for the book and the leather round your game.',
+	'showcase.bookLookLine': 'Five looks for the book round your game, or colours of your own.',
 	'showcase.readAloud': 'Read aloud',
 	'showcase.readAloudLine':
 		'A speaker button that reads character details, rules and the {Host}’s messages.',

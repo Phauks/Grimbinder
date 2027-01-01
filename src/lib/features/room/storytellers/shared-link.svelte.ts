@@ -260,6 +260,9 @@ export class SharedLink {
 		if (open?.game.gameId !== gameId) {
 			this.#game = undefined;
 			await this.#keep(gameId, log, desk);
+			// A page that loads again can open it meanwhile, and others can have changed it since.
+			if (this.#open?.game.gameId === gameId)
+				return void this.#host.send({ type: 'want-shared-game' });
 			this.#host.storytellers.settle();
 			this.#came(gameId);
 			return this.#goTo(gameId);

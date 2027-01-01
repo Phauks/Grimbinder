@@ -51,7 +51,7 @@ export function themeScheme(colors: ThemeColors): 'dark' | 'light' {
 const channels = (hex: string) => parseHex(hex).join(' ');
 
 /** `part` (0 to 1) of the way from one colour to another. */
-function mix(from: string, to: string, part: number): string {
+export function mix(from: string, to: string, part: number): string {
 	const end = parseHex(to);
 	return `#${parseHex(from)
 		.map((c, i) =>
@@ -67,7 +67,11 @@ const worst = (color: string, grounds: readonly string[]) =>
 	Math.min(...grounds.map((ground) => contrastRatio(color, ground)));
 
 /** The first choice that reaches `ratio` on every ground, else the one that comes nearest. */
-function firstReadable(choices: readonly string[], grounds: readonly string[], ratio: number) {
+export function firstReadable(
+	choices: readonly string[],
+	grounds: readonly string[],
+	ratio: number
+) {
 	return (
 		choices.find((choice) => worst(choice, grounds) >= ratio) ??
 		choices.reduce((best, choice) =>
@@ -78,7 +82,7 @@ function firstReadable(choices: readonly string[], grounds: readonly string[], r
 
 const STEPS = Array.from({ length: 101 }, (_, step) => step / 100);
 /** `color`, then ever lighter and darker versions of it, nearest first. */
-const shades = (color: string) =>
+export const shades = (color: string) =>
 	STEPS.flatMap((step) => [mix(color, '#ffffff', step), mix(color, '#000000', step)]);
 
 /** What the file leaves out, for a dark and a light theme. */

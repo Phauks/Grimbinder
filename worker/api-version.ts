@@ -52,9 +52,12 @@ export async function versionedRequest(
 	if (!(await allowed(env, env.API_USES, clientAddress(request)))) {
 		return refuse(429, 'Too many calls. Wait a minute, then try again.');
 	}
-	// The app's own pages use their own addresses, so a session's cookie counts for nothing here.
+	// The app's own pages use their own addresses, so a session's cookie counts for nothing here:
+	// it is taken off below.
 	if (call.needs !== 'none' && !keyed) return refuse(401, 'This call needs a key.');
 	const own = new URL(url);
 	own.pathname = `/api${url.pathname.slice(API_BASE.length)}`;
-	return { request: new Request(own, request), anySite };
+	const asked = new Request(own, request);
+	asked.headers.delete('Cookie');
+	return { request: asked, anySite };
 }

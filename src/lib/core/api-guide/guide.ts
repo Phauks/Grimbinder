@@ -53,6 +53,7 @@ export interface ApiCallGroup {
 		| 'open'
 		| 'key'
 		| 'scheduled'
+		| 'events'
 		| 'friends'
 		| 'history'
 		| 'profile'

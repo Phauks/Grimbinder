@@ -33,7 +33,6 @@ import {
 	playerAction,
 	playerRow,
 	paneButton,
-	sessionSection,
 	paneIsSheet,
 	openPane,
 	timerControls,
@@ -400,7 +399,7 @@ test('the Storyteller can close the room from Session, which sends every phone o
 	await expectInRoom(player);
 
 	await page.goto(board);
-	let menu = await sessionSection(page, 'Online room');
+	let menu = await openPane(page, 'Session');
 	await menu.getByRole('button', { name: 'Close room' }).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Close the room?' })
@@ -413,7 +412,7 @@ test('the Storyteller can close the room from Session, which sends every phone o
 	// The game goes on here without it.
 	menu = await openPane(page, 'Session');
 	await expect(menu.getByRole('button', { name: 'End game' })).toBeVisible();
-	await expect(menu.getByRole('button', { name: 'Online room' })).toHaveCount(0);
+	await expect(menu.getByRole('button', { name: 'Close room' })).toHaveCount(0);
 	await playerContext.close();
 	await phoneContext.close();
 });

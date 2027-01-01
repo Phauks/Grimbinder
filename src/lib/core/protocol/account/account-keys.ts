@@ -21,6 +21,7 @@ export const KEY_AREAS = {
 	profile: ['details', 'achievements'],
 	settings: ['app', 'language', 'sounds', 'games'],
 	scheduled: ['posted', 'going'],
+	events: ['suggested'],
 	friends: ['friends', 'requests', 'groups'],
 	history: ['games', 'feedback'],
 	admin: ['server', 'games', 'feedback']
@@ -39,6 +40,8 @@ export type KeyAccess = 'read' | 'write';
  * - scheduled.posted: the scheduled games you posted (read); post, change and cancel them (write);
  * - scheduled.going: those you're going to (read); say you're going, maybe or not (write). Either
  *   one's Read opens a game and a group's games (worker/schedule-keys.ts);
+ * - events.suggested: events you suggested that no admin has looked at yet (read); suggest, change
+ *   and take one back (write). A key never lets one in, not even an admin's;
  * - friends.friends: your friends' usernames (read); remove one (write);
  * - friends.requests: friend requests waiting, by username (read); ask, answer and cancel (write);
  * - friends.groups: your groups' names and codes (read);
@@ -59,6 +62,7 @@ export const SERVED_AREAS: readonly KeyArea[] = [
 	'profile',
 	'settings',
 	'scheduled',
+	'events',
 	'friends',
 	'history',
 	'admin'

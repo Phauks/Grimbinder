@@ -1,4 +1,4 @@
-import type { EventContent, EventDay } from '#lib/core/events/events.ts';
+import type { EventContent, EventDay, EventPart } from '#lib/core/events/events.ts';
 import type { ProfileLink } from '#lib/core/profile/links.ts';
 import { linkFacts } from '#lib/core/profile/links.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -8,6 +8,23 @@ type Days = Pick<EventContent, 'from' | 'to'>;
 /** A day is the event's own, so it reads the same in every time zone. */
 const day = (at: EventDay, format: Intl.DateTimeFormatOptions) =>
 	intl.date(Date.parse(at), { ...format, timeZone: 'UTC' });
+
+const PART_NAMES = {
+	name: 'events.name',
+	when: 'events.when',
+	where: 'events.where',
+	tickets: 'events.tickets',
+	ages: 'events.ages',
+	site: 'events.site',
+	about: 'events.about',
+	pictures: 'events.pictures',
+	conduct: 'events.conduct',
+	links: 'events.links'
+} as const satisfies Record<EventPart, string>;
+
+/** What an admin changed: "Tickets, Ages, and Links". */
+export const editedText = (parts: readonly EventPart[]) =>
+	intl.list(parts.map((part) => t(PART_NAMES[part])));
 
 /** The heading it is listed under: "July 2027". */
 export const monthOf = ({ from }: Days) => day(from, { month: 'long', year: 'numeric' });

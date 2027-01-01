@@ -15,13 +15,11 @@ import { picturePath } from '../../src/lib/core/workshop/workshop-pictures.ts';
 import type { ReportList } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from '../testing/client.ts';
 import { HELD_MARK } from '../testing/picture-checker.ts';
+import { pngOf as png } from '../testing/png.ts';
 import { published } from '../testing/publish.ts';
 import { dropChecked, dropLocked, openPictureTables } from './book.ts';
 import { tellOwner } from './tell-owner.ts';
 
-/** A picture's bytes: a PNG's first ones, then `rest`. */
-const png = (rest: string) =>
-	Uint8Array.from(`\x89PNG\r\n\x1a\n${rest}`, (letter) => letter.charCodeAt(0));
 const held = (name: string) => png(`${name}: ${HELD_MARK}`);
 const dataUrl = (bytes: Uint8Array) =>
 	`data:image/png;base64,${btoa(String.fromCharCode(...bytes))}`;
@@ -279,10 +277,8 @@ describe('where others would see it', () => {
 			const raw = new TextEncoder().encode(`${host.key}\n${text}`);
 			return new Device().fetch(path, { method: 'PUT', raw });
 		};
-		// A PNG's own first bytes, so the background takes it: 16 pixels a side.
-		const drawn = (rest: string) => png(`\0\0\0\rIHDR\0\0\0\x10\0\0\0\x10${rest}`);
-		expect((await put(drawn('moon'))).status).toBe(204);
-		const refused = await put(drawn(HELD_MARK));
+		expect((await put(png('moon'))).status).toBe(204);
+		const refused = await put(png(HELD_MARK));
 		expect(refused.status).toBe(422);
 		expect(await refused.json()).toEqual({ state: 'held' });
 	});

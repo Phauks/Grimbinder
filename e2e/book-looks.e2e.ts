@@ -66,3 +66,49 @@ test("a player's look is their own", async ({ page, browser }, info) => {
 	expect(await style(edge(page), 'background-color')).toBe(before);
 	await player.context().close();
 });
+
+test('your own colours follow, warn when they clash, and are saved in a theme', async ({
+	page
+}) => {
+	await demoRoom(page);
+	const panel = await openBoardTheme(page, 'Book');
+	const plain = await style(edge(page), 'background-color');
+	const color = (name: string) => panel.getByLabel(name, { exact: true });
+	const save = panel
+		.locator('.collapsible', { has: page.getByTestId('book-looks') })
+		.getByRole('button', { name: 'Save theme' });
+	await expect(save).toBeDisabled();
+
+	await color('Cover').fill('#f2c9d8');
+	await expect.poll(() => style(edge(page), 'background-color')).toBe('rgb(242, 201, 216)');
+	expect(await style(tray(page), 'background-color')).toBe('rgb(242, 201, 216)');
+	// Each look keeps its own changes.
+	await choose(panel, 'Midnight');
+	expect(await style(edge(page), 'background-color')).not.toBe('rgb(242, 201, 216)');
+	await choose(panel, 'Oxblood');
+	expect(await style(edge(page), 'background-color')).toBe('rgb(242, 201, 216)');
+
+	const warning = panel.locator('[data-search-label="Ink"]').getByRole('button', {
+		name: 'Low contrast'
+	});
+	await expect(warning).toBeHidden();
+	await color('Ink').fill('#c8b898');
+	await expect(warning).toBeVisible();
+	await panel
+		.locator('[data-search-label="Ink"]')
+		.getByRole('button', { name: 'Reset to default' })
+		.tap();
+	await expect(warning).toBeHidden();
+
+	await save.tap();
+	const naming = page.getByRole('dialog', { name: 'Save theme' });
+	await naming.getByRole('textbox', { name: 'Name' }).fill('Rose');
+	await naming.getByRole('button', { name: /^(Save|Confirm)$/ }).tap();
+	await expect(naming).toBeHidden();
+	// The theme brings it now, so nothing here is the person's own.
+	await expect(save).toBeDisabled();
+	expect(await style(edge(page), 'background-color')).toBe('rgb(242, 201, 216)');
+	await openBand(panel, 'Colours');
+	await panel.getByRole('radio', { name: 'Grimoire' }).locator('xpath=..').tap();
+	await expect.poll(() => style(edge(page), 'background-color')).toBe(plain);
+});
