@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { changeHistory, changelogReleases, changesAfter, type Change } from './changelog.ts';
+import {
+	changelogReleases,
+	changesAfter,
+	historyOf,
+	parseHistory,
+	type Change
+} from './changelog.ts';
 import { shownSubject } from './update-notes.ts';
 
 const change = (sha: string, date: string, release?: string, pr?: number): Change => ({
@@ -55,9 +61,24 @@ describe('changelog', () => {
 		expect(changelogReleases({ complete: true, changes: [] })).toEqual([]);
 	});
 
-	it('is filled from the repository at build time', () => {
-		expect(changeHistory.changes.length).toBeGreaterThan(0);
-		for (const c of changeHistory.changes) expect(c.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+	it('leaves out what is newer than the build running here', () => {
+		const changes = ['c', 'b', 'a'].map((sha): Change => ({
+			sha,
+			subject: sha,
+			date: '2026-12-31'
+		}));
+		const shas = (commit: string) =>
+			historyOf({ complete: true, changes }, commit).changes.map((change) => change.sha);
+		expect(shas('b')).toEqual(['b', 'a']);
+		expect(shas('c')).toEqual(['c', 'b', 'a']);
+		expect(shas('unknown')).toEqual(['c', 'b', 'a']);
+	});
+
+	it('is read only from a history file', () => {
+		const history = { complete: true, changes: [] };
+		expect(parseHistory(history)).toBe(history);
+		for (const other of [undefined, null, {}, { changes: 'x', complete: true }])
+			expect(parseHistory(other)).toBeNull();
 	});
 
 	it('marks what came after the build the last update replaced', () => {

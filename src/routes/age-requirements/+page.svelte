@@ -88,6 +88,11 @@
 			age: AGES.code,
 			name: 'Codes for adults',
 			text: 'A code we handed out for adults only. Other codes work at any age.'
+		},
+		{
+			age: AGES.survey,
+			name: 'Surveys for adults',
+			text: 'A few of our short surveys. The others are for any age.'
 		}
 	];
 </script>

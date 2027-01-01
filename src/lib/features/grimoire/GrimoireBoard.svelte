@@ -671,6 +671,7 @@
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
 	const atNight = $derived(phaseNow.kind === 'night');
+	const backdrop = $derived({ game, watched, night: atNight });
 	const gameId = untrack(() => game.gameId);
 	followGame(gameId, nw, () => atNight);
 	callFollowsNight(nw, () => atNight && !ended && !watching);
@@ -773,7 +774,7 @@
 			style:--strip-h={STRIP_H}
 			bind:clientHeight={sizing.stripReserve}
 		></div>
-		<GameBackdrop {game} logo={boardLogo || undefined} {watched} onlook={lookNow.share} />
+		<GameBackdrop {...backdrop} logo={boardLogo || undefined} onlook={lookNow.share} />
 		{#if toolbar}<BoardToolbar
 				{grimoire}
 				night={atNight}
@@ -1166,8 +1167,7 @@
 	</span>
 {/snippet}
 
-<!-- The board's own background on the cover (Trevor, 2026-11-16). -->
-{#snippet coverBackdrop()}<GameBackdrop {game} logo={coverDetails.logo} {watched} cover />{/snippet}
+{#snippet coverBackdrop()}<GameBackdrop {...backdrop} logo={coverDetails.logo} cover />{/snippet}
 
 {#snippet coverActions()}<GrimCoverActions view={playerView} />{/snippet}
 

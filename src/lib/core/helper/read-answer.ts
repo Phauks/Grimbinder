@@ -68,10 +68,10 @@ export function readAnswer(text: string, kind: HelperKind, game: Ruleset): ReadA
 	const bare = kind === 'game' ? isObject(said.game) : typeof said.ability === 'string';
 	const inner = isObject(said[key]) ? said[key] : bare ? said : undefined;
 	const reply = typeof said.reply === 'string' ? said.reply.slice(0, LONGEST_REPLY) : '';
-	const byHand = lines(said.unsupported ?? inner?.unsupported);
-	if (!inner) return reply ? { reply, byHand, problems: [] } : undefined;
+	const missing = lines(said.unsupported ?? inner?.unsupported);
+	if (!inner) return reply ? { reply, missing, byHand: [], problems: [] } : undefined;
 	const read = kind === 'game' ? readGame(inner) : readCharacter(inner, game);
-	return { reply, byHand: [...byHand, ...read.byHand], draft: read.draft, problems: read.problems };
+	return { reply, missing, ...read };
 }
 
 interface ReadDraft {

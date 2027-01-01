@@ -366,6 +366,8 @@ export const ICON_SLOTS = {
 	siteReddit: { label: 'Reddit', choices: ['ph:reddit-logo'], later: true },
 	sitePatreon: { label: 'Patreon', choices: ['ph:patreon-logo'], later: true },
 	siteGithub: { label: 'GitHub', choices: ['ph:github-logo'], later: true },
+	/** The other services the app works with (Trevor, 2026-12-31). */
+	extensions: { label: 'Extensions', choices: ['ph:puzzle-piece', 'ph:plug'] },
 	/** A link to any other site. */
 	website: { label: 'Website', choices: ['ph:globe-simple'], later: true },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

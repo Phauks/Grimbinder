@@ -254,7 +254,6 @@
 			{placement}
 			{label}
 			room={placement && foot ? 'var(--room-above)' : room}
-			solid
 			pane={placement && panels.length ? panel : undefined}
 			{panels}
 			edge={layout ? panelEdge : undefined}

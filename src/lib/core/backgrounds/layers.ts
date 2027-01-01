@@ -37,12 +37,26 @@ export type LayerKind = (typeof LAYER_KINDS)[number];
 export interface Layer {
 	kind: LayerKind;
 	name: string;
+	/** Drawn only by day or only at night, on a board whose game has nights; always when left out. */
+	shows?: LayerTime;
 	params: Params;
 	/** A picture layer's own picture, held in the file as `data:image/…`. */
 	picture?: string;
 	/** A shader layer's code and the settings its author made; `params` says what each is set to. */
 	shader?: ShaderSource;
 }
+
+/** When a layer shows (Trevor, 2026-12-31: a game's background "changes at night"). */
+export const LAYER_TIMES = ['day', 'night'] as const;
+export type LayerTime = (typeof LAYER_TIMES)[number];
+const isLayerTime = (raw: unknown): raw is LayerTime =>
+	(LAYER_TIMES as readonly unknown[]).includes(raw);
+
+/** The layers that show now. Setup, a game with no nights and a preview count as day. */
+export const layersAt = (layers: readonly Layer[], night: boolean): readonly Layer[] =>
+	layers.some((l) => l.shows)
+		? layers.filter((l) => !l.shows || l.shows === (night ? 'night' : 'day'))
+		: layers;
 
 /** Settings shown together under one heading. */
 export interface ParamGroup {
@@ -190,7 +204,8 @@ export const LAYERS: Readonly<Record<LayerKind, LayerSet>> = {
 		Picture: [
 			range('size', 'Size', 0.6, [0.05, 2, 0.01], 'percent'),
 			range('strength', 'Strength', 1, [0, 1, 0.05], 'percent'),
-			range('turn', 'Turn', 0, [-1, 1, 0.01], 'times')
+			range('turn', 'Turn', 0, [-1, 1, 0.01], 'times'),
+			toggle('repeat', 'Repeats like wallpaper', false)
 		],
 		Place: PLACE
 	}),
@@ -300,6 +315,7 @@ function readLayer(raw: unknown, unfinished: boolean): Layer | string {
 	const layer: Layer = {
 		kind,
 		name: given || LAYERS[kind].label,
+		...(isLayerTime(raw.shows) ? { shows: raw.shows } : {}),
 		params: cleanParams(LAYERS[kind], raw.params)
 	};
 	if (kind === 'shader') {
@@ -356,6 +372,15 @@ export const layersMove = (layers: readonly Layer[]): boolean =>
 			MOVES[kind].some((id) => num(params, id) !== 0) ||
 			(kind === 'clouds' && params.spiral === true && num(params, 'spin') !== 0)
 	);
+
+const PLAIN: readonly LayerKind[] = ['colour', 'glow', 'picture'];
+
+/**
+ * Whether it is only still colours, glows and pictures, which are drawn once on a plain canvas:
+ * it looks the same, and a device without a graphics card doesn't wait for three.js to draw it.
+ */
+export const layersPlain = (layers: readonly Layer[]): boolean =>
+	!layersMove(layers) && layers.every(({ kind }) => PLAIN.includes(kind));
 
 /** Two colours to stand in for a background until it is drawn, top then bottom. */
 export function layersFallback(layers: readonly Layer[]): [string, string] {
