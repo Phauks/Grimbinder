@@ -23,6 +23,9 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 	page,
 	browser
 }, testInfo) => {
+	// A new game and a second device, each drawing a whole background: close to the usual 30
+	// seconds on a machine with no graphics card.
+	test.setTimeout(60_000);
 	const board = await startGame(page);
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
@@ -165,8 +168,10 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 	expect(line.width).toBeGreaterThan(foot.width * 0.9);
 	expect(line.y + line.height).toBeLessThanOrEqual(foot.y + foot.height);
 	const cogBox = (await cog.boundingBox())!;
-	for (const seat of await seats.all()) {
-		const { x, y, width, height } = (await seat.boundingBox())!;
+	const boxes = await seats.evaluateAll((all) =>
+		all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect)
+	);
+	for (const { x, y, width, height } of boxes) {
 		// Nor is one under the settings cog: both are round, so by how far apart they are.
 		const across = x + width / 2 - (cogBox.x + cogBox.width / 2);
 		const down = y + width / 2 - (cogBox.y + cogBox.height / 2);
@@ -200,6 +205,9 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 	page,
 	browser
 }, testInfo) => {
+	// A new game and a second device, each drawing a whole background: close to the usual 30
+	// seconds on a machine with no graphics card.
+	test.setTimeout(60_000);
 	// Trevor, 2026-12-18: "Public Town will need some sort of name, for example, if there were
 	// two. Or a quick way to add a public town from this part of the screen"; "move trash into a
 	// ... menu".
