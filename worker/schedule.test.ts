@@ -7,9 +7,13 @@ import {
 	type ScheduleList,
 	type ScheduleView
 } from '../src/lib/core/schedule/schedule.ts';
+import { accountSchedule, forgetSchedule } from './schedule-routes.ts';
 import { signedIn, testEnv, type Device } from './testing/client.ts';
 
-/** Scheduled games' waiting list, reminders and cancelling (plan M171), through the real routes. */
+/**
+ * Scheduled games' waiting list, reminders and cancelling (plan M171), and their Maybe, Can't go
+ * and co-hosts (plan M240), through the real routes.
+ */
 const HOUR = 60 * 60 * 1000;
 type Person = Device & { id: string };
 
@@ -180,5 +184,132 @@ describe('a cancelled scheduled game', () => {
 		const alone = await schedule(host);
 		await act(host, alone, 'cancel');
 		expect((await host.get(`/api/scheduled/${alone}`)).status).toBe(404);
+	});
+});
+
+const answer = (who: Person, id: string, given: 'maybe' | 'declined') =>
+	act(who, id, 'answer', { answer: given });
+const cohost = (by: Person, id: string, who: Person, on = true) =>
+	act(by, id, 'cohost', { id: who.id, on });
+const ids = (list: { id: string }[] | undefined) => list?.map((each) => each.id);
+
+describe('Maybe and Can’t go', () => {
+	it('give up a seat, which the next in line gets', async () => {
+		const { id, ann, bob, cat, dev } = await fullGame();
+		await act(cat, id, 'going', { going: true, wait: true });
+		await answer(ann, id, 'maybe');
+		await expect.poll(async () => (await see(cat, id)).role).toBe('going');
+		expect(await see(ann, id)).toMatchObject({ role: 'maybe', going: 3 });
+		// Who might come is for the same people as who is going.
+		expect(ids((await see(bob, id)).maybe)).toEqual([ann.id]);
+		expect((await see(dev, id)).maybe).toEqual([]);
+		// Pressing Going on a full game leaves the answer; giving it up clears it.
+		expect(await act(ann, id, 'going', { going: true })).toEqual({ ok: false, reason: 'full' });
+		expect((await see(ann, id)).role).toBe('maybe');
+		await act(ann, id, 'going', { going: false });
+		expect(await see(bob, id)).toMatchObject({ maybe: [] });
+		expect(await mine(ann)).toEqual([]);
+	});
+
+	it('names who can’t go only to those running it', async () => {
+		const { id, host, ann, bob, dev } = await fullGame();
+		await answer(ann, id, 'declined');
+		expect(ids((await see(host, id)).declined)).toEqual([ann.id]);
+		for (const who of [ann, bob, dev]) expect((await see(who, id)).declined).toBeUndefined();
+		expect((await see(ann, id)).role).toBe('declined');
+		// It leaves their own list, and no reminder is theirs to ask for.
+		expect(await mine(ann)).toEqual([]);
+		expect(await act(ann, id, 'remind', { minutes: 60 })).toMatchObject({ ok: false });
+	});
+
+	it('are in the account’s download, and gone when it is deleted', async () => {
+		const { id, host, ann, bob } = await fullGame();
+		await answer(ann, id, 'declined');
+		await answer(bob, id, 'maybe');
+		expect(await accountSchedule(testEnv, ann.id)).toMatchObject([{ id, role: 'declined' }]);
+		expect(await accountSchedule(testEnv, bob.id)).toMatchObject([{ id, role: 'maybe' }]);
+		await forgetSchedule(testEnv, ann.id);
+		await forgetSchedule(testEnv, bob.id);
+		const record = await gameObject(id).get(Date.now());
+		expect(record).toMatchObject({ maybe: [], declined: [] });
+		expect((await see(host, id)).declined).toEqual([]);
+	});
+
+	it('are not the host’s to give, and a public game’s Maybe is for 18 or over', async () => {
+		const host = await person();
+		await host.put('/api/account/adult', { adult: true });
+		const id = await schedule(host, { visibility: ['public'] });
+		expect(await answer(host, id, 'declined')).toMatchObject({ ok: false });
+		const young = await person();
+		await young.put('/api/account/adult', { adult: false });
+		expect(await answer(young, id, 'maybe')).toEqual({ ok: false, reason: 'age' });
+		expect(await answer(young, id, 'declined')).toMatchObject({ ok: true });
+		expect((await young.post(`/api/scheduled/${id}/answer`, { answer: 'no' })).status).toBe(400);
+	});
+});
+
+describe('a scheduled game’s co-hosts', () => {
+	it('are picked by its poster from those going', async () => {
+		const { id, host, ann, bob, dev } = await fullGame();
+		expect(await cohost(ann, id, bob)).toMatchObject({ ok: false });
+		expect(await cohost(host, id, dev)).toMatchObject({ ok: false });
+		expect(await cohost(host, id, ann)).toMatchObject({ ok: true });
+		await answer(bob, id, 'declined');
+		expect(await see(ann, id)).toMatchObject({
+			cohost: true,
+			cohosts: [{ id: ann.id }],
+			mine: false
+		});
+		expect(ids((await see(ann, id)).declined)).toEqual([bob.id]);
+		// Only the poster cancels it or picks co-hosts.
+		expect(await act(ann, id, 'cancel')).toMatchObject({ ok: false });
+		expect(await cohost(ann, id, host, false)).toMatchObject({ ok: false });
+	});
+
+	it('change it, but never who can see it', async () => {
+		const { id, host, ann, bob } = await fullGame();
+		await cohost(host, id, ann);
+		const view = await see(ann, id);
+		const draft = { ...view, name: 'Friday town', host: 'needed', visibility: ['public'] };
+		expect(await act(bob, id, 'edit', { draft })).toMatchObject({ ok: false });
+		expect(await act(ann, id, 'edit', { draft })).toMatchObject({ ok: true });
+		const after = await see(host, id);
+		expect(after).toMatchObject({ name: 'Friday town', public: false, role: 'host' });
+	});
+
+	it('stop being one when they stop going, or say so', async () => {
+		const { id, host, ann, bob } = await fullGame();
+		await cohost(host, id, ann);
+		await cohost(host, id, bob);
+		await answer(ann, id, 'maybe');
+		expect((await see(ann, id)).cohost).toBe(false);
+		expect(await cohost(bob, id, bob, false)).toMatchObject({ ok: true });
+		expect(await see(bob, id)).toMatchObject({ cohost: false, role: 'going', cohosts: [] });
+	});
+
+	it('may open the game, and host it from then', async () => {
+		const { id, host, ann, bob } = await fullGame();
+		expect(await act(bob, id, 'open', { room: '482913' })).toMatchObject({ ok: false });
+		await cohost(host, id, ann);
+		expect(await act(ann, id, 'open', { room: '482913' })).toMatchObject({ ok: true });
+		expect(await see(ann, id)).toMatchObject({ role: 'host', open: true });
+		// Once open, nobody else takes it over.
+		expect(await act(host, id, 'open', { room: '482914' })).toMatchObject({ ok: false });
+	});
+
+	it('stay on a game that repeats, which asks everyone again', async () => {
+		const [host, ann, bob] = await Promise.all([person(), person(), person()]);
+		const id = await schedule(host, { repeats: 'week' });
+		await act(ann, id, 'going', { going: true });
+		await cohost(host, id, ann);
+		await answer(bob, id, 'declined');
+		const { at } = await see(host, id);
+		const next = await gameObject(id).get(at + SCHEDULE_OVER_AFTER_MS);
+		expect(next).toMatchObject({ cohosts: [ann.id], maybe: [], declined: [] });
+		expect(next?.people.map((p) => p.id)).toEqual([host.id]);
+		// Not among those going now, they are still shown, and the poster can remove them.
+		expect(ids((await see(host, id)).cohosts)).toEqual([ann.id]);
+		expect(await cohost(host, id, ann, false)).toMatchObject({ ok: true });
+		expect((await see(ann, id)).cohost).toBe(false);
 	});
 });

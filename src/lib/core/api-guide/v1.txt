@@ -185,6 +185,7 @@ GET /api/v1/scheduled/<id> · The answer · public: true or false, required
 GET /api/v1/scheduled/<id> · The answer · groups: list of groups, required
 GET /api/v1/scheduled/<id> · The answer · host: text or null, required
 GET /api/v1/scheduled/<id> · The answer · postedBy: text or null, required
+GET /api/v1/scheduled/<id> · The answer · maybe: list of text, required
 GET /api/v1/scheduled/<id> · The answer · people: list of text, required
 GET /api/v1/scheduled/<id> · The answer · waiting: list of text, required
 GET /api/v1/scheduled/<id> · The answer · waitingPlace: number

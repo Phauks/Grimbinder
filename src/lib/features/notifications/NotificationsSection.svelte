@@ -83,7 +83,7 @@
 			const games = await myScheduled();
 			now = Date.now();
 			scheduled = games.filter(
-				({ at, cancelled, role }) => at > now && !cancelled && role !== 'not'
+				({ at, cancelled, role }) => at > now && !cancelled && role !== 'not' && role !== 'declined'
 			);
 		} catch {
 			// Offline: left unread.

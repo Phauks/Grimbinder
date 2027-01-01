@@ -16,6 +16,7 @@ import {
 	SCHEDULE_GROUP_API,
 	SCHEDULE_PUBLIC_API,
 	type ScheduleChange,
+	type ScheduleRole,
 	type ScheduleView
 } from '../src/lib/core/schedule/schedule.ts';
 import type { KeyScope } from '../src/lib/core/protocol/account/account-keys.ts';
@@ -42,6 +43,7 @@ type Refusal = Extract<ScheduleChange, { ok: false }>['reason'];
 const REFUSED: Record<Refusal, readonly [status: number, error: string]> = {
 	invalid: [400, 'Something in this game is missing or wrong.'],
 	limit: [409, `This account already has ${MAX_POSTED_GAMES} games posted.`],
+	cohosts: [409, 'This game has as many co-hosts as it can.'],
 	full: [409, 'Every seat is taken. Send wait to join the waiting list.'],
 	taken: [409, 'Someone else hosts this game.'],
 	'not-found': [404, 'This game isn’t there, or it isn’t yours.'],
@@ -53,6 +55,11 @@ const REFUSED: Record<Refusal, readonly [status: number, error: string]> = {
 const POSTED = 'scheduled.posted:read';
 const GOING = 'scheduled.going:read';
 
+function keyRole(record: GameRecord, account: string): ScheduleRole {
+	const role = roleOf(record, account);
+	return role === 'declined' ? 'not' : role;
+}
+
 function game({ id, record }: { id: string; record: GameRecord }, account: string): KeyedGame {
 	return {
 		id,
@@ -63,7 +70,8 @@ function game({ id, record }: { id: string; record: GameRecord }, account: strin
 		going: record.people.length,
 		needsHost: record.host === null,
 		open: record.room !== null,
-		role: roleOf(record, account),
+		// Can't go is never read with a key: it reads as no answer.
+		role: keyRole(record, account),
 		mine: record.poster === account,
 		...(record.cancelled === undefined ? {} : { cancelled: true as const })
 	};
@@ -86,6 +94,7 @@ function page(full: ScheduleView, row: KeyedGame, codes: boolean): KeyedGamePage
 		host: full.host?.username ?? null,
 		postedBy: full.postedBy.username,
 		people: names(full.people),
+		maybe: names(full.maybe),
 		waiting: names(full.waiting),
 		...(full.waitingPlace ? { waitingPlace: full.waitingPlace } : {})
 	};
@@ -143,6 +152,11 @@ export async function handleKeySchedule(
 	// Hosting, opening the room, being here and reminders stay with a signed-in person.
 	if (!going && !posts) return fail(403, 'An API key can’t do this.');
 	if (!may(going ? 'scheduled.going:write' : 'scheduled.posted:write')) return refuse();
+	// A co-host changes a game signed in: a key changes only its account's own.
+	if (target?.action === 'edit') {
+		const before = await scheduledGame(env, target.id)?.get(Date.now());
+		if (before && before.poster !== account) return fail(...REFUSED['not-found']);
+	}
 	const refused = refuseWords(...draftWords(body?.draft));
 	if (refused) return refused;
 	const change = target?.action

@@ -2,7 +2,8 @@
  * Games scheduled ahead (plan M117; Trevor, 2026-12-18: "allow ppl to schedule games in groups
  * or on their own accounts, so that ppl can join ... even if the storyteller isn't there right
  * away, or people don't know who will be there"). Anyone signed in posts a game for a date and
- * time; people say they're going, so everyone sees who will come; a game can be posted with its
+ * time; people answer Going, Maybe or Can't go (M240), so everyone sees who will come; its poster
+ * can make co-hosts, who may change and open it; a game can be posted with its
  * host still needed, and someone going can take it. When the host opens the game, its room
  * code reaches everyone going. A scheduled game is its own record, not a room: a room needs the
  * host's device, so it can't wait days ahead.
@@ -26,6 +27,8 @@ export const SCHEDULE_ACTIONS = [
 	'edit',
 	'cancel',
 	'going',
+	'answer',
+	'cohost',
 	'host',
 	'open',
 	'here',
@@ -62,6 +65,13 @@ export const MAX_SCHEDULE_GAMES = 6;
 export const MAX_SCHEDULE_GROUPS = 20;
 export const MIN_SCHEDULE_SEATS = 3;
 export const MAX_SCHEDULE_SEATS = 30;
+/** Co-hosts one game may have (plan M240). */
+export const MAX_SCHEDULE_COHOSTS = 5;
+
+/** The answers that hold no seat (plan M240); going is its own list, as it takes one. */
+export const SCHEDULE_ANSWERS = ['maybe', 'declined'] as const;
+export type ScheduleAnswer = (typeof SCHEDULE_ANSWERS)[number];
+
 /** People who may wait for a seat in one full game (plan M171). */
 export const MAX_SCHEDULE_WAITING = 30;
 /** How far ahead a game may be set. */
@@ -283,7 +293,7 @@ export interface SchedulePerson extends ScheduleAccount {
 }
 
 /** The viewer's part in a game; `waiting` for a seat in a full one (plan M171). */
-export type ScheduleRole = 'host' | 'going' | 'waiting' | 'not' | 'signed-out';
+export type ScheduleRole = 'host' | 'going' | 'waiting' | ScheduleAnswer | 'not' | 'signed-out';
 
 /** One scheduled game, as a list row shows it. */
 export interface ScheduleSummary {
@@ -324,6 +334,14 @@ export interface ScheduleView extends ScheduleSummary {
 	/** Whether the viewer posted it, so may edit or cancel it. */
 	mine: boolean;
 	people: SchedulePerson[];
+	/** Those who answered Maybe (plan M240). */
+	maybe: ScheduleAccount[];
+	/** Those who can't go: only for its host, poster and co-hosts. */
+	declined?: ScheduleAccount[];
+	/** The accounts among those going that are co-hosts. */
+	cohosts: ScheduleAccount[];
+	/** Whether the viewer is a co-host, so may edit and open it. */
+	cohost: boolean;
 	/** The people waiting for a seat, first come first. */
 	waiting: ScheduleAccount[];
 	/** This viewer isn't told who is going or waiting: both lists are empty, `going` still counts. */
@@ -345,7 +363,15 @@ export type ScheduleChange =
 	| {
 			ok: false;
 			reason:
-				'invalid' | 'limit' | 'full' | 'not-found' | 'taken' | 'not-member' | 'age' | 'suspended';
+				| 'invalid'
+				| 'limit'
+				| 'cohosts'
+				| 'full'
+				| 'not-found'
+				| 'taken'
+				| 'not-member'
+				| 'age'
+				| 'suspended';
 	  };
 
 /** The draft of a game for its edit form. */
