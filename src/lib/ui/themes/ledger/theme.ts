@@ -48,18 +48,22 @@ export const ledgerMaterials = {
 	// Darkened by the leather's grain (book.css).
 	'--book-cover': '#6b2618',
 	'--book-cover-line': 'rgb(201 151 63 / 0.47)',
-	'--book-tab-1': '#742518',
-	'--book-tab-2': '#3f5031',
-	'--book-tab-3': '#865524',
+	// Ribbons from one dye bath: three colours of the same depth.
+	'--book-tab-1': '#80271e',
+	'--book-tab-2': '#4d5434',
+	'--book-tab-3': '#7f5529',
+	'--book-tab-on-cover': '#9a3a2c',
 	'--book-tab-ink': '#fbeccb',
-	// Brass, so each tab stands out from the leather and the board (3:1).
-	'--book-tab-edge': '#b88434',
 	'--book-shade': 'rgb(0 0 0 / 0.6)',
-	'--book-stitch': 'rgb(240 207 146 / 0.44)',
+	// Both edges of a ribbon, so it stands out from the leather (3:1).
+	'--book-rim': 'rgb(251 236 203 / 0.45)',
+	'--book-weave': 'rgb(0 0 0 / 0.13)',
+	'--book-gloss': 'rgb(255 255 255 / 0.14)',
 	'--book-rule': 'rgb(165 57 42 / 0.7)',
 	'--book-fold': 'rgb(74 42 20 / 0.5)',
 	'--book-fold-soft': 'rgb(74 42 20 / 0.125)',
 	'--book-wear': 'rgb(154 101 42 / 0.4)',
+	'--book-wear-soft': 'rgb(154 101 42 / 0.18)',
 	'--book-wear-edge': 'rgb(107 61 20 / 0.6)',
 	'--book-leaf': '#d8c598',
 	'--book-leaf-line': '#8a6a40'

@@ -126,7 +126,7 @@ export type PlayerNightEntry =
 			character: Character;
 			/** TPI's night text for this step (the character's night reminder). */
 			text?: string;
-			/** Drawn faint with this beside its name: why it has no part in the night. */
+			/** Shown as a badge beside its name: why it has no part in the night. */
 			out?: string;
 	  };
 
