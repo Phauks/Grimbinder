@@ -11,7 +11,7 @@ const trick = (cards: string, more: Partial<Trick> = {}, players = 9): Trick => 
 		.filter(Boolean)
 		.map((card, at) => ({
 			seat: at % players,
-			card: card.replace('*', ''),
+			card: card.replace(/\*$/, ''),
 			...(card.endsWith('*') ? { zero: true as const } : {})
 		})),
 	...more
