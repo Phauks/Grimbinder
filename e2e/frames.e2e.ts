@@ -187,7 +187,7 @@ test('a player picks a laurel form, its colour and its motion, and keeps them', 
 test('a laurel of layers is worn like any other, cut to its ring, and takes a motion', async ({
 	page
 }) => {
-	await page.goto('/');
+	await page.goto('/play');
 	const preview = (await openProfile(page)).getByTestId('profile-preview');
 	const worn = (motion = '') =>
 		preview.locator(`svg[data-frame="${kitesFrame('minion', motion)}"]`);
