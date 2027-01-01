@@ -1,7 +1,10 @@
 /**
  * Tabletop Simulator runs its scripts in MoonSharp, which takes a little more than Lua does
  * (https://www.moonsharp.org/moonluadifferences.html). The two extras its makers use are written
- * out here as plain Lua: `!=` for `~=`, and `|x| x + 1` for a function that gives one value.
+ * out here as plain Lua: `!=` for `~=`, and `|x| x + 1` for a function that gives one value. It
+ * also has one kind of number, a fraction, where the Lua here counts whole numbers in 32 bits and
+ * starts again past 2,147,483,647. So a whole number is written as a fraction, `5.0` for `5`:
+ * a sum of one is a fraction too. The prelude does the same for what Lua's own commands answer.
  */
 
 /** A piece of the text: `code` may be changed, a string or a comment is left alone. */
@@ -54,6 +57,9 @@ function tokens(source: string): Token[] {
 	}
 	return out;
 }
+
+const WHOLE = /^(?:[0-9]+|0[xX][0-9a-fA-F]+)$/;
+const asFraction = (text: string) => (/^0[xX]/.test(text) ? String(BigInt(text)) : text) + '.0';
 
 const OPENS = new Set(['(', '{', '[']);
 const CLOSES = new Set([')', '}', ']']);
@@ -112,7 +118,9 @@ export function plainLua(source: string): string {
 			if (CLOSES.has(token.text)) depth--;
 			if (BLOCKS.has(token.text)) blocks++;
 			if (token.text === 'end') blocks--;
-			text += token.kind === 'symbol' && token.text === '!=' ? '~=' : token.text;
+			if (token.text === '!=') text += '~=';
+			else if (token.kind === 'name' && WHOLE.test(token.text)) text += asFraction(token.text);
+			else text += token.text;
 			if (!isGap(token)) before = token;
 			at++;
 		}
