@@ -13,6 +13,8 @@ test('someone buys a plan for 4 people, puts a friend on it, and the friend leav
 	browser,
 	request
 }, testInfo) => {
+	// Two accounts and a payment: over 30 s on a busy machine, and a second try finds it already paid.
+	test.slow();
 	const payer = unique('payer');
 	const bob = await signedIn(browser, 'bob');
 	await signIn(page, listedAdmin(testInfo, 24), payer);
