@@ -29,7 +29,8 @@ export const SCHEDULE_ACTIONS = [
 	'host',
 	'open',
 	'here',
-	'remind'
+	'remind',
+	'place'
 ] as const;
 export type ScheduleAction = (typeof SCHEDULE_ACTIONS)[number];
 
@@ -277,6 +278,8 @@ export interface ScheduleAccount {
 /** One person going, and whether they have the page open now. */
 export interface SchedulePerson extends ScheduleAccount {
 	here: boolean;
+	/** Its poster showed them the place: told to the poster alone, where they pick. */
+	seesPlace?: true;
 }
 
 /** The viewer's part in a game; `waiting` for a seat in a full one (plan M171). */
@@ -308,7 +311,12 @@ export interface ScheduleView extends ScheduleSummary {
 	players: PublicPlayers;
 	repeats: ScheduleRepeat;
 	location: ScheduleLocation;
+	/** Empty online, and for a viewer who isn't told it (`placeHidden`). */
 	place: string;
+	/** It has a place, which this viewer isn't told. */
+	placeHidden?: true;
+	/** Its poster picks who going sees the place; without this, everyone going does. */
+	picksPlace?: true;
 	public: boolean;
 	/** The groups it shows in, by name; codes only for the one who posted it. */
 	groups: { name: string; code?: string }[];
@@ -318,6 +326,8 @@ export interface ScheduleView extends ScheduleSummary {
 	people: SchedulePerson[];
 	/** The people waiting for a seat, first come first. */
 	waiting: ScheduleAccount[];
+	/** This viewer isn't told who is going or waiting: both lists are empty, `going` still counts. */
+	peopleHidden?: true;
 	/** The viewer's place among them, from 1. */
 	waitingPlace?: number;
 	/** The room's code once the host opened it, for the people going and the host. */

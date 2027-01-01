@@ -13,7 +13,7 @@ import type { Alignment, CharacterId, CharacterName, CharacterType } from '#lib/
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
-import { isAlternateEnd } from '#lib/core/rules/game-end/end-reason.ts';
+import { isAlternateEnd } from '#lib/core/rules/game-end/saved-end-reason.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { GameRecord, RecordSeat } from './record.ts';
 

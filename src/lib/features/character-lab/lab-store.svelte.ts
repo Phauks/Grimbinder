@@ -12,8 +12,7 @@ import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import { knownGame } from '#lib/core/data/game-characters.ts';
-
-const KEY = 'grim-games:character-lab:v1';
+import { LAB_KEY, parseLabGameId } from './lab-game-id.ts';
 
 export interface LabState {
 	/**
@@ -58,6 +57,7 @@ export function parseLab(raw: unknown): LabState {
 	// M45 and before kept a list of locked characters.
 	const core = typeof raw.core === 'string' ? raw.core : strings(raw.locked)[0];
 	const game = knownGame(raw.game);
+	const gameId = parseLabGameId(raw);
 	return {
 		...(game ? { game } : {}),
 		playerCount: Number.isInteger(count) && count >= 1 && count <= 20 ? count : 12,
@@ -72,12 +72,12 @@ export function parseLab(raw: unknown): LabState {
 				: 0,
 		index: Number.isInteger(raw.index) && (raw.index as number) >= 0 ? (raw.index as number) : 0,
 		...(core ? { core } : {}),
-		...(typeof raw.gameId === 'string' ? { gameId: raw.gameId as GameId } : {})
+		...(gameId ? { gameId } : {})
 	};
 }
 
 class LabChoices {
-	#state = $state<LabState>(readParsed(KEY, parseLab));
+	#state = $state<LabState>(readParsed(LAB_KEY, parseLab));
 
 	get current(): LabState {
 		return this.#state;
@@ -85,13 +85,8 @@ class LabChoices {
 
 	update(change: Partial<LabState>): void {
 		this.#state = { ...this.#state, ...change };
-		writeStored(KEY, this.#state);
+		writeStored(LAB_KEY, this.#state);
 	}
 }
 
 export const lab = new LabChoices();
-
-/** The lab's own game on this device, kept out of Join game and History. */
-export function labGameId(): GameId | undefined {
-	return readParsed(KEY, parseLab).gameId;
-}

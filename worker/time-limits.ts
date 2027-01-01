@@ -4,6 +4,7 @@
  * year after they closed, requests two years after they came, what admins did after a year, the admins' game history after two
  * years, forum posts two years after their last reply, codes admins handed out and who used them a year
  * after they stopped working, answers to surveys and who got a gift for one after a year, ratings of a Storyteller after two years,
+ * events that are over, or that no admin looked at for 90 days,
  * and accounts nobody used for two years, after an email. An account with items in the Workshop
  * stays, because other people use them, and so does one that is paid for. It also erases what an
  * admin deleted a week ago (account/closed.ts), and reminds people whose free trial is about to be
@@ -17,6 +18,7 @@ import { eraseClosed } from './account/closed.ts';
 import { deleteAccount } from './account/delete.ts';
 import type { Env } from './account/routes.ts';
 import { currentSubscriptions, pays } from '../src/lib/core/payments/subscriptions.ts';
+import { endOldEvents } from './events/store.ts';
 import { forum } from './forum/api.ts';
 import { friendGroup } from './friends/groups.ts';
 import { gameLedger } from './game-ledger.ts';
@@ -41,6 +43,7 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		['surveys', surveyBook(env)?.dropBefore(now - YEAR_MS)],
 		['group licenses', endGroupLicenses(env, now)],
 		['trials', followTrials(env, now)],
+		['events', env.BUILD_FILES && endOldEvents(env.BUILD_FILES, now)],
 		['pictures checked', reportBox(env).dropCheckedPictures(now - YEAR_MS)],
 		// A year from reporting it to the authorities, which may be some days after locking it.
 		['pictures locked', reportBox(env).dropLockedPictures(now - YEAR_MS - MONTH_MS)],

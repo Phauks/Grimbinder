@@ -9,7 +9,7 @@ import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { dayName } from '#lib/core/data/ruleset/round-names.ts';
 import { withArticle } from '#lib/core/data/ruleset/type-text.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { endReasonCharacter, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import { endReasonCharacter, type EndReason } from '#lib/core/rules/game-end/saved-end-reason.ts';
 import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
 import { teamName as gameTeamName } from '#lib/features/history/history-games.ts';
 import { tableRoleName } from '#lib/features/modes/table-games.ts';

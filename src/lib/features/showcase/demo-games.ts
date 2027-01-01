@@ -9,7 +9,7 @@ import {
 import { systemContext } from '#lib/core/engine/index.ts';
 import { characterLookup, type GameId } from '#lib/core/model/index.ts';
 import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
-import { endedGames, gameStarts, nightStarts } from '#lib/features/board/device-notes.ts';
+import { endedGames, gameStarts, nightStarts } from '#lib/features/board/game-progress.ts';
 import { forgetGame } from '#lib/features/game/forget-game.ts';
 import { spectatorGuesses } from '#lib/features/room/spectator-guesses.svelte.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';

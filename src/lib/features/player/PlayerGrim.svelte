@@ -18,7 +18,7 @@
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import type { EndedGame } from '#lib/features/board/device-notes.ts';
+	import type { EndedGame } from '#lib/features/board/game-progress.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import SeatPeopleRows from './SeatPeopleRows.svelte';
 	import { shownSeat } from '#lib/features/room/followed-view.ts';

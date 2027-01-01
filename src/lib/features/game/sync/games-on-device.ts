@@ -2,7 +2,7 @@
  * This device's saved games, each with everything kept beside it (game-docs.ts), for what takes a
  * whole game to another device: account sync, and moving between a browser and our app.
  */
-import { endedGames, parseEndedGame } from '#lib/features/board/device-notes.ts';
+import { endedGames, parseEndedGame } from '#lib/features/board/game-progress.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { deviceGameStore } from '#lib/features/game/game-store.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';

@@ -117,6 +117,41 @@ describe('a game streamed through its page', () => {
 		await bob.until(() => !status(bob)?.on && !status(bob)?.me.voice, 'the next game afresh');
 	});
 
+	it('shows chat’s guesses on the page alone, and the game to the streamer alone', async () => {
+		const { code, host, ann, bob } = await game();
+		const { secret, hash } = await link();
+		say(host, { type: 'stream-allow', on: true });
+		await ann.until(() => status(ann)?.on, 'streaming allowed');
+		say(ann, start(hash));
+		await ann.until(() => status(ann)?.live, 'the stream');
+		say(bob, { type: 'stream-me', voice: true, camera: false, adult: true });
+		const page = await RoomPhone.connect(code, 'stream', secret);
+		await page.until(() => view(page)?.seats[1].person?.name === 'Bob', 'Bob’s yes');
+
+		const guesses = (when: string, seats: Record<string, number>) => ({
+			type: 'stream-chat',
+			chat: { when, title: 'Who is evil?', voters: 4, seats }
+		});
+		type Chat = { voters: number; shares: Record<string, number> };
+		const chat = () => (page.last('stream-view') as unknown as { chat?: Chat }).chat;
+		say(bob, guesses('live', { s1: 4 }));
+		say(ann, guesses('live', { s1: 1, s2: 3, gone: 1 }));
+		await page.until(() => chat(), 'the guesses');
+		expect(chat()).toMatchObject({ voters: 4, shares: { s1: 25, s2: 75 } });
+		expect((ann.last('stream-game') as unknown as { seats: unknown }).seats).toEqual([
+			{ seatId: 's1', number: 1, dead: false },
+			{ seatId: 's2', number: 2, dead: false, name: 'Bob' }
+		]);
+		say(ann, guesses('end', { s2: 4 }));
+		await page.until(() => chat() && !Object.keys(chat()!.shares).length, 'the shares hidden');
+		say(ann, { type: 'stream-chat', chat: null });
+		await page.until(() => !chat(), 'the guesses off');
+		for (const phone of [host, bob]) {
+			expect(phone.last('stream-game')).toBeUndefined();
+			expect(JSON.stringify(phone.messages)).not.toContain('Who is evil?');
+		}
+	});
+
 	it('takes back a yes, and a stream, when the device signs in as someone', async () => {
 		const { code, host, ann, bob } = await game();
 		const { secret, hash } = await link();
