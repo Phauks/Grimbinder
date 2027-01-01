@@ -27,7 +27,7 @@
 	import { playersWaiting } from './players-waiting.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SoundboardPanel from '#lib/features/sound/SoundboardPanel.svelte';
-	import type { EndedGame } from '#lib/features/board/device-notes.ts';
+	import type { EndedGame } from '#lib/features/board/game-progress.ts';
 	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
 
 	/**

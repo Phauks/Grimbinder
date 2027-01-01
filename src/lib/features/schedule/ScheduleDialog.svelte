@@ -272,7 +272,7 @@
 						label={t('schedule.place')}
 						bind:value={draft.place}
 						maxlength={MAX_SCHEDULE_PLACE}
-						disabled={draft.location === 'online'}
+						disabled={draft.location === 'online' || !!editing?.placeHidden}
 					/>
 				</div>
 				<Select

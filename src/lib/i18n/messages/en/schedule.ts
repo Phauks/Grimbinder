@@ -39,6 +39,12 @@ export const schedule = {
 	'schedule.scheduleConfirm': 'Schedule',
 	// A game's page.
 	'schedule.going': 'Going',
+	'schedule.imGoing': "I'm going",
+	// Who sees its place and its people.
+	'schedule.placeGoing': 'Shown to people going',
+	'schedule.placePicked': 'Shown to people the poster picks',
+	'schedule.peopleGoing': 'Shown once you’re going',
+	'schedule.seesPlace': 'Sees the place',
 	// A full game's waiting list, the reminder and the calendar (plan M171).
 	'schedule.waitingList': 'Waiting list',
 	'schedule.waiting': 'Waiting',
@@ -109,6 +115,7 @@ export const schedule = {
 	'schedule.declinedNote': 'Only the hosts see who can’t go.',
 	'schedule.declinedHint': 'Only the hosts see this',
 	'schedule.cohost': 'Co-host',
+	'schedule.cohosts': 'Co-hosts',
 	'schedule.makeCohost': 'Make co-host',
 	'schedule.removeCohost': 'Remove co-host',
 	'schedule.stopCohosting': 'Stop co-hosting',

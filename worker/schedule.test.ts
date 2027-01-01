@@ -200,8 +200,9 @@ describe('Maybe and Can’t go', () => {
 		await answer(ann, id, 'maybe');
 		await expect.poll(async () => (await see(cat, id)).role).toBe('going');
 		expect(await see(ann, id)).toMatchObject({ role: 'maybe', going: 3 });
-		// Anyone who sees the game sees who might come.
-		expect(ids((await see(dev, id)).maybe)).toEqual([ann.id]);
+		// Who might come is for the same people as who is going.
+		expect(ids((await see(bob, id)).maybe)).toEqual([ann.id]);
+		expect((await see(dev, id)).maybe).toEqual([]);
 		// Pressing Going on a full game leaves the answer; giving it up clears it.
 		expect(await act(ann, id, 'going', { going: true })).toEqual({ ok: false, reason: 'full' });
 		expect((await see(ann, id)).role).toBe('maybe');
@@ -254,7 +255,11 @@ describe('a scheduled game’s co-hosts', () => {
 		expect(await cohost(host, id, dev)).toMatchObject({ ok: false });
 		expect(await cohost(host, id, ann)).toMatchObject({ ok: true });
 		await answer(bob, id, 'declined');
-		expect(await see(ann, id)).toMatchObject({ cohost: true, cohosts: [ann.id], mine: false });
+		expect(await see(ann, id)).toMatchObject({
+			cohost: true,
+			cohosts: [{ id: ann.id }],
+			mine: false
+		});
 		expect(ids((await see(ann, id)).declined)).toEqual([bob.id]);
 		// Only the poster cancels it or picks co-hosts.
 		expect(await act(ann, id, 'cancel')).toMatchObject({ ok: false });
@@ -302,5 +307,9 @@ describe('a scheduled game’s co-hosts', () => {
 		const next = await gameObject(id).get(at + SCHEDULE_OVER_AFTER_MS);
 		expect(next).toMatchObject({ cohosts: [ann.id], maybe: [], declined: [] });
 		expect(next?.people.map((p) => p.id)).toEqual([host.id]);
+		// Not among those going now, they are still shown, and the poster can remove them.
+		expect(ids((await see(host, id)).cohosts)).toEqual([ann.id]);
+		expect(await cohost(host, id, ann, false)).toMatchObject({ ok: true });
+		expect((await see(ann, id)).cohost).toBe(false);
 	});
 });

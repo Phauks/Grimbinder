@@ -155,13 +155,19 @@ export const SCHEDULED_CALL: ApiCall = {
 					about: 'Online or in person.',
 					values: SCHEDULE_LOCATIONS
 				},
-				place: { type: 'text', about: 'Where, in person. Empty online.' },
+				place: {
+					type: 'text',
+					about: 'Where, in person. Empty online, or if you aren’t shown it.'
+				},
 				public: { type: 'true or false', about: 'Whether everyone can see it.' },
 				groups: { type: 'list of groups', about: 'The name of each group it shows in.' },
 				host: { type: 'text or null', about: 'The host’s username.' },
 				postedBy: { type: 'text or null', about: 'The username of whoever posted it.' },
-				people: { type: 'list of text', about: 'The usernames of the people going.' },
-				maybe: { type: 'list of text', about: 'Those who might come.' },
+				people: {
+					type: 'list of text',
+					about: 'The usernames of the people going. Empty if you aren’t shown them.'
+				},
+				maybe: { type: 'list of text', about: 'Those who might come. Empty as above.' },
 				waiting: { type: 'list of text', about: 'Those waiting for a seat, first in line first.' },
 				waitingPlace: { type: 'number', optional: true, about: 'Your place in that line.' }
 			})

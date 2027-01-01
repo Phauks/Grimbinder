@@ -4,11 +4,10 @@
 	import {
 		detectedEndReason,
 		endCharacters,
-		endReasonCharacter,
 		joinsWinners,
-		ownWinners,
-		type EndReason
+		ownWinners
 	} from '#lib/core/rules/game-end/end-reason.ts';
+	import { endReasonCharacter, type EndReason } from '#lib/core/rules/game-end/saved-end-reason.ts';
 	import { linkedTeams } from '#lib/core/rules/game-end/linked-team.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';

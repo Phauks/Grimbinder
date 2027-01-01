@@ -760,6 +760,7 @@ test('the draw starts with no name and offers the open seats and phones', async 
 }, testInfo) => {
 	// Trevor, 2026-11-16: the draw "attempted to assign the earliest name when it shouldn't
 	// have. Name should be blank", and the drop-down of names did not show.
+	test.slow(); // A device joins the room: 18 s alone, over 30 s on a busy runner.
 	await selectionFor(page, 5);
 	const setup = new URL(page.url()).pathname;
 	const board = setup.replace(/\/setup$/, '');

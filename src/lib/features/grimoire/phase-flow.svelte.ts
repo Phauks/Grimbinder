@@ -22,7 +22,7 @@ import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { dayLabel } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
-import { gameStarts, nightStarts } from '#lib/features/board/device-notes.ts';
+import { gameStarts, nightStarts } from '#lib/features/board/game-progress.ts';
 import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.ts';
 import { notLooked } from '#lib/features/room/show-characters.ts';

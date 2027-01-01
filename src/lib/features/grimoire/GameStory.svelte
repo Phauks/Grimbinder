@@ -2,7 +2,7 @@
 	import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 	import { nominationBy, nominationLog } from '#lib/core/rules/day/nomination-log.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
-	import type { EndedGame } from '#lib/features/board/device-notes.ts';
+	import type { EndedGame } from '#lib/features/board/game-progress.ts';
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import NominationLog from '#lib/features/nomination-vote/NominationLog.svelte';

@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/index.ts';
 import { MemoryGameStore, type EngineContext } from '#lib/core/engine/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
-import { endedGames, rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
+import { rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
+import { endedGames } from '#lib/features/board/game-progress.ts';
 import {
 	addBlocker,
 	addSpot,

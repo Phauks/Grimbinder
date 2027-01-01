@@ -32,6 +32,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { answerOf, answerOptions, giveAnswer, type Answer } from './answers.ts';
@@ -44,11 +45,12 @@
 
 	/**
 	 * A scheduled game's own page (plan M117), shaped like a public game's: your answer, the
-	 * facts and who is going. Full, it has a waiting list, and anyone going or waiting may be
-	 * reminded before it starts (plan M171). Near the time it says who has the page open (Here
-	 * now); its host opens the game from New game, and everyone going can then join. With its
-	 * host still needed, anyone signed in can take it. Its poster picks co-hosts from those
-	 * going, who can change it and open it too (plan M240).
+	 * facts and who is going, for those the server tells (`peopleHidden`, `placeHidden`). Full,
+	 * it has a waiting list, and anyone going or waiting may be reminded before it starts (plan
+	 * M171). Near the time it says who has the page open (Here now); its host opens the game from
+	 * New game, and everyone going can then join. With its host still needed, anyone signed in can
+	 * take it. Its poster picks co-hosts from those going, who can change it and open it too (plan
+	 * M240).
 	 */
 	let { id }: { id: string } = $props();
 
@@ -130,7 +132,11 @@
 
 	const answer = (value: Answer | '') => change(() => giveAnswer(id, value, full));
 
-	const cohosts = $derived(new Set(game?.cohosts));
+	const cohosts = $derived(new Set(game?.cohosts.map((each) => each.id)));
+	/** Co-hosts a repeating game moved on without: still running it, so still shown. */
+	const idle = $derived(
+		game?.cohosts.filter((each) => !game?.people.some((p) => p.id === each.id)) ?? []
+	);
 	const setCohost = (person: string, on: boolean) =>
 		change(() => scheduleApi.cohost(id, person, on));
 
@@ -231,6 +237,7 @@
 {/snippet}
 
 {#snippet personActions(p: SchedulePerson)}
+	{#if game?.picksPlace && game.place}{@render placeSwitch(p)}{/if}
 	{#if p.id !== game?.host?.id && p.id !== game?.postedBy.id}
 		<Menu
 			label={t('schedule.personActions', { name: p.username ?? t('schedule.noUsername') })}
@@ -252,6 +259,31 @@
 					]}
 		/>
 	{/if}
+{/snippet}
+
+<!-- Where the poster picks who sees the place, each other person going has the switch. -->
+{#snippet placeSwitch(p: SchedulePerson)}
+	{#if game?.mine && game.picksPlace && game.place && p.id !== game.postedBy.id}
+		<Toggle
+			label={t('schedule.seesPlace')}
+			checked={!!p.seesPlace}
+			disabled={busy}
+			onChange={(on) => change(() => scheduleApi.place(id, p.id, on))}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet cohostActions(p: ScheduleAccount)}
+	<Menu
+		label={t('schedule.personActions', { name: nameOf(p) })}
+		items={[
+			{
+				value: 'remove',
+				label: t('schedule.removeCohost'),
+				onSelect: () => void setCohost(p.id, false)
+			}
+		]}
+	/>
 {/snippet}
 
 {#snippet waiter(p: ScheduleAccount)}
@@ -367,6 +399,9 @@
 					<dt>{t('schedule.location')}</dt>
 					<dd>
 						{[t(`schedule.location.${game.location}`), game.place].filter(Boolean).join(', ')}
+						{#if game.placeHidden}<span class="muted hidden-place"
+								>{t(game.picksPlace ? 'schedule.placePicked' : 'schedule.placeGoing')}</span
+							>{/if}
 					</dd>
 					<dt>{t('schedule.visibility')}</dt>
 					<dd>{visibilityText(game)}</dd>
@@ -395,8 +430,24 @@
 					label={person}
 					actions={game.mine ? personActions : undefined}
 				/>
-			{:else}<NoneState icon="players" text={t('none.players')} />{/if}
+			{:else}<NoneState
+					icon="players"
+					text={t(game.peopleHidden ? 'schedule.peopleGoing' : 'none.players')}
+				/>{/if}
 		</PageSection>
+		{#if idle.length}
+			<PageSection title={t('schedule.cohosts')}>
+				<FriendRows
+					items={idle}
+					key={(p) => p.id}
+					testid="scheduled-cohosts"
+					none={{ icon: 'players', text: t('none.players') }}
+					person={(p) => p}
+					label={waiter}
+					actions={game.mine ? cohostActions : undefined}
+				/>
+			</PageSection>
+		{/if}
 		{#if game.maybe.length}
 			<PageSection title={t('schedule.maybe')} count={game.maybe.length}>
 				<FriendRows
@@ -467,6 +518,9 @@
 		color: var(--on-surface-muted);
 	}
 	.name {
+		display: block;
+	}
+	.hidden-place {
 		display: block;
 	}
 	.side {

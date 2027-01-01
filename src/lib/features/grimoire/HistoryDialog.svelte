@@ -13,7 +13,7 @@
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import { historyItems, historyStage, itemSeats, type HistoryItem } from './history.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
-	import type { EndedGame } from '#lib/features/board/device-notes.ts';
+	import type { EndedGame } from '#lib/features/board/game-progress.ts';
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import EndedLine from './EndedLine.svelte';
 	import HistoryLine from './HistoryLine.svelte';

@@ -91,6 +91,10 @@ export const shell = {
 	'shell.flagCredit.by': 'flag-icons by Panayiotis Lipiridis · MIT License',
 	'shell.tuxCredit': 'Linux’s penguin',
 	'shell.tuxCredit.by': 'Larry Ewing, redrawn by Garrett LeSage and IFo Hancroft',
+	'shell.townCredit': 'Virginia City, 1861, while the app loads',
+	'shell.townCredit.by': 'Print by Grafton T. Brown · Library of Congress',
+	'shell.moreTownsCredit': 'Downieville, 1856, and Oregon, 1858',
+	'shell.moreTownsCredit.by': 'Prints by Kuchel & Dresel · Amon Carter Museum',
 	'shell.androidCredit': 'Android’s robot',
 	// Google's own words, which it asks for (developer.android.com, Brand guidelines).
 	'shell.androidCredit.by':

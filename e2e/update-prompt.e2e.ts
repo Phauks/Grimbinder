@@ -628,12 +628,17 @@ async function setVisibility(page: Page, state: 'hidden' | 'visible') {
 test('a waiting build that cannot open the game in progress never takes it over unasked', async ({
 	page
 }) => {
+	// Makes a game and then loads the whole app twice: about 20 s beside other tests, and more than
+	// the 30 s limit on a slow runner (2027-01-01).
+	test.slow();
 	await page.clock.install();
 	await gameOnBoard(page);
 	await fakeTakeOver(page, SAVED_GAME_VERSION + 1);
 	await page.reload();
 	const card = page.getByTestId('update-banner');
-	await expect(card.getByText("This update can't open the game in progress.")).toBeVisible();
+	await expect(card.getByText("This update can't open the game in progress.")).toBeVisible({
+		timeout: 20_000
+	});
 
 	await setVisibility(page, 'hidden');
 	await page.clock.runFor(90_000);

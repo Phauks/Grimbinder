@@ -17,6 +17,7 @@ import {
 	MAX_SCHEDULE_COHOSTS,
 	MAX_SCHEDULE_WAITING,
 	nextReminder,
+	PUBLIC_VISIBILITY,
 	reminderAhead,
 	reminderDue,
 	SCHEDULE_CANCELLED_MS,
@@ -34,6 +35,8 @@ export interface StoredGame {
 	host: string | null;
 	room: string | null;
 	created: number;
+	/** It is or was public, so its poster picks who going sees the place. */
+	picksPlace?: true;
 	/** Cancelled: until when it still says so. */
 	cancelled?: number;
 }
@@ -54,7 +57,13 @@ export interface GameRecord extends StoredGame {
 	maybe?: string[];
 	declined?: string[];
 	cohosts?: string[];
+	/** The accounts its poster showed the place to; missing from an older data Worker. */
+	shown?: string[];
 }
+
+/** Whether the poster picks who sees the place: from the first time the game is public, for good. */
+export const picksPlace = (game: StoredGame): boolean =>
+	game.picksPlace === true || game.draft.visibility.includes(PUBLIC_VISIBILITY);
 
 /** The people to remind now, and when to look again. */
 export interface DueReminders {
@@ -99,6 +108,8 @@ export class ScheduledGame extends DurableObject {
 				at INTEGER NOT NULL
 			);
 			CREATE TABLE IF NOT EXISTS cohost (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+			-- Whom the poster showed the place to.
+			CREATE TABLE IF NOT EXISTS shown (id TEXT PRIMARY KEY);
 		`);
 	}
 
@@ -135,6 +146,13 @@ export class ScheduledGame extends DurableObject {
 			.map(({ id, minutes, sent }) => ({ id, minutes, sent }));
 	}
 
+	#shown(): string[] {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM shown')
+			.toArray()
+			.map(({ id }) => id);
+	}
+
 	#answered(answer: ScheduleAnswer): string[] {
 		return this.sql
 			.exec<{ id: string }>('SELECT id FROM answer WHERE answer = ? ORDER BY at, id', answer)
@@ -159,9 +177,9 @@ export class ScheduledGame extends DurableObject {
 		];
 	}
 
-	/** No longer part of it at all: their answer, reminder and co-hosting go too. */
+	/** No longer part of it at all: their answer, reminder and co-hosting go too, and sight of the place. */
 	#leave(id: string): void {
-		for (const table of ['going', 'waiting', 'reminder', 'answer', 'cohost']) {
+		for (const table of ['going', 'waiting', 'reminder', 'shown', 'answer', 'cohost']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
 		}
 	}
@@ -200,6 +218,7 @@ export class ScheduledGame extends DurableObject {
 			this.sql.exec('DELETE FROM waiting');
 			this.sql.exec('DELETE FROM answer');
 			this.sql.exec('DELETE FROM reminder WHERE id IS NOT ?', game.host);
+			this.sql.exec('DELETE FROM shown WHERE id IS NOT ?', game.host);
 			this.sql.exec('UPDATE going SET seen = NULL');
 			this.#write(game);
 		}
@@ -228,6 +247,7 @@ export class ScheduledGame extends DurableObject {
 				people: this.#people(),
 				waiting: this.#waiting(),
 				reminders: this.#reminders(),
+				shown: this.#shown(),
 				maybe: this.#answered('maybe'),
 				declined: this.#answered('declined'),
 				cohosts: this.#cohosts()
@@ -254,6 +274,7 @@ export class ScheduledGame extends DurableObject {
 			host = game.host === poster ? 'me' : 'needed';
 		}
 		const moved = draft.at !== game.draft.at;
+		if (picksPlace(game)) game.picksPlace = true;
 		game.draft = draft;
 		if (moved) game.room = null;
 		if (host === 'me' && game.host === null) {
@@ -354,7 +375,7 @@ export class ScheduledGame extends DurableObject {
 		if (this.#people().some((p) => p.id === id)) {
 			this.sql.exec('DELETE FROM cohost WHERE id = ?', id);
 		}
-		for (const table of ['going', 'waiting']) {
+		for (const table of ['going', 'waiting', 'shown']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
 		}
 		if (answer === 'declined') this.sql.exec('DELETE FROM reminder WHERE id = ?', id);
@@ -426,6 +447,19 @@ export class ScheduledGame extends DurableObject {
 			minutes,
 			reminderAhead(minutes, at, now) ? null : at
 		);
+		return true;
+	}
+
+	/** The poster shows someone going the place, or stops; false for anyone else. */
+	async showPlace(poster: string, id: string, on: boolean, now: number): Promise<boolean> {
+		const game = await this.#open(now);
+		if (!game || game.poster !== poster) return false;
+		if (!on) {
+			this.sql.exec('DELETE FROM shown WHERE id = ?', id);
+			return true;
+		}
+		if (!this.#people().some((p) => p.id === id)) return false;
+		this.sql.exec('INSERT OR IGNORE INTO shown (id) VALUES (?)', id);
 		return true;
 	}
 

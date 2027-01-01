@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { readSavedGame } from '#lib/core/engine/index.ts';
-	import { parseEndReason } from '#lib/core/rules/game-end/end-reason.ts';
+	import { parseEndReason } from '#lib/core/rules/game-end/saved-end-reason.ts';
 	import type { GameOver, SharedGrimoire } from '#lib/core/sync/room.ts';
-	import { parseStageStarts } from '#lib/features/board/device-notes.ts';
+	import { parseStageStarts } from '#lib/features/board/game-progress.ts';
 	import { provideCharacters } from '#lib/features/characters/character-context.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';

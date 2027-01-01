@@ -71,6 +71,9 @@ export const scheduleApi = {
 		call<ScheduleChange>(scheduleActionPath(id, 'remind'), 'POST', { minutes }),
 	host: (id: string, host: boolean) =>
 		askingAge(() => call<ScheduleChange>(scheduleActionPath(id, 'host'), 'POST', { host })),
+	/** The poster shows someone going the place, or stops. */
+	place: (id: string, account: string, on: boolean) =>
+		call<ScheduleChange>(scheduleActionPath(id, 'place'), 'POST', { account, on }),
 	open: (id: string, room: string) =>
 		call<ScheduleChange>(scheduleActionPath(id, 'open'), 'POST', { room }),
 	here: (id: string) => call<ScheduleChange>(scheduleActionPath(id, 'here'), 'POST')

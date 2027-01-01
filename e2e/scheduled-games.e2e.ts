@@ -62,6 +62,9 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 	await expect(row).toContainText(`${host.username} · 1 of 12 going`);
 	await row.getByRole('link', { name }).tap();
 	await expect(player.page).toHaveURL(new RegExp(`${path}$`));
+	const theirFacts = player.page.locator('dl');
+	await expect(theirFacts).toContainText('Shown to people the poster picks');
+	await expect(player.page.getByText('Shown once you’re going')).toBeVisible();
 	const going = player.page.getByTestId('scheduled-going').getByRole('radio', { name: 'Going' });
 	await expect(going).not.toBeChecked();
 	await player.page.getByTestId('scheduled-going').getByText('Going', { exact: true }).tap();
@@ -70,6 +73,17 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 	await expect(going).toBeChecked();
 	await expect(player.page.getByTestId('scheduled-count')).toHaveText('2 of 12');
 	await expect(player.page.getByTestId('scheduled-people')).toContainText(player.username);
+	// The poster picks who going sees a public game's place.
+	await expect(theirFacts).not.toContainText('The back room');
+	await host.page.reload();
+	const goer = host.page
+		.getByTestId('scheduled-people')
+		.locator('li')
+		.filter({ hasText: player.username });
+	await goer.getByText('Sees the place').tap();
+	await expect(goer.getByRole('checkbox')).toBeChecked();
+	await player.page.reload();
+	await expect(theirFacts).toContainText('In person, The back room');
 	// Now on their own Coming up, on the Private tab.
 	await player.page.goto('/join-game');
 	await player.page.getByRole('tab', { name: 'Private' }).tap();
@@ -103,6 +117,7 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 	// Its link is how it is shared: signed out, the page shows; saying you're going asks to sign in.
 	await page.goto(path);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+	await expect(page.locator('dl')).toContainText('Shown to people going');
 	await page.getByTestId('scheduled-going').getByText('Going', { exact: true }).tap();
 	await expect(page).toHaveURL(new RegExp(`/sign-in#${path}$`));
 	await expect(page.getByTestId('sign-in')).toBeVisible();
@@ -112,6 +127,7 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 	await taker.page.getByTestId('scheduled-be-host').tap();
 	await expect(taker.page.getByTestId('scheduled-open')).toBeVisible();
 	await expect(taker.page.locator('dl')).toContainText(taker.username);
+	await expect(taker.page.locator('dl')).toContainText('In person, The back room');
 	await expect(taker.page.locator('dl')).toContainText(
 		new RegExp(`Posted by\\s*${poster.username}`)
 	);
