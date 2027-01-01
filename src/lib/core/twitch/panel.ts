@@ -10,8 +10,12 @@ import type { TypeTone } from '../data/character-type.ts';
 /** Twitch takes 5 KB at most, for a message and for what it keeps for whoever comes later. */
 const LARGEST = 5000;
 const LARGEST_OPEN = 200_000;
-/** A streamer whose device went away never said the game was over. */
-export const PANEL_STALE_MS = 8 * 60 * 60 * 1000;
+/**
+ * The panel hides a game it hasn't heard of for this long: a streamer's device that just goes away
+ * never says it is over. One that streams on says so again this often, whether or not it changed.
+ */
+export const PANEL_STALE_MS = 15 * 60 * 1000;
+export const PANEL_RENEW_MS = 5 * 60 * 1000;
 
 export interface PanelSeat {
 	number: number;
@@ -35,12 +39,12 @@ export interface PanelCharacter {
 	name: string;
 	ability?: string;
 	tone?: TypeTone;
-	/** The path of its picture on the app's own site. */
+	/** The path of its picture on the app's own site, which the panel has a copy of. */
 	icon?: string;
 }
 
 export interface PanelGame {
-	/** When it was sent. */
+	/** When it was sent; 0 for none, once a stream is over. */
 	at: number;
 	/** "Night 2" */
 	phase?: string;
@@ -144,19 +148,18 @@ function parsePanel(raw: unknown): PanelGame | undefined {
 	});
 }
 
-/** A picture the panel may show: one of the app's own, by its path. */
-export const isPanelIcon = (path: string): boolean =>
-	/^\/data\/icons\/[\w/-]+\.(?:svg|webp|png)$/.test(path);
+const PANEL_ICON = /^\/data\/(icons\/[\w-]+\/[\w-]+\.(?:svg|webp|png))$/;
+/** A picture the panel has: one of the app's own, by its path. */
+export const isPanelIcon = (path: string): boolean => PANEL_ICON.test(path);
+/** The panel's own copy of it, so that a viewer's device never asks our server for one. */
+export const panelIconFile = (path: string): string => path.replace(PANEL_ICON, './$1');
 
-/** The game in what Twitch passed on; `undefined` when there is none, or it is long over. */
-export async function readPanel(
-	text: string | undefined,
-	now: number
-): Promise<PanelGame | undefined> {
+/** The game in what Twitch passed on; `undefined` when there is none. */
+export async function readPanel(text: string | undefined): Promise<PanelGame | undefined> {
 	if (!text) return undefined;
 	try {
 		const game = parsePanel(await unpackJson(text, LARGEST_OPEN));
-		return game && now - game.at < PANEL_STALE_MS ? game : undefined;
+		return game?.at ? game : undefined;
 	} catch {
 		return undefined;
 	}

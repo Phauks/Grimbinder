@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { packJson } from '../codes/deflate.ts';
-import { isPanelIcon, packPanel, PANEL_STALE_MS, readPanel, type PanelGame } from './panel.ts';
+import { isPanelIcon, packPanel, panelIconFile, readPanel, type PanelGame } from './panel.ts';
 
 const NOW = 1_800_000_000_000;
 const game: PanelGame = {
@@ -27,7 +27,7 @@ const game: PanelGame = {
 
 describe('what the viewer panel is sent', () => {
 	it('is read as it was packed', async () => {
-		expect(await readPanel(await packPanel(game), NOW)).toEqual(game);
+		expect(await readPanel(await packPanel(game))).toEqual(game);
 	});
 
 	it('fits what Twitch takes: pictures go first, then abilities, then the script', async () => {
@@ -50,7 +50,7 @@ describe('what the viewer panel is sent', () => {
 		const read = async (sent: PanelGame) => {
 			const packed = await packPanel(sent);
 			expect(packed.length).toBeLessThanOrEqual(5000);
-			return readPanel(packed, NOW);
+			return readPanel(packed);
 		};
 		const pictures = (await read(script(25, 100)))?.script?.characters;
 		expect(pictures?.[0]).toEqual({ name: expect.any(String), ability: expect.any(String) });
@@ -63,14 +63,12 @@ describe('what the viewer panel is sent', () => {
 		expect(names?.script).toBeUndefined();
 	});
 
-	it('is no game when there is none, it is long over or it isn’t ours', async () => {
-		const packed = await packPanel(game);
-		expect(await readPanel(undefined, NOW)).toBeUndefined();
-		expect(await readPanel('not packed', NOW)).toBeUndefined();
-		expect(await readPanel(packed, NOW + PANEL_STALE_MS)).toBeUndefined();
-		expect(await readPanel(await packJson({ seats: [] }, 5000), NOW)).toBeUndefined();
+	it('is no game when there is none, it is over or it isn’t ours', async () => {
+		expect(await readPanel(undefined)).toBeUndefined();
+		expect(await readPanel('not packed')).toBeUndefined();
+		expect(await readPanel(await packJson({ seats: [] }, 5000))).toBeUndefined();
 		const cleared = await packPanel({ at: 0, seats: [], votes: [] });
-		expect(await readPanel(cleared, NOW)).toBeUndefined();
+		expect(await readPanel(cleared)).toBeUndefined();
 	});
 
 	it('keeps only what it knows, checked', async () => {
@@ -86,7 +84,7 @@ describe('what the viewer panel is sent', () => {
 				]
 			}
 		};
-		expect(await readPanel(await packJson(sent, 5000), NOW)).toEqual({
+		expect(await readPanel(await packJson(sent, 5000))).toEqual({
 			at: NOW,
 			seats: [{ number: 1 }],
 			votes: [],
@@ -94,8 +92,10 @@ describe('what the viewer panel is sent', () => {
 		});
 	});
 
-	it('shows the app’s own pictures and no others', () => {
-		expect(isPanelIcon('/data/icons/emoji/abacus.svg')).toBe(true);
+	it('shows its copies of the app’s own pictures and no others', () => {
+		const abacus = '/data/icons/emoji/abacus.svg';
+		expect(isPanelIcon(abacus)).toBe(true);
+		expect(panelIconFile(abacus)).toBe('./icons/emoji/abacus.svg');
 		for (const path of ['//elsewhere.example/a.svg', '/data/icons/../x.svg', 'data:image/png,x'])
 			expect(isPanelIcon(path), path).toBe(false);
 	});

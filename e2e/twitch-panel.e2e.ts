@@ -8,7 +8,12 @@ import { build } from 'vite';
 
 const PANEL = 'https://panel.example';
 const FILES = fileURLToPath(new URL('../test-results/twitch-panel/', import.meta.url));
-const TYPES: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
+const TYPES: Record<string, string> = {
+	html: 'text/html',
+	js: 'text/javascript',
+	css: 'text/css',
+	svg: 'image/svg+xml'
+};
 const HELPER = `window.sent = [];
 window.Twitch = { ext: {
 	onAuthorized: (tell) => setTimeout(() => tell({ channelId: '42' })),
@@ -57,6 +62,12 @@ test('the panel shows the game it hears of, and none once it is cleared', async 
 
 	// The size Twitch gives a panel under a stream.
 	await page.setViewportSize({ width: 318, height: 500 });
+	await page.clock.install();
+	const elsewhere: string[] = [];
+	page.on('request', (request) => {
+		if (!/^https:\/\/(panel\.example|extension-files\.twitch\.tv)\//.test(request.url()))
+			elsewhere.push(request.url());
+	});
 	await open(page, 'viewer.html', testInfo.workerIndex);
 	await expect(page.getByText('No game right now')).toBeVisible();
 	const hear = (message: string) =>
@@ -64,6 +75,16 @@ test('the panel shows the game it hears of, and none once it is cleared', async 
 	await hear(game);
 	await expect(page.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByRole('heading', { name: 'Card Counter' })).toBeVisible();
+	// Its pictures are its own files: a viewer's device asks our server for nothing.
+	await expect
+		.poll(() =>
+			page
+				.locator('.disc img')
+				.first()
+				.evaluate((img: HTMLImageElement) => img.naturalWidth)
+		)
+		.toBeGreaterThan(0);
+	expect(elsewhere).toEqual([]);
 	await page.getByRole('tab', { name: 'Votes' }).click();
 	await expect(page.getByRole('tabpanel')).toContainText('3 of 4 votes');
 	await page.getByRole('tab', { name: 'Players' }).click();
@@ -73,5 +94,13 @@ test('the panel shows the game it hears of, and none once it is cleared', async 
 	await expect(page.getByRole('tabpanel')).toContainText('Player 7');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(318);
 	await hear(none);
+	await expect(page.getByText('No game right now')).toBeVisible();
+
+	// The streamer's device went away without a word.
+	await hear(game);
+	await expect(page.getByRole('tabpanel')).toBeVisible();
+	await page.clock.fastForward('14:00');
+	await expect(page.getByRole('tabpanel')).toBeVisible();
+	await page.clock.fastForward('02:00');
 	await expect(page.getByText('No game right now')).toBeVisible();
 });

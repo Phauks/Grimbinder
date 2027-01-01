@@ -1,11 +1,16 @@
 /**
  * The viewer panel on a Twitch channel (plan M227): the streamed game's script, votes and players.
  * It listens to what the streamer's device sends through Twitch, reads what Twitch kept for whoever
- * comes later, and asks no other server for anything but the characters' pictures.
+ * comes later, and asks no other server for anything: the characters' pictures are files of its own.
  */
 import { APP_NAME, BRAND } from '../../src/lib/core/brand.ts';
 import { FIXED_COLORS } from '../../src/lib/core/themes/team-colors.ts';
-import { readPanel, type PanelGame } from '../../src/lib/core/twitch/panel.ts';
+import {
+	PANEL_STALE_MS,
+	panelIconFile,
+	readPanel,
+	type PanelGame
+} from '../../src/lib/core/twitch/panel.ts';
 import { element, linkOut } from './dom.ts';
 import { followTheme, twitchExt } from './twitch-ext.ts';
 import { WORDS } from './words.ts';
@@ -26,6 +31,13 @@ function nameOf(number: number): string {
 	return game?.seats.find((seat) => seat.number === number)?.name ?? WORDS.player(number);
 }
 
+/** None for one added to the app since this version of the panel. */
+function picture(icon: string): HTMLImageElement {
+	const made = element('img', { src: panelIconFile(icon), alt: '', loading: 'lazy' });
+	made.addEventListener('error', () => made.remove());
+	return made;
+}
+
 function scriptList({ script }: PanelGame): Node[] {
 	if (!script) return [empty(WORDS.noScript)];
 	return [
@@ -37,11 +49,7 @@ function scriptList({ script }: PanelGame): Node[] {
 					class: 'character',
 					style: tone && `--tone: var(--${tone}); --on-tone: var(--on-${tone})`
 				},
-				element(
-					'span',
-					{ class: 'disc' },
-					icon && element('img', { src: SITE + icon, alt: '', loading: 'lazy' })
-				),
+				element('span', { class: 'disc' }, icon && picture(icon)),
 				element('h3', {}, name),
 				ability && element('p', {}, ability)
 			)
@@ -139,11 +147,20 @@ function draw(): void {
 
 /** What came last is drawn, whichever is read first. */
 let newest = 0;
-async function show(text: string | undefined): Promise<void> {
+let hiding: ReturnType<typeof setTimeout> | undefined;
+/** `kept`: read as the panel opened, so perhaps old. What is heard live is new, whatever its clock. */
+async function show(text: string | undefined, kept = false): Promise<void> {
 	const turn = ++newest;
-	const read = await readPanel(text, Date.now());
+	const read = await readPanel(text);
 	if (turn !== newest) return;
-	game = read;
+	const age = kept && read ? Math.max(0, Date.now() - read.at) : 0;
+	game = age < PANEL_STALE_MS ? read : undefined;
+	clearTimeout(hiding);
+	if (game)
+		hiding = setTimeout(() => {
+			game = undefined;
+			draw();
+		}, PANEL_STALE_MS - age);
 	draw();
 }
 
@@ -153,6 +170,6 @@ draw();
 followTheme();
 twitchExt?.configuration.onChanged(() => {
 	// Once something has been sent, what was kept as the panel opened is older.
-	if (!newest) void show(twitchExt?.configuration.broadcaster?.content);
+	if (!newest) void show(twitchExt?.configuration.broadcaster?.content, true);
 });
 twitchExt?.listen('broadcast', (_target, _type, message) => void show(message));

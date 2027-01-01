@@ -21,6 +21,7 @@
 >
 	<div class="ask" data-testid="streamed-you">
 		<p>{t('stream.ask.body')}</p>
+		<p>{t('stream.ask.twitch')}</p>
 		<OwnStreamSwitches {call} />
 		<p class="small">{t('stream.ask.off')}</p>
 		<p class="small">{t('stream.ask.others')}</p>

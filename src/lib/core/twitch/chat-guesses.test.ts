@@ -36,6 +36,11 @@ describe('what a viewer types', () => {
 		expect(seat('9')).toBeUndefined();
 		expect(seat('?')).toBeUndefined();
 	});
+
+	it('finds nobody by the name of someone who stays a number', () => {
+		// Seat 3 is Priya, who said no: the stream, and so the chat, never has the name.
+		for (const who of ['Priya', 'pri', 'p']) expect(namedSeat(who, SEATS)).toBeUndefined();
+	});
 });
 
 describe('counting', () => {

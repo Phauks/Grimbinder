@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { cpSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import type { PanelCharacter } from '../../src/lib/core/twitch/panel.ts';
 
 /**
@@ -29,7 +30,21 @@ function sampleScript(): { name: string; characters: PanelCharacter[] } {
 	};
 }
 
+/** Every picture a character may have, packed with the panel: viewers then ask our server for none. */
+function pictures(): Plugin {
+	let out = '';
+	return {
+		name: 'panel-pictures',
+		configResolved: ({ root, build }) => void (out = resolve(root, build.outDir)),
+		writeBundle: () =>
+			cpSync(new URL('../../static/data/icons', import.meta.url), join(out, 'icons'), {
+				recursive: true
+			})
+	};
+}
+
 export default defineConfig({
+	plugins: [pictures()],
 	root: import.meta.dirname,
 	base: './',
 	publicDir: false,

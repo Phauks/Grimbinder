@@ -3,7 +3,7 @@
  * `build/twitch-panel.zip`, ready for Files on Twitch's console.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { build } from 'vite';
 import { zipStored } from '../src/lib/core/record/zip.ts';
 
@@ -13,10 +13,13 @@ const zip = `${built}.zip`;
 
 await build({ configFile: join(root, 'programs/twitch-panel/vite.config.ts') });
 const modified = new Date();
-const files = readdirSync(built).map((name) => ({
-	name,
-	data: new Uint8Array(readFileSync(join(built, name))),
-	modified
-}));
+const files = readdirSync(built, { recursive: true, withFileTypes: true })
+	.filter((entry) => entry.isFile())
+	.map(({ parentPath, name }) => join(parentPath, name))
+	.map((path) => ({
+		name: relative(built, path).replaceAll('\\', '/'),
+		data: new Uint8Array(readFileSync(path)),
+		modified
+	}));
 writeFileSync(zip, Buffer.concat(zipStored(files)));
-console.log(`${zip}: ${files.map((file) => file.name).join(', ')}`);
+console.log(`${zip}: ${files.length} files`);
