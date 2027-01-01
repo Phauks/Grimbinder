@@ -13,6 +13,8 @@ import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 export interface Question {
 	question: string;
 	answer: string;
+	/** The speeds each video size needs, as a table under the answer. */
+	speeds?: true;
 	/** A page with more, as a button under the answer. */
 	more?: { label: string; icon: IconSlot; path: '/extensions/obs-studio' | '/developers' };
 }
@@ -57,6 +59,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 					question: t('faq.sharpVideo'),
 					answer: t('faq.sharpVideo.answer', { quality: t('voice.quality.title') })
 				},
+				{ question: t('faq.speed'), answer: t('faq.speed.answer'), speeds: true },
 				{
 					question: t('faq.otherSites'),
 					answer: t('faq.otherSites.answer', {

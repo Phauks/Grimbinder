@@ -94,7 +94,7 @@
 	{#if SUPPORT_OPEN || account.admin}
 		<div class="support">
 			<p>{t('support.intro')}</p>
-			<Panel first>
+			<Panel>
 				<PageSection title={t('support.give')} card>
 					<div class="give">
 						<!-- eslint-disable-next-line grim/dropdown-choice -- as in the mockup Trevor picked (2026-12-24, option A): how often and how much show at once -->
@@ -171,7 +171,6 @@
 	.support {
 		display: grid;
 		gap: var(--space-4);
-		padding-block: var(--space-3);
 	}
 	p {
 		margin: 0;

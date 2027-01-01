@@ -77,11 +77,13 @@ class LocaleStore {
 		void this.#restArrived;
 		if (!this.#restAsked) {
 			this.#restAsked = true;
-			import('#lib/i18n/all-english.ts').then(
-				() => void this.#restArrived++,
-				// Offline before it was stored: the next one asks again.
-				() => void (this.#restAsked = false)
-			);
+			import('#lib/i18n/rest-of-english.ts')
+				.then((rest) => rest.loadRestOfEnglish())
+				.then(
+					() => void this.#restArrived++,
+					// Offline before it was stored: the next one asks again.
+					() => void (this.#restAsked = false)
+				);
 		}
 		console.warn(`${WORDING_MISSED}: ${key}`);
 		return true;

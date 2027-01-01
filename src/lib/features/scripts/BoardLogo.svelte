@@ -51,6 +51,7 @@
 	<span
 		class="board-logo board-name"
 		data-testid="board-name"
+		data-on-board
 		aria-hidden="true"
 		style:--logo-opacity={opacity}
 		style:--logo-h={height}><ScriptNameMark name={title} /></span

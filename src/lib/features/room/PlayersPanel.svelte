@@ -302,7 +302,7 @@
 	onConfirm={(id, block) => void removeFromRoom(host, game, id, block)}
 />
 <GrimViewDialogs bind:this={grimView} />
-{#if call}<CameraReportDialog {call} nameOf={callName} bind:judging />{/if}
+<CameraReportDialog {call} nameOf={callName} bind:judging />
 
 <style>
 	/* One column that scrolls as a whole, its sections one under another (Trevor, 2026-11-17). */

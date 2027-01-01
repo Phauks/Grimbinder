@@ -13,11 +13,13 @@ import {
 	type HelperResponse,
 	type HelperStatus
 } from '#lib/core/helper/helper.ts';
+import { MAX_POST_TITLE } from '#lib/core/forum/forum.ts';
 import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import type { CharacterDraft } from '#lib/features/character-builder/draft.ts';
 import type { ModeDraft } from '#lib/features/game-designer/draft.svelte.ts';
+import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 import { chosenModel } from './helper-choice.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -129,6 +131,24 @@ export class HelperTalk<Form> {
 		} finally {
 			this.#asking = false;
 		}
+	}
+
+	/**
+	 * Opens the Feedback window filled in to ask for `thing`, which the app can't do (Trevor,
+	 * 2026-12-30): the thing, and what the person typed when it first came up. Nothing is sent
+	 * until they have read it there and send it.
+	 */
+	askFor(thing: string): void {
+		const named = this.#said.findIndex(
+			(said) => said.by === 'helper' && said.missing.includes(thing)
+		);
+		const asked = this.#said[named - 1]?.text ?? '';
+		const words = t('helper.askedFor', { ask: asked });
+		reportDialog.show({
+			kind: 'enhancement',
+			title: thing.slice(0, MAX_POST_TITLE),
+			body: thing.length > MAX_POST_TITLE ? `${thing}\n\n${words}` : words
+		});
 	}
 
 	/** Remembers that the draft at `at` went in the form, for Undo. */

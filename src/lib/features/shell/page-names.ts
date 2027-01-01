@@ -80,6 +80,8 @@ export const PAGE_NAMES = {
 	'/accounts': 'account.admin.title',
 	'/codes': 'codes.title',
 	'/codes/new-code': 'codes.new',
+	'/surveys': 'surveys.title',
+	'/surveys/new-survey': 'surveys.new',
 	'/server': 'server.title',
 	'/team': 'team.title',
 	'/admin-log': 'admin-log.title'

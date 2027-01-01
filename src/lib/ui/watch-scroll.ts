@@ -34,3 +34,11 @@ export function moreOf(box: HTMLElement, axis: 'x' | 'y'): { start: boolean; end
 	// Whole pixels: a zoomed page scrolls to a fraction of one short of its end.
 	return { start: at > 1, end: room > 0 && at + room < all - 1 };
 }
+
+/** Marks a box `data-scrolled-x` and `-y` while it is scrolled, so what is pinned in it is filled. */
+export function markScrolled(box: HTMLElement): () => void {
+	return watchScroll(box, () => {
+		box.toggleAttribute('data-scrolled-x', moreOf(box, 'x').start);
+		box.toggleAttribute('data-scrolled-y', moreOf(box, 'y').start);
+	});
+}
