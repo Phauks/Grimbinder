@@ -1,10 +1,12 @@
 <script lang="ts">
 	import {
+		clashesOf,
 		MAX_THEME_NAME,
 		THEME_FORMAT,
 		THEME_KIND,
 		type ThemeFile
 	} from '#lib/core/themes/theme-file.ts';
+	import { DEFAULT_BOOK_LOOK, type ThemeBook } from '#lib/core/themes/book-looks.ts';
 	import { themeClashes } from '#lib/core/themes/theme-colors.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { FONT_ROLES } from '#lib/ui/fonts/catalogue.ts';
@@ -14,13 +16,14 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { book } from '#lib/ui/themes/ledger/book.svelte.ts';
 	import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
 	import { libraryThemeId } from '#lib/ui/themes/registry.ts';
 	import { shownColors } from '#lib/ui/themes/shared-theme.ts';
-	import { clashText } from './theme-text.ts';
+	import { bookClashText, clashText } from './theme-text.ts';
 
 	/**
-	 * Saves the colours and styles on screen, with the one font and the icons picked for the whole
+	 * Saves the colours, styles and book on screen, with the one font and the icons picked for the whole
 	 * app, as a theme in the Library, and shows it. What the person changed is the theme's from
 	 * then on.
 	 * Colours that can't be read are named instead, as a shared theme has to be readable.
@@ -30,7 +33,16 @@
 	let name = $state('');
 	const clean = $derived(name.trim().replace(/\s+/g, ' '));
 	const colors = $derived(shownColors(preferences.theme, preferences.current.colors));
-	const clashes = $derived(themeClashes(colors));
+	/** The book on screen; none while it is the app's first look, as it comes. */
+	const ownBook = $derived.by((): ThemeBook | undefined => {
+		const changes = book.colorsOf(book.id);
+		const plain = book.id === DEFAULT_BOOK_LOOK && Object.keys(changes).length === 0;
+		return plain ? undefined : { look: book.id, ...changes };
+	});
+	const clashes = $derived([
+		...themeClashes(colors).map(clashText),
+		...clashesOf(ownBook).map(bookClashText)
+	]);
 	const ready = $derived(clean !== '' && clashes.length === 0);
 
 	$effect(() => {
@@ -56,10 +68,17 @@
 			colors,
 			...(font && { font }),
 			icons: resolveIconSet(preferences.current, preferences.theme),
-			...preferences.styles
+			...preferences.styles,
+			...(ownBook && { book: ownBook })
 		};
 		libraryThemes.add(theme);
-		preferences.update({ themeId: libraryThemeId(theme.id), colors: {}, styles: {} });
+		preferences.update({
+			themeId: libraryThemeId(theme.id),
+			colors: {},
+			styles: {},
+			bookLook: null,
+			bookColors: { ...preferences.current.bookColors, [book.id]: {} }
+		});
 		open = false;
 		toast(t('themes.saved', { name: theme.name }));
 	}
@@ -78,8 +97,8 @@
 	{#if clashes.length}
 		<p>{t('themes.unreadable')}</p>
 		<ul>
-			{#each clashes as clash (clash.text + clash.background)}
-				<li>{clashText(clash)}</li>
+			{#each clashes as clash (clash)}
+				<li>{clash}</li>
 			{/each}
 		</ul>
 	{/if}

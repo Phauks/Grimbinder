@@ -1,4 +1,5 @@
 /** A whole theme's colours, for the File guide's example. */
+import type { ThemeBook } from './book-looks.ts';
 import type { ThemeColors } from './theme-colors.ts';
 
 export const EXAMPLE_COLORS: ThemeColors = {
@@ -23,3 +24,6 @@ export const EXAMPLE_COLORS: ThemeColors = {
 	onSheet: '#22180c',
 	onSheetMuted: '#5a4a34'
 };
+
+/** And its book: a look, and one colour changed in it. */
+export const EXAMPLE_BOOK: ThemeBook = { look: 'midnight', cover: '#1c3a4a' };
