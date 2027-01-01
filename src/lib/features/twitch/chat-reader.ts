@@ -7,12 +7,15 @@ import { twitch } from './twitch-account.svelte.ts';
 
 const ADDRESS = 'wss://eventsub.wss.twitch.tv/ws';
 
-/** The address Twitch asked us to go on at: nowhere but its own chat server. */
-function movedTo(address: string | undefined): string | undefined {
-	if (!address || !URL.canParse(address)) return;
-	const { origin, pathname, search } = new URL(address);
-	if (origin !== new URL(ADDRESS).origin) return;
-	return `wss://eventsub.wss.twitch.tv/${pathname.slice(1)}${search}`;
+/** Where Twitch may ask us to go on, as its docs write it: with what follows the `?` changed. */
+const MOVES = [ADDRESS, 'wss://eventsub.wss.twitch.tv/'];
+
+/** The address Twitch asked us to go on at; none for anywhere but its own chat server. */
+function movedTo(asked: string | undefined): string | undefined {
+	if (!asked || !URL.canParse(asked)) return;
+	const { origin, pathname, search } = new URL(asked);
+	const address = MOVES.find((known) => known === origin + pathname);
+	return address && `${address}?${search.slice(1)}`;
 }
 
 /** Past the silence Twitch promises, the connection is taken for lost. */
