@@ -100,7 +100,7 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 	await expect(centre(bea.phone)).toBeVisible();
 
 	// The Storyteller's Places lists the talk, and ends it.
-	await openPane(page, 'Places');
+	await openPane(page, 'Rooms');
 	const talks = page.getByTestId('room-talks');
 	await expect(talks.getByRole('listitem')).toHaveCount(1);
 	await expect(talks).toContainText('Bea');

@@ -77,7 +77,7 @@ export const none = {
 	'none.requests': 'No requests',
 	'none.reviews': 'No reviews',
 	'none.roadmap': 'No entries',
-	'none.rooms': 'No rooms',
+	'none.rooms': 'No spaces',
 	'none.rounds': 'No rounds',
 	'none.rules': 'No rules',
 	'none.scripts': 'No scripts',

@@ -117,7 +117,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// The room every new game starts in, laid out before a game (Trevor, 2026-12-18:
 			// "you should be able to create a game space without going inside of a game", "probably
 			// under creation").
-			place('room-map', '/rooms', 'roomMap'),
+			place('room-map', '/spaces', 'roomMap'),
 			place('reference', '/character-analyzer', 'reference')
 		]
 	}

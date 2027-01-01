@@ -28,7 +28,7 @@
 	/**
 	 * The Rooms page under Create (Trevor, 2026-12-19: "room map needs to allow building and
 	 * configuring multiple rooms", option B): a card for each room built on this device, its map
-	 * drawn small with its counts, opening that room's page. Under them, New room: the ready-made
+	 * drawn small with its counts, opening that room's page. Under them, New space: the ready-made
 	 * layouts (Trevor, 2026-12-25, "B: On the Rooms page itself") drawn for the number of seats
 	 * chosen, and an empty room. Choosing one makes the room and opens it.
 	 */
@@ -44,7 +44,7 @@
 		const room = template
 			? rooms.add(layoutRoomName(kept, template), roomFrom(template), seats)
 			: rooms.add(newRoomName(kept), EMPTY_ROOM_MAP, seats);
-		void goto(resolve('/rooms/[id]', { id: room.id }));
+		void goto(resolve('/spaces/[id]', { id: room.id }));
 	}
 </script>
 
@@ -52,7 +52,7 @@
 	<PageSection title={t('room.rooms.yours')}>
 		<div class="rooms" data-testid="rooms">
 			{#each list as room (room.id)}
-				<a class="room" href={resolve('/rooms/[id]', { id: room.id })} data-testid="room-card">
+				<a class="room" href={resolve('/spaces/[id]', { id: room.id })} data-testid="room-card">
 					<RoomPreview layout={inRoom(room.map)} seating={roomSeating(room.seats)} />
 					<span class="name">{roomName(room)}</span>
 					<span class="counts">{spotsText(room)} · {blockersText(room)}</span>

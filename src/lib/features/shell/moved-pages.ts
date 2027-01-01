@@ -12,7 +12,8 @@ export const MOVED_PAGES: Readonly<Record<string, string>> = {
 	'/build-game': '/game-designer',
 	'/build-mode': '/game-designer',
 	'/build-background': '/background-builder',
-	'/room-map': '/rooms',
+	'/room-map': '/spaces',
+	'/rooms': '/spaces',
 	'/join': '/join-game',
 	'/new': '/new-game',
 	'/code': '/use-a-code',
@@ -36,7 +37,7 @@ export const MOVED_PAGES: Readonly<Record<string, string>> = {
 };
 
 /** Old addresses whose pages under them moved too. `/join/<code>` stays where it is. */
-const WITH_PAGES_UNDER = ['/workshop/guide', '/room-map'];
+const WITH_PAGES_UNDER = ['/workshop/guide', '/room-map', '/rooms'];
 
 /** Where the page at `pathname` is now; undefined when it hasn't moved. */
 export function movedPage(pathname: string): string | undefined {

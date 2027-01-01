@@ -5,7 +5,7 @@ import { chooseScript, toBoard } from './new-game.ts';
 import { closePane, openPane } from './players.ts';
 import { openTab } from './tabs.ts';
 
-// Places to talk apart by day (plan M231; Trevor's pick, 2026-12-31: "A: List"): one list for
+// Rooms to talk apart by day (plan M231; Trevor's pick, 2026-12-31: "A: List"): one list for
 // players and the Storyteller. Who hears whom is unit tested (core/sync/room-voice.test.ts).
 
 const places = (device: Page) => device.getByTestId('places');
@@ -14,8 +14,8 @@ const rowOf = (device: Page, name: string) =>
 
 /** Adds a place from the Storyteller's list, for `holds` people. */
 async function addPlace(page: Page, name: string, holds?: string) {
-	await places(page).getByRole('button', { name: 'Add a place' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add a place' });
+	await places(page).getByRole('button', { name: 'Add a room' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Add a room' });
 	await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
 	if (holds) {
 		await dialog.getByRole('combobox', { name: 'Holds' }).tap();
@@ -40,10 +40,10 @@ test('players go to places the Storyteller adds, limits, locks and calls them ba
 		sit(browser, testInfo, code, 'Bea', 2),
 		sit(browser, testInfo, code, 'Cal', 3)
 	]);
-	await openPane(page, 'Places');
+	await openPane(page, 'Rooms');
 	await addPlace(page, 'Porch', '2 people');
 	await addPlace(page, 'Cellar');
-	for (const { phone } of [ann, bea, cal]) await openTab(phone, 'Places');
+	for (const { phone } of [ann, bea, cal]) await openTab(phone, 'Rooms');
 
 	// Going there: the list, the middle of the board and the others' boards all say so.
 	const go = rowOf(ann.phone, 'Porch').getByRole('button', { name: 'Go to Porch' });
@@ -73,7 +73,7 @@ test('players go to places the Storyteller adds, limits, locks and calls them ba
 	await expect(rowOf(page, 'Cellar')).toContainText('Cal');
 	await expect(cal.phone.getByTestId('place-centre')).toContainText('Cellar');
 	await rowOf(page, 'Cellar').getByRole('button', { name: 'Join Cellar' }).tap();
-	await openTab(ann.phone, 'Places');
+	await openTab(ann.phone, 'Rooms');
 	await expect(rowOf(ann.phone, 'Cellar')).toContainText('Storyteller');
 	await rowOf(page, 'Cellar').getByRole('button', { name: 'Lock Cellar' }).tap();
 	await expect(
@@ -82,7 +82,7 @@ test('players go to places the Storyteller adds, limits, locks and calls them ba
 
 	// Renamed, with nobody moved.
 	await rowOf(page, 'Cellar').getByRole('button', { name: 'Edit Cellar' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Edit place' });
+	const dialog = page.getByRole('dialog', { name: 'Edit room' });
 	await dialog.getByRole('textbox', { name: 'Name' }).fill('Stables');
 	await dialog.getByRole('button', { name: 'Save' }).tap();
 	await expect(rowOf(ann.phone, 'Stables')).toContainText('Cal');
@@ -93,9 +93,9 @@ test('players go to places the Storyteller adds, limits, locks and calls them ba
 	await expect(moves.last()).toContainText('Ann to Porch');
 
 	// Hidden from people outside: Bea, in the Porch, no longer sees who is in the Stables.
-	await places(page).getByRole('combobox', { name: 'Outside a place, people see' }).tap();
+	await places(page).getByRole('combobox', { name: 'Outside a room, people see' }).tap();
 	await page.getByRole('option', { name: 'Nothing' }).tap();
-	await openTab(bea.phone, 'Places');
+	await openTab(bea.phone, 'Rooms');
 	await expect(rowOf(bea.phone, 'Stables')).toContainText('Hidden');
 	await expect(rowOf(bea.phone, 'Stables')).not.toContainText('Cal');
 	await expect(rowOf(bea.phone, 'Porch')).toContainText('Bea');
@@ -111,7 +111,7 @@ test('players go to places the Storyteller adds, limits, locks and calls them ba
 
 	// Closing a place sends its people to Town, and Back to town everyone else.
 	await rowOf(page, 'Stables').getByRole('button', { name: 'Edit Stables' }).tap();
-	await dialog.getByRole('button', { name: 'Close place' }).tap();
+	await dialog.getByRole('button', { name: 'Delete room' }).tap();
 	await expect(rowOf(page, 'Stables')).toHaveCount(0);
 	await expect(rowOf(page, 'Town')).toContainText('Cal');
 	await places(page).getByRole('button', { name: 'Back to town' }).tap();
@@ -141,9 +141,9 @@ test('the board takes on the background of the place someone is in @data-check',
 	const code = await hostCall(page);
 	const ann = await sit(browser, testInfo, code, 'Ann', 1);
 
-	await openPane(page, 'Places');
-	await places(page).getByRole('button', { name: 'Add a place' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add a place' });
+	await openPane(page, 'Rooms');
+	await places(page).getByRole('button', { name: 'Add a room' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Add a room' });
 	await dialog.getByRole('textbox', { name: 'Name' }).fill('Porch');
 	await dialog.getByRole('button', { name: 'Night snow' }).tap();
 	await dialog.getByRole('button', { name: 'Save' }).tap();
@@ -153,7 +153,7 @@ test('the board takes on the background of the place someone is in @data-check',
 	// The game's own wallpaper, until someone goes to a place with a background.
 	const own = (await board.getAttribute('data-layers'))!;
 	expect(own).not.toBe('2');
-	await openTab(ann.phone, 'Places');
+	await openTab(ann.phone, 'Rooms');
 	await rowOf(ann.phone, 'Porch').getByRole('button', { name: 'Go to Porch' }).tap();
 	await openTab(ann.phone, 'Grim');
 	await expect(board).toHaveAttribute('data-layers', '2');
@@ -162,7 +162,7 @@ test('the board takes on the background of the place someone is in @data-check',
 
 	// Taken away again.
 	await rowOf(page, 'Porch').getByRole('button', { name: 'Edit Porch' }).tap();
-	const edit = page.getByRole('dialog', { name: 'Edit place' });
+	const edit = page.getByRole('dialog', { name: 'Edit room' });
 	await expect(edit.getByRole('button', { name: 'Night snow' })).toHaveAttribute(
 		'aria-pressed',
 		'true'
