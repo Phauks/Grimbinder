@@ -127,7 +127,7 @@ export function t<K extends MessageKey>(key: K, ...args: ParamsArg<K>): string {
 /** Words for a `Message` returned by core. */
 export function say(message: Message): string {
 	if (locale.awaits(message.key)) return '';
-	const params = 'params' in message ? message.params : {};
+	const { params = {} } = message as { params?: object };
 	return (locale.translate as (key: MessageKey, params: object) => string)(message.key, params);
 }
 

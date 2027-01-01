@@ -236,11 +236,12 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
-				// A game saved as a table for Tabletop Simulator, from its ⋯ (2026-12-25).
-				id: 'table-export',
-				icon: 'download',
-				title: 'showcase.tableExport',
-				line: 'showcase.tableExportLine',
+				// A game's cards and tokens to print, or as a table for Tabletop Simulator, from its
+				// ⋯ (2026-12-25; printing 2027-01-01, plan M258).
+				id: 'print-export',
+				icon: 'print',
+				title: 'showcase.printExport',
+				line: 'showcase.printExportLine',
 				target: { page: '/library' }
 			},
 			{

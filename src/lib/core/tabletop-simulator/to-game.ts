@@ -91,6 +91,7 @@ export function gameFromTable(
 		name: table.name,
 		version: 1,
 		sources: [],
+		...(images.size && { imported: true }),
 		...(about && { about }),
 		setup: {},
 		game: {

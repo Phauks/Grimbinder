@@ -280,8 +280,9 @@ export const showcase = {
 	'showcase.languages': 'Items in several languages',
 	'showcase.languagesLine':
 		'Translate something’s words side by side, and publish every language as one item.',
-	'showcase.tableExport': 'Download for Tabletop Simulator',
-	'showcase.tableExportLine': 'Download a game’s cards, tokens and night order as a table.',
+	'showcase.printExport': 'Print or export a game',
+	'showcase.printExportLine':
+		'Cards, tokens and rules for The Game Crafter, other printers, home or Tabletop Simulator.',
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
 		'Play a table you saved there, with its own buttons, or turn its cards into a game.',
