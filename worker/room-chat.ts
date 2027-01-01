@@ -30,6 +30,7 @@ import type {
 	VoiceClientMessage,
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
+import { stillFollowing, type Reader } from './room-follow.ts';
 import { sendText } from './room-sockets.ts';
 import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
 import {
@@ -44,8 +45,15 @@ import {
 /** Recent send times per speaker, per room: kept in memory only, like the room's other limits. */
 const paces = new WeakMap<DurableObjectState, Map<string, number[]>>();
 
+interface Sent {
+	/** Absent when it isn't theirs to change any more (a past Storyteller's). */
+	from?: string;
+	to: string[];
+	/** Whoever got it as the player they follow (room-follow.ts); it isn't theirs to change. */
+	followers?: string[];
+}
 /** Who sent and who got each recent line, per room, newest last: in memory only. */
-const lines = new WeakMap<DurableObjectState, Map<string, { from: string; to: string[] }>>();
+const lines = new WeakMap<DurableObjectState, Map<string, Sent>>();
 /** Edits, reactions and pins work on this many recent lines per room. */
 const LINES_KEPT = 500;
 
@@ -80,6 +88,8 @@ interface ChatPeople {
 	 * the sender, who isn't told.
 	 */
 	blocked?: boolean;
+	/** Who follows a player, and may read the sender. */
+	readers?: Reader[];
 }
 
 function paced(ctx: DurableObjectState, sender: string, now: number, kept = paces): boolean {
@@ -90,10 +100,10 @@ function paced(ctx: DurableObjectState, sender: string, now: number, kept = pace
 	return rate.allowed;
 }
 
-function remember(ctx: DurableObjectState, id: string, from: string, to: string[]): void {
-	const kept = lines.get(ctx) ?? new Map<string, { from: string; to: string[] }>();
+function remember(ctx: DurableObjectState, id: string, sent: Sent): void {
+	const kept = lines.get(ctx) ?? new Map<string, Sent>();
 	lines.set(ctx, kept);
-	kept.set(id, { from, to });
+	kept.set(id, sent);
 	if (kept.size > LINES_KEPT) kept.delete(kept.keys().next().value!);
 }
 
@@ -117,12 +127,13 @@ function tell(sockets: ChatSocket[], to: Iterable<string>, message: VoiceServerM
  * spectators' chat goes to the Storyteller and every spectator, never to a seat; a private
  * message only to its two people. Town's is for everyone in the room by its rules then, connected
  * or not, but those the Storyteller took out of the call (`removed`), and so are private ones in
- * a slow game, which keeps them. Returns the line, once it went.
+ * a slow game, which keeps them. Whoever follows a player who gets it gets it as theirs
+ * (room-follow.ts). Returns the line, once it went.
  */
 export function relayChat(
 	host: ChatHost,
 	voice: VoiceState | undefined,
-	{ room, roster, removed, account, blocked }: ChatPeople,
+	{ room, roster, removed, account, blocked, readers = [] }: ChatPeople,
 	sockets: ChatSocket[],
 	ws: WebSocket,
 	sender: string,
@@ -140,34 +151,34 @@ export function relayChat(
 	const { ctx } = host;
 	const refuse = (): undefined =>
 		void sendText(ws, JSON.stringify({ type: 'voice-error', reason } satisfies VoiceServerMessage));
-	const change = (to: string[], news: VoiceServerMessage): undefined =>
-		void tell(sockets, to, news);
+	const change = ({ to, followers = [] }: Sent, news: VoiceServerMessage): undefined =>
+		void tell(sockets, [...to, ...stillFollowing(room, followers, to)], news);
 	if (!voice) return refuse();
 	const now = Date.now();
 
 	if (message.type !== 'voice-chat') {
-		const line = lines.get(ctx)?.get(message.id) ?? keptLine(host, message.id);
+		const line: Sent | undefined = lines.get(ctx)?.get(message.id) ?? keptLine(host, message.id);
 		if (!line || !line.to.includes(sender)) return refuse();
 		if (message.type === 'voice-chat-edit') {
 			const text = cleanChatText(message.text);
 			if (line.from !== sender || !text || !paced(ctx, sender, now)) return refuse();
 			changeKeptLine(host, message.id, (all) => editLine(all, message.id, text, now));
-			return change(line.to, { type: 'voice-chat-edit', id: message.id, text, at: now });
+			return change(line, { type: 'voice-chat-edit', id: message.id, text, at: now });
 		}
 		if (!paced(ctx, sender, now)) return refuse();
 		if (message.type === 'voice-chat-delete') {
 			if (line.from !== sender || !keepsPrivateChat(room)) return refuse();
 			deleteKeptLine(host, message.id);
 			lines.get(ctx)?.delete(message.id);
-			return change(line.to, { type: 'voice-chat-delete', id: message.id });
+			return change(line, { type: 'voice-chat-delete', id: message.id });
 		}
 		if (message.type === 'voice-chat-pin') {
 			changeKeptLine(host, message.id, (all) => pinLine(all, message.id, message.on));
-			return change(line.to, { type: 'voice-chat-pin', id: message.id, on: message.on });
+			return change(line, { type: 'voice-chat-pin', id: message.id, on: message.on });
 		}
 		const { emoji, on } = message;
 		changeKeptLine(host, message.id, (all) => reactLine(all, message.id, sender, emoji, on));
-		return change(line.to, {
+		return change(line, {
 			type: 'voice-chat-react',
 			id: message.id,
 			from: sender,
@@ -200,9 +211,11 @@ export function relayChat(
 		...(privateTo && { to: privateTo }),
 		...(message.replyTo && { replyTo: message.replyTo })
 	};
-	remember(ctx, line.id, sender, to);
+	const followers = readers.filter((r) => to.includes(r.player)).map((r) => r.follower);
+	remember(ctx, line.id, { from: sender, to, ...(followers.length && { followers }) });
 	keepLine(host, room, line, to, account);
 	tell(sockets, to, { type: 'voice-chat', message: line });
+	tell(sockets, followers, { type: 'voice-chat-followed', lines: [line] });
 	return line;
 }
 

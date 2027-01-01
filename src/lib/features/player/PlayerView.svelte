@@ -67,6 +67,7 @@
 	import { finalGrimoire } from '#lib/features/room/final-grimoire.svelte.ts';
 	import PlayerRoom from './PlayerRoom.svelte';
 	import RateCard from '#lib/features/room/RateCard.svelte';
+	import FollowersCard from '#lib/features/room/FollowersCard.svelte';
 	import StandInCard from '#lib/features/room/StandInCard.svelte';
 	import {
 		gameKey,
@@ -667,7 +668,7 @@
 <!-- How was the game, once it ends (Trevor, 2026-12-23), and a slow game whose Storyteller is away. -->
 {#snippet notices()}{#if held.player}<RateCard player={held.player} /><StandInCard
 			player={held.player}
-		/>{/if}{/snippet}
+		/><FollowersCard player={held.player} />{/if}{/snippet}
 
 <!-- More's Session: a Local game's New game, and leaving the game, which asks first
      (LeaveGuard), as leaving from the drawer does. -->

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
+	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { Alignment } from '#lib/core/data/types.ts';
 	import type { PublicGameState } from '#lib/core/sync/public-projection.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
@@ -14,6 +15,7 @@
 	import PlayersDayStatus from '#lib/features/day/PlayersDayStatus.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { clock, timeLeft } from '#lib/features/room/time-left.svelte.ts';
 	import { gameOverText } from '#lib/features/room/game-over-text.ts';
 	import { playerStatus, type PlayerStatusFacts } from './player-status.ts';
@@ -51,6 +53,8 @@
 		 * (Trevor, 2026-11-12). None while it has no end, such as a seat just given.
 		 */
 		characterUntil?: number;
+		/** Whose character it is, for someone following that player (plan M235). */
+		characterOf?: PlayerName;
 		/**
 		 * Turns to where seats are picked, for a phone with a seat to pick, away from the Grim
 		 * tab (Trevor, 2026-11-16).
@@ -74,6 +78,7 @@
 		rate,
 		character,
 		characterUntil,
+		characterOf,
 		selectSeat,
 		presence,
 		mySeat,
@@ -100,6 +105,13 @@
 		})
 	);
 	const characterLeft = timeLeft(() => (status.kind === 'character' ? characterUntil : undefined));
+
+	const characterName = $derived.by(() => {
+		const time = characterLeft.ms === undefined ? undefined : clock(characterLeft.ms);
+		if (characterOf)
+			return time === undefined ? t('room.role.theirs') : t('room.role.theirsTime', { time });
+		return time === undefined ? t('room.role.open') : t('room.role.openTime', { time });
+	});
 
 	const shown = $derived(status.kind === 'phase');
 	const timer = $derived(phase ? dayTimers.parsePublicTimer(table?.timer) : undefined);
@@ -162,9 +174,8 @@
 				aria-haspopup="dialog"
 				data-testid="your-character"
 				onclick={character}
-				><Icon name="yourCharacter" />{characterLeft.ms === undefined
-					? t('room.role.open')
-					: t('room.role.openTime', { time: clock(characterLeft.ms) })}</button
+				><Icon name="yourCharacter" />{#if characterOf}<PlayerBadge name={characterOf} />
+				{/if}{characterName}</button
 			>{:else if status.kind === 'selectSeat'}<button
 				type="button"
 				class="cover named"

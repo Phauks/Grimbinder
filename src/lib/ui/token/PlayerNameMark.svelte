@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { countryFlagPath, isCountryFlag } from '#lib/core/profile/country-flags.ts';
 	import { nameFlags, type ShownFlags } from '#lib/core/profile/flags.ts';
+	import FollowedEye from '#lib/ui/icons/FollowedEye.svelte';
 	import SignalBars from '#lib/ui/icons/SignalBars.svelte';
 
 	/**
@@ -15,11 +16,13 @@
 		flags?: ShownFlags;
 		/** Their connection is slow in the call: signal bars before their name. */
 		slow?: boolean;
+		/** Someone watching follows them: an eye before their name (plan M235). */
+		followed?: boolean;
 		/** Their pronouns, small on a second line under the name (Trevor, 2026-12-31). */
 		pronouns?: string;
 	}
 
-	let { name, flags, slow = false, pronouns }: Props = $props();
+	let { name, flags, slow = false, followed = false, pronouns }: Props = $props();
 
 	const SIZE = 10;
 	/** One flag's width in the pill, and the room it takes with the gap before it. */
@@ -28,7 +31,10 @@
 	const shown = $derived(nameFlags(flags));
 	/** The slow connection's bars, and the room they take with the gap after them. */
 	const BARS = 8;
-	const lead = $derived(slow ? 11 : 0);
+	/** The follower's eye, before them, with its gap. */
+	const EYE = 9;
+	const eye = $derived(followed ? 11 : 0);
+	const lead = $derived(eye + (slow ? 11 : 0));
 	const extra = $derived(shown.length * FLAG_ROOM + lead);
 	/** The name's own part of the pill; the flags' part follows it. */
 	const width = $derived(Math.min(96 - extra, name.length * SIZE * 0.55 + 10));
@@ -43,7 +49,8 @@
 
 <svg class="player-name" viewBox="0 0 100 100" aria-hidden="true" data-testid="token-player-name">
 	<rect x={50 - pill / 2} y="90" width={pill} height={pronouns ? 24.5 : 14} rx={pronouns ? 8 : 7} />
-	{#if slow}<SignalBars slow x={left + 5} y={92.8} width={BARS} height={BARS} />{/if}
+	{#if followed}<FollowedEye x={left + 4} y={92.5} width={EYE} height={EYE} />{/if}
+	{#if slow}<SignalBars slow x={left + eye + 5} y={92.8} width={BARS} height={BARS} />{/if}
 	<text
 		x={left + lead + width / 2}
 		y="100.5"

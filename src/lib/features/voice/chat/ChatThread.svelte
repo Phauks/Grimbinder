@@ -51,10 +51,12 @@
 	import ChatComposer from './ChatComposer.svelte';
 	import ChatReport from './ChatReport.svelte';
 	import ChatHead, { type ChatBack } from './ChatHead.svelte';
+	import ChatEventRow from './ChatEventRow.svelte';
 	import ChatHistory from './ChatHistory.svelte';
 	import {
 		chatIcon,
 		chatTime,
+		followWords,
 		lineWords,
 		speakerName,
 		type ChatHost,
@@ -135,9 +137,12 @@
 	const nameOf = (id: string) => speakerName(call, id);
 	const colourOf = (id: string) => call.colours?.[id];
 	const people = $derived<Mentionable[]>(chat.people.map((id) => ({ id, name: nameOf(id) })));
+	/** Whose side it is read from: yours, or that of the player you follow. */
+	const reader = $derived(chat.readAs ?? call.you);
+	const readOnly = $derived(chat.readAs !== undefined);
 	/** Everyone a line here may mention, you too, so a mention of you is marked. */
 	const named = $derived<Mentionable[]>(
-		call.you ? [...people, { id: call.you, name: nameOf(call.you) }] : people
+		reader ? [...people, { id: reader, name: nameOf(reader) }] : people
 	);
 	const isBlocked = (line: ChatLine) => !!call.blocks?.people.has(line.from);
 	const byId = $derived(new Map(lines.map((line) => [line.id, line])));
@@ -314,7 +319,7 @@
 		editing = undefined;
 	}
 	function mine(line: ChatLine): Reaction[] {
-		return REACTIONS.filter((emoji) => !!call.you && line.reactions?.[emoji]?.includes(call.you));
+		return REACTIONS.filter((emoji) => !!reader && line.reactions?.[emoji]?.includes(reader));
 	}
 	function actions(line: ChatLine): void {
 		if (wide) {
@@ -419,7 +424,10 @@
 		{/if}
 		{#each visible as line, i (line.id)}
 			{#if line.event}
-				{@render kept?.event?.(line)}
+				{#if kept}{@render kept.event?.(line)}{:else}<ChatEventRow
+						words={followWords(call, line)}
+						at={line.at}
+					/>{/if}
 			{:else if line.report && call.desk?.judge}
 				{@const pictureReport = line.report}
 				<ChatReport
@@ -431,7 +439,8 @@
 			{:else}<ChatBubble
 					{line}
 					first={i === 0 || visible[i - 1].from !== line.from || !!visible[i - 1].event}
-					you={call.you}
+					you={reader}
+					{readOnly}
 					people={named}
 					{nameOf}
 					{colourOf}
@@ -499,13 +508,16 @@
 	{@const line = byId.get(actionsFor.id) ?? actionsFor}
 	<BottomSheet
 		bind:open={actionsOpen}
-		title={line.from === call.you
+		title={line.from === reader
 			? t('voice.chat.ownLine', { time: chatTime(line.at) })
 			: t('voice.chat.line', { name: nameOf(line.from), time: chatTime(line.at) })}
 		description={lineWords(line)}
 	>
 		<div class="actions" data-testid="chat-line-actions">
-			<ReactionRow mine={mine(line)} onPick={(emoji, on) => react(line, emoji, on)} />
+			{#if !readOnly}<ReactionRow
+					mine={mine(line)}
+					onPick={(emoji, on) => react(line, emoji, on)}
+				/>{/if}
 			{#if chat.canSend}
 				<Button icon="reply" align="start" onclick={() => reply(line)}
 					>{t('voice.chat.reply')}</Button
@@ -528,7 +540,7 @@
 				disabled={!chat.canSend}
 				onclick={() => pin(line)}>{t(line.pinned ? 'voice.chat.unpin' : 'voice.chat.pin')}</Button
 			>
-			{#if line.from === call.you && !line.card}
+			{#if line.from === reader && !line.card && !readOnly}
 				<Button icon="edit" align="start" onclick={() => edit(line)}>{t('voice.chat.edit')}</Button>
 			{/if}
 			<Button
@@ -537,7 +549,7 @@
 				disabled={!line.history?.length || line.covered}
 				onclick={() => history(line)}>{t('voice.chat.history')}</Button
 			>
-			{#if line.from !== call.you}
+			{#if line.from !== reader || readOnly}
 				<Button icon="report" align="start" onclick={() => report(line)}
 					>{t('reports.content')}</Button
 				>
