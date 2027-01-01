@@ -464,7 +464,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'api',
 				title: 'showcase.api',
 				line: 'showcase.apiLine',
-				target: { page: '/developers' }
+				target: { page: '/developer-api' }
 			},
 			{
 				// Discord, OBS Studio and the rest, each with its settings beside it (2026-12-31).

@@ -72,7 +72,7 @@
 
 <Page crumbs={[{ label: t('api-keys.account'), href: resolve('/account'), wayBack: true }]}>
 	{#snippet actions()}
-		<IconButton icon="api" label={t('developers.title')} href={resolve('/developers')} />
+		<IconButton icon="api" label={t('developers.title')} href={resolve('/developer-api')} />
 		{#if !account.admin}{@render newKey()}{/if}
 	{/snippet}
 	{#if account.status === 'signed-out'}<SignInNeeded reason={t('api-keys.signedOut')} />{/if}

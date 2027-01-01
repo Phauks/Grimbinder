@@ -8,15 +8,15 @@ import { goTo } from './shell.ts';
 
 test('the API page lists every call and shows one at a time', async ({ page }, testInfo) => {
 	await page.goto('/');
-	await goTo(page, 'App', 'Developers');
-	await expect(page).toHaveURL(/\/developers$/);
+	await goTo(page, 'App', 'Developer API');
+	await expect(page).toHaveURL(/\/developer-api$/);
 	const main = page.getByRole('main');
-	await expect(main.getByRole('heading', { level: 1 })).toHaveText('Developers');
+	await expect(main.getByRole('heading', { level: 1 })).toHaveText('Developer API');
 	const calls = main.getByTestId('api-calls');
-	await expect(calls.getByRole('link')).toHaveCount(43);
+	await expect(calls.getByRole('link')).toHaveCount(47);
 
 	await calls.getByRole('link', { name: 'Open public games' }).tap();
-	await expect(page).toHaveURL(/\/developers\/open-games$/);
+	await expect(page).toHaveURL(/\/developer-api\/open-games$/);
 	const call = main.getByTestId('api-call');
 	await expect(call).toContainText('/api/v1/open-games');
 	await expect(call).toContainText('No key');
@@ -36,7 +36,7 @@ test('the API page lists every call and shows one at a time', async ({ page }, t
 });
 
 test('publishing shows how to work out the checksum, and the guide downloads', async ({ page }) => {
-	await page.goto('/developers/publish');
+	await page.goto('/developer-api/publish');
 	const main = page.getByRole('main');
 	await expect(main.getByTestId('api-call')).toContainText('Workshop: Items, Write');
 	await expect(main.getByTestId('api-example')).toContainText('export async function checksum');
@@ -48,9 +48,31 @@ test('publishing shows how to work out the checksum, and the guide downloads', a
 	expect(download.suggestedFilename()).toBe('api-guide.md');
 });
 
+// Trevor, 2027-01-01, of a copy for AI agents: its address answers with words, not the app, also
+// where the app is installed and its service worker answers every other page.
+test.describe('with the app installed', { tag: '@data-check' }, () => {
+	test.use({ serviceWorkers: 'allow' });
+
+	test('the guide is plain text at its own address', async ({ page, request }) => {
+		// Storing the whole app offline takes 13 s on a CI runner.
+		test.slow();
+		const answer = await request.get('/developer-api/guide.txt');
+		expect(answer.headers()['content-type']).toContain('text/plain');
+		expect(await answer.text()).toContain('/api/v1/open-games');
+
+		await page.goto('/developer-api/sending-a-call');
+		await expect(page.getByTestId('api-intro')).toContainText('/developer-api/guide.txt');
+		await page.evaluate(() => navigator.serviceWorker.ready);
+		await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+		await page.goto('/developer-api/guide.txt');
+		await expect(page.locator('body')).toContainText('Creating API Keys');
+		await expect(page.getByRole('main')).toHaveCount(0);
+	});
+});
+
 test('a laptop shows the list, the call and its example side by side', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await page.goto('/developers');
+	await page.goto('/developer-api');
 	const main = page.getByRole('main');
 	const calls = main.getByTestId('api-calls');
 	await expect(calls.getByRole('link', { name: 'API Keys', exact: true })).toHaveAttribute(
@@ -69,7 +91,7 @@ test('a laptop shows the list, the call and its example side by side', async ({ 
 	await expect(main.getByTestId('api-call')).toBeVisible();
 	await expect(main.getByTestId('api-example')).toBeVisible();
 	// The list opens at the chosen call, even its last.
-	await page.goto('/developers/ai-statement');
+	await page.goto('/developer-api/ai-statement');
 	await expect(calls.getByRole('link', { name: 'Change the AI statement' })).toBeInViewport();
 });
 
@@ -77,7 +99,7 @@ test('a laptop shows the list, the call and its example side by side', async ({ 
 test('a small laptop keeps the list beside the call with the sidebar open', async ({ page }) => {
 	for (const width of [1280, 1024]) {
 		await page.setViewportSize({ width, height: 720 });
-		await page.goto('/developers/publish');
+		await page.goto('/developer-api/publish');
 		const main = page.getByRole('main');
 		await expect(page.getByRole('navigation', { name: 'Menu' })).toBeVisible();
 		await expect(main.getByTestId('api-calls')).toBeVisible();
@@ -98,16 +120,16 @@ test('a small laptop keeps the list beside the call with the sidebar open', asyn
 test('an admin sees the calls of an admin key last, and nobody else does', async ({
 	page
 }, testInfo) => {
-	await page.goto('/developers/admin-games');
+	await page.goto('/developer-api/admin-games');
 	const main = page.getByRole('main');
 	const calls = main.getByTestId('api-calls');
-	await expect(calls.getByRole('link')).toHaveCount(43);
+	await expect(calls.getByRole('link')).toHaveCount(47);
 	await expect(main).not.toContainText('Games open now');
 
 	await signIn(page, listedAdmin(testInfo, 27));
-	await goTo(page, 'App', 'Developers');
+	await goTo(page, 'App', 'Developer API');
 	await expect(calls.getByRole('heading', { name: 'Admin' })).toBeVisible();
-	await expect(calls.getByRole('link')).toHaveCount(50);
+	await expect(calls.getByRole('link')).toHaveCount(54);
 	await calls.getByRole('link', { name: 'Update feedback' }).tap();
 	const call = main.getByTestId('api-call');
 	await expect(call).toContainText('Admin: Feedback, Write');

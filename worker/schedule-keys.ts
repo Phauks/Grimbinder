@@ -1,7 +1,8 @@
 /**
- * `/api/scheduled/*` with an API key (Trevor, 2026-12-26: "API for scheduling"). It does what
- * its account may do in the app, under the same limits, and reads less (schedule-api.ts). A
- * refusal is a status with an `error`, as every other call's.
+ * `/api/scheduled/*` in the API (Trevor, 2026-12-26: "API for scheduling"). A key does what its
+ * account may do in the app, under the same limits, and reads less (schedule-api.ts); the public
+ * games need no key, as they need no account in the app. A refusal is a status with an `error`,
+ * as every other call's.
  */
 import type {
 	KeyedGame,
@@ -12,6 +13,7 @@ import {
 	draftWords,
 	MAX_POSTED_GAMES,
 	parseSchedulePath,
+	SCHEDULE_ANSWERS,
 	SCHEDULE_API,
 	SCHEDULE_GROUP_API,
 	SCHEDULE_PUBLIC_API,
@@ -21,7 +23,7 @@ import {
 } from '../src/lib/core/schedule/schedule.ts';
 import type { KeyScope } from '../src/lib/core/protocol/account/account-keys.ts';
 import { normaliseGroupCode } from '../src/lib/core/protocol/groups/groups-protocol.ts';
-import { keyRequester, readBody, requesterMay } from './account/routes.ts';
+import { isKeyRequest, keyRequester, readBody, requesterMay } from './account/routes.ts';
 import { friendGroup } from './friends/groups.ts';
 import { fail, json } from './friends/routes.ts';
 import {
@@ -55,12 +57,15 @@ const REFUSED: Record<Refusal, readonly [status: number, error: string]> = {
 const POSTED = 'scheduled.posted:read';
 const GOING = 'scheduled.going:read';
 
-function keyRole(record: GameRecord, account: string): ScheduleRole {
+function keyRole(record: GameRecord, account: string | undefined): ScheduleRole {
 	const role = roleOf(record, account);
-	return role === 'declined' ? 'not' : role;
+	return role === 'declined' || role === 'signed-out' ? 'not' : role;
 }
 
-function game({ id, record }: { id: string; record: GameRecord }, account: string): KeyedGame {
+function game(
+	{ id, record }: { id: string; record: GameRecord },
+	account: string | undefined
+): KeyedGame {
 	return {
 		id,
 		name: record.draft.name,
@@ -100,7 +105,7 @@ function page(full: ScheduleView, row: KeyedGame, codes: boolean): KeyedGamePage
 	};
 }
 
-/** Handles `/api/scheduled` and below for a request with a key; undefined for any other path. */
+/** Handles `/api/scheduled` and below for the API; undefined for any other path. */
 export async function handleKeySchedule(
 	request: Request,
 	env: ScheduleEnv,
@@ -113,21 +118,30 @@ export async function handleKeySchedule(
 	const requester = (await keyRequester(request, env))?.requester;
 	const may = (need: KeyScope) => requester !== undefined && requesterMay(requester, need);
 	const refuse = () => fail(401, 'This key isn’t valid, or can’t do this with scheduled games.');
+	const reads = may(POSTED) || may(GOING);
+	const games = async (
+		key: string,
+		reader: string | undefined,
+		shown: (row: KeyedGame) => boolean = () => true
+	) =>
+		json({
+			games: (await listed(env, key)).map((each) => game(each, reader)).filter(shown)
+		} satisfies KeyedGames);
+	if (path === SCHEDULE_PUBLIC_API && request.method === 'GET' && !isKeyRequest(request)) {
+		return games(PUBLIC_LIST, undefined);
+	}
 	if (!requester) return refuse();
 	const account = requester.userId;
-	const reads = may(POSTED) || may(GOING);
-	const games = async (key: string, shown: (row: KeyedGame) => boolean = () => true) =>
-		json({
-			games: (await listed(env, key)).map((each) => game(each, account)).filter(shown)
-		} satisfies KeyedGames);
 	const target = parseSchedulePath(path);
 
 	if (request.method === 'GET') {
+		// The account's own part in each only for a key that reads scheduled games.
+		if (path === SCHEDULE_PUBLIC_API) return games(PUBLIC_LIST, reads ? account : undefined);
 		if (!reads) return refuse();
-		if (path === SCHEDULE_PUBLIC_API) return games(PUBLIC_LIST);
 		if (path === SCHEDULE_API) {
 			return games(
 				accountList(account),
+				account,
 				({ mine, role }) => (mine && may(POSTED)) || (role !== 'not' && may(GOING))
 			);
 		}
@@ -145,13 +159,16 @@ export async function handleKeySchedule(
 		if (!reads) return refuse();
 		const code = normaliseGroupCode(body?.code);
 		if (!code || !(await friendGroup(env, code).isMember(account))) return fail(404, 'Not found');
-		return games(groupList(code));
+		return games(groupList(code), account);
 	}
-	const going = target?.action === 'going';
+	const going = target?.action === 'going' || target?.action === 'answer';
 	const posts = path === SCHEDULE_API || target?.action === 'edit' || target?.action === 'cancel';
 	// Hosting, opening the room, being here and reminders stay with a signed-in person.
 	if (!going && !posts) return fail(403, 'An API key can’t do this.');
 	if (!may(going ? 'scheduled.going:write' : 'scheduled.posted:write')) return refuse();
+	if (target?.action === 'answer' && !SCHEDULE_ANSWERS.some((each) => each === body?.answer)) {
+		return fail(400, `The answer is ${SCHEDULE_ANSWERS.join(' or ')}.`);
+	}
 	// A co-host changes a game signed in: a key changes only its account's own.
 	if (target?.action === 'edit') {
 		const before = await scheduledGame(env, target.id)?.get(Date.now());

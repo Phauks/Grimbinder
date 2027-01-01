@@ -1,6 +1,6 @@
 /** The API page (features/developers). What it says of each call is `core/api-guide/`. */
 export const developers = {
-	'developers.title': 'Developers',
+	'developers.title': 'Developer API',
 	'developers.apiName': 'API',
 	'developers.version': 'Version {version}',
 	'developers.versionNote':
@@ -44,8 +44,10 @@ export const developers = {
 		'Put your key in this header. Never put it in an address, where it can end up in logs.',
 	'developers.sending.from': 'Where to call from',
 	'developers.sending.fromText':
-		'Call from a script, an app or a server. Another site’s page can only ask for open public games.',
+		'Call from a script, an app or a server. Another site’s page can only make calls under No key needed.',
 	'developers.sending.answerText': 'Answers are JSON unless a call says otherwise.',
+	'developers.sending.agents': 'For AI agents',
+	'developers.sending.agentsText': 'This whole guide, as plain text.',
 	'developers.errors': 'Error Codes',
 	'developers.errors.text': 'A refused call answers with one of these, and its error says why.',
 	'developers.limits': 'Limits',

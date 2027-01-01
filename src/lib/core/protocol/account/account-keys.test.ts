@@ -91,12 +91,11 @@ describe('account keys', () => {
 			'history.games:read',
 			'history.feedback:read'
 		]);
-		// Every Library kind and pictures; favourites stay with a session.
+		// Every Library kind and pictures, and favourites (Trevor, 2027-01-01).
 		expect(GRANTABLE_SCOPES).toContain('library.items:write');
 		expect(GRANTABLE_SCOPES).toContain('library.pictures:read');
 		expect(GRANTABLE_SCOPES).toContain('workshop.favourites:read');
-		expect(GRANTABLE_SCOPES).not.toContain('workshop.favourites:write');
-		expect(readScopes(['workshop.favourites:write'])).toBeUndefined();
+		expect(GRANTABLE_SCOPES).toContain('workshop.favourites:write');
 	});
 
 	it('makes an admin key of admin permissions alone, for 90 days at most', () => {

@@ -17,14 +17,20 @@ Apps, scripts and AI agents use an account through an API key, made on Account â
 
 ## Calls
 
-The API page (`/developers`, in the App menu) lists every call with its fields and an example. What
+The API page (`/developer-api`, in the App menu) lists every call with its fields and an example. What
 it says is data in `src/lib/core/api-guide/`: a call opened to keys gets its entry there, and
 `worker/api-guide.test.ts` sends each example to the server with only the permission it names.
+The whole guide is also plain text at `/developer-api/guide.txt`, written by the build, for AI agents
+and scripts that don't run the app.
 
 Scripts use the versioned addresses, `/api/v1/â€¦` (`worker/api-version.ts`), which serve those calls
 and no others, 60 a minute from one address. The app's own addresses, without the version, also
 take a key, but may change with any deploy. `src/lib/core/api-guide/version.ts` says what a version
 promises.
+
+The calls that need no key answer a page on any other site; the rest don't, so keys stay out of web
+pages. A call may take a key without needing one: the public scheduled games add the account's own
+part in each.
 
 A key reads less than its account sees where other people are named: scheduled games have
 usernames on a game's own page alone, without account ids, the room's code or who is online

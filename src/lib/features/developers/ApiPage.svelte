@@ -87,7 +87,7 @@
 			<div class="one">
 				<BackButton
 					label={t('developers.allCalls')}
-					onclick={() => void goto(resolve('/developers'))}
+					onclick={() => void goto(resolve('/developer-api'))}
 				/>
 				{@render details()}
 				{@render example()}

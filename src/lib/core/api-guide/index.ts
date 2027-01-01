@@ -13,7 +13,7 @@ import {
 	LIBRARY_READ_CALL,
 	LIBRARY_WRITE_CALL
 } from './library.ts';
-import { KEY_CALL, OPEN_GAMES_CALL } from './open.ts';
+import { KEY_CALL, NEWS_CALL, NEWS_FILE_CALL, OPEN_GAMES_CALL } from './open.ts';
 import {
 	PROFILE_READ_CALL,
 	PROFILE_WRITE_CALL,
@@ -21,6 +21,7 @@ import {
 	SETTINGS_WRITE_CALL
 } from './profile.ts';
 import {
+	ANSWER_GAME_CALL,
 	CANCEL_GAME_CALL,
 	CHANGE_GAME_CALL,
 	GOING_CALL,
@@ -33,6 +34,7 @@ import {
 } from './scheduled.ts';
 import {
 	AI_CALL,
+	FAVOURITE_CALL,
 	FILE_CALL,
 	ITEM_CALL,
 	LIST_CALL,
@@ -47,19 +49,31 @@ import {
 
 /** What everyone sees. */
 export const API_CALLS: readonly ApiCallGroup[] = [
-	{ id: 'open', calls: [OPEN_GAMES_CALL, LIST_CALL, ITEM_CALL, FILE_CALL, PICTURE_CALL] },
+	{
+		id: 'open',
+		calls: [
+			OPEN_GAMES_CALL,
+			PUBLIC_SCHEDULE_CALL,
+			LIST_CALL,
+			ITEM_CALL,
+			FILE_CALL,
+			PICTURE_CALL,
+			NEWS_CALL,
+			NEWS_FILE_CALL
+		]
+	},
 	{ id: 'key', calls: [KEY_CALL] },
 	{
 		id: 'scheduled',
 		calls: [
 			YOUR_GAMES_CALL,
-			PUBLIC_SCHEDULE_CALL,
 			GROUP_SCHEDULE_CALL,
 			SCHEDULED_CALL,
 			SCHEDULE_CALL,
 			CHANGE_GAME_CALL,
 			CANCEL_GAME_CALL,
-			GOING_CALL
+			GOING_CALL,
+			ANSWER_GAME_CALL
 		]
 	},
 	{
@@ -77,7 +91,16 @@ export const API_CALLS: readonly ApiCallGroup[] = [
 	},
 	{
 		id: 'workshop',
-		calls: [MINE_CALL, NUMBERS_CALL, PUBLISH_CALL, VERSION_CALL, RELEASE_CALL, SHARE_CALL, AI_CALL]
+		calls: [
+			MINE_CALL,
+			NUMBERS_CALL,
+			PUBLISH_CALL,
+			VERSION_CALL,
+			RELEASE_CALL,
+			SHARE_CALL,
+			AI_CALL,
+			FAVOURITE_CALL
+		]
 	}
 ];
 

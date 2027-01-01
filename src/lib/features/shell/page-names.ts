@@ -65,7 +65,7 @@ export const PAGE_NAMES = {
 	'/contribute': 'contribute.title',
 	'/downloads': 'shell.navDownloads',
 	'/downloads/older-versions': 'downloads.older',
-	'/developers': 'developers.title',
+	'/developer-api': 'developers.title',
 	'/changelog': 'shell.changelog',
 	'/roadmap': 'shell.roadmap',
 	'/credits': 'shell.credits',

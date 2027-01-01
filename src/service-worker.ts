@@ -15,6 +15,7 @@ import {
 	ACCOUNT_CHANNEL,
 	type DeviceAccounts
 } from '#lib/core/protocol/account/account-protocol.ts';
+import { API_GUIDE_TEXT } from '#lib/core/api-guide/version.ts';
 import { BRAND } from '#lib/core/brand.ts';
 import { assets, immutable } from '$app/manifest';
 import { self as sw } from '$app/service-worker';
@@ -622,6 +623,9 @@ sw.addEventListener('fetch', (event) => {
 		event.respondWith(Response.json({ version }, { headers: { 'Cache-Control': 'no-store' } }));
 		return;
 	}
+
+	// A file with an address among the app's pages.
+	if (url.pathname === API_GUIDE_TEXT) return;
 
 	event.respondWith(
 		(async () => {
