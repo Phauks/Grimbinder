@@ -3,8 +3,13 @@
 	import LogoArt from './LogoArt.svelte';
 	import type { ComponentProps } from 'svelte';
 
-	/** What the logo's coming on screen means, and whether it is night, for its moons (LogoArt). */
-	let { moment, night }: Pick<ComponentProps<typeof LogoArt>, 'moment' | 'night'> = $props();
+	/** What the logo's coming on screen means, whether it is night, and whether its moons can be
+	 * pressed (LogoArt). */
+	let {
+		moment,
+		night,
+		pressable
+	}: Pick<ComponentProps<typeof LogoArt>, 'moment' | 'night' | 'pressable'> = $props();
 </script>
 
 <!-- The app's name as its logo, the same wherever it appears: the head of the menu, Home, About,
@@ -13,7 +18,7 @@
      doesn't say is written out instead. -->
 {#if BRAND.logoSays === APP_NAME}
 	<span class="logo">
-		<LogoArt {moment} {night} />
+		<LogoArt {moment} {night} {pressable} />
 		<span class="visually-hidden">{APP_NAME}</span>
 	</span>
 {:else}

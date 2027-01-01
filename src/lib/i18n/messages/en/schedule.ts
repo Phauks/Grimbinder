@@ -40,6 +40,11 @@ export const schedule = {
 	// A game's page.
 	'schedule.going': 'Going',
 	'schedule.imGoing': "I'm going",
+	// Who sees its place and its people.
+	'schedule.placeGoing': 'Shown to people going',
+	'schedule.placePicked': 'Shown to people the poster picks',
+	'schedule.peopleGoing': 'Shown once you’re going',
+	'schedule.seesPlace': 'Sees the place',
 	// A full game's waiting list, the reminder and the calendar (plan M171).
 	'schedule.waitingList': 'Waiting list',
 	'schedule.waiting': 'Waiting',

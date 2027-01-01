@@ -33,7 +33,8 @@ import {
 	type GameId
 } from '#lib/core/model/index.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
-import { endedGames, rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
+import { rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
+import { endedGames } from '#lib/features/board/game-progress.ts';
 import { shownCharacters } from '#lib/features/scripts/shown-script.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { allowedOffScriptIn, duplicatesAllowedIn } from '#lib/features/modes/game-mode.ts';

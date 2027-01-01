@@ -28,6 +28,7 @@ import { handlePromos, type PromoEnv } from './promo/routes.ts';
 import { handleAdminSurveys } from './surveys/admin.ts';
 import { handleSurveys, type SurveyEnv } from './surveys/routes.ts';
 import { handleNews } from './news/routes.ts';
+import { handleEvents } from './events/routes.ts';
 import { handleTablePicture } from './table-pictures.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleDrafts } from './drafts/routes.ts';
@@ -176,6 +177,8 @@ async function route(
 	if (surveys) return surveys;
 	const news = await handleNews(request, env, url);
 	if (news) return news;
+	const events = await handleEvents(request, env, url);
+	if (events) return events;
 	const load = await handleLoad(request, env, url);
 	if (load) return load;
 	const callDays = await handleCallDays(request, env, url);

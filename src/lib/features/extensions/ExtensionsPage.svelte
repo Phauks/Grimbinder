@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { DISCORD_BOT_OPEN } from '#lib/core/discord/open.ts';
+	import { TWITCH_OPEN } from '#lib/core/twitch/open.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import DiscordBot from '#lib/features/discord/DiscordBot.svelte';
+	import Twitch from '#lib/features/twitch/Twitch.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ListAndPane from '#lib/ui/layout/ListAndPane.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -21,12 +23,18 @@
 	let { chosen }: { chosen?: Extension['id'] } = $props();
 
 	let wide = $state(false);
-	const extensions = $derived(extensionsFor({ discord: DISCORD_BOT_OPEN || account.admin }));
+	const extensions = $derived(
+		extensionsFor({
+			discord: DISCORD_BOT_OPEN || account.admin,
+			twitch: TWITCH_OPEN || account.admin
+		})
+	);
 	// Beside the list there is always one open: the first, until another is chosen.
 	const open = $derived(chosen ?? (wide ? extensions[0].id : undefined));
 
 	const PANES = {
 		discord: DiscordBot,
+		twitch: Twitch,
 		obs: ObsStudio,
 		tabletop: TabletopSimulator,
 		own: OwnApp

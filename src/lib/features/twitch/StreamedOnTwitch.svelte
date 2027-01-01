@@ -1,0 +1,176 @@
+<script lang="ts" module>
+	import { ChatTally } from '#lib/core/twitch/chat-guesses.ts';
+
+	/** The game this device streams, which goes on from one of its screens to the next. */
+	interface Streamed {
+		room: string;
+		tally: ChatTally;
+		/** When !script was last answered. */
+		answered: number;
+		/** A prediction was opened, or tried: once a game. */
+		predicted: boolean;
+		last?: StreamGame;
+	}
+	let streamed: Streamed | undefined;
+</script>
+
+<script lang="ts">
+	import { onMount, untrack } from 'svelte';
+	import type { StreamGame } from '#lib/core/stream/stream-protocol.ts';
+	import { chatCommand, namedSeat, topGuesses } from '#lib/core/twitch/chat-guesses.ts';
+	import { momentsBetween, type GameMoment } from '#lib/core/twitch/moments.ts';
+	import { guessQuestion } from '#lib/core/rules/spectator-guesses.ts';
+	import {
+		alignmentLabel,
+		gameRuleset,
+		winningTeamIds
+	} from '#lib/features/reference/game-words.svelte.ts';
+	import { guessTitle } from '#lib/features/reference/guess-title.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
+	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { ChatReader } from './chat-reader.ts';
+	import { prediction } from './prediction.ts';
+	import { scriptAnswer } from './script-answer.ts';
+	import { markMoment, sayInChat, twitch } from './twitch-account.svelte.ts';
+
+	/**
+	 * A streamed game and the streamer's Twitch channel (plan M227), nothing on this screen. Their
+	 * own device does it all: it counts who chat thinks is evil and sends the room only the totals,
+	 * answers !script, opens and settles the prediction, and marks the game's moments.
+	 */
+	let { call }: { call: VoiceCall } = $props();
+
+	/** The page moves at most this often, and the room is told no more. */
+	const TELL_MS = 3000;
+	/** `!script` is answered once in this long, however many ask. */
+	const ANSWER_MS = 30_000;
+	/** How many of chat's guesses the line after the game names. */
+	const NAMED = 3;
+	const CHECK_MS = 10 * 60 * 1000;
+
+	const live = $derived(call.stream?.live);
+	const mine = $derived(!!live && live.by === call.you);
+	const over = $derived(call.stream?.over);
+	const choices = $derived(twitch.choices);
+	const game = $derived(mine ? call.streamGame : undefined);
+	/** None for a game where nobody hides. */
+	const question = $derived(game && guessQuestion(gameRuleset(), game.seats.length));
+	const title = $derived(question && guessTitle(question.team));
+	const guessing = $derived(choices.guesses && !!title);
+	const reading = $derived(guessing || (mine && choices.script));
+
+	const failed = (error: unknown) => console.warn('twitch', error);
+	const nameOf = ({ name, number }: StreamGame['seats'][number]) =>
+		name ?? t('stream.page.player', { number });
+
+	function current(): Streamed {
+		const room = call.code ?? '';
+		if (streamed?.room !== room)
+			streamed = { room, tally: new ChatTally(), answered: 0, predicted: prediction.runs(room) };
+		return streamed;
+	}
+
+	let changes = $state(0);
+	function heard(viewer: string, text: string): void {
+		const command = chatCommand(text);
+		if (!command) return;
+		const now = current();
+		if (command.kind === 'guess') {
+			const seatId = guessing && namedSeat(command.who, game?.seats ?? []);
+			if (seatId && now.tally.guess(viewer, seatId)) changes++;
+		} else if (choices.script && game && Date.now() - now.answered >= ANSWER_MS) {
+			now.answered = Date.now();
+			scriptAnswer(game)
+				.then((answer) => (answer ? sayInChat(answer) : undefined))
+				.catch(failed);
+		}
+	}
+	$effect(() => {
+		if (!reading) return;
+		const reader = new ChatReader((viewer, text) => heard(viewer, text));
+		return () => reader.stop();
+	});
+
+	/** Tells the room the totals: a new link has none, so it is told at once. */
+	function tell(): void {
+		if (!guessing || !title) return;
+		const { tally } = current();
+		call.streamOwn({
+			type: 'stream-chat',
+			chat: { when: choices.when, title, ...tally.totals() }
+		});
+	}
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		void live?.at;
+		void choices.when;
+		if (guessing) untrack(tell);
+		// Turned off, not only another screen of the same game.
+		else if (mine && !choices.guesses) call.streamOwn({ type: 'stream-chat', chat: null });
+	});
+	$effect(() => {
+		if (!changes || !guessing || timer) return;
+		timer = setTimeout(() => {
+			timer = undefined;
+			tell();
+		}, TELL_MS);
+	});
+
+	function wordsOf(moment: GameMoment): string {
+		if (moment.kind === 'phase') return phaseText(moment.now);
+		return t(`twitch.mark.${moment.kind}`, { name: nameOf(moment.seat) });
+	}
+	/** Each change of the game: its moments marked, and the prediction opened on its first day. */
+	$effect(() => {
+		const next = game;
+		if (!next) return;
+		untrack(() => {
+			const now = current();
+			const moments = momentsBetween(now.last, next);
+			now.last = next;
+			if (choices.marks && moments.length)
+				markMoment(intl.list(moments.map(wordsOf))).catch(failed);
+		});
+	});
+	$effect(() => {
+		if (!choices.predict || game?.now?.kind !== 'day') return;
+		untrack(() => {
+			const now = current();
+			const teams = winningTeamIds().map((id) => ({ id, name: alignmentLabel(id) }));
+			if (now.predicted || teams.length < 2) return;
+			now.predicted = true;
+			prediction.open(now.room, t('twitch.predict.title'), teams).catch(failed);
+		});
+	});
+
+	/** After the game, for a streamer who kept the guesses until then. */
+	function guessesLine({ tally, last }: Streamed): string | undefined {
+		const names = topGuesses(tally.totals(), NAMED).flatMap(({ seatId, share }) => {
+			const seat = last?.seats.find((s) => s.seatId === seatId);
+			return seat ? [t('twitch.said.one', { name: nameOf(seat), share })] : [];
+		});
+		return names.length ? t('twitch.said', { names: intl.list(names) }) : undefined;
+	}
+	/** The prediction settles even when the stream was ended before the game. */
+	$effect(() => {
+		if (!over) return;
+		untrack(() => {
+			prediction.settle(call.code ?? '', over.winner).catch(failed);
+			const now = streamed;
+			streamed = undefined;
+			if (now?.room !== call.code || !now) return;
+			const line = choices.guesses && choices.when === 'end' && guessesLine(now);
+			if (line) sayInChat(line).catch(failed);
+			if (choices.marks && now.last) markMoment(t('twitch.mark.over')).catch(failed);
+		});
+	});
+
+	onMount(() => {
+		const check = setInterval(() => twitch.check().catch(failed), CHECK_MS);
+		return () => {
+			clearInterval(check);
+			clearTimeout(timer);
+		};
+	});
+</script>

@@ -323,3 +323,21 @@ test('a slow answer opens the app, and a build found later never covers it @data
 	await expect(page.getByTestId('update-banner')).toBeVisible();
 	await expect(screenOf(page)).toHaveCount(0);
 });
+
+test('the update screen keeps the loading town and logo, its panel under the logo', async ({
+	page
+}) => {
+	await fakeUpdates(page, { found: true });
+	await page.goto('/');
+	const screen = screenOf(page);
+	await expect(screen).toBeVisible();
+	const logo = page.locator('#boot-loading > svg');
+	await expect(logo).toBeVisible();
+	const [above, panel] = await Promise.all([
+		logo.boundingBox(),
+		screen.locator('.column').boundingBox()
+	]);
+	expect(above!.y + above!.height).toBeLessThan(panel!.y);
+	await screen.getByRole('button', { name: 'Open now, update later' }).tap();
+	await expect(logo).toBeHidden();
+});

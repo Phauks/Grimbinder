@@ -191,6 +191,17 @@
 			the Workshop straight away, and its files within 30 days.
 		</li>
 		<li>
+			Events you suggest for the Events page: the name, words, dates, venue, city, price, age rule,
+			website, links and pictures. While one waits, admins see it with your username, and nobody
+			else does. If we add it, everyone can see it, signed in or not. We then stop keeping who
+			suggested it, so it stays if you delete your account. If we don't add it, we delete it. Either
+			way your account keeps a notice that says so until you close it. One that waits is deleted
+			after 90 days, or when the event is over, or with your account. Events and their pictures are
+			deleted within a week of the event ending. The app doesn't ask or keep who is going. To have
+			an event changed or taken down, report it or write to <SupportEmail />, with or without an
+			account.
+		</li>
+		<li>
 			When people work on a Workshop item together, its unpublished draft is kept on our server.
 			Everyone who works on the item, its author's team included, sees the draft and each other's
 			changes as they are typed. While you have it open, they also see your username, your name's

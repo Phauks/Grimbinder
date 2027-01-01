@@ -1,7 +1,8 @@
 /**
  * `/api/scheduled/*` (plan M117, src/lib/core/schedule/schedule.ts). Anyone may open a game's
  * page by its id, which is unguessable, so its link is how it is shared; everything else needs
- * an account. Posting into a group needs its membership, and a group's list is only for its
+ * an account. Who is going is for those going, waiting or in a group it shows in, and the place
+ * for those going, or those of them its poster picks (`seesPlace`). Posting into a group needs its membership, and a group's list is only for its
  * members. Group codes travel in request bodies only, never a URL (groups.ts).
  */
 import {
@@ -37,7 +38,7 @@ import { tellDiscord } from './discord/group-posts.ts';
 import { pushNotice, pushOpen } from './schedule-push.ts';
 import { ringFor } from './schedule-ringer.ts';
 import { remote } from './shared-data.ts';
-import type { GameRecord, ScheduledGame, ScheduleList } from './schedule.ts';
+import { picksPlace, type GameRecord, type ScheduledGame, type ScheduleList } from './schedule.ts';
 import { refuseWords } from './stopped-words.ts';
 
 export type ScheduleEnv = FriendsEnv;
@@ -157,6 +158,32 @@ export async function groupSchedule(
 const groupsIn = (visibility: readonly string[]) =>
 	visibility.filter((entry) => entry !== PUBLIC_VISIBILITY);
 
+/**
+ * Whether `viewer` is told the place: its poster always is, and everyone going, unless the game
+ * is or was public. Anyone may say they're going to one of those, or host it, so there the
+ * poster picks. A cancelled game no longer needs it.
+ */
+function seesPlace(record: GameRecord, viewer: string | undefined): boolean {
+	if (!viewer) return false;
+	if (viewer === record.poster) return true;
+	if (record.cancelled !== undefined || !record.people.some((p) => p.id === viewer)) return false;
+	return !picksPlace(record) || record.shown?.includes(viewer) === true;
+}
+
+/** Whether `viewer` is told who is going: its poster, those going or waiting, and its groups. */
+async function seesPeople(
+	env: Env,
+	record: GameRecord,
+	viewer: string | undefined
+): Promise<boolean> {
+	if (!viewer) return false;
+	if (viewer === record.poster || roleOf(record, viewer) !== 'not') return true;
+	const member = await Promise.all(
+		groupsIn(record.draft.visibility).map((code) => friendGroup(env, code).isMember(viewer))
+	);
+	return member.includes(true);
+}
+
 export async function view(
 	env: Env,
 	id: string,
@@ -164,19 +191,28 @@ export async function view(
 	viewer: string | undefined
 ): Promise<ScheduleView> {
 	const now = Date.now();
+	const named = await seesPeople(env, record, viewer);
+	const mine = viewer === record.poster && record.cancelled === undefined;
+	const picks = mine && picksPlace(record);
 	const people = (
 		await Promise.all(
-			record.people.map(async (p) => {
+			(named ? record.people : []).map(async (p) => {
 				const found = await account(env, p.id);
-				return found && { ...found, here: isHere(p.seen ?? undefined, record.draft.at, now) };
+				return (
+					found && {
+						...found,
+						here: isHere(p.seen ?? undefined, record.draft.at, now),
+						...(picks && record.shown?.includes(p.id) ? { seesPlace: true as const } : {})
+					}
+				);
 			})
 		)
 	).filter((p) => p !== undefined);
-	const host = (record.host && people.find((p) => p.id === record.host)) || null;
-	const mine = viewer === record.poster && record.cancelled === undefined;
-	const waiting = (await Promise.all((record.waiting ?? []).map((id) => account(env, id)))).filter(
-		(p) => p !== undefined
-	);
+	const host = record.host ? ((await account(env, record.host)) ?? null) : null;
+	const waiting = (
+		await Promise.all((named ? (record.waiting ?? []) : []).map((id) => account(env, id)))
+	).filter((p) => p !== undefined);
+	const told = seesPlace(record, viewer);
 	const waitingPlace = waiting.findIndex((p) => p.id === viewer) + 1;
 	const groups = (
 		await Promise.all(
@@ -195,25 +231,25 @@ export async function view(
 		icon: null
 	};
 	return {
-		...summary(
-			id,
-			record,
-			host && { id: host.id, username: host.username, icon: host.icon },
-			viewer
-		),
+		...summary(id, record, host, viewer),
 		about: record.draft.about,
 		// Kept before the tags changed (2026-12-23): tags this build doesn't know read as none.
 		tags: knownTags(record.draft.tags),
 		players: record.draft.players ?? 'everyone',
 		repeats: record.draft.repeats,
 		location: record.draft.location,
-		place: record.draft.place,
+		place: told ? record.draft.place : '',
+		...(record.draft.place && !told && record.cancelled === undefined
+			? { placeHidden: true as const }
+			: {}),
+		...(picksPlace(record) ? { picksPlace: true as const } : {}),
 		public: record.draft.visibility.includes(PUBLIC_VISIBILITY),
 		groups,
 		postedBy,
 		mine,
 		people,
 		waiting,
+		...(named ? {} : { peopleHidden: true as const }),
 		...(waitingPlace ? { waitingPlace } : {}),
 		...(record.room && (role === 'host' || role === 'going') ? { room: record.room } : {})
 	};
@@ -395,6 +431,14 @@ export async function act(
 			}
 			await ringFor(env, id);
 			return json({ ok: true, id } satisfies ScheduleChange);
+		}
+		case 'place': {
+			const shown =
+				typeof body?.account === 'string' &&
+				(await stub.showPlace(accountId, body.account, body.on === true, now));
+			return json(
+				(shown ? { ok: true, id } : { ok: false, reason: 'not-found' }) satisfies ScheduleChange
+			);
 		}
 		case 'here':
 			await stub.here(accountId, now);

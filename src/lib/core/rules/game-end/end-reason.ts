@@ -12,32 +12,12 @@ import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { aliveForEnd, aliveNonTravellers, carrying } from './game-end-helpers.ts';
 import { gameEnds, type GameEnd, type GameEndOptions } from './game-end.ts';
 import { linkedTeams, teamPlayedFor } from './linked-team.ts';
+import { endReasonCharacter, type EndReason } from './saved-end-reason.ts';
 import { isExecution } from '#lib/core/rules/abilities/death-causes.ts';
 import { wakesOtherNights } from '#lib/core/rules/night/type-step.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
-/** `demon-dead` is the Demon's execution (saved under its first name, so old games still read). */
-export type EndReason = 'demon-dead' | 'two-alive' | `character:${CharacterId}` | 'other';
-
 const characterReason = (id: CharacterId): EndReason => `character:${id}`;
-
-/** The character an end reason names, if any. */
-export function endReasonCharacter(reason: EndReason | undefined): CharacterId | undefined {
-	return reason?.startsWith('character:') ? reason.slice('character:'.length) : undefined;
-}
-
-/** A reason other than the usual ends and the Storyteller's call. */
-export const isAlternateEnd = (reason: EndReason | undefined): boolean =>
-	endReasonCharacter(reason) !== undefined;
-
-/** Reads a saved reason, dropping anything this build doesn't know. */
-export function parseEndReason(value: unknown): EndReason | undefined {
-	if (value === 'demon-dead' || value === 'two-alive' || value === 'other') return value;
-	if (typeof value === 'string' && value.startsWith('character:') && value.length > 10) {
-		return value as EndReason;
-	}
-	return undefined;
-}
 
 /**
  * Whether this character's ability can kill the Demon, ending the game: its death cause can

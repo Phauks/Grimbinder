@@ -117,6 +117,14 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			target: { page: '/groups' }
 		},
 		{
+			// Conventions and other events people run (plan M229; Trevor, 2026-12-31).
+			id: 'events',
+			icon: 'events',
+			title: 'showcase.events',
+			line: 'showcase.eventsLine',
+			target: { page: '/events' }
+		},
+		{
 			// A group's chat in channels, sorted under headings, on its own screen (plan M215).
 			id: 'group-channels',
 			icon: 'asksNumber',

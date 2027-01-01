@@ -43,7 +43,6 @@
 	import ItemNeeds from './ItemNeeds.svelte';
 	import EnterCodeDialog from './EnterCodeDialog.svelte';
 	import ItemCredits from './ItemCredits.svelte';
-	import ItemGallery from './ItemGallery.svelte';
 	import ItemReviews from './ItemReviews.svelte';
 	import ItemWaiting from './ItemWaiting.svelte';
 	import ItemWindows from './ItemWindows.svelte';
@@ -53,6 +52,8 @@
 	import VersionList from './VersionList.svelte';
 	import CompareDialog from './CompareDialog.svelte';
 	import { codeInHash } from './beta-link.ts';
+	import { pictureCredits } from './picture-credits.ts';
+	import PictureGallery from './PictureGallery.svelte';
 	import PictureHosts from './PictureHosts.svelte';
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
 	import type { KindView } from './kinds/kind-view.ts';
@@ -567,9 +568,9 @@
 				{:else}
 					{#if item}
 						<div class="slides">
-							<ItemGallery
-								{item}
-								accounts={page?.credited}
+							<PictureGallery
+								pictures={(item.pictures ?? []).map((hash) => picturePath(item.id, hash))}
+								peopleOf={(n) => pictureCredits(item, n, page?.credited)}
 								preview={kindPage?.preview ? preview : opensOnCloseUp(item) ? closeUp : undefined}
 							/>
 						</div>

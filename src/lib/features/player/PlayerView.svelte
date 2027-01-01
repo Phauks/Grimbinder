@@ -58,7 +58,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { scriptKey } from './notebook.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
-	import { roomScript } from '#lib/features/room/room-script.svelte.ts';
+	import { roomScript } from '#lib/features/room/followed-script.svelte.ts';
 	import PlayerScriptActions from './PlayerScriptActions.svelte';
 	import { scriptVersion } from './player-script.ts';
 	import ScriptByline from './ScriptByline.svelte';
