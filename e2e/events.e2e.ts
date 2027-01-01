@@ -61,6 +61,8 @@ test('someone suggests an event, an admin adds it, and anyone reads it', async (
 	page,
 	browser
 }, testInfo) => {
+	// Three people on three devices, one after the other.
+	test.slow();
 	const name = named('Dice Weekend');
 	const { page: player, username } = await signedIn(browser, 'suggester');
 	await goTo(player, 'Social', 'Events');
