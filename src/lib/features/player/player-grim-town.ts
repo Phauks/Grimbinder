@@ -7,7 +7,12 @@ import { followedSeats as followedNow } from '#lib/core/sync/room-follow.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { wordsOf } from '#lib/core/sync/room-look.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
-import type { GameOver, NominationVoteView, SharedGrimoire } from '#lib/core/sync/room.ts';
+import type {
+	GameOver,
+	NominationVoteView,
+	SecretChoiceView,
+	SharedGrimoire
+} from '#lib/core/sync/room.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import type { PublicBlock, PublicHistory } from '#lib/core/sync/public-history.ts';
@@ -55,6 +60,8 @@ export interface PlayerGrimTown {
 	block?: PublicBlock;
 	/** The vote on a nomination, as the whole table sees it. */
 	vote?: NominationVoteView;
+	/** Players choosing in secret, as the whole table sees it. */
+	secretChoice?: SecretChoiceView;
 	/**
 	 * The finished grimoire the Storyteller shared (Share grim, R5), as the room sent it to
 	 * phones, how the game ended and the room holding its background; a phone reads its room's.

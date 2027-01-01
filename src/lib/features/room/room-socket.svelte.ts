@@ -13,7 +13,8 @@ import {
 	ROOM_PING,
 	ROOM_PONG
 } from '#lib/core/sync/room-ping.ts';
-import type { ClientMessage, RefusedReason, ServerMessage } from '#lib/core/sync/room.ts';
+import type { RefusedReason } from '#lib/core/sync/room-refused.ts';
+import type { ClientMessage, ServerMessage } from '#lib/core/sync/room.ts';
 import { stoppedInMessage } from '#lib/core/sync/room-words.ts';
 import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 import { setDiagnostic } from '#lib/features/errors/diagnostics.ts';

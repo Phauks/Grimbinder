@@ -199,6 +199,8 @@ export interface ExecutionSaver {
 	 * (warn, never lock).
 	 */
 	problem?: 'not-in-play' | 'not-this-player' | 'jinxed' | 'impaired';
+	/** The secret choice the player plays for it, against their nominator (`protects.choice`). */
+	choice?: string;
 }
 
 /**
@@ -270,7 +272,8 @@ function savers(
 						: undefined;
 		out.push({
 			source: source ?? { characterId, ...(from ? { seatId: from } : {}) },
-			...(problem ? { problem } : {})
+			...(problem ? { problem } : {}),
+			...(rule.choice ? { choice: rule.choice } : {})
 		});
 	}
 	return out.sort((a, b) => Number(!!a.problem) - Number(!!b.problem));
