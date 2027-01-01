@@ -29,7 +29,7 @@ test('a report filed offline is kept through a restart and sent once when back o
 
 	let form = await openReportForm(page);
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Post' }).fill('Filed with no signal.');
+	await form.getByRole('textbox', { name: 'Details' }).fill('Filed with no signal.');
 	await context.setOffline(true);
 	await form.getByRole('button', { name: 'Send' }).tap();
 	await expect(form.getByTestId('feedback-sent')).toContainText('You’re offline.');

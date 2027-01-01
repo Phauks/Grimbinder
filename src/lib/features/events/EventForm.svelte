@@ -29,7 +29,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { countryText } from './event-text.ts';
-	import { events, type ListedEvent } from './events.svelte.ts';
+	import { events, isWaiting, type ListedEvent } from './events.svelte.ts';
 
 	/**
 	 * Suggests an event, or changes one (`start`): what its own site says of it, a logo, pictures
@@ -141,6 +141,12 @@
 		}
 	}
 
+	/** Someone else's suggestion: what an admin changes goes back to them. */
+	const asks = $derived(
+		start && isWaiting(start) && account.admin && start.by !== account.user?.username
+			? start
+			: undefined
+	);
 	const title = $derived(
 		t(start ? 'events.editEvent' : account.admin ? 'events.addNew' : 'events.suggest')
 	);
@@ -245,7 +251,11 @@
 			/>
 		</div>
 	</div>
-	<p class="rule">{t('events.rule')}</p>
+	<p class="rule">
+		{#if !asks}{t('events.rule')}{:else if asks.by}{t('events.editRule', {
+				name: asks.by
+			})}{:else}{t('events.editRuleUnnamed')}{/if}
+	</p>
 {/snippet}
 {#snippet buttons()}
 	<ModalActions

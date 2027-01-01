@@ -4,6 +4,7 @@ import {
 	askRules,
 	electionRules,
 	goldRules,
+	heartsRules,
 	nightRules,
 	placeRules,
 	quickRules,
@@ -23,6 +24,7 @@ import {
 import { guessed, startClues, voted } from '#lib/core/word-games/clues.ts';
 import { startBluff } from '#lib/core/word-games/bluff.ts';
 import { nextTurn, startQuick } from '#lib/core/word-games/quick.ts';
+import { startTricks } from '#lib/core/trick-games/game.ts';
 import { startPlaces } from '#lib/core/word-games/place.ts';
 import {
 	askResult,
@@ -31,6 +33,7 @@ import {
 	electionResult,
 	clueResult,
 	quickResult,
+	trickResult,
 	placeResult,
 	bluffResult
 } from './table-results.ts';
@@ -167,6 +170,13 @@ describe('the games played without a board, by who won', () => {
 		const ended = bluffResult({ ...done, at: players.length }, 'Player');
 		expect(ended?.winner).toBeUndefined();
 		expect(wonBy(ended?.seats ?? [])).toEqual([2]);
+	});
+
+	it('Hearts: the fewest points wins, once someone has enough to end it', () => {
+		const game = startTricks(heartsRules(), players.slice(0, 4), first);
+		expect(trickResult(game, 'Player')).toBeUndefined();
+		const done = { ...game, phase: 'done' as const, scores: [[26, 104, 9, 40]] };
+		expect(wonBy(trickResult(done, 'Player')?.seats ?? [])).toEqual([2]);
 	});
 
 	it('Before Sunup: several sides can win at once', () => {

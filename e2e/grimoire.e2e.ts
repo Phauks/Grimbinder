@@ -6052,6 +6052,7 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	// They fit across the pane, with no "More tabs" ⋯.
 	await expect(pane.getByRole('button', { name: 'More tabs' })).toHaveCount(0);
 	// Seats always shows its tools; a phone goes to the board to drag (Trevor, 2026-12-23).
+	await expect(pane.getByTestId('pane-seats')).toBeVisible();
 	const seats = await pane.getByTestId('pane-seats').getByRole('button').allTextContents();
 	expect(seats.map((name) => name.trim()).filter(Boolean)).toEqual([
 		...((await paneIsSheet(page)) ? ['Move seats on the board'] : []),
@@ -6069,9 +6070,10 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	);
 	await openPane(page, 'Session');
 	// Game info only while the board hides the corner's script name.
+	await expect(pane.getByTestId('pane-session')).toBeVisible();
 	const session = await pane.getByTestId('pane-session').getByRole('button').allTextContents();
 	expect(session.map((name) => name.trim()).join(' ')).toMatch(
-		/^(Character selection )?Add rule (Game info )?Day Players’ devices Bag draw End game$/
+		/^(Character selection )?Add rule Day and votes (Game info )?Who can come in End game$/
 	);
 	await closePane(page);
 	// Submit feedback opens its window over the board (Trevor, 2026-10-20).

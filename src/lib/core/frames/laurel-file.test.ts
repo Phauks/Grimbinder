@@ -25,7 +25,7 @@ describe('laurel files', () => {
 	it('says what is wrong with a file', () => {
 		expect(isLaurelFile({ kind: 'laurel' })).toBe(true);
 		expect(readLaurelFile({ kind: 'art-pack' })).toEqual({ ok: false, problem: 'not-laurel' });
-		expect(readLaurelFile({ ...olive, format: 2 })).toMatchObject({ problem: 'other-format' });
+		expect(readLaurelFile({ ...olive, format: 3 })).toMatchObject({ problem: 'other-format' });
 		expect(readLaurelFile({ ...olive, id: 'Bad Id' })).toMatchObject({ problem: 'no-id' });
 		expect(readLaurelFile({ ...olive, name: ' ' })).toMatchObject({ problem: 'no-name' });
 		expect(readLaurelFile({ ...olive, name: 'x'.repeat(61) })).toMatchObject({

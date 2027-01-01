@@ -3,6 +3,7 @@ import {
 	eventPicturePath,
 	EVENTS_ADD_API,
 	EVENTS_API,
+	EVENTS_APPROVE_API,
 	EVENTS_REMOVE_API,
 	type EventsAnswer,
 	type SavedEvent
@@ -97,6 +98,48 @@ it('waits for an admin, and the one who suggested it hears', async () => {
 	expect(lines.map(({ action }) => action)).toEqual(
 		expect.arrayContaining(['event-added', 'event-removed'])
 	);
+});
+
+it('goes back to its sender when an admin edits it, and is posted once they approve', async () => {
+	const [boss, player, other] = await Promise.all([
+		admin(),
+		signedIn('event-edited@example.com', 'edited'),
+		signedIn('event-edited-other@example.com')
+	]);
+	const { saved: id } = await read(player.post(EVENTS_API, event('Edited', { tickets: '$5' })));
+	const waits = async (device: Device) => (await seen(device)).waiting.find((e) => e.id === id)!;
+	const post = (device: Device, path: string, saved: number) => device.post(path, { id, saved });
+	const first = await waits(player);
+	// There's nothing of theirs to approve yet.
+	expect((await post(player, EVENTS_APPROVE_API, first.saved)).status).toBe(404);
+
+	await boss.post(EVENTS_API, event('Edited', { id, tickets: '$10', about: 'Two days.' }));
+	const edited = await waits(player);
+	expect(edited).toMatchObject({ tickets: '$10', edited: ['tickets', 'about'] });
+	expect(await waits(boss)).toMatchObject({ by: 'edited', edited: ['tickets', 'about'] });
+	expect((await player.session()).user?.notices).toMatchObject([{ event: 'Edited', edited: id }]);
+
+	// Nobody posts it for them, the admin included, and not what was there before the edit.
+	expect((await post(boss, EVENTS_ADD_API, edited.saved)).status).toBe(409);
+	expect((await post(boss, EVENTS_APPROVE_API, edited.saved)).status).toBe(404);
+	expect((await post(other, EVENTS_APPROVE_API, edited.saved)).status).toBe(404);
+	expect((await post(player, EVENTS_APPROVE_API, edited.saved - 1)).status).toBe(409);
+	expect((await seen(anyone)).events).toEqual([]);
+
+	// Changed by them instead, it is the admins' to check again.
+	await player.post(EVENTS_API, event('Edited', { id, tickets: '$8' }));
+	expect(await waits(boss)).not.toHaveProperty('edited');
+	await boss.post(EVENTS_API, event('Edited', { id, tickets: '$9' }));
+	const again = await waits(player);
+	expect(again.edited).toEqual(['tickets']);
+	expect((await post(player, EVENTS_APPROVE_API, again.saved)).status).toBe(200);
+	const { events } = await seen(anyone);
+	expect(events).toMatchObject([{ id, tickets: '$9' }]);
+	for (const kept of ['edited', 'by', 'suggested', 'saved']) {
+		expect(events[0]).not.toHaveProperty(kept);
+	}
+	expect((await readEvents(testEnv.BUILD_FILES!))[0]).not.toHaveProperty('by');
+	await boss.post(EVENTS_REMOVE_API, { id });
 });
 
 it('goes when it is declined, withdrawn, or its account is deleted', async () => {

@@ -138,7 +138,9 @@ describe('an API key', () => {
 		});
 		const mine = await withKey(key).get('/api/workshop/mine');
 		expect(mine.status).toBe(200);
-		for (const path of ['favourite', 'remove', 'hide']) {
+		const other = '/api/workshop/items/bbbbbbbbbb/favourite';
+		expect((await withKey(key).send('POST', other, { on: true })).status).toBe(403);
+		for (const path of ['remove', 'hide']) {
 			const answer = await withKey(key).send('POST', `/api/workshop/items/aaaaaaaaaa/${path}`, {});
 			expect(answer.status).toBe(403);
 		}

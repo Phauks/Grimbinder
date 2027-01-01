@@ -3,8 +3,11 @@
  * and only what a piece may have is kept, since everyone in the room is then sent it.
  */
 import { stoppedIn } from '../words/stopped-words.ts';
+import { readLiveParts } from './live-parts.ts';
 import {
 	canHold,
+	facesOf,
+	hasBack,
 	MAX_PIECES,
 	MAX_PILE,
 	MAX_SQUARES,
@@ -71,6 +74,7 @@ function readFace(raw: unknown): PieceFace {
 			? {
 					picture: {
 						file: picture.file as string,
+						...(picture.over === true ? { over: true as const } : {}),
 						...(at === undefined ? {} : { square: { columns: columns!, rows: rows!, at } })
 					}
 				}
@@ -101,14 +105,16 @@ const readPile = (raw: unknown): PieceSides[] =>
 function readItem(raw: Json) {
 	const shape = PIECE_SHAPES.find((s) => s === raw.shape);
 	const pile = readPile(raw.pile);
-	if (!shape || !pile.length) return undefined;
+	const parts = shape && readLiveParts(shape, raw, readFace);
+	if (!shape || !pile.length || !parts) return undefined;
 	const size = readSize(raw.size);
 	return {
 		shape,
-		...(raw.down === true ? { down: true as const } : {}),
+		...(raw.down === true && hasBack(shape) ? { down: true as const } : {}),
 		...(size ? { size } : {}),
 		...(raw.square === true ? { square: true as const } : {}),
 		...readGuid(raw.guid),
+		...parts,
 		// Only cards and tokens are ever in a pile.
 		pile: canHold(shape) ? pile : pile.slice(0, 1)
 	};
@@ -155,6 +161,6 @@ export function readLoadedTable(json: unknown, id: () => string): LoadedTable | 
 export const picturesOf = (pieces: readonly Piece[]): Set<string> =>
 	new Set(
 		pieces
-			.flatMap((piece) => [piece.pile, ...(piece.inside ?? []).map((one) => one.pile)].flat())
-			.flatMap(({ front, back }) => [front.picture?.file ?? [], back.picture?.file ?? []].flat())
+			.flatMap((piece) => [piece, ...(piece.inside ?? [])].flatMap(facesOf))
+			.flatMap(({ picture }) => picture?.file ?? [])
 	);

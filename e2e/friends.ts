@@ -6,7 +6,8 @@ import {
 	type BrowserContextOptions,
 	type Page
 } from '@playwright/test';
-import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
+import { setPlayerName } from './player-name.ts';
 import { signInWithCode } from './sign-in.ts';
 
 // Friends' e2e helpers (plan F1): two accounts, each in its own browser. Local runs use the
@@ -122,9 +123,12 @@ export async function liveRoom(
 	page: Page,
 	storyteller?: string
 ): Promise<{ board: string; code: string }> {
-	await page.goto('/new-game');
 	// Named first: the game is created with the name, so leaving the board can't outrun its save.
-	if (storyteller) await nameStoryteller(page, storyteller);
+	if (storyteller) {
+		await page.goto('/profile');
+		await setPlayerName(page, storyteller);
+	}
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

@@ -55,13 +55,14 @@ describe('API key grants', () => {
 	});
 
 	it('shows a part the server does not serve to keys switched off, even under its category', () => {
-		const grants = grantsOf(['workshop:write']);
-		expect(grantable('workshop', 'write', 'favourites')).toBe(false);
-		expect(grantable('workshop', 'read', 'favourites')).toBe(true);
-		expect(switchOn(grants, 'workshop', 'favourites', 'write')).toBe(false);
-		expect(switchOn(grants, 'workshop', 'favourites', 'read')).toBe(true);
-		grants.workshop.all.write = false;
-		grants.workshop.parts.favourites.write = true;
+		const grants = grantsOf(['admin.games:read']);
+		expect(grantable('admin', 'write', 'games')).toBe(false);
+		expect(grantable('admin', 'read', 'games')).toBe(true);
+		grants.admin.all.write = true;
+		expect(switchOn(grants, 'admin', 'games', 'write')).toBe(false);
+		expect(switchOn(grants, 'admin', 'games', 'read')).toBe(true);
+		grants.admin.all.write = false;
+		grants.admin.parts.games = { read: false, write: true };
 		expect(scopesOf(grants)).toEqual([]);
 	});
 

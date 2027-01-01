@@ -50,6 +50,8 @@ import { developers } from '#lib/i18n/messages/en/developers.ts';
 import { downloads } from '#lib/i18n/messages/en/downloads.ts';
 import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
+import { trickDesigner } from '#lib/i18n/messages/en/trick-designer.ts';
+import { trickGames } from '#lib/i18n/messages/en/trick-games.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { oneNight } from '#lib/i18n/messages/en/one-night.ts';
 import { secretChoice } from '#lib/i18n/messages/en/secret-choice.ts';
@@ -174,6 +176,8 @@ export const en = {
 	...downloads,
 	...publicGames,
 	...schedule,
+	...trickDesigner,
+	...trickGames,
 	...wordGames,
 	...oneNight,
 	...electionDesigner,

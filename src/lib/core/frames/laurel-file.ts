@@ -7,32 +7,47 @@
  *       "wreath": { "nodes": 15, "length": 10.5, "width": 0.19, "outerAngle": 20,
  *                   "pattern": "pairs", "shape": "laurel" } }
  *
+ * or, in format 2, layers drawn one over another and the shapes its maker drew (plan M245,
+ * laurel-layers.ts):
+ *
+ *     { "kind": "laurel", "format": 2, "id": "crowned", "name": "Crowned",
+ *       "layers": [{ "kind": "band" }, { "kind": "piece", "shape": "crown" }] }
+ *
  * Each setting is read field by field within its limits, and the wreath must draw inside the
  * token and clear of the face, so a laurel is only ever data for the app's own drawing (shared
- * files are data, never code). A player's frame names the wreath by its settings
- * (`wreathCode`), so a laurel shows at the table on devices that never downloaded it.
+ * files are data, never code). A player's frame names the laurel by its settings
+ * (`laurelCode`), so a laurel shows at the table on devices that never downloaded it.
  */
 import { isObject } from '#lib/core/data/validate.ts';
 import { isKindOfFile, readFileHead, type FileHead, type HeadProblem } from './file-head.ts';
 import {
 	drawWreath,
+	LAUREL_COLOURS,
 	LAUREL_FACE_RADIUS,
 	WREATH_LEAVES,
 	WREATH_PATTERNS,
 	type Wreath,
 	type WreathFruit
 } from './laurel.ts';
+import {
+	laurelLayersFile,
+	layersCode,
+	readLaurelLayers,
+	type LaurelDrawing,
+	type LaurelLayersProblem
+} from './laurel-layers.ts';
 
 export const LAUREL_KIND = 'laurel';
-/** Bumped when the format changes incompatibly; a file in another format doesn't load. */
-export const LAUREL_FORMAT = 1;
+/** One wreath; files people have shared in it read in every later build. */
+export const WREATH_FORMAT = 1;
+/** Layers. A file in any other format doesn't load. */
+export const LAUREL_FORMAT = 2;
 
-/** A laurel as the Library keeps it. */
-export interface LaurelFile extends FileHead {
-	wreath: Wreath;
-}
+/** A laurel as the Library keeps it: one wreath, or layers. */
+export type LaurelFile = FileHead & ({ wreath: Wreath } | LaurelDrawing);
 
-export type LaurelProblem = 'not-laurel' | HeadProblem | 'bad-wreath' | 'outside';
+export type LaurelProblem =
+	'not-laurel' | HeadProblem | 'bad-wreath' | 'outside' | LaurelLayersProblem;
 
 export type LaurelRead =
 	{ ok: true; laurel: LaurelFile } | { ok: false; problem: LaurelProblem; where?: string };
@@ -90,7 +105,7 @@ function points(d: string): [number, number][] {
 
 /** Whether the wreath draws inside the token, with no leaf reaching into the face's middle. */
 export function wreathFits(wreath: Wreath): boolean {
-	return drawWreath(wreath, 'gold').every(
+	return drawWreath(wreath, LAUREL_COLOURS.gold).every(
 		(shape) =>
 			shape.shape !== 'path' ||
 			points(shape.d).every(
@@ -185,17 +200,33 @@ export const isLaurelFile = (json: unknown): boolean => isKindOfFile(json, LAURE
 /** Reads a laurel file; anything but its own fields is left out. */
 export function readLaurelFile(json: unknown): LaurelRead {
 	if (!isKindOfFile(json, LAUREL_KIND)) return { ok: false, problem: 'not-laurel' };
-	const read = readFileHead(json, LAUREL_FORMAT);
+	const layered = json.format === LAUREL_FORMAT;
+	const read = readFileHead(json, layered ? LAUREL_FORMAT : WREATH_FORMAT);
 	if (!read.ok) return read;
+	if (layered) {
+		const layers = readLaurelLayers(json.layers, json.shapes);
+		return layers.ok ? { ok: true, laurel: { ...read.head, ...layers.drawing } } : layers;
+	}
 	const wreath = readWreath(json.wreath);
 	if (!wreath) return { ok: false, problem: 'bad-wreath' };
 	if (!wreathFits(wreath)) return { ok: false, problem: 'outside' };
 	return { ok: true, laurel: { ...read.head, wreath } };
 }
 
+/** What a laurel draws as one code for a frame id. */
+export const laurelCode = (laurel: LaurelFile): string =>
+	'wreath' in laurel ? wreathCode(laurel.wreath) : layersCode(laurel);
+
 /** The file Download saves and Publish sends: the laurel as Add takes it back. */
 export function laurelFile(laurel: LaurelFile): Record<string, unknown> {
-	return { kind: LAUREL_KIND, format: LAUREL_FORMAT, ...laurel };
+	if ('wreath' in laurel) return { kind: LAUREL_KIND, format: WREATH_FORMAT, ...laurel };
+	const { layers, shapes, ...head } = laurel;
+	return {
+		kind: LAUREL_KIND,
+		format: LAUREL_FORMAT,
+		...head,
+		...laurelLayersFile({ layers, shapes })
+	};
 }
 
 export const laurelText = (laurel: LaurelFile): string =>

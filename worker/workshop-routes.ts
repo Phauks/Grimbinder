@@ -15,6 +15,7 @@ import {
 	WORKSHOP_LIST_API,
 	WORKSHOP_MINE_API,
 	WORKSHOP_PUBLISH_API,
+	type FavouriteResult,
 	type WorkshopList,
 	type WorkshopMine,
 	type WorkshopPublishRequest,
@@ -34,12 +35,7 @@ import { type CreditAnswer, readCreditAnswer } from '../src/lib/core/workshop/cr
 import { foldName, readUncredit } from '../src/lib/core/workshop/item-credits.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
 import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
-import {
-	type IssueTarget,
-	parseIssuePath,
-	readIssue,
-	readReply
-} from '../src/lib/core/workshop/workshop-issues.ts';
+import { parseIssuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import {
 	type InvitationAnswer,
 	readAnswer,
@@ -62,7 +58,7 @@ import {
 	sameOriginJson
 } from './account/routes.ts';
 import type { KeyScope } from '../src/lib/core/protocol/account/account-keys.ts';
-import { isSuspended, nameStub, userStub } from './account/objects.ts';
+import { nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import type { ItemDraftEnv } from './drafts/item-draft.ts';
 import { checkDrafts, withDrafts, teamItems } from './drafts/routes.ts';
@@ -73,8 +69,9 @@ import type { ShareEnv } from './share.ts';
 import { roomForItems } from './storage-room.ts';
 import { workshop, type WorkshopApi } from './workshop-api.ts';
 import { asAdmin } from './workshop-log.ts';
-import type { WorkshopAction } from '../src/lib/core/protocol/admin/act-protocol.ts';
 import { handleFollows } from './workshop-follow-routes.ts';
+import { handleIssue } from './workshop-issue-routes.ts';
+import { refuseSuspended, TOO_MANY } from './workshop-refusals.ts';
 import type { Reader } from './workshop-share.ts';
 import {
 	BETA_CODE_HEADER,
@@ -106,21 +103,6 @@ export type WorkshopRoutesEnv = FriendsEnv &
 		/** The app's own files: the official characters a published file is checked against. */
 		ASSETS: Fetcher;
 	};
-
-const TOO_MANY = 'Too many attempts. Wait a minute, then try again.';
-
-/**
- * The answer to a suspended account that posts here (Trevor, 2026-12-23): an item, a version, a
- * review, an issue, a reply or an invitation. It still reads, takes its own things down and leaves.
- */
-async function refuseSuspended(
-	env: WorkshopRoutesEnv,
-	account: string
-): Promise<Response | undefined> {
-	return (await isSuspended(env, account))
-		? fail(403, 'Your account is suspended, so you can’t post in the Workshop.')
-		: undefined;
-}
 
 /** Handles `/api/workshop` and below; undefined for any other path. */
 export async function handleWorkshop(
@@ -271,9 +253,21 @@ export async function handleWorkshop(
 			: fail(404, 'This code doesn’t work.');
 	}
 
-	// Only someone who may open an item writes on it, and reads its issues; a key does neither.
+	// Your favourites are open to a key with Favourites, Write (Trevor, 2027-01-01), on the items it
+	// reaches; what others write on an item stays with a session.
+	if (keyed && target?.action === 'favourite' && method === 'POST') {
+		const reader = await getRequester(request, env, 'workshop.favourites:write');
+		if (!reader || !requesterMayItem(reader, target.id)) {
+			return fail(403, 'This key can’t do that.');
+		}
+		return (await store.opens(target.id, { account: reader.userId, code }))
+			? favourite(request, store, target.id, reader.userId)
+			: fail(404, 'This is no longer in the Workshop.');
+	}
+
+	// Only someone who may open an item writes on it, and reads its issues.
 	const writes = target?.action === 'favourite' || target?.action === 'review';
-	if (issue || (writes && !isKeyRequest(request))) {
+	if (issue || (writes && !keyed)) {
 		const id = (issue ?? target)?.id ?? '';
 		const auth = await getUser(request, env);
 		const opens =
@@ -367,7 +361,7 @@ export async function handleWorkshop(
 		);
 	}
 
-	// Favourites, reviews, people, taking down and hiding stay with a signed-in session, never a key.
+	// Reviews, people, taking down and hiding stay with a signed-in session, never a key.
 	if (keyed) return fail(403, 'This key can’t do that.');
 	const auth = await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
@@ -435,11 +429,7 @@ export async function handleWorkshop(
 	}
 
 	if (target?.action === 'favourite' && method === 'POST') {
-		const on = (await readBody(request))?.on;
-		if (typeof on !== 'boolean') return fail(400, 'Bad favourite.');
-		const favourites = await store.favourite(accountId, target.id, on);
-		if (favourites === undefined) return fail(404, 'This is no longer in the Workshop.');
-		return json({ favourite: on, favourites });
+		return favourite(request, store, target.id, accountId);
 	}
 
 	if (target?.action === 'review' && method === 'POST') {
@@ -522,7 +512,21 @@ export async function handleWorkshop(
 	return fail(404, 'Not found');
 }
 
-/** One of an item's pictures; a hidden item's only for who works on it and admins. */
+/** Adds an item to the account's favourites or takes it off; the caller checked that it opens. */
+async function favourite(
+	request: Request,
+	store: WorkshopApi,
+	id: string,
+	account: string
+): Promise<Response> {
+	const on = (await readBody(request))?.on;
+	if (typeof on !== 'boolean') return fail(400, 'Bad favourite.');
+	const favourites = await store.favourite(account, id, on);
+	return favourites === undefined
+		? fail(404, 'This is no longer in the Workshop.')
+		: json({ favourite: on, favourites } satisfies FavouriteResult);
+}
+
 /**
  * The account reading item `id`: the signed-in one, or an API key's when it may do `need` and
  * reaches the item.
@@ -563,6 +567,7 @@ async function keyedPage(
 	};
 }
 
+/** One of an item's pictures; a hidden item's only for who works on it and admins. */
 async function picture(
 	request: Request,
 	env: WorkshopRoutesEnv,
@@ -707,77 +712,4 @@ async function findCredited(
 		found.push({ name, user: asked.name, account: asked.account });
 	}
 	return found;
-}
-
-/**
- * An item's issues: anyone reads one; opening, answering, closing and deleting stay with a
- * signed-in session, never a key.
- */
-async function handleIssue(
-	request: Request,
-	env: WorkshopRoutesEnv,
-	url: URL,
-	store: WorkshopApi,
-	{ id, n, action }: IssueTarget
-): Promise<Response> {
-	const gone = () => fail(404, 'This is no longer in the Workshop.');
-	if (request.method === 'GET') {
-		if (n === undefined || action) return fail(405, 'Method not allowed');
-		const reader = await getUser(request, env);
-		const thread = await store.issue(id, n, reader?.userId);
-		return thread ? json(thread) : gone();
-	}
-	if (request.method !== 'POST') return fail(405, 'Method not allowed');
-	if (isKeyRequest(request)) return fail(403, 'This key can’t do that.');
-	const auth = await getUser(request, env);
-	if (!auth) return fail(401, 'Sign in first.');
-	const { userId, user } = auth;
-	const body = await readBody(request);
-	/** Tries as this account, then again as an admin if it is one. */
-	const orAdmin = async (action: WorkshopAction, change: (admin: boolean) => Promise<boolean>) =>
-		(await change(false)) ||
-		((await isAdmin(env, url, auth)) &&
-			(await asAdmin(env, store, userId, id, action, () => change(true))));
-	const answer = async (number: number) => {
-		const thread = await store.issue(id, number, userId);
-		return thread ? json(thread) : gone();
-	};
-
-	if (n === undefined || action === 'reply') {
-		if (!user.username) return fail(409, 'Choose a username first.');
-		if (!(await allowed(env, env.SHARE_CREATES, userId))) return fail(429, TOO_MANY);
-		const refused = refuseWords(body?.title, body?.text) ?? (await refuseSuspended(env, userId));
-		if (refused) return refused;
-		if (n === undefined) {
-			const issue = readIssue(body);
-			if (!issue) return fail(400, 'This issue can’t be posted.');
-			const opened = await store.openIssue(userId, user.username, id, issue, Date.now());
-			return opened === undefined ? gone() : answer(opened);
-		}
-		const text = readReply(body);
-		if (!text) return fail(400, 'This reply can’t be posted.');
-		return (await store.reply(userId, user.username, id, n, text, Date.now())) ? answer(n) : gone();
-	}
-
-	if (action === 'state') {
-		const open = body?.open;
-		if (typeof open !== 'boolean') return fail(400, 'Bad request.');
-		return (await orAdmin(open ? 'issue-opened' : 'issue-closed', (admin) =>
-			store.setIssueOpen(userId, id, n, open, admin)
-		))
-			? answer(n)
-			: gone();
-	}
-
-	if (action === 'remove') {
-		const reply = body?.reply;
-		if (reply !== undefined && typeof reply !== 'string') return fail(400, 'Bad request.');
-		return (await orAdmin('issue-deleted', (admin) =>
-			store.removeFromIssue(userId, id, n, reply, admin)
-		))
-			? json({ ok: true })
-			: gone();
-	}
-
-	return fail(405, 'Method not allowed');
 }

@@ -646,6 +646,7 @@ export class Designer {
 			}
 			case 'place':
 				return { game: placeDraft(this.gameParts), round: id };
+			case 'trick':
 			case 'quick': {
 				// Everyone at its table is the same.
 				const one = t('modes.tests.player');

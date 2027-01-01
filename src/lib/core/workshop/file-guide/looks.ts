@@ -1,5 +1,6 @@
 /** The kinds that change how things look: art packs, backgrounds, laurels and themes. */
-import { EXAMPLE_COLORS } from '#lib/core/themes/example-colors.ts';
+import { EXAMPLE_BOOK, EXAMPLE_COLORS } from '#lib/core/themes/example-colors.ts';
+import { BOOK_LOOKS, DEFAULT_BOOK_LOOK, type ThemeBook } from '#lib/core/themes/book-looks.ts';
 import { DEFAULT_STYLES, THEME_STYLES } from '#lib/core/themes/styles.ts';
 import {
 	ART_PACK_FORMAT,
@@ -38,16 +39,27 @@ import type { BackgroundParam, RangeParam } from '#lib/core/backgrounds/params.t
 import {
 	LAUREL_FORMAT,
 	LAUREL_KIND,
-	WREATH_LIMITS,
-	type LaurelFile
+	WREATH_FORMAT,
+	WREATH_LIMITS
 } from '#lib/core/frames/laurel-file.ts';
+import {
+	LAUREL_LAYER_KINDS,
+	LAUREL_LAYERS,
+	MAX_LAUREL_CODE,
+	MAX_LAUREL_LAYER_NAME,
+	MAX_LAUREL_LAYERS,
+	MAX_LAUREL_SHAPES,
+	MAX_LAUREL_WORK,
+	type LaurelLayer
+} from '#lib/core/frames/laurel-layers.ts';
+import { PIECES } from '#lib/core/frames/pieces.ts';
 import {
 	WREATH_LEAVES,
 	WREATH_PATTERNS,
 	type Wreath,
 	type WreathFruit
 } from '#lib/core/frames/laurel.ts';
-import { MAX_FRAME_ABOUT, MAX_FRAME_NAME } from '#lib/core/frames/file-head.ts';
+import { MAX_FRAME_ABOUT, MAX_FRAME_NAME, type FileHead } from '#lib/core/frames/file-head.ts';
 import { MOTION_FORMAT, MOTION_KIND, type MotionFile } from '#lib/core/frames/motion-file.ts';
 import {
 	MOTION_LIMITS,
@@ -264,29 +276,82 @@ const span = (key: keyof typeof WREATH_LIMITS) =>
 	`${WREATH_LIMITS[key].min} to ${WREATH_LIMITS[key].max}`;
 
 export const LAUREL_GUIDE: FileGuide = {
-	about: 'A wreath round a player’s token, drawn by the app from its settings.',
+	about: 'A laurel round a player’s token, drawn by the app from layers and their settings.',
 	notes: [
-		'The wreath must draw inside the token and clear of the face. One that reaches outside is refused.',
-		'Players pick its colour themselves, so the file has none.'
+		'The token is 100 across and its face 70. A laurel is cut off past the token and over the face’s middle.',
+		'Players pick the laurel’s colour themselves. A layer with own on keeps its colour, written as #rrggbb.',
+		'A shape of your own is an SVG path: the text in d="…" of a <path>. The app scales it to fit, and paints it in the layer’s colour.',
+		'Degrees go clockwise from the top. A setting outside its limits is moved to the nearest one it allows.',
+		`A laurel can also be one wreath by itself: format ${WREATH_FORMAT}, with wreath in place of layers.`
 	],
-	limits: [],
+	limits: [
+		{ name: 'Layers', value: String(MAX_LAUREL_LAYERS) },
+		{ name: 'Shapes of your own', value: String(MAX_LAUREL_SHAPES) },
+		{ name: 'Lines and curves, over every copy', value: String(MAX_LAUREL_WORK) },
+		{ name: 'The laurel once packed small', value: `${MAX_LAUREL_CODE} characters` }
+	],
 	objects: [
 		one(
 			'',
 			'The laurel itself.',
-			rows<LaurelFile & { kind: string; format: number }>({
+			rows<
+				FileHead & {
+					kind: string;
+					format: number;
+					layers: unknown;
+					shapes?: unknown;
+					wreath?: unknown;
+				}
+			>({
 				kind: kindRow(LAUREL_KIND),
 				format: formatRow(LAUREL_FORMAT),
 				id: ID_ROW,
 				name: nameRow(MAX_FRAME_NAME),
 				author: authorRow(MAX_FRAME_NAME),
 				about: aboutRow(MAX_FRAME_ABOUT),
-				wreath: { type: 'object', about: 'How the wreath is drawn.' }
+				layers: { type: 'list', about: 'Each layer, from the bottom up.' },
+				shapes: {
+					type: 'object',
+					optional: true,
+					about:
+						'Your own shapes: a short name for each, and its SVG path, such as { "my-kite": "M10 0L20 12L10 34L0 12Z" }.'
+				},
+				wreath: {
+					type: 'object',
+					optional: true,
+					about: `With format ${WREATH_FORMAT}: how the one wreath is drawn.`
+				}
 			})
+		),
+		many(
+			'layers',
+			'One layer, drawn over the ones before it.',
+			rows<Pick<LaurelLayer, 'kind'> & Partial<LaurelLayer>>({
+				kind: { type: 'text', about: 'What it draws.', values: [...LAUREL_LAYER_KINDS] },
+				name: {
+					type: 'text',
+					optional: true,
+					about: `What you call it, ${MAX_LAUREL_LAYER_NAME} characters at most.`
+				},
+				shape: {
+					type: 'text',
+					optional: true,
+					about: 'With ring or piece: one of these, or the name of a shape of your own.',
+					values: Object.keys(PIECES)
+				},
+				params: { type: 'object', optional: true, about: 'Its settings, below.' }
+			})
+		),
+		...LAUREL_LAYER_KINDS.map((kind) =>
+			one(
+				`layers.params (${kind})`,
+				`The settings of a ${LAUREL_LAYERS[kind].label.toLowerCase()} layer.`,
+				LAUREL_LAYERS[kind].params.map(paramRow)
+			)
 		),
 		one(
 			'wreath',
-			'The leaves and their stem. The token is 100 across.',
+			`With format ${WREATH_FORMAT}: the leaves and their stem.`,
 			rows<Wreath>({
 				nodes: { type: span('nodes'), about: 'Groups of leaves round the wreath, a whole number.' },
 				length: { type: span('length'), about: 'How long a leaf is.' },
@@ -351,17 +416,17 @@ export const LAUREL_GUIDE: FileGuide = {
 	example: {
 		kind: LAUREL_KIND,
 		format: LAUREL_FORMAT,
-		id: 'olive',
-		name: 'Olive',
-		wreath: {
-			nodes: 15,
-			length: 10.5,
-			width: 0.19,
-			outerAngle: 20,
-			pattern: 'pairs',
-			shape: 'laurel',
-			fruit: { every: 3, radius: 1.2, out: 2, paint: 'dark' }
-		}
+		id: 'crowned',
+		name: 'Crowned',
+		layers: [
+			{ kind: 'band', name: 'Gold band', params: { width: 5 } },
+			{
+				kind: 'ring',
+				shape: 'gem',
+				params: { count: 11, radius: 39, size: 8, own: true, colour: EXAMPLE_COLORS.traveller }
+			},
+			{ kind: 'piece', shape: 'crown', params: { radius: 41.5, size: 19 } }
+		]
 	}
 };
 
@@ -439,6 +504,7 @@ export const LAUREL_MOTION_GUIDE: FileGuide = {
 };
 
 const color = (about: string) => ({ type: 'colour', about });
+const bookColor = (about: string) => ({ ...color(about), optional: true as const });
 
 export const THEME_GUIDE: FileGuide = {
 	about: 'The whole app’s colours, with one of its fonts, icon weights and button styles.',
@@ -487,6 +553,11 @@ export const THEME_GUIDE: FileGuide = {
 					optional: true,
 					about: `How a section’s heading is drawn. Left out, ${DEFAULT_STYLES.headings}.`,
 					values: THEME_STYLES.headings
+				},
+				book: {
+					type: 'object',
+					optional: true,
+					about: 'The book beside a game, and the leather round it. Left out, the first look.'
 				}
 			})
 		),
@@ -515,6 +586,26 @@ export const THEME_GUIDE: FileGuide = {
 				onSheet: color('Words on the sheet.'),
 				onSheetMuted: color('Quieter words on the sheet.')
 			})
+		),
+		one(
+			'book',
+			'The book’s look, and its colours. One left out is the look’s.',
+			rows<ThemeBook>({
+				look: {
+					type: 'text',
+					optional: true,
+					about: `The look to start from. Left out, or unknown, ${DEFAULT_BOOK_LOOK}.`,
+					values: BOOK_LOOKS
+				},
+				cover: bookColor('The leather, and the frame round the game.'),
+				line: bookColor('The line pressed into the leather.'),
+				page: bookColor('The paper.'),
+				ink: bookColor('Words on the page.'),
+				heading: bookColor('Headings on the page.'),
+				ribbon1: bookColor('The first tabs.'),
+				ribbon2: bookColor('The second tabs.'),
+				ribbon3: bookColor('The third tabs.')
+			})
 		)
 	],
 	example: {
@@ -524,6 +615,7 @@ export const THEME_GUIDE: FileGuide = {
 		name: 'Harbour',
 		colors: EXAMPLE_COLORS,
 		font: 'andika',
-		buttons: 'pill'
+		buttons: 'pill',
+		book: EXAMPLE_BOOK
 	}
 };

@@ -149,7 +149,7 @@
 				oncommit={sendOnEnter}
 			/>
 			<TextField
-				label={t('forum.postText')}
+				label={t('forum.requestText')}
 				bind:value={draft.text}
 				multiline
 				rows={4}

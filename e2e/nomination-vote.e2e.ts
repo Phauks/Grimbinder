@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demoRoom, join } from './demo-room.ts';
 import { openSoundSettings } from './board-menu.ts';
 import { noteMadeSounds } from './recordings.ts';
-import { closePane, openPane, sessionSection } from './players.ts';
+import { closePane, openPane, settingsWindow } from './players.ts';
 import { openTab } from './tabs.ts';
 import { pickExecuted, startExecution } from './execution.ts';
 import { putReminder } from './reminder-bank.ts';
@@ -23,7 +23,7 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	const code = await demoRoom(page);
 	// A game round a table keeps its votes there, and its board plain, until this is on.
 	await expect(page.getByTestId('nomination-marks')).toHaveCount(0);
-	const settings = await sessionSection(page, 'Players’ devices');
+	const settings = await settingsWindow(page, 'Day and votes');
 	const setting = settings.getByRole('checkbox', {
 		name: 'Votes on players’ devices',
 		includeHidden: true
@@ -295,7 +295,7 @@ test('players nominate once the Storyteller opens nominations, and a ghost vote 
 }, info) => {
 	test.slow();
 	const code = await demoRoom(page);
-	const settings = await sessionSection(page, 'Players’ devices');
+	const settings = await settingsWindow(page, 'Day and votes');
 	await settings.getByText('Votes on players’ devices', { exact: true }).tap();
 	const withTown = settings.getByRole('checkbox', {
 		name: 'Open nominations when you call the town',
@@ -361,7 +361,7 @@ test('under the Presiding Officer the Storyteller nominates, and a hand worth th
 }, info) => {
 	test.slow();
 	const code = await demoRoom(page);
-	const settings = await sessionSection(page, 'Players’ devices');
+	const settings = await settingsWindow(page, 'Day and votes');
 	await settings.getByText('Votes on players’ devices', { exact: true }).tap();
 	await closePane(page);
 	for (const [number, name, traveller] of [

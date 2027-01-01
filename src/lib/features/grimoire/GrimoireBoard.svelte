@@ -955,6 +955,7 @@
 	{#if boardViews.session.current}<boardViews.session.current
 			{watching}
 			gameInfo={infoHidden}
+			started={startedAt !== undefined}
 			ended={!!ended}
 			onGameInfo={() => (modeMenuOpen = true)}
 			onAddRule={() => rules?.add()}

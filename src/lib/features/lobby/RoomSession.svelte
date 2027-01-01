@@ -3,7 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
+	import ActionList from '#lib/ui/primitives/ActionList.svelte';
+	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CloseRoom from '#lib/features/room/CloseRoom.svelte';
 	import { noteRoomClosed } from '#lib/features/surveys/moments.ts';
@@ -19,10 +20,12 @@
 		room: RoomBefore;
 		/** Opens the room's vote; none at the open table, where nobody is choosing a game. */
 		onVote?: () => void;
-		/** What else whoever runs the room can do here. */
+		/** What is on in the room is a page of its own, so Session has the way back to the Room. */
+		away?: boolean;
+		/** What else whoever runs the room can do here, a list above the Room's. */
 		children?: Snippet;
 	}
-	let { room, onVote, children }: Props = $props();
+	let { room, onVote, away = false, children }: Props = $props();
 	let leaving = $state(false);
 
 	async function leave() {
@@ -32,18 +35,26 @@
 	}
 </script>
 
-{#if room.runs}
-	{@render children?.()}
-	{#if onVote}<Button
-			variant="quiet"
-			icon="vote"
-			disabled={room.place === 'person'}
-			onclick={onVote}>{t('room.scriptVote.button')}</Button
-		>{/if}
-	<CloseRoom text={t('room.lobby.closeText')} onClosed={noteRoomClosed} />
-{:else}
-	<Button disabled={!room.code} onclick={() => (leaving = true)}>{t('room.lobby.leave')}</Button>
-{/if}
+{#if room.runs}{@render children?.()}{/if}
+<ActionList title={t('room.lobby.title')}>
+	{#if room.runs}
+		{#if away}<ActionRow icon="room" label={t('room.session.back')} href={resolve('/room')} />{/if}
+		{#if onVote}<ActionRow
+				icon="vote"
+				label={t('room.scriptVote.button')}
+				disabled={room.place === 'person'}
+				onclick={onVote}
+			/>{/if}
+		<CloseRoom text={t('room.lobby.closeText')} onClosed={noteRoomClosed} />
+	{:else}
+		<ActionRow
+			icon="leave"
+			label={t('room.lobby.leave')}
+			disabled={!room.code}
+			onclick={() => (leaving = true)}
+		/>
+	{/if}
+</ActionList>
 
 <ConfirmDialog
 	bind:open={leaving}

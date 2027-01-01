@@ -5,6 +5,7 @@ import crookedCouncil from '../src/lib/core/testing/games/crooked-council.game.j
 import crossedWires from '../src/lib/core/testing/games/crossed-wires.game.json' with { type: 'json' };
 import dryCounty from '../src/lib/core/testing/games/dry-county.game.json' with { type: 'json' };
 import foolsGold from '../src/lib/core/testing/games/fools-gold.game.json' with { type: 'json' };
+import hearts from '../src/lib/core/testing/games/hearts.game.json' with { type: 'json' };
 import imposter from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
 import lastOrders from '../src/lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import leadingQuestion from '../src/lib/core/testing/games/leading-question.game.json' with { type: 'json' };
@@ -21,6 +22,9 @@ import { QUESTION_PACK, WORD_PACK } from '../src/lib/core/testing/word-games/pac
 /** Werewolf's file, for a test that makes something of its parts. */
 export const WEREWOLF_FILE = werewolf;
 
+/** Hearts, for a test of its own screens. */
+export { hearts };
+
 const FILES = {
 	werewolf,
 	mafia,
@@ -30,6 +34,7 @@ const FILES = {
 	'crossed-wires': crossedWires,
 	'dry-county': dryCounty,
 	'fools-gold': foolsGold,
+	hearts,
 	'before-sunup': beforeSunup,
 	'pie-thief': pieThief,
 	'sketchy-character': sketchyCharacter,

@@ -14,7 +14,15 @@ export const PIECE_COLOURS = [
 ] as const;
 
 /** A playing card, and its suits' own colours, dark enough on it for small words. */
-export const PLAYING_CARD = { card: '#f7f2e6', black: '#1c1a21', red: '#a3241c' } as const;
+export const PLAYING_CARD = {
+	card: '#f7f2e6',
+	black: '#1c1a21',
+	red: '#a3241c',
+	green: '#1f6b3a',
+	blue: '#1f4f8f',
+	gold: '#7d5200',
+	purple: '#5b3a8c'
+} as const;
 
 /** A piece whose picture couldn't be copied, with its name on it instead. */
 export const NO_PICTURE_COLOUR = '#5b5563';

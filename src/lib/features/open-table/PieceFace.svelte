@@ -1,16 +1,26 @@
 <script lang="ts">
-	import { pieceInk } from '#lib/core/open-table/piece-colours.ts';
+	import { pieceInk, SCRIPT_PIECE } from '#lib/core/open-table/piece-colours.ts';
 	import { cornersOf, pictureStyle, tableRoomOf } from './piece-look.ts';
 	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import ClockFace from './ClockFace.svelte';
+	import CounterFace from './CounterFace.svelte';
+	import DieFace from './DieFace.svelte';
 
 	/**
 	 * A piece of the open table with the side that is up, as wide as its host (`--piece-width`):
-	 * its words on its colour, or a card's plain back. A pile shows an edge under it.
+	 * its words on its colour, or a card's plain back. A pile shows an edge under it. A die, a
+	 * counter and a clock show what they read.
 	 */
-	let { piece }: { piece: Pick<ShownPiece, 'shape' | 'face' | 'square'> & { count?: number } } =
-		$props();
+	interface Props {
+		piece: Pick<ShownPiece, 'shape' | 'face' | 'square' | 'die' | 'counter' | 'clock'> & {
+			count?: number;
+		};
+		/** A counter's ends can be pressed here to change it (TableSurface hears them). */
+		steps?: boolean;
+	}
+	let { piece, steps = false }: Props = $props();
 	const { colour, words, ink, picture } = $derived(piece.face);
 	const room = tableRoomOf();
 	const bag = $derived(piece.shape === 'bag');
@@ -18,30 +28,37 @@
 	/** Of the piece's width: how big its words are by shape, and how wide a letter of them is. */
 	const SIZE = { card: 0.19, token: 0.19, board: 0.05, bag: 0.16 } as const;
 	const ROOM = { card: 0.88, token: 0.74, board: 0.88, bag: 0.88 } as const;
+	const shape = $derived(piece.shape in SIZE ? (piece.shape as keyof typeof SIZE) : 'token');
 	const LETTER = 0.68;
 	/** Small enough that the longest word stays on one line, down to a size still worth reading. */
 	const size = $derived.by(() => {
 		const longest = Math.max(1, ...(words ?? '').split(/\s+/).map((word) => word.length));
 		// A playing card's rank and suit fill it.
-		const usual = piece.shape === 'card' && (words?.length ?? 9) < 4 ? 0.38 : SIZE[piece.shape];
-		return Math.max(usual / 2, Math.min(usual, ROOM[piece.shape] / (longest * LETTER)));
+		const usual = piece.shape === 'card' && (words?.length ?? 9) < 4 ? 0.38 : SIZE[shape];
+		return Math.max(usual / 2, Math.min(usual, ROOM[shape] / (longest * LETTER)));
 	});
 </script>
 
-<span
-	class="face"
-	data-shape={cornersOf(piece)}
-	data-picture={!!picture || undefined}
-	style={picture && pictureStyle(picture, roomTablePicturePath(room() ?? '', picture.file))}
-	data-pile={(!bag && (piece.count ?? 1) > 1) || undefined}
-	data-back={(!colour && !picture) || undefined}
-	style:background-color={colour}
-	style:color={ink ?? (colour && pieceInk(colour))}
-	style:--words={size}
-	>{#if bag}<span class="bag"><Icon name="bag" /></span>{/if}{#if words && !picture}<span
-			class="words">{words}</span
-		>{/if}</span
->
+{#if piece.die}<DieFace die={piece.die} colour={colour ?? SCRIPT_PIECE} />
+{:else}<span
+		class="face"
+		data-shape={cornersOf(piece)}
+		data-picture={!!picture || undefined}
+		style={picture && pictureStyle(picture, roomTablePicturePath(room() ?? '', picture.file))}
+		data-pile={(!bag && (piece.count ?? 1) > 1) || undefined}
+		data-back={(!colour && !picture) || undefined}
+		style:background-color={colour}
+		style:color={ink ?? (colour && pieceInk(colour))}
+		style:--words={size}
+		>{#if bag}<span class="bag"><Icon name="bag" /></span>{/if}{#if piece.clock}<ClockFace
+				clock={piece.clock}
+				{words}
+			/>{:else if piece.counter !== undefined}<CounterFace
+				value={piece.counter}
+				{words}
+				{steps}
+			/>{:else if words && !picture}<span class="words">{words}</span>{/if}</span
+	>{/if}
 
 <style>
 	.face {
@@ -70,6 +87,11 @@
 	[data-shape='bag'] {
 		place-content: center;
 		border-radius: calc(var(--piece-width) * 0.3);
+	}
+	[data-shape='counter'],
+	[data-shape='clock'] {
+		padding: 0;
+		border-radius: calc(var(--piece-width) * 0.06);
 	}
 	.bag {
 		font-size: calc(var(--piece-width) * 0.5);

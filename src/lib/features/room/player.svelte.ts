@@ -458,6 +458,12 @@ export class RoomPlayer {
 		return true;
 	}
 
+	/** Reports the laurel on another player's seat, when it has a shape someone drew (plan M245). */
+	reportLaurel(seatId: SeatId, laurel: string): void {
+		if (this.#socket.send({ type: 'report-laurel', seatId }))
+			this.reported = [...this.reported, laurel];
+	}
+
 	get status() {
 		return this.#socket.status;
 	}

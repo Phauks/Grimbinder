@@ -79,6 +79,7 @@ const SECTION_OF: Record<TableKind['id'], (path: string) => string | undefined> 
 	place: roundSectionOf,
 	quick: roundSectionOf,
 	bluff: roundSectionOf,
+	trick: roundSectionOf,
 	rooms: (path) => roundSectionOf(path, 'rooms')
 };
 

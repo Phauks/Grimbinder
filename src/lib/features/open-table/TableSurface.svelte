@@ -21,7 +21,8 @@
 	 * The table itself: a piece is dragged to move it and pressed to choose it, and the table
 	 * between them is dragged, pinched or scrolled to look around. A piece let go over one of its
 	 * shape joins it as a pile, one let go over a bag goes in, and one let go under the table goes
-	 * into this person's hand. With a keyboard, Enter chooses a piece and the arrows move it.
+	 * into this person's hand. With a keyboard, Enter chooses a piece, the arrows move it, R rolls a
+	 * die, and + and - change a counter.
 	 */
 	interface Props {
 		table: TableLink;
@@ -54,6 +55,8 @@
 	const SLIP = 6;
 	/** How wide a piece is on the screen, in CSS pixels, for its count to be full size. */
 	const NEAR = 48;
+	/** How wide a counter is, in CSS pixels, for its two ends to be big enough to press. */
+	const STEPS_FROM = 96;
 	/** What an arrow key moves a piece, in the table's units. */
 	const STEP = 2;
 
@@ -66,6 +69,7 @@
 				pointer: number;
 				id?: string;
 				button?: string;
+				step?: number;
 				x: number;
 				y: number;
 				dx: number;
@@ -74,7 +78,10 @@
 		  }
 		| undefined;
 	/** What was pressed without a drag, until the click that comes of it. */
-	let pressed: { id?: string; button?: string } | undefined;
+	let pressed: { id?: string; button?: string; step?: number } | undefined;
+	/** Which way the end of a counter that was pressed counts. */
+	const stepOf = (target: EventTarget | null) =>
+		Number((target as Element).closest<HTMLElement>('[data-step]')?.dataset.step) || undefined;
 	let dragged = $state.raw<{ id: string; x: number; y: number }>();
 
 	const pieces = $derived([...(table.pieces?.values() ?? [])].sort(drawnOrder));
@@ -110,6 +117,7 @@
 			pointer: event.pointerId,
 			id: piece?.id,
 			button: (event.target as Element).closest<HTMLElement>('[data-script]')?.dataset.script,
+			step: stepOf(event.target),
 			...at,
 			dx: piece ? piece.x - under.x : 0,
 			dy: piece ? piece.y - under.y : 0,
@@ -144,7 +152,7 @@
 		if (!down.delete(event.pointerId) || press?.pointer !== event.pointerId) return;
 		if (dragged && overHand) table.act({ do: 'take', id: dragged.id, to: 'hand' });
 		else if (dragged) table.act({ do: 'move', ...dragged, ...(onto ? { onto } : {}) });
-		else if (!press.moved) pressed = { id: press.id, button: press.button };
+		else if (!press.moved) pressed = { id: press.id, button: press.button, step: press.step };
 		letGo();
 	}
 
@@ -171,6 +179,9 @@
 		ArrowDown: [0, STEP]
 	};
 	function keydown(event: KeyboardEvent, piece: ShownPiece) {
+		const step = piece.counter !== undefined && { '+': 1, '=': 1, '-': -1 }[event.key];
+		if (step && !offline) table.act({ do: 'count', id: piece.id, by: step });
+		if (piece.die && event.key === 'r' && !offline) table.act({ do: 'roll', id: piece.id });
 		const by = ARROWS[event.key];
 		if (!by || piece.locked || offline) return;
 		event.preventDefault();
@@ -191,6 +202,8 @@
 			? pressed.button
 			: event.detail === 0 && target.closest<HTMLElement>('[data-script]')?.dataset.script;
 		if (button) onbutton(button);
+		else if (pressed?.step && pressed.id !== undefined && !offline)
+			table.act({ do: 'count', id: pressed.id, by: pressed.step });
 		else if (pressed) onchoose(pressed.id);
 		else if (event.detail === 0 && id !== undefined) onchoose(id);
 		pressed = undefined;
@@ -243,7 +256,7 @@
 				onkeydown={(event) => keydown(event, piece)}
 				data-testid="open-table-piece"
 			>
-				<PieceFace {piece} />
+				<PieceFace {piece} steps={!offline && size.width * view.scale >= STEPS_FROM} />
 				{#if piece.count > 1}<span
 						class="count"
 						style:rotate="{piece.turn * -90}deg"

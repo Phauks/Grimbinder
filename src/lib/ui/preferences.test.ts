@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BOOK_PARTS } from '#lib/core/themes/book-looks.ts';
 import { DEFAULT_CORNER_LINES } from './corner-lines.ts';
 import {
 	ICON_SCALE,
@@ -48,6 +49,7 @@ describe('parsePreferences', () => {
 			fonts: { heading: 'im-fell-english-sc', ability: 'lexend' },
 			styles: { buttons: 'pill', headings: 'ruled' },
 			bookLook: 'midnight',
+			bookColors: { green: { cover: BOOK_PARTS.saddle.cover } },
 			creatorFonts: false,
 			textScale: 1.25,
 			letterSpacing: 0.06,

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { demoRoom, enter } from './demo-room.ts';
-import { nameStoryteller } from './new-game.ts';
-import { closePane, openPane, openPlayers } from './players.ts';
+import { nameStoryteller, pickScript, toBoard } from './new-game.ts';
+import { closePane, openPane, openPlayers, paneButton } from './players.ts';
 import { boardSeat } from './reminder-bank.ts';
 
 // Two Storytellers run one game on their own devices (plan M237), totally equal (Trevor,
@@ -61,6 +61,22 @@ async function line(page: Page) {
 			cut = false;
 		}
 	};
+}
+
+/** Morgan, whose Players are open, lets Riley in to run the game too. */
+async function runTogether(morgan: Page, riley: Page) {
+	const players = await openPlayers(morgan);
+	await players.getByTestId('add-storyteller').tap();
+	await morgan
+		.getByTestId('ask-storyteller')
+		.filter({ hasText: 'Riley' })
+		.getByRole('button', { name: 'Ask' })
+		.tap();
+	await riley
+		.getByRole('dialog', { name: 'Run this game together?' })
+		.getByRole('button', { name: 'Join them' })
+		.tap();
+	await expect(players.getByTestId('room-storyteller')).toHaveCount(2);
 }
 
 test('two Storytellers run one game, each on their own device', async ({
@@ -158,3 +174,43 @@ test('two Storytellers run one game, each on their own device', async ({
 	await expect(boardSeat(morgan, 4)).toHaveAttribute('data-dead', 'true');
 	await riley.context().close();
 });
+
+test(
+	'each Storyteller keeps the game in their own History',
+	{ tag: '@data-check' },
+	async ({ page: morgan, browser }, testInfo) => {
+		test.slow();
+		await morgan.goto('/new-game');
+		await pickScript(morgan, 'First Round');
+		await morgan.getByRole('button', { name: 'Create game' }).tap();
+		await toBoard(morgan);
+		const game = new URL(morgan.url()).pathname;
+		await morgan.goto(`${game}/room`);
+		const share = morgan.getByTestId('share-code');
+		await expect(share).toHaveText(/^\d{3} \d{3}$/);
+		const code = (await share.textContent())!.replace(/\s/g, '');
+		await morgan.goto(game);
+		await nameStoryteller(morgan, 'Morgan');
+		const riley = await (await browser.newContext(testInfo.project.use)).newPage();
+		await enter(riley, code, 'Riley');
+		await runTogether(morgan, riley);
+		await expect(riley).toHaveURL(new RegExp(`${game}$`));
+
+		// Morgan's page loads again, and the two still run one game.
+		await morgan.goto(game);
+		await rename(morgan, 2, 'Robin');
+		await expect(boardSeat(riley, 2)).toHaveAccessibleName(/Robin/);
+
+		await paneButton(morgan, 'Session', 'End game');
+		const end = morgan.getByRole('alertdialog', { name: 'End game?' });
+		await end.getByRole('combobox', { name: 'Winner' }).tap();
+		await morgan.getByRole('option', { name: 'Good', exact: true }).tap();
+		await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		for (const page of [morgan, riley]) {
+			await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
+			await page.goto('/history');
+			await expect(page.getByRole('main')).toContainText('Good won');
+		}
+		await riley.context().close();
+	}
+);

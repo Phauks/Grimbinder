@@ -116,13 +116,15 @@
 	)
 	> [data-part='trigger'] {
 	--tab: var(--book-tab-1);
-	--focus: var(--book-tab-ink);
+	--tab-ink: var(--book-tab-1-ink);
+	--tab-halo: var(--book-tab-1-halo);
+	--focus: var(--tab-ink);
 	position: relative;
 	isolation: isolate;
 	border-radius: 0;
 	background: none;
-	color: var(--book-tab-ink);
-	text-shadow: 0 calc(0.06 * var(--u)) calc(0.06 * var(--u)) var(--book-shade);
+	color: var(--tab-ink);
+	text-shadow: 0 calc(0.06 * var(--u)) calc(0.06 * var(--u)) var(--tab-halo);
 	filter: drop-shadow(calc(0.09 * var(--u)) var(--fall) calc(0.1 * var(--u)) var(--book-shade));
 	pointer-events: auto;
 }
@@ -133,6 +135,8 @@
 	)
 	> [data-part='trigger'][data-group='1'] {
 	--tab: var(--book-tab-2);
+	--tab-ink: var(--book-tab-2-ink);
+	--tab-halo: var(--book-tab-2-halo);
 }
 .subject-pane[data-look='book']
 	:is(
@@ -141,6 +145,8 @@
 	)
 	> [data-part='trigger'][data-group='2'] {
 	--tab: var(--book-tab-3);
+	--tab-ink: var(--book-tab-3-ink);
+	--tab-halo: var(--book-tab-3-halo);
 }
 /* A ribbon: in the page's shadow where it comes out, a rim along both edges, and a fine weave. */
 .subject-pane[data-look='book']
@@ -479,7 +485,7 @@
 	inset-inline-end: calc(0.6 * var(--u));
 }
 .subject-pane[data-look='book'][data-alone] > .close > button {
-	color: var(--book-tab-ink);
+	color: var(--book-letter);
 }
 
 /* ---------- along the top: under the board, and on a phone ---------- */
@@ -526,7 +532,7 @@
 	> .head
 	.counts
 	> * {
-	box-shadow: inset 0 0 0 calc(0.06 * var(--u)) var(--book-tab-ink);
+	box-shadow: inset 0 0 0 calc(0.06 * var(--u)) var(--book-letter);
 }
 .subject-pane[data-look='book']
 	> .rail-tabs[data-along='top']
@@ -596,6 +602,8 @@
 	)
 	> [data-part='trigger']:not([data-group='1'], [data-group='2']) {
 	--tab: var(--book-tab-on-cover);
+	--tab-ink: var(--book-tab-on-cover-ink);
+	--tab-halo: var(--book-tab-on-cover-halo);
 }
 .subject-pane[data-look='book']
 	:is(

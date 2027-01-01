@@ -5,6 +5,7 @@
  * of any kind, and a piece in someone's hand is theirs alone to see. The room server holds the
  * table and sends each device only the side that is up (`shownPiece`) and its own hand.
  */
+import type { LiveParts } from './live-parts.ts';
 
 export interface Size {
 	width: number;
@@ -16,7 +17,7 @@ export const TABLE_SIZE: Readonly<Size> = { width: 160, height: 100 };
 /** One opened from a file is as big as its pieces need, up to this. */
 export const MAX_TABLE_SIZE: Readonly<Size> = { width: 800, height: 500 };
 
-export const PIECE_SHAPES = ['card', 'token', 'board', 'bag'] as const;
+export const PIECE_SHAPES = ['card', 'token', 'board', 'bag', 'die', 'counter', 'clock'] as const;
 export type PieceShape = (typeof PIECE_SHAPES)[number];
 
 /** Each shape's size on the table, in its units. */
@@ -24,7 +25,10 @@ export const PIECE_SIZE: Readonly<Record<PieceShape, Size>> = {
 	card: { width: 10, height: 14 },
 	token: { width: 9, height: 9 },
 	board: { width: 60, height: 40 },
-	bag: { width: 12, height: 12 }
+	bag: { width: 12, height: 12 },
+	die: { width: 7, height: 7 },
+	counter: { width: 18, height: 9 },
+	clock: { width: 18, height: 9 }
 };
 
 export const MAX_PIECES = 400;
@@ -46,6 +50,8 @@ export interface FacePicture {
 	file: string;
 	/** Which square it is, counted along each row from 0. */
 	square?: { columns: number; rows: number; at: number };
+	/** Its file has it upside down. */
+	over?: true;
 }
 
 /** A side of a piece: its words, on its colour (`#rrggbb`); no colour is a card's plain back. */
@@ -67,7 +73,7 @@ export interface PieceSides {
 }
 
 /** What a bag holds: a piece, or a pile of them, as it was put in. */
-export interface BagItem {
+export interface BagItem extends LiveParts {
 	shape: Exclude<PieceShape, 'bag'>;
 	down?: true;
 	size?: Size;
@@ -76,7 +82,7 @@ export interface BagItem {
 	guid?: string;
 }
 
-export interface Piece {
+export interface Piece extends LiveParts {
 	id: string;
 	shape: PieceShape;
 	x: number;
@@ -118,7 +124,7 @@ export interface ShownPiece extends Omit<
 }
 
 /** A piece in this person's own hand, or one they see on looking inside a pile or a bag. */
-export interface OwnPiece {
+export interface OwnPiece extends LiveParts {
 	id: string;
 	shape: PieceShape;
 	face: PieceFace;
@@ -128,10 +134,19 @@ export interface OwnPiece {
 	square?: true;
 }
 
-/** What stays with a piece wherever it goes: its own size and corners. */
-export const cutOf = ({ size, square }: Pick<Piece, 'size' | 'square'>) => ({
+/** What stays with a piece wherever it goes: its own size and corners, and what can be read on it. */
+export const cutOf = ({
+	size,
+	square,
+	die,
+	counter,
+	clock
+}: Pick<Piece, 'size' | 'square' | keyof LiveParts>) => ({
 	...(size ? { size } : {}),
-	...(square ? { square } : {})
+	...(square ? { square } : {}),
+	...(die ? { die } : {}),
+	...(counter === undefined ? {} : { counter }),
+	...(clock ? { clock } : {})
 });
 
 const topOf = (piece: Pick<Piece, 'pile'>): PieceSides => piece.pile[piece.pile.length - 1];
@@ -147,6 +162,12 @@ export const countOf = (piece: Piece): number =>
 /** The side of the top piece that everyone can see. */
 export const faceUp = (piece: Pick<Piece, 'pile' | 'down'>): PieceFace =>
 	piece.down ? topOf(piece).back : topOf(piece).front;
+
+/** Every side of everything in it, as its pictures and its words are read. */
+export const facesOf = ({ pile, die }: Pick<Piece, 'pile' | 'die'>): PieceFace[] => [
+	...pile.flatMap(({ front, back }) => [front, back]),
+	...(die?.faces ?? [])
+];
 
 /** An allow-list, so nothing under the side that is up ever reaches a device. */
 export function shownPiece(piece: Piece): ShownPiece {
@@ -198,8 +219,14 @@ export const handOf = (pieces: Iterable<Piece>, member: string): OwnPiece[] =>
 			face: topOf(piece).front
 		}));
 
-/** Whether a piece of this shape can be in a hand. */
+/** Whether a piece of this shape can be in a hand, and in a pile. */
 export const canHold = (shape: PieceShape): boolean => shape === 'card' || shape === 'token';
+/** Whether a piece of this shape can be put in a bag. */
+export const canBag = (shape: PieceShape): boolean => shape !== 'bag' && shape !== 'board';
+/** Whether it has another side, so it can be turned over. */
+export const hasBack = (shape: PieceShape): boolean => canHold(shape) || shape === 'board';
+/** Whether it can be turned round: a bag and a die look the same from every side. */
+export const turnsRound = (shape: PieceShape): boolean => shape !== 'bag' && shape !== 'die';
 
 /** Whether dropping `piece` on `onto` puts it in that bag, or makes one pile of them. */
 export function canStack(
@@ -208,10 +235,9 @@ export function canStack(
 ): boolean {
 	return (
 		piece.id !== onto.id &&
-		canHold(piece.shape) &&
 		(onto.shape === 'bag'
-			? onto.count < MAX_PILE
-			: piece.shape === onto.shape && piece.count + onto.count <= MAX_PILE)
+			? canBag(piece.shape) && onto.count < MAX_PILE
+			: canHold(piece.shape) && piece.shape === onto.shape && piece.count + onto.count <= MAX_PILE)
 	);
 }
 

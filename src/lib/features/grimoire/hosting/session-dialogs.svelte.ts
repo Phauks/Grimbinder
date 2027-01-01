@@ -1,6 +1,7 @@
 /**
- * The dialogs More's Session opens (PaneSession). They live with the board, not the pane's
- * view, so they stay open when a phone's sheet closes under them or the view changes.
+ * The dialogs More's Session (PaneSession) and Call's Public listing open. They live with the
+ * board, not the pane's view, so they stay open when a phone's sheet closes under them or the
+ * view changes.
  */
 class SessionDialogs {
 	transfer = $state(false);

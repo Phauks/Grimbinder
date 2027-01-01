@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startGame } from './night-two.ts';
 import { paneButton } from './players.ts';
-import { takeFirstSeat } from './player-name.ts';
+import { openProfile, takeFirstSeat } from './player-name.ts';
 import { expectInRoom } from './player-status.ts';
-import { goTo, openSettingsDialog } from './shell.ts';
+import { goTo } from './shell.ts';
 import { signInQuietly } from './sign-in.ts';
 
 // Trevor (2026-12-18): "move achievements into their own workshop item class", and
@@ -55,14 +55,6 @@ async function addSet(page: Page) {
 	const set = pane(page, 'Storyteller firsts');
 	await expect(set.getByTestId('library-achievements')).toBeVisible();
 	return set;
-}
-
-async function openProfile(page: Page) {
-	const settings = await openSettingsDialog(page);
-	await settings.getByRole('button', { name: 'Profile', exact: true }).tap();
-	const profile = page.getByRole('dialog', { name: 'Profile', exact: true });
-	await expect(profile).toBeVisible();
-	return profile;
 }
 
 const rows = (page: Page) => page.getByTestId('achievement');

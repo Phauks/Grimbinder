@@ -7,11 +7,8 @@ import {
 import { MAX_PICTURE_BYTES, picturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from './testing/client.ts';
+import { pngOf, pngUrl as png } from './testing/png.ts';
 import { publish, published } from './testing/publish.ts';
-
-const PNG_START = '\x89PNG\r\n\x1a\n';
-/** A picture as the app sends it: a PNG's first bytes, then `rest`. */
-const png = (rest: string) => `data:image/png;base64,${btoa(PNG_START + rest)}`;
 
 const pageOf = async (id: string, device = new Device()) =>
 	((await (await device.get(itemPath(id))).json()) as WorkshopPage).item;
@@ -35,9 +32,7 @@ describe("an item's pictures", () => {
 		const answer = await show(id, item.logo ?? '');
 		expect(answer.headers.get('Content-Type')).toBe('image/png');
 		expect(answer.headers.get('X-Content-Type-Options')).toBe('nosniff');
-		expect(String.fromCharCode(...new Uint8Array(await answer.arrayBuffer()))).toBe(
-			`${PNG_START}logo`
-		);
+		expect(new Uint8Array(await answer.arrayBuffer())).toEqual(pngOf('logo'));
 	});
 
 	it('are kept once each, and go when a new version leaves them out', async () => {
@@ -59,6 +54,19 @@ describe("an item's pictures", () => {
 		// Added again before its file is deleted, it is back.
 		await published(author, { id, pictures: { logo: png('same'), pictures: [] } });
 		expect((await show(id, logo ?? '')).status).toBe(200);
+	});
+
+	it('are kept without what a photo says of where it was taken', async () => {
+		const author = await signedIn('photo@example.com', 'Photo');
+		const clean = pngOf('beach');
+		const size = 'GPS 18.46 N'.length;
+		const said = `${String.fromCharCode(0, 0, 0, size)}tEXtGPS 18.46 N\0\0\0\0`;
+		const text = String.fromCharCode(...clean.slice(0, 8)) + said;
+		const sent = `data:image/png;base64,${btoa(text + String.fromCharCode(...clean.slice(8)))}`;
+		const { id } = await published(author, { pictures: { pictures: [sent] } });
+		const [hash] = (await pageOf(id)).pictures ?? [];
+		const shown = await (await show(id, hash)).arrayBuffer();
+		expect(new Uint8Array(shown)).toEqual(clean);
 	});
 
 	it('must be pictures, not too large, and the item’s own', async () => {

@@ -62,7 +62,7 @@ test('a selected Hexer shows everything the app uses for it', async ({ page }) =
 	await card.getByRole('button', { name: 'Report a problem' }).tap();
 	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Hexer: ');
-	await expect(form.getByRole('combobox', { name: 'Ask for' })).toContainText('A fix');
+	await expect(form.getByRole('combobox', { name: 'Ask for' })).toContainText('Bug Fix');
 	await form.getByRole('button', { name: 'Cancel' }).tap();
 
 	// Touch-first: no sideways scrolling at this width.

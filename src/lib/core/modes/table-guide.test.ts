@@ -5,6 +5,7 @@ import {
 	CROSSED_WIRES,
 	DRY_COUNTY,
 	FOOLS_GOLD,
+	HEARTS,
 	IMPOSTER,
 	LEADING_QUESTION,
 	MOONWORD,
@@ -22,6 +23,7 @@ import { ASK_EXAMPLE, ASK_GUIDE } from './ask-guide.ts';
 import { PLACE_EXAMPLE, PLACE_GUIDE } from './place-guide.ts';
 import { BLUFF_EXAMPLE, BLUFF_GUIDE } from './bluff-guide.ts';
 import { QUICK_EXAMPLE, QUICK_GUIDE } from './quick-guide.ts';
+import { TRICK_EXAMPLE, TRICK_GUIDE } from './trick-guide.ts';
 import { ROOMS_EXAMPLE, ROOMS_GUIDE } from './rooms-guide.ts';
 import { NIGHT_EXAMPLE, NIGHT_GUIDE } from './night-guide.ts';
 import { parseTableGame } from './validate.ts';
@@ -68,6 +70,7 @@ const GUIDES: Written[] = [
 	{ of: 'places', guide: PLACE_GUIDE, example: PLACE_EXAMPLE, games: [OUT_OF_PLACE] },
 	{ of: 'made-up answers', guide: BLUFF_GUIDE, example: BLUFF_EXAMPLE, games: [FOOLS_GOLD] },
 	{ of: 'quick guessing', guide: QUICK_GUIDE, example: QUICK_EXAMPLE, games: [UNDER_YOUR_HAT] },
+	{ of: 'tricks', guide: TRICK_GUIDE, example: TRICK_EXAMPLE, games: [HEARTS] },
 	{ of: 'two rooms', guide: ROOMS_GUIDE, example: ROOMS_EXAMPLE, games: [TWO_CABINS] }
 ];
 

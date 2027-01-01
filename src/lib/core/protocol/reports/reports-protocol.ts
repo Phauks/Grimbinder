@@ -146,9 +146,10 @@ export interface MessageRef {
 
 /**
  * What a report can be about: an account (by username or id), a live game (by its room's code),
- * a group (by its code), a Workshop item or an event on the Events page (by its id).
+ * a group (by its code), a Workshop item, an event on the Events page or a scheduled game (by
+ * its id).
  */
-export const REPORT_TARGETS = ['account', 'game', 'group', 'item', 'event'] as const;
+export const REPORT_TARGETS = ['account', 'game', 'group', 'item', 'event', 'scheduled'] as const;
 export type ReportTargetKind = (typeof REPORT_TARGETS)[number];
 
 /** What the app says a report is about; the server looks it up (worker/report-about.ts). */

@@ -44,12 +44,17 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	'surveys/admin.ts': { logs: 1 },
 	'surveys/routes.ts': { reads: 1 },
 	'reports.ts': { logs: 1 },
+	// A scheduled game's cover: taking one out, and seeing one still waiting for its check.
+	'schedule-cover.ts': { logs: 1, reads: 1 },
+	// Whether to offer an admin that button.
+	'schedule-routes.ts': { reads: 1 },
 	'team.ts': { logs: 1 },
 	// Opening one person's usage, and clearing a sign.
 	'usage/routes.ts': { logs: 1 },
-	// Changed: a review, taking down, hiding, credits, picking, the AI statement and issues.
-	// Read: a hidden item's page, numbers, contents and pictures.
-	'workshop-routes.ts': { logs: 7, reads: 4 }
+	// Changed: an issue. Read in the next: a hidden item's page, numbers, contents and pictures.
+	'workshop-issue-routes.ts': { logs: 1 },
+	// Changed: a review, taking down, hiding, credits, picking and the AI statement.
+	'workshop-routes.ts': { logs: 6, reads: 4 }
 };
 
 const sources = readdirSync('worker', { recursive: true, encoding: 'utf8' })

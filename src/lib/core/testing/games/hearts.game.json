@@ -1,0 +1,109 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 50,
+	"id": "wildheart-hearts",
+	"name": "Hearts",
+	"sources": [],
+	"about": "Win as few hearts as you can, and keep clear of the Queen of Spades.",
+	"version": 1,
+	"categories": ["Card games"],
+	"game": {
+		"setup": {
+			"min": 3,
+			"max": 5
+		},
+		"deck": {
+			"suits": [
+				{
+					"id": "clubs",
+					"one": "Club",
+					"many": "Clubs",
+					"icon": "♣"
+				},
+				{
+					"id": "diamonds",
+					"one": "Diamond",
+					"many": "Diamonds",
+					"icon": "♦",
+					"colour": "red"
+				},
+				{
+					"id": "spades",
+					"one": "Spade",
+					"many": "Spades",
+					"icon": "♠"
+				},
+				{
+					"id": "hearts",
+					"one": "Heart",
+					"many": "Hearts",
+					"icon": "♥",
+					"colour": "red"
+				}
+			],
+			"low": 2,
+			"high": 14,
+			"names": {
+				"11": "J",
+				"12": "Q",
+				"13": "K",
+				"14": "A"
+			},
+			"without": [
+				{
+					"players": [3],
+					"cards": ["diamonds-2"]
+				},
+				{
+					"players": [5],
+					"cards": ["diamonds-2", "spades-2"]
+				}
+			]
+		},
+		"pass": [
+			[
+				{
+					"count": 3,
+					"to": "left"
+				}
+			],
+			[
+				{
+					"count": 3,
+					"to": "right"
+				}
+			],
+			[
+				{
+					"count": 3,
+					"to": "across"
+				}
+			],
+			[]
+		],
+		"lead": {
+			"by": "card",
+			"card": "clubs-2"
+		},
+		"play": {
+			"closed": ["hearts"]
+		},
+		"points": {
+			"suits": {
+				"hearts": 1
+			},
+			"cards": {
+				"spades-12": 13
+			},
+			"all": {
+				"winner": 0,
+				"others": 26
+			}
+		},
+		"end": {
+			"points": 100,
+			"wins": "fewest"
+		}
+	}
+}

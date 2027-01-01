@@ -86,8 +86,10 @@ export const publicGames = {
 	// Public games need an account, so players can report and block each other.
 	'public-games.signInBody':
 		'You need an account to play public games. A friend’s game only needs its code.',
-	// The Storyteller's listing, from New game and the game's Session.
+	// The Storyteller's listing, from New game and the game's Call.
 	'public-games.listing': 'Public listing',
+	'public-games.listingOn': 'On',
+	'public-games.listingOff': 'Off',
 	// New game's Visibility card: Public lists the game as it starts, Private (off) doesn't.
 	'public-games.visibility': 'Visibility',
 	'public-games.public': 'Public',

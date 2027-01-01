@@ -1,30 +1,26 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openProfile } from './player-name.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openTheme } from './theme.ts';
-import { motionOf, oliveFrame, withMotions, withOlive } from './laurels.ts';
+import {
+	KITES,
+	kitesFrame,
+	motionOf,
+	OLIVE,
+	oliveFrame,
+	withLaurels,
+	withMotions
+} from './laurels.ts';
 
 // Laurels round seat tokens (L4, A1): each player's own pick in their Profile. The fixed
 // frames are laurel forms, and the Storyteller's Board default is gone (Trevor, 2026-10-27).
 // Laurels and their motions come from the Library (Trevor, 2026-12-18 and 2026-12-25): Olive and
-// the ten motions are put there first.
+// the ten motions are put there first, with Kites, a laurel of layers and a drawn shape (M245).
 
 test.beforeEach(async ({ page }) => {
-	await withOlive(page);
+	await withLaurels(page, [OLIVE, KITES]);
 	await withMotions(page);
 });
-
-/**
- * Opens the Profile from the button beside Settings' X (Trevor, 2026-10-27): its own dialog,
- * in Settings' place (2026-11-15).
- */
-async function openProfile(page: Page) {
-	const settings = await openSettingsDialog(page);
-	await settings.getByRole('button', { name: 'Profile', exact: true }).tap();
-	await expect(settings).toBeHidden();
-	const dialog = page.getByRole('dialog', { name: 'Profile', exact: true });
-	await expect(dialog).toBeVisible();
-	return dialog;
-}
 
 /**
  * Picks the character that represents the player, as a detail (Trevor, 2026-11-16: "remove
@@ -76,10 +72,15 @@ test('the Profile is its own dialog: from the menu, with the seat pinned while i
 	page
 }) => {
 	// Trevor, 2026-11-15 (option E): a dedicated Profile dialog, the seat pinned, every laurel,
-	// colour and motion shown at once in groups that fold. Settings over a game opens it.
-	await page.goto('/');
+	// colour and motion shown at once in groups that fold. Over a game the
+	// menu opens it, and Settings has no button for it (Trevor, 2027-01-01).
+	await page.goto('/play');
+	const settings = await openSettingsDialog(page);
+	await expect(settings.getByRole('button', { name: 'Profile', exact: true })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(settings).toBeHidden();
 	const dialog = await openProfile(page);
-	await expect(dialog).toBeVisible();
+	await expect(page).toHaveURL(/\/play$/);
 	const preview = dialog.getByTestId('profile-preview');
 	await choose(page, 'Your laurel', 'Olive');
 	await dialog.getByRole('button', { name: 'Motion', exact: true }).tap();
@@ -102,7 +103,7 @@ test('the Profile warns that the look on a seat must never hint at a character',
 }) => {
 	// Plan R14 (Trevor, 2026-10-29): a fair-play warning, not a lock during the game. Behind an
 	// info button, so it isn't so loud (Trevor, 2026-11-16).
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	const info = dialog.getByRole('button', { name: 'Fair play' });
 	await expect(info).toBeVisible();
@@ -116,7 +117,7 @@ test('the Profile warns that the look on a seat must never hint at a character',
 test('a player picks a laurel form, its colour and its motion, and keeps them', async ({
 	page
 }) => {
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	const preview = dialog.getByTestId('profile-preview');
 	const heads = dialog.getByTestId('player-frame-setting');
@@ -170,8 +171,27 @@ test('a player picks a laurel form, its colour and its motion, and keeps them', 
 	).toBeAttached();
 });
 
-test('every motion can be picked and keeps the laurel (Trevor, 2026-10-28)', async ({ page }) => {
+test('a laurel of layers is worn like any other, cut to its ring, and takes a motion', async ({
+	page
+}) => {
 	await page.goto('/');
+	const preview = (await openProfile(page)).getByTestId('profile-preview');
+	const worn = (motion = '') =>
+		preview.locator(`svg[data-frame="${kitesFrame('minion', motion)}"]`);
+	await choose(page, 'Your laurel', 'Kites');
+	await choose(page, 'Colour', 'Orange');
+	// However far its shapes reach, it stays off the face and inside its box.
+	await expect(worn().locator('> g').first()).toHaveAttribute('clip-path', /^url\(#.+-ring\)$/);
+	await choose(page, 'Motion', 'Clockwise shimmer');
+	await expect(worn(motionOf('Clockwise shimmer')).locator('[data-shimmer]')).toBeAttached();
+	await page.reload();
+	const again = await openProfile(page);
+	await expect(again.getByTestId('player-frame-setting')).toContainText('Kites');
+	await expect(worn(motionOf('Clockwise shimmer'))).toBeAttached();
+});
+
+test('every motion can be picked and keeps the laurel (Trevor, 2026-10-28)', async ({ page }) => {
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await choose(page, 'Your laurel', 'Olive');
 	const preview = dialog.getByTestId('profile-preview');
@@ -189,7 +209,7 @@ test('tapping the seat in the Profile shows the profile as others see it, over t
 }) => {
 	// Trevor, 2026-11-16: "pressing the profile in profile should showcase what it looks like to
 	// other people".
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await choose(page, 'Your laurel', 'Olive');
 	await dialog.getByRole('button', { name: 'Edit your name' }).tap();
@@ -212,7 +232,7 @@ test('tapping the seat in the Profile shows the profile as others see it, over t
 });
 
 test('the Profile sets the player name with no room, kept for the next one', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await dialog.getByRole('button', { name: 'Edit your name' }).tap();
 	const modal = page.getByRole('dialog', { name: 'Your name' });
@@ -229,7 +249,7 @@ test('the Profile sets the player name with no room, kept for the next one', asy
 test('the Profile keeps a tag-line, edited in its own modal (Trevor, 2026-10-28, 2026-11-01)', async ({
 	page
 }) => {
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await expect(dialog.getByTestId('flavour-text')).toHaveText('None');
 	await dialog.getByRole('button', { name: 'Edit tag-line' }).tap();
@@ -250,7 +270,7 @@ test('the Profile takes optional details, from suggestions or written out (Trevo
 	// "Let's add some custom text people can add per profile ... 'Favorite Script', 'Favorite
 	// Character Type' ... give people the opportunity to spruce up their profile, but also don't
 	// require it".
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await expect(dialog.getByTestId('profile-detail-text')).toHaveCount(0);
 	const add = dialog.getByTestId('profile-detail-new');
@@ -296,22 +316,17 @@ test('the Profile takes optional details, from suggestions or written out (Trevo
 test('a representative character stays in the Profile, off every seat (Trevor, 2026-11-03)', async ({
 	page
 }) => {
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await choose(page, 'Your laurel', 'Olive');
 	await expect(dialog.getByTestId('character-icon')).toHaveCount(0);
 	await pickCharacterToken(page, 'Card Reader');
 	await expect(dialog.getByTestId('character-icon')).toContainText('Card Reader');
 
-	// Laurels and avatars are enough: the seat and the Profile button keep the initials and
-	// show no character over them.
+	// Laurels and avatars are enough: the seat keeps the initials and shows no character over them.
 	const preview = dialog.getByTestId('profile-preview');
 	await expect(preview.getByTestId('avatar-face').locator('svg')).toBeAttached();
 	await expect(preview.locator('img')).toHaveCount(0);
-	await dialog.getByRole('button', { name: 'Close' }).first().tap();
-	const settings = await openSettingsDialog(page);
-	await expect(settings.getByTestId('profile-button').locator('img')).toHaveCount(0);
-	await page.keyboard.press('Escape');
 
 	await page.reload();
 	const again = await openProfile(page);
@@ -328,7 +343,7 @@ test('a representative character stays in the Profile, off every seat (Trevor, 2
 test('the Profile seat keeps clear of the text under it, laurel and name (Trevor, 2026-11-03)', async ({
 	page
 }) => {
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	// What sits under the seat: History's counts beside a wide screen's choices, else the
 	// choices themselves.
@@ -369,7 +384,7 @@ test('no frame or motion paints over the face', async ({ page }) => {
 	// Trevor, 2026-11-16: "Laurel motion seems to have issues where it overwrites the image";
 	// Scalloped's fill was a plate over the whole face, and the shimmer's light was a layer
 	// cut to the frame by a CSS mask, which a moving layer may slip.
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	const face = dialog.getByTestId('profile-preview').locator('[data-token-face]');
 	const inner = async () => {
@@ -406,7 +421,7 @@ test("the Profile's seat changes laurel without the arrival grow-in", async ({ p
 	// Trevor, 2026-11-16: "in the profile area, when making changes, don't show the i have
 	// arrived animation, as that isn't useful in this context". Seats on a board still grow
 	// a laurel in as a player arrives (e2e/room.e2e.ts).
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await page.evaluate(() => {
 		(window as unknown as { grew: boolean }).grew = false;
@@ -429,7 +444,7 @@ test('in a profile, a Regrow laurel draws in once rather than again every few se
 }) => {
 	// Trevor, 2026-12-16: "when viewing user profile, don't auto refresh the join animation".
 	// Seats on a board keep Regrow going (FrameDrawing).
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await choose(page, 'Your laurel', 'Olive');
 	await choose(page, 'Motion', 'Regrow');
@@ -454,7 +469,7 @@ test('in a profile, a Regrow laurel draws in once rather than again every few se
 
 // Laurels come from the Workshop (Trevor, 2026-12-18): the last tile opens Search on them.
 test('Find in Workshop opens Search on the Workshop laurels', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await choose(page, 'Your laurel', 'Olive');
 	await tiles(page, 'Your laurel').getByRole('button', { name: 'Find in Workshop' }).tap();
@@ -480,7 +495,7 @@ test('only the laurel motions in the Library are offered, and Find leads to more
 			])
 		);
 	});
-	await page.goto('/');
+	await page.goto('/play');
 	const dialog = await openProfile(page);
 	await choose(page, 'Your laurel', 'Olive');
 	await choose(page, 'Motion', 'Fireflies');
