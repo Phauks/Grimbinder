@@ -286,8 +286,8 @@ test("a table's own scripts run once the host says so, and people press their bu
 	// He came later, and is told all the same what the scripts let the host's device have.
 	await expect(bob.getByTestId('open-table-status')).toHaveText('Host can see all hidden cards');
 	// The card is Bob's alone to see.
-	await expect(bob.getByTestId('open-table-hand').getByRole('button')).toHaveCount(1);
-	await expect(page.getByTestId('open-table-hand').getByRole('button')).toHaveCount(0);
+	await expect(bob.getByTestId('open-table-held')).toHaveCount(1);
+	await expect(page.getByTestId('open-table-held')).toHaveCount(0);
 
 	// They start again by themselves when the host's page is loaded anew.
 	const button = bob.getByRole('button', { name: 'Deal one' });
@@ -295,6 +295,6 @@ test("a table's own scripts run once the host says so, and people press their bu
 	await page.reload();
 	await expect(button).not.toHaveAttribute('data-script', before);
 	await button.tap();
-	await expect(bob.getByTestId('open-table-hand').getByRole('button')).toHaveCount(2);
+	await expect(bob.getByTestId('open-table-held')).toHaveCount(2);
 	await context.close();
 });
