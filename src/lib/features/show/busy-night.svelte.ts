@@ -3,6 +3,11 @@ import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.t
 import { roomHost } from '#lib/features/room/host.svelte.ts';
 import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 
+type Questions = typeof import('./busy-questions.ts');
+
+/** The questions and their words, downloaded only for a game that keeps its table busy. */
+let questions = $state.raw<Questions>();
+
 /**
  * Keep everyone busy (plan M236; Trevor, 2026-12-31): in a game round one table, nobody closes
  * their eyes. When the Storyteller asks or tells one player something on their device, every other
@@ -16,6 +21,19 @@ export class BusyNight {
 
 	constructor(gameId: () => string) {
 		this.#gameId = gameId;
+		// Ahead of the first card. A failure here says nothing: giving one asks again.
+		$effect(() => {
+			if (this.on) this.withQuestions(() => {}).catch(() => {});
+		});
+	}
+
+	/**
+	 * Runs `give` with the questions, at once when they are here. Without them it doesn't run: a
+	 * card that only one player got would show who is acting.
+	 */
+	async withQuestions(give: (questions: Questions) => void): Promise<void> {
+		questions ??= await import('./busy-questions.ts');
+		give(questions);
 	}
 
 	/** Players round a table, on devices of their own: not in a call, nor over several days. */

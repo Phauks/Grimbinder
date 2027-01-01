@@ -53,3 +53,7 @@ export function busyLines(devices: number): NightInfoGiven[] {
 		busy: true
 	}));
 }
+
+/** What the other `devices` get while one player has `given`: a card of the same shape. */
+export const busyFillers = (given: NightInfoGiven, devices: number): NightInfoGiven[] =>
+	given.kind === 'ask' ? busyQuestions(devices, given.count, !!given.orNoOne) : busyLines(devices);

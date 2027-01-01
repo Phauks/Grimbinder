@@ -10,7 +10,6 @@ import { roomHost } from '#lib/features/room/host.svelte.ts';
 import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { BusyNight } from './busy-night.svelte.ts';
-import { busyLines, busyQuestions } from './busy-questions.ts';
 import type { ShownInfoCard } from './shown.ts';
 
 /** Which button sends, to whom, and the players the Storyteller would point at. */
@@ -174,15 +173,23 @@ export class NightSend {
 		grimoire?: Parameters<ReturnType<typeof roomHost>['nightInfo']['give']>[3]
 	): void {
 		const busy = this.busy.on;
-		let last: NightInfoGiven | undefined;
-		for (const seatId of to) {
-			if (!this.reaches(seatId)) continue;
-			const from = this.named && !busy ? this.#sourceFor(seatId) : undefined;
-			const given = { ...info(seatId), ...(from ? { from } : {}) };
-			const sent = busy ? alike(given) : given;
-			if (this.#host.nightInfo.give(this.#keyOf(key), seatId, sent, grimoire)) last = sent;
-		}
-		if (busy && last) this.#host.nightInfo.keepBusy(fillers(last, this.busy.devices.length));
+		const id = this.#keyOf(key);
+		const cards = to
+			.filter((seatId) => this.reaches(seatId))
+			.map((seatId) => {
+				const from = this.named && !busy ? this.#sourceFor(seatId) : undefined;
+				const given = { ...info(seatId), ...(from ? { from } : {}) };
+				return { seatId, given: busy ? alike(given) : given };
+			});
+		const { nightInfo } = this.#host;
+		const send = () =>
+			cards.filter((card) => nightInfo.give(id, card.seatId, card.given, grimoire)).at(-1)?.given;
+		if (busy)
+			void this.busy.withQuestions(({ busyFillers }) => {
+				const last = send();
+				if (last) nightInfo.keepBusy(busyFillers(last, this.busy.devices.length));
+			});
+		else send();
 		this.named = true;
 	}
 }
@@ -196,9 +203,6 @@ function alike(given: NightInfoGiven): NightInfoGiven {
 	}
 	return { ...given, title: t('busy.which', { count: given.count }), busy: true };
 }
-
-const fillers = (given: NightInfoGiven, devices: number): NightInfoGiven[] =>
-	given.kind === 'ask' ? busyQuestions(devices, given.count, !!given.orNoOne) : busyLines(devices);
 
 const KEY = Symbol('night-send');
 
