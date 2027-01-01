@@ -126,7 +126,8 @@ export function t<K extends MessageKey>(key: K, ...args: ParamsArg<K>): string {
 
 /** Words for a `Message` returned by core. */
 export function say(message: Message): string {
-	// Taken as one plain shape: telling thousands of keys apart here is more than TypeScript will do.
+	// Read as one plain shape: asking `'params' in message` has TypeScript join the values of every
+	// message in the app, which it refuses past about 12,500 of them.
 	const { key, params = {} }: { key: MessageKey; params?: object } = message;
 	if (locale.awaits(key)) return '';
 	return (locale.translate as (key: MessageKey, params: object) => string)(key, params);
