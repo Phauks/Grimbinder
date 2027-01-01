@@ -25,6 +25,7 @@ import {
 	parseTokenAppearance,
 	type TokenAppearance
 } from '#lib/ui/token/token-appearance.ts';
+import { parseSavedReplies } from '#lib/ui/saved-replies.ts';
 import type { Theme } from '#lib/ui/themes/types.ts';
 import { DEFAULT_STYLES, knownStyles, type ThemeStyles } from '#lib/core/themes/styles.ts';
 import { parseColors, type CustomColors } from '#lib/ui/themes/colors.ts';
@@ -205,6 +206,8 @@ export interface Preferences {
 	nominationsWithTown: boolean;
 	/** Online, the players may choose someone to run the game while the Storyteller is away (M232). */
 	standIn: boolean;
+	/** The Storyteller's saved replies (plan M233); null while they are the app's own. */
+	savedReplies: string[] | null;
 	/** What players' phones show beside Setup (Trevor, 2026-10-28). */
 	setupForPlayers: SetupLook;
 	/**
@@ -472,6 +475,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	timerShowTime: false,
 	nominationsWithTown: false,
 	standIn: true,
+	savedReplies: null,
 	setupForPlayers: 'candles',
 	dayForPlayers: true,
 	coverPin: false,
@@ -615,7 +619,8 @@ export function parsePreferences(raw: unknown): Preferences {
 		timerMinutes: timerMinutesOf(input.timerMinutes),
 		timerShowTime: input.timerShowTime === true,
 		nominationsWithTown: input.nominationsWithTown === true,
-		standIn: input.standIn !== false
+		standIn: input.standIn !== false,
+		savedReplies: parseSavedReplies(input.savedReplies)
 	};
 }
 

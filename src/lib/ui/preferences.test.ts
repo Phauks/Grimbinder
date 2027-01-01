@@ -119,6 +119,7 @@ describe('parsePreferences', () => {
 			timerShowTime: true,
 			nominationsWithTown: true,
 			standIn: false,
+			savedReplies: ['Yes', 'Ask me tomorrow'],
 			setupForPlayers: 'town',
 			dayForPlayers: false,
 			coverPin: true,
