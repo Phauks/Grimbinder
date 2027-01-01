@@ -74,6 +74,18 @@ class GameSettingsStore {
 		this.setDefaultFor(preferences.game, change);
 	}
 
+	/** The game this device's room is playing, whatever page is open (host-table.svelte.ts). */
+	hosted: string | undefined;
+
+	/**
+	 * Whether someone may run a game while its Storyteller is away: for new games, and at once for
+	 * the one the room is playing, which needn't be on screen.
+	 */
+	setStandIn(standIn: boolean): void {
+		this.setDefault({ standIn });
+		if (this.hosted && this.hosted !== this.gameId) this.set(this.hosted, { standIn });
+	}
+
 	/**
 	 * What one game's Settings tab shows (`game` is a game's id, such as Werewolf's): the game on
 	 * screen's own settings when it is that game, else that game's defaults.

@@ -9,6 +9,7 @@
 	import { canKeepAwake } from '#lib/features/day/timer-wake-lock.ts';
 	import TimerLengthRow from '#lib/features/day/TimerLengthRow.svelte';
 	import TimerShowTime from '#lib/features/day/TimerShowTime.svelte';
+	import StandInToggle from '#lib/features/game-settings/StandInToggle.svelte';
 	import OpenWithTown from '#lib/features/nomination-vote/OpenWithTown.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
@@ -60,6 +61,9 @@
 <TimerLengthRow />
 <TimerShowTime />
 <OpenWithTown />
+
+<SettingHeading title={t('settings.groupOnline')} />
+<StandInToggle />
 
 <!-- Every PIN and lock in one place (Trevor, 2026-10-27: "do we need better centralized PIN
      controls"): the cover's switch, also on the cover itself, and the game's Storyteller PIN,

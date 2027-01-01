@@ -1,10 +1,10 @@
 /**
- * Whether this device has said who sees that someone is in a call, or their game: said until they
- * join one, or start one.
+ * What this device has said once and needn't say again: here, who sees that someone is in a call,
+ * or their game, said until they join one, or start one.
  */
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
-class Told {
+export class Told {
 	readonly #key: string;
 	#done = $state(false);
 

@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
+import type { PublicGameState } from './public-projection.ts';
 import {
 	agreeStandIn,
+	givesUpSeat,
 	keepStandInOff,
+	LIVE_AWAY_MS,
 	mayStandIn,
+	nextAwayMoment,
 	offerStandIn,
 	standInView,
 	storytellerBack,
 	storytellerLeft,
-	STORYTELLER_AWAY_MS,
+	SLOW_AWAY_MS,
 	withoutOldCopy,
 	withStandInCopy
 } from './room-stand-in.ts';
@@ -26,12 +30,19 @@ import type { SlowGame } from './slow-game.ts';
 
 const SEATS = ['s1', 's2', 's3'] as SeatId[];
 const LEFT = 1000;
-const LATER = LEFT + STORYTELLER_AWAY_MS;
+const LATER = LEFT + SLOW_AWAY_MS;
 
 /** Ana, Ben and Cat play; Dan and Eve watch. The Storyteller left at `LEFT`. */
 function room(slow: SlowGame | null = { days: 2, nights: 1, standIn: true }): RoomState {
+	return left(slow ? { slow } : {});
+}
+
+/** The same in a game played in an evening. */
+const evening = () => left({ standIn: true });
+
+function left(about: Partial<PublicGameState>): RoomState {
 	const seats = SEATS.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false }));
-	let r = publish(newRoom('hash'), 'g1', { seats, ...(slow ? { slow } : {}) });
+	let r = publish(newRoom('hash'), 'g1', { seats, ...about });
 	for (const name of ['ana', 'ben', 'cat', 'dan', 'eve'])
 		r = setName(join(r, name)!, name, { name });
 	['ana', 'ben', 'cat'].forEach((id, i) => (r = seat(r, id, SEATS[i])));
@@ -118,5 +129,61 @@ describe('someone running a slow game while its Storyteller is away', () => {
 		expect(keepStandInOff(off, on).public?.slow).toEqual(slow);
 		expect(keepStandInOff(on, off)).toBe(off);
 		expect(keepStandInOff(newRoom('hash'), on)).toBe(on);
+	});
+});
+
+describe('someone running a game played in an evening while its Storyteller is away', () => {
+	const SOON = LEFT + LIVE_AWAY_MS;
+	/** Only the players' devices are here; Dan and Eve closed the app. */
+	const PLAYERS = new Set(['ana', 'ben', 'cat']);
+
+	it('is offered after three minutes, and says how long ago they left', () => {
+		expect(standInView(evening(), 'dan', SOON - 1)).toBeUndefined();
+		expect(standInView(evening(), 'dan', SOON + 5)).toEqual({
+			since: LEFT,
+			away: LIVE_AWAY_MS + 5,
+			mayOffer: true
+		});
+	});
+
+	it('rings once, when the three minutes are up', () => {
+		expect(nextAwayMoment(evening(), LEFT)).toBe(SOON);
+		expect(nextAwayMoment(evening(), SOON)).toBeUndefined();
+		expect(nextAwayMoment(storytellerBack(evening()), LEFT)).toBeUndefined();
+		expect(nextAwayMoment(gameOver(evening(), 'g1'), LEFT)).toBeUndefined();
+		// Over days, no alarm of its own.
+		expect(nextAwayMoment(room(), LEFT)).toBeUndefined();
+	});
+
+	it('lets a player offer only while nobody is watching', () => {
+		expect(standInView(evening(), 'ana', SOON)?.mayOffer).toBeUndefined();
+		expect(offerStandIn(evening(), 'ana', true, SOON).standIn).toBeUndefined();
+		expect(standInView(evening(), 'ana', SOON, PLAYERS)?.mayOffer).toBe('seat');
+		expect(offerStandIn(evening(), 'ana', true, SOON, PLAYERS).standIn).toEqual({
+			memberId: 'ana',
+			agreed: [],
+			seated: true
+		});
+		// Never in a slow game, whoever is here.
+		expect(offerStandIn(room(), 'ana', true, LATER, PLAYERS).standIn).toBeUndefined();
+	});
+
+	it('asks the other players about a player, who has no say', () => {
+		let r = offerStandIn(evening(), 'ana', true, SOON, PLAYERS);
+		expect(agreeStandIn(r, 'ana', 'ana', true, SOON)).toBe(r);
+		expect(standInView(r, 'ana', SOON)?.asked).toBeUndefined();
+		r = agreeStandIn(r, 'ben', 'ana', true, SOON);
+		expect(standInView(r, 'ben', SOON)).toMatchObject({
+			offer: { name: 'ana', agreed: 1, needed: 2, players: 2, seated: true },
+			asked: { agreed: true }
+		});
+		expect(mayStandIn(r, 'ana', SOON)).toBe(false);
+		expect(mayStandIn(agreeStandIn(r, 'cat', 'ana', true, SOON), 'ana', SOON)).toBe(true);
+	});
+
+	it('takes the player who runs it out of their seat, and nobody else', () => {
+		const ids = (r: RoomState) => r.members.map((m) => m.memberId);
+		expect(ids(givesUpSeat(evening(), 'ana'))).toEqual(['ben', 'cat', 'dan', 'eve']);
+		expect(ids(givesUpSeat(evening(), 'dan'))).toEqual(['ana', 'ben', 'cat', 'dan', 'eve']);
 	});
 });

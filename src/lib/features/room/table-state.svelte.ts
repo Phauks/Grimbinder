@@ -70,9 +70,11 @@ export function tableState(
 	if (block) state.block = block;
 	// What the town saw only while the Storyteller shows it (Trevor, 2026-12-18: "some
 	// storytellers don't want this shown").
-	const { dayForPlayers, slow, narrated } = gameSettings.of(game.gameId);
+	const { dayForPlayers, slow, narrated, standIn } = gameSettings.of(game.gameId);
 	if (narrated) state.appRuns = true;
 	if (slow) state.slow = slow;
+	// At a table the players see that the Storyteller is there. Until the call says, it may be on.
+	else if (standIn && !narrated && host.online !== false) state.standIn = true;
 	if (log && dayForPlayers) state.history = historyOf(log, game, characters);
 	// The Storyteller's own avatar and laurel, as each phone shares its own (Trevor, 2026-10-30).
 	const storyteller = storytellerLook(host.code);

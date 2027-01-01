@@ -282,6 +282,7 @@ export const settings = {
 	'settings.reminderModeWarning':
 		'Reminders you drop won’t follow their seat or make room for each other.',
 	'settings.groupShare': 'Share',
+	'settings.groupOnline': 'Online games',
 	'settings.groupPins': 'PIN and locks',
 	'settings.coverPin': 'PIN to uncover the {board}',
 	'settings.coverPinHelp': 'Uses the game’s {Host} PIN.',

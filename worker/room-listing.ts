@@ -101,6 +101,16 @@ async function refusesFromList(
 	return true;
 }
 
+/** Whether this device may not run a listed game, which only an adult's account lists. */
+export async function refusesRunner(
+	{ ctx, env }: { ctx: DurableObjectState; env: AccountEnv },
+	ws: WebSocket
+): Promise<boolean> {
+	if ((await ctx.storage.get(LISTING_KEY)) === undefined) return false;
+	const account = socketAccount(ctx, ws);
+	return !account || !!(await publicPlayRefusal(env, account));
+}
+
 /** Whether a suspended account is writing in a listed room, where strangers read it. */
 export async function writesSuspended(
 	{ ctx, env }: { ctx: DurableObjectState; env: AccountEnv },

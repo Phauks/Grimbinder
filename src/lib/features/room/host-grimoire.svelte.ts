@@ -21,9 +21,29 @@ import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.t
 import { storedNotes, type BoardNotes } from './board-notes.ts';
 import { hostRoom } from './host-storage.ts';
 import type { RoomHost } from './host.svelte.ts';
+import { tellStandIn } from './stand-in-told.ts';
 
 /** Changes are gathered for this long before the grimoire is sent to Grim view again. */
 const DELAY_MS = 300;
+
+/**
+ * What whoever the players choose gets of a game played in an evening: all of it but the
+ * Storyteller's own notes, which nobody needs to run it. A slow game's go too, as they were told
+ * when they allowed it.
+ */
+const FOR_STAND_IN: ShareChoices = {
+	history: true,
+	seatNotes: false,
+	gameNotes: false,
+	bluffs: true
+};
+
+/** The grimoire as each of those who may get it does. */
+interface Made {
+	whole: SharedGrimoire;
+	shared: SharedGrimoire;
+	standIn?: SharedGrimoire;
+}
 
 /**
  * The grimoire itself, which only leaves this device for those who may see it: members the
@@ -40,14 +60,14 @@ export class HostGrimoire {
 	tooLarge = $state(false); // Too large to send to Grim view.
 	watchers = $state(0); // Phones with Grim view connected now (Trevor, 2026-10-20).
 	toTransfer = $state(false); // It goes to the room: a Room transfer brings the game.
-	/** It goes to the room, for whoever the players choose while the Storyteller is away (M198). */
+	/** It goes to the room, for whoever the players choose while the Storyteller is away. */
 	#forStandIn = false;
 	/**
 	 * An admin is watching from Live games (plan J31): the whole grimoire goes to the room,
 	 * but nothing on this device says so, and the room keeps no copy.
 	 */
 	#wanted = $state(false);
-	#made: { whole: SharedGrimoire; shared: SharedGrimoire } | undefined;
+	#made: Made | undefined;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#host: RoomHost;
 
@@ -134,16 +154,33 @@ export class HostGrimoire {
 	/** Sends `game`'s grimoire again as it changes, while anyone may see it; runs in an effect. */
 	follow(game: OpenGame, notes?: () => BoardNotes): void {
 		const { gameId } = game.game;
-		this.#forStandIn = !!gameSettings.of(gameId).slow?.standIn;
+		this.#forStandIn = this.#mayBeRun(gameId);
 		if (!this.viewers.length && !this.#wanted && !this.toTransfer && !this.#forStandIn) return;
 		const saved = toSavedGame(game.session, Date.now());
 		const board = notes?.() ?? storedNotes(gameId);
 		const { stage } = this.#host.phase;
 		const timer = stage ? stageTimer(stage) : liveDayTimer.shared;
+		const slow = !!gameSettings.of(gameId).slow;
 		this.#queue({
+			...(this.#forStandIn && {
+				standIn: this.drawn(gameId, slow ? saved : sharedSave(saved, FOR_STAND_IN), board)
+			}),
 			whole: { ...this.drawn(gameId, saved, board), timer },
 			shared: this.#sent({ ...this.drawn(gameId, sharedSave(saved, this.choices), board), timer })
 		});
+	}
+
+	/**
+	 * Whether someone may run this game while the Storyteller is away: a slow game they allowed it
+	 * for, or one going on online now. Never one played at a table, whose grimoire stays here.
+	 */
+	#mayBeRun(gameId: GameId): boolean {
+		const { slow, standIn, narrated } = gameSettings.of(gameId);
+		if (slow) return !!slow.standIn;
+		const { online, table } = this.#host;
+		if (!standIn || narrated || online !== true || table.ended?.gameId === gameId) return false;
+		tellStandIn();
+		return true;
 	}
 
 	/** The room says whether an admin is watching. */
@@ -153,7 +190,7 @@ export class HostGrimoire {
 		if (on) this.send();
 	}
 
-	#queue(made: { whole: SharedGrimoire; shared: SharedGrimoire }): void {
+	#queue(made: Made): void {
 		this.#made = made;
 		clearTimeout(this.#timer);
 		this.#timer = setTimeout(() => this.send(), DELAY_MS);
@@ -162,7 +199,12 @@ export class HostGrimoire {
 	send(): void {
 		if (!this.#made) return;
 		const fits = (m: unknown, most: number) => JSON.stringify(m).length <= most;
-		if (this.#wanted || this.toTransfer || this.#forStandIn) {
+		const { standIn } = this.#made;
+		if (standIn) {
+			const kept = { type: 'stand-in-grimoire', grimoire: standIn } as const;
+			if (fits(kept, MAX_WHOLE_GAME_BYTES)) this.#host.send(kept);
+		}
+		if (this.#wanted || this.toTransfer) {
 			const whole = { type: 'grimoire', grimoire: this.#made.whole } as const;
 			if (fits(whole, MAX_WHOLE_GAME_BYTES)) this.#host.send(whole);
 		}

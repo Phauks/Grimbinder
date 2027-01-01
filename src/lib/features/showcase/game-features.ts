@@ -322,6 +322,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="new-game-pace"]'
 			},
 			{
+				// The players choose who goes on with it (plan M232).
+				id: 'storyteller-away',
+				icon: 'transfer',
+				title: 'showcase.storytellerAway',
+				line: 'showcase.storytellerAwayLine',
+				target: { demo: 'day', view: 'session' }
+			},
+			{
 				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
 				id: 'waiting-room',
 				icon: 'join',

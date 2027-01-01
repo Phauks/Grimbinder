@@ -31,19 +31,19 @@
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
 			and settings stay on your device unless you sign in. Our server stores a custom script only when
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
-			its view-only link is on, an admin watches, or a slow game may be handed to someone else), a short
-			record of each game played in a live room with no names in it (below), a report only when you send
-			one, and your account only if you sign in, with the messages you write to friends and groups, the
-			questions you ask about rulings and what you write in the forum. Voice and video in online play
-			are passed on, and not stored, unless you agree to be recorded (below). Room chat is passed on too,
-			and only what is written to everyone in Town is kept, until the game ends, for people who lost their
-			connection (below). A slow game, played by text over days, keeps its chat until a week after the
-			game (below). Your voice or camera goes on a live stream of a game only if you turn that on yourself
-			(below). If you turn on Caption my voice, the devices of people who hear you can write what you
-			say as text, and neither the sound nor the text goes to our server for it (below). If you turn on
-			Record my voice or Record my camera in a game, what is recorded of you is kept for 30 days (below).
-			The app also counts games, errors and how often a survey was shown, without saying who or which
-			device they came from (below).
+			its view-only link is on, an admin watches, or someone else may have to run the game), a short record
+			of each game played in a live room with no names in it (below), a report only when you send one,
+			and your account only if you sign in, with the messages you write to friends and groups, the questions
+			you ask about rulings and what you write in the forum. Voice and video in online play are passed
+			on, and not stored, unless you agree to be recorded (below). Room chat is passed on too, and only
+			what is written to everyone in Town is kept, until the game ends, for people who lost their connection
+			(below). A slow game, played by text over days, keeps its chat until a week after the game (below).
+			Your voice or camera goes on a live stream of a game only if you turn that on yourself (below).
+			If you turn on Caption my voice, the devices of people who hear you can write what you say as text,
+			and neither the sound nor the text goes to our server for it (below). If you turn on Record my voice
+			or Record my camera in a game, what is recorded of you is kept for 30 days (below). The app also
+			counts games, errors and how often a survey was shown, without saying who or which device they came
+			from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -134,11 +134,12 @@
 		<p>
 			None of this is sent to us, apart from the counts of games and errors (below), a script you
 			share, a game recap you share, a live room's public table (and the grimoire, while its
-			view-only link is on), a report you send, what you answer in a survey (below), and your
-			scripts, characters, games, history, notes and Profile if you sign in (below). When the app
-			opens it asks your browser to keep this data rather than clear it to free up space; Settings,
-			Data shows the answer. Clearing this site's data in your browser deletes it all. Settings,
-			Data lets you clear parts of it, and Reset settings resets your settings.
+			view-only link is on or while someone else may have to run the game), a report you send, what
+			you answer in a survey (below), and your scripts, characters, games, history, notes and
+			Profile if you sign in (below). When the app opens it asks your browser to keep this data
+			rather than clear it to free up space; Settings, Data shows the answer. Clearing this site's
+			data in your browser deletes it all. Settings, Data lets you clear parts of it, and Reset
+			settings resets your settings.
 		</p>
 	</PageSection>
 	<PageSection title="Shared scripts">
@@ -214,7 +215,7 @@
 			The room holds what everyone at the table can already see: each seat's number and player name,
 			who looks dead, today's nominations and executions, and the script. It never holds characters,
 			reminders, notes or anything else in the grimoire, unless the Storyteller turns on its
-			view-only grimoire link, lets someone else take over a slow game, or one of the site's admins
+			view-only grimoire link, someone else may have to run the game, or one of the site's admins
 			watches (below).
 		</p>
 		<p>
@@ -269,6 +270,16 @@
 			them to nobody else, the Storyteller included, until the game is over. Then everyone in the
 			room can see them, and the Storyteller's device keeps a copy with the finished game. The room
 			deletes them when the next game starts, or with the room.
+		</p>
+		<p>
+			While a game is played online, with voice, video or chat on, the room keeps a copy of the
+			grimoire in case the Storyteller disappears: names, characters, reminders and what has
+			happened so far, but not the Storyteller's notes on the game or its players. It is sent to
+			nobody unless the Storyteller has been away for 3 minutes, someone in the room offers to run
+			the game and more than half of the other players agree. That person then gets it, but no
+			private messages. The copy is replaced as the game goes on, and deleted when the game ends,
+			when voice, video and chat are all off, or with the room. The Storyteller can turn this off in
+			Game settings, or for every game in Settings, Hosting.
 		</p>
 		<p>
 			The view-only link lets spectators watch the whole grimoire live: the game and its history,

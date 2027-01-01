@@ -253,6 +253,11 @@ export interface PublicGameState {
 	appRuns?: true;
 	/** Played slowly, by text (slow-game.ts); left out at the usual pace. */
 	slow?: SlowGame;
+	/**
+	 * Played online, not slowly, and the players may choose someone to run it once its Storyteller
+	 * has been away for minutes (room-stand-in.ts).
+	 */
+	standIn?: true;
 }
 
 /** The corner's lines only, field by field, like everything else here. */
