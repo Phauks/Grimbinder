@@ -14,11 +14,10 @@ import {
 	dispatch,
 	MemoryGameStore,
 	openSession,
-	type SavedGame,
 	redo,
+	type SavedGame,
 	systemContext,
 	toSavedGame,
-	undo,
 	type Command,
 	type DispatchResult,
 	type EngineContext,
@@ -322,18 +321,15 @@ export class OpenGame {
 	}
 
 	undo(): void {
-		if (!this.canUndo) return;
-		if (this.#shared && !this.viewOnly) return this.goTo(this.session.log.cursor - 1);
-		this.session = undo(this.session);
-		void this.save();
+		if (this.canUndo) this.goTo(this.session.log.cursor - 1);
 	}
 
 	redo(): void {
-		if (!this.canRedo) return;
-		if (this.#shared && !this.viewOnly) return this.goTo(this.session.log.cursor + 1);
-		this.session = redo(this.session);
-		void this.save();
+		if (this.canRedo) this.goTo(this.session.log.cursor + 1);
 	}
+
+	/** Told before `goTo` changes the game, with the game as it is to be. */
+	beforeStep: ((after: GameSession) => void) | undefined;
 
 	/**
 	 * Rolls the game back (or forward again) to just after `cursor` entries of its history,
@@ -343,11 +339,16 @@ export class OpenGame {
 	goTo(cursor: number): void {
 		const target = Math.max(1, Math.min(cursor, this.session.log.entries.length));
 		if (target === this.session.log.cursor) return;
+		// One step on is only that entry; anywhere else is replayed from the start.
+		const { log } = this.session;
+		const next =
+			target === log.cursor + 1 ? redo(this.session) : openSession({ ...log, cursor: target });
+		if (!this.viewOnly) this.beforeStep?.(next);
 		if (this.#shared && !this.viewOnly) {
 			this.#shared.goTo(target);
 			return this.showShared();
 		}
-		this.session = openSession({ ...this.session.log, cursor: target });
+		this.session = next;
 		void this.save();
 	}
 

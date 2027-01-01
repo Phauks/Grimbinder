@@ -4,6 +4,7 @@
  * device says from then on is about that one. Small, as every game's screens load it; what keeps
  * the other towns' games is fetched once there are several (other-towns.svelte.ts).
  */
+import type { GameSession } from '#lib/core/engine/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { ClientMessage, ServerMessage } from '#lib/core/sync/room.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -58,6 +59,7 @@ export class HostTowns {
 		const was = this.#game?.game.gameId;
 		const { gameId } = game.game;
 		this.#game = game;
+		game.beforeStep = (after) => this.#stepping(game, after);
 		if (gameId === was) return;
 		this.#host.hello({ game: gameId });
 		this.others?.drop(gameId);
@@ -71,6 +73,19 @@ export class HostTowns {
 		// The room hears nothing of a game from before, looked at again.
 		if (game.viewOnly) return this.#host.storytellers.connected();
 		if (!this.#declare()) this.#set([]);
+	}
+
+	/** Its history goes back or on: who went between the towns since then goes along. */
+	#stepping(game: OpenGame, after: GameSession): void {
+		const [from, to] = [game.session.log.cursor, after.log.cursor].sort((a, b) => a - b);
+		const passed = after.log.entries.slice(from, to);
+		const games = townsInOneRoom(game.game.gameId);
+		if (!games || !passed.some((entry) => entry.command === 'MoveBetweenTowns')) return;
+		const step = (others: OtherTowns, from = game.session) => others.step(games, game, from, after);
+		// At once when they are here, so that the room hears of it before the table changes.
+		if (this.others) return step(this.others);
+		const { session } = game;
+		void this.load().then((others) => step(others, session));
 	}
 
 	/** The line to the room is open again. */

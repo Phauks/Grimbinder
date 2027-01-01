@@ -26,7 +26,8 @@ function room(together = false) {
 	const host = {
 		hello: () => {},
 		send: (message: ClientMessage) => !!sent.push(message),
-		phase: {},
+		phase: { forPlayers: () => undefined },
+		table: { lookOf: () => ({}) },
 		rolesShown: {},
 		seatLooks: {},
 		storytellers: { together, ready: true, connected: vi.fn(), me: 'morgan' }

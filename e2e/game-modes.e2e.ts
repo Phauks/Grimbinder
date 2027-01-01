@@ -1292,7 +1292,7 @@ test(
 		await expect(page.getByTestId('town').first()).toContainText('Revenant town');
 		await expect(page.getByTestId('town').nth(1)).toContainText('Doomsday Train town');
 		await expect(page.getByTestId('town-moves')).toHaveText('None until the end of day 1');
-		await expect(page.getByRole('button', { name: 'Move a player' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Move players' })).toBeDisabled();
 		await noSidewaysScroll(page);
 	}
 );

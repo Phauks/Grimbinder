@@ -107,7 +107,8 @@ import {
 	gameTownsMessage,
 	liveTown,
 	liveTowns,
-	messageTown
+	messageTown,
+	seatedAway
 } from './room-game-towns.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerSays } from './room-player.ts';
@@ -515,7 +516,8 @@ export class Room extends DurableObject<RoomEnv> {
 		// One town's view of the room is put back in it first (`liveTown`).
 		if (given.seenFrom !== undefined) throw new Error('Only one town of the room, not saved');
 		const kept = await dropOldCopy(given, this.ctx.storage);
-		const room = inEachTown(kept, (seen) => settleFollowing(seen, Date.now()));
+		const seated = seatedAway(this.ctx, kept);
+		const room = inEachTown(seated, (seen) => settleFollowing(seen, Date.now()));
 		const before = room.public?.slow && (await this.load());
 		await this.ctx.storage.put('room', room);
 		await this.table.follow(room);
