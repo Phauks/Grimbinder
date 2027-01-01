@@ -316,6 +316,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'new-game-menu.e2e.ts',
 			'nomination-clock.e2e.ts',
 			'nomination-vote.e2e.ts',
+			'secret-choice.e2e.ts',
 			'nominations.e2e.ts',
 			'preview-play.e2e.ts',
 			'players-only.e2e.ts',
@@ -326,7 +327,15 @@ export const E2E_AREAS: E2eArea[] = [
 			'traveller-pick.e2e.ts',
 			'werewolf-reveal.e2e.ts'
 		],
-		features: ['day', 'game', 'late-player', 'history', 'nomination-vote', 'nomination-clock']
+		features: [
+			'day',
+			'game',
+			'late-player',
+			'history',
+			'nomination-vote',
+			'nomination-clock',
+			'secret-choice'
+		]
 	},
 	// App shell, settings and theme, layout checks, reports.
 	{

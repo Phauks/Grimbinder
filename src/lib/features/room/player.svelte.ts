@@ -533,6 +533,13 @@ export class RoomPlayer {
 		return voteId ? this.#socket.send({ type: 'script-ballot', voteId, choices }) : false;
 	}
 
+	/** What this player chose in the secret choice going on (room-secret-choice.ts). */
+	chooseSecret(pick: string): boolean {
+		const going = this.view?.secretChoice;
+		if (!going) return false;
+		return this.#socket.send({ type: 'secret-pick', id: going.id, round: going.round, pick });
+	}
+
 	/** Asks the Storyteller's board to seat this phone (plan J38): in a seat's place, or an open one. */
 	askSeat(
 		message:

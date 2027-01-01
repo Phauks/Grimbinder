@@ -252,7 +252,8 @@
 							pictures: town?.view?.pictures,
 							profiles: town?.view?.profiles,
 							followed: town?.view?.followed,
-							vote: town?.view?.nominationVote
+							vote: town?.view?.nominationVote,
+							secretChoice: town?.view?.secretChoice
 						}}
 					/>{/if}
 			{:else}

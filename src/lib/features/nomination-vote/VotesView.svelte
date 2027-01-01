@@ -8,12 +8,15 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import NominationLog from './NominationLog.svelte';
 	import { setOpenVote, withOpenVotes } from './slow-count.svelte.ts';
+	import StartDialog from '#lib/features/secret-choice/StartDialog.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import VotesDialog from './VotesDialog.svelte';
 
 	/**
 	 * The pane's Votes (Trevor, 2026-12-22, picked "B: Its own view, Votes"): every day of the
 	 * game, the newest first and all open, each with its nominations. Today's are tapped to set
-	 * their votes by hand; an earlier day is only read, as its votes are spent.
+	 * their votes by hand; an earlier day is only read, as its votes are spent. Above them, a
+	 * secret choice to start, which any part of a game may ask for (plan M247).
 	 */
 	interface Props {
 		game: OpenGame;
@@ -33,6 +36,7 @@
 
 	let editing = $state.raw<LoggedNomination>();
 	let open = $state(false);
+	let choosing = $state(false);
 	/** An open vote's hands are the room's to keep, not the log's yet. */
 	const setVotes = (command: Command): boolean =>
 		(command.type === 'RecordVotes' &&
@@ -44,6 +48,10 @@
 	}
 </script>
 
+{#if run}<Button data-secret-choice onclick={() => (choosing = true)}
+		>{t('secret-choice.title')}</Button
+	>
+	<StartDialog bind:open={choosing} game={game.game} />{/if}
 {#each days as { log, number, count } (number)}
 	<Collapsible title={loggedOn(number)} {count}>
 		<NominationLog

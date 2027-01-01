@@ -90,6 +90,7 @@
 	import SwitchPlace from '#lib/features/room/move/SwitchPlace.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
 	import { holdJoinedRoom } from '#lib/features/room/hold-room.svelte.ts';
+	import { choiceKey } from '#lib/features/secret-choice/choice-key.ts';
 	import { characterShowing } from './character-showing.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
@@ -450,21 +451,20 @@
 	// Settings > Player names this phone in its room, as the page's cog did (YouButton).
 	const held = holdJoinedRoom(() => (gameScreen ? joinedRoom : undefined));
 	passNotes(held);
-	// A vote on a nomination turns the phone to the grim, where the hand to raise is, once.
-	const voteId = $derived(held.player?.view?.nominationVote?.voteId);
-	$effect(() => {
-		if (voteId) tab = 'grim';
-	});
-	// So does what the Storyteller gives this player for their night step (plan M161), once.
-	const nightInfoId = $derived(held.player?.view?.nightInfo?.id);
-	$effect(() => {
-		if (nightInfoId) tab = 'grim';
-	});
-	// And their own character, once for each time the Storyteller shows it.
-	const showing = $derived(characterShowing(held.player?.view));
-	$effect(() => {
-		if (showing) tab = 'grim';
-	});
+	/** Turns this device to the grim, once for each `key` there is. */
+	function turnsToGrim(key: () => string | undefined) {
+		const now = $derived(key());
+		$effect(() => {
+			if (now) tab = 'grim';
+		});
+	}
+	// A vote on a nomination, where the hand to raise is; what the Storyteller gives this player
+	// for their night step (plan M161); a secret choice, each time it is played; and their own
+	// character, each time the Storyteller shows it.
+	turnsToGrim(() => held.player?.view?.nominationVote?.voteId);
+	turnsToGrim(() => held.player?.view?.nightInfo?.id);
+	turnsToGrim(() => choiceKey(held.player?.view?.secretChoice));
+	turnsToGrim(() => characterShowing(held.player?.view));
 	/**
 	 * The game so far as the town saw it, for the pane's History: what the room sends every
 	 * phone, while the Storyteller shows it (Game settings).

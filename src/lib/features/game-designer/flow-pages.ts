@@ -126,6 +126,15 @@ const statsStep = (stats: GameParts['playerStats']): SubStep => ({
 	}))
 });
 
+/** What its players choose in secret, and who wins each. */
+const choicesStep = (choices: GameParts['secretChoices']): SubStep => ({
+	id: 'secret-choices',
+	path: 'game.secretChoices',
+	icon: 'vote',
+	title: modeLabel('part', 'secretChoices'),
+	rows: choices.map(({ name, wins }) => ({ label: name, value: modeLabel('value', wins) }))
+});
+
 function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith): SubStep[] {
 	const { host, role } = wordsOf(parts);
 	const { setup, types = [], alignments = [] } = parts;
@@ -341,6 +350,7 @@ function daySteps(parts: Partial<GameParts>, players: number): SubStep[] {
 					: [])
 			]
 		},
+		...(parts.secretChoices?.length ? [choicesStep(parts.secretChoices)] : []),
 		// A game with no counted vote and no limits says nothing of nominations.
 		...(counted || Object.keys(nominations).length
 			? [
