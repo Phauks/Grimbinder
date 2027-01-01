@@ -23,10 +23,10 @@ export interface CameraStep {
 	close(): void;
 }
 
-/** Takes `camera` over: stopping the track it gives stops the camera too. */
+/** Takes `camera` over, for one step or more: stopping the track it gives stops the camera too. */
 export async function changedCamera(
 	camera: MediaStreamTrack,
-	makeSteps: readonly [(size: PictureSize) => CameraStep, ...((size: PictureSize) => CameraStep)[]]
+	makeSteps: readonly ((size: PictureSize) => CameraStep)[]
 ): Promise<MediaStreamTrack> {
 	const video = document.createElement('video');
 	video.muted = true;

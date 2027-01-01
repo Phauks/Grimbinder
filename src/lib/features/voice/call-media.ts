@@ -10,12 +10,9 @@ import {
 } from '#lib/core/sync/call-devices.ts';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
-import { blurStep } from './blur/blur-step.ts';
 import type { Lines } from '#lib/core/sync/call-upload.ts';
 import { cameraSize } from './call-pictures.ts';
 import { callSettings } from './call-settings.svelte.ts';
-import { changedCamera, type PictureSize } from './camera/changed-camera.ts';
-import { centreStep } from './centre/centre-step.ts';
 import { browserCleans } from './voice-cleaner.ts';
 import { ownApp } from '#lib/ui/own-app.ts';
 import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
@@ -104,17 +101,14 @@ function videoConstraints(camera: string | undefined, pro = false): MediaTrackCo
 	};
 }
 
-/** The stream with its camera's picture changed as this device asks: blurred first, then cut. */
+/** The stream with its camera's picture changed as this device asks. */
 async function changed(stream: MediaStream): Promise<MediaStream> {
 	const [camera] = stream.getVideoTracks();
 	const { blur, centre } = callSettings.current;
-	const [first, ...more] = [
-		...(blur ? [blurStep] : []),
-		...(centre ? [(size: PictureSize) => centreStep(size, () => callSettings.current.signs)] : [])
-	];
-	if (!camera || !first) return stream;
+	if (!camera || !(blur || centre)) return stream;
 	try {
-		const track = await changedCamera(camera, [first, ...more]);
+		const { changeAsAsked } = await import('./camera/change-as-asked.ts');
+		const track = await changeAsAsked(camera, { blur, centre });
 		return new MediaStream([...stream.getAudioTracks(), track]);
 	} catch (error) {
 		// Never the sharp room in its place: nothing opens.
