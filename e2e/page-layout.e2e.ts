@@ -151,9 +151,9 @@ test('the work screens run edge to edge with no card round them', async ({ page 
 	await edgeToEdge('room-map-editor');
 });
 
-// Trevor (2026-12-23, "A: One panel"): sections share one panel with a line between them, and
-// on a phone it runs from edge to edge, straight under the title's band.
-test('sections share one panel, edge to edge on a phone', async ({ page, isMobile }) => {
+// Trevor (2026-12-28, "open page looks better"): sections have a line between them and no box
+// round them, and on a phone the lines run from edge to edge, straight under the title's band.
+test('sections are open on the page, edge to edge on a phone', async ({ page, isMobile }) => {
 	for (const path of ['/new-game', '/faq', '/security-and-rules', '/age-requirements']) {
 		await page.goto(path);
 		const main = page.getByRole('main');
@@ -163,6 +163,11 @@ test('sections share one panel, edge to edge on a phone', async ({ page, isMobil
 		const width = await page.evaluate(() => document.documentElement.clientWidth);
 		const phone = isMobile && width < 640;
 		expect(box.x === 0 && Math.round(box.width) === width, `${path}: edge to edge`).toBe(phone);
+		const look = await panel.locator('> *').evaluate((el) => {
+			const { backgroundColor, borderTopWidth, borderLeftWidth } = getComputedStyle(el);
+			return [backgroundColor, borderTopWidth, borderLeftWidth];
+		});
+		expect(look, `${path}: no box`).toEqual(['rgba(0, 0, 0, 0)', '0px', '0px']);
 		const band = (await main.getByTestId('page-bar').boundingBox())!;
 		const gap = box.y - (band.y + band.height);
 		if (phone) expect(Math.abs(gap), `${path}: under the band`).toBeLessThan(1);
@@ -183,4 +188,22 @@ test('sections share one panel, edge to edge on a phone', async ({ page, isMobil
 				expect(Math.abs(next.top - one.bottom), `${path}: after section ${i}`).toBeLessThan(2);
 		}
 	}
+});
+
+// Trevor (2026-12-31) picked "Ember glow": lights that drift behind every page.
+test.describe('with animations on', () => {
+	test.use({ reducedMotion: 'no-preference' });
+	test('the glow moves behind every page, and holds still while animations are off', async ({
+		page
+	}) => {
+		const glow = page.getByTestId('page-glow');
+		const running = () => glow.evaluate((el) => el.getAnimations({ subtree: true }).length);
+		await page.goto('/faq');
+		await expect(glow).toHaveCount(1);
+		await expect.poll(running).toBe(2);
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.reload();
+		await expect.poll(running).toBe(0);
+		await expect(glow).toBeVisible();
+	});
 });
