@@ -5,11 +5,8 @@
 	import { guessQuestion } from '#lib/core/rules/spectator-guesses.ts';
 	import { guessSeats } from '#lib/core/sync/room-guesses.ts';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
-	import {
-		alignmentLabel,
-		alignmentWord,
-		typeLabel
-	} from '#lib/features/reference/game-words.svelte.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { guessTitle } from '#lib/features/reference/guess-title.ts';
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import { finishedGame, type FinishedGame } from '#lib/features/room/guess-answer.ts';
 	import GuessResults from '#lib/features/room/GuessResults.svelte';
@@ -57,14 +54,7 @@
 		const seat = seats.find((s) => s.seatId === id);
 		return seat?.playerName ?? t('common.seat', { number: seat?.seatNumber ?? 0 });
 	};
-	/** "Who is evil?", or "Who are the Werewolves?" for a team named as many. */
-	const title = $derived.by(() => {
-		if (!question) return '';
-		const label = alignmentLabel(question.team);
-		return label === t('characters.evil')
-			? t('guesses.whoIs', { team: alignmentWord(question.team) })
-			: t('guesses.whoAre', { team: label });
-	});
+	const title = $derived(question ? guessTitle(question.team) : '');
 
 	let finished = $state.raw<FinishedGame>();
 	$effect(() => {

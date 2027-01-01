@@ -47,16 +47,18 @@ import {
 	bankCopies,
 	forgetPastNames,
 	forgetUpsideDownMarks,
-	nightUnderway,
-	nightViews,
 	reminderCopyIds,
 	reminderSpots,
+	rooms,
+	seatLayouts
+} from '#lib/features/board/device-notes.ts';
+import {
+	nightUnderway,
+	nightViews,
 	stageStarts,
 	type StageStarts,
-	rooms,
-	seatLayouts,
 	type NightView
-} from '#lib/features/board/device-notes.ts';
+} from '#lib/features/board/game-progress.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';
 
 /**

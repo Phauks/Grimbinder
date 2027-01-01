@@ -282,7 +282,12 @@ test('Bar the Doors shows its Vampires in their own colour, everywhere a team is
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	const over = page.getByTestId('game-over');
 	await expect(over).toHaveText('Game over: Vampires won');
-	await expect(over).toHaveCSS('background-color', purple);
+	// On a wide screen it is one of the dark red buttons, and its words say who won (Trevor,
+	// 2027-01-01: "Leather all round").
+	await expect(over).toHaveCSS(
+		'background-color',
+		test.info().project.name === 'phone' ? purple : 'rgb(72, 20, 12)'
+	);
 });
 
 /** A game of Bar the Doors whose first seats hold `cast` and the rest Settlers. */

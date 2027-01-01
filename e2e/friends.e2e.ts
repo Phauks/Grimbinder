@@ -709,6 +709,9 @@ test('pronouns and a profile look show to friends, and to everyone once opened',
 // Trevor, 2026-12-23: "Allow users to add links to other websites like social media and YouTube",
 // a row for each link (B), and 18 or over to show them to everyone.
 test('links show to friends, and to everyone from someone 18 or over', async ({ browser }) => {
+	// Two sign-ups, a friendship, a report and a stranger's view: about 14 s alone and 29 s beside
+	// other tests, at the edge of the 30 s default.
+	test.slow();
 	const ann = await signedIn(browser, 'ann');
 	const bob = await signedIn(browser, 'bob');
 	await befriend(ann, bob);

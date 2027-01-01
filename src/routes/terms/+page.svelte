@@ -62,8 +62,8 @@
 	<div id="not-allowed">
 		<PageSection title="What is not allowed">
 			<p>
-				In names, pictures, messages, chat, calls, groups, public games, the forum and the Workshop,
-				don't:
+				In names, pictures, messages, chat, calls, groups, public games, events, the forum and the
+				Workshop, don't:
 			</p>
 			<ul>
 				<li>Harass, threaten or stalk anyone, or attack people for who they are.</li>
@@ -91,6 +91,7 @@
 					Add links to your profile that aren't your own pages, that lead to anything on this list,
 					or that mislead people about where they go. An admin can remove them.
 				</li>
+				<li>Suggest an event at someone's home, or one that isn't open to the public.</li>
 				<li>Pretend to be someone else in a way that misleads people.</li>
 				<li>Share what the law forbids, or what someone else owns, without permission.</li>
 				<li>Send spam, or try to break, overload or get around the limits of the app.</li>
@@ -107,8 +108,8 @@
 			</p>
 			<p>
 				It checks names, messages, forum posts, ruling questions and answers, reviews, profiles,
-				groups, polls, public and scheduled games, and what you publish to the Workshop. It doesn't
-				check calls, a room's own script, or what stays on your device.
+				groups, polls, public and scheduled games, events you suggest, and what you publish to the
+				Workshop. It doesn't check calls, a room's own script, or what stays on your device.
 			</p>
 			<p>
 				When it stops something, nothing is sent and nobody is told. The app shows you which word it
@@ -119,11 +120,11 @@
 	</div>
 	<PageSection title="Pictures we check">
 		<p>
-			A program looks at the pictures you choose for your profile, publish to the Workshop or show
-			as a background in a room, normally before other people can see them. It holds back ones that
-			look sexual. It doesn't look inside other files people publish, such as icon packs, so report
-			a picture there that breaks these rules. The program can be wrong, so you can take the picture
-			out or ask an admin, and only you see it until they decide.
+			A program looks at the pictures you choose for your profile, publish to the Workshop, suggest
+			with an event or show as a background in a room, normally before other people can see them. It
+			holds back ones that look sexual. It doesn't look inside other files people publish, such as
+			icon packs, so report a picture there that breaks these rules. The program can be wrong, so
+			you can take the picture out or ask an admin, and only you see it until they decide.
 		</p>
 	</PageSection>
 	<PageSection title="Young people">

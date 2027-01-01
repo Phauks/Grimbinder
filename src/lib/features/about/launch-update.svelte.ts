@@ -18,7 +18,7 @@
  *
  * A fresh load is covered from its first frame while the app asks (Trevor, 2026-12-26: "it
  * opened to the real app for a split second before loading to the updater. Should go straight
- * to the updater"): the logo alone, until the answer says open or update. Offline it opens at
+ * to the updater"): the loading screen's town and logo alone, until the answer says open or update. Offline it opens at
  * once, and a slow answer is given `LAUNCH_MS`; a build found after that is offered by the
  * update card, never by covering the app. Coming back to a page already on screen is covered
  * only once a build is found. A game, a room and a bag draw never wait, nor does coming back

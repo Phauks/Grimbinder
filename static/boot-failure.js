@@ -38,6 +38,16 @@
 	} catch {
 		// Unreadable settings: the app sorts it out once it is there.
 	}
+	// One of the loading screen's three towns (app.html), at random. Its pictures are asked for now,
+	// ahead of the app's code: left to the styles, a slow connection brings them last.
+	var TOWNS = ['virginia-city', 'downieville', 'oregon'];
+	var town = TOWNS[Math.floor(Math.random() * TOWNS.length)];
+	document.documentElement.setAttribute('data-town', town);
+	[town + '-1', town + '-2'].forEach(function (name) {
+		var picture = new Image();
+		picture.fetchPriority = 'high';
+		picture.src = '/towns/' + name + '.webp';
+	});
 	// Query strings and hashes can carry share links or room secrets: never copy them.
 	function scrub(text) {
 		return String(text).replace(/(\b(?:https?|wss?|blob):\/\/[^\s)'"?#]+)[?#][^\s)'"]*/g, '$1');

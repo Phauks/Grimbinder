@@ -21,7 +21,7 @@
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { onMount, type Snippet } from 'svelte';
 	import type { Command } from '#lib/core/engine/index.ts';
-	import { stageStarts } from '#lib/features/board/device-notes.ts';
+	import { stageStarts } from '#lib/features/board/game-progress.ts';
 	import { historyStage } from '../history.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -74,8 +74,6 @@
 		watching?: boolean;
 		/** One view alone, in a panel out of the pane (SubjectPane). */
 		only?: PaneView;
-		/** It starts at the top of the screen (SubjectPane). */
-		atTop?: boolean;
 	}
 
 	let {
@@ -90,8 +88,7 @@
 		history,
 		session,
 		watching = false,
-		only,
-		atTop
+		only
 	}: Props = $props();
 	const live = $derived(new LiveDay(game));
 	onMount(() => soon(notes, votes, ...(watching ? [] : [players, chat, call, transcript])));
@@ -166,7 +163,6 @@
 <SubjectPane
 	choice={sidePane}
 	{only}
-	{atTop}
 	label={t('room.players.pane')}
 	{subjects}
 	{views}

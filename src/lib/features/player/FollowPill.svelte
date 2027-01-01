@@ -15,7 +15,7 @@
 </script>
 
 {#if name}
-	<span class="follow" class:bar data-testid="follow-pill">
+	<span class="follow" class:bar data-frame={bar ? undefined : 'words'} data-testid="follow-pill">
 		<span class="who">
 			<Icon name="watchers" label={t('room.follow.following')} />
 			{#if !bar}<span aria-hidden="true">{t('room.follow.following')}</span>{/if}
@@ -33,6 +33,7 @@
 	.follow {
 		display: inline-flex;
 		flex: none;
+		flex-direction: row;
 		align-items: center;
 		gap: var(--space-2);
 		margin-inline: var(--space-3);
@@ -44,6 +45,10 @@
 		align-items: center;
 		gap: var(--space-2);
 		min-width: 0;
+	}
+	/* Stop ends the plate, edge on edge. */
+	.follow:not(.bar) {
+		padding-inline-end: 0;
 	}
 	.bar {
 		flex: 0 1 auto;

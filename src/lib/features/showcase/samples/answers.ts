@@ -4,6 +4,7 @@
  * have, the Workshop's own lists are read as they are, and anything else is refused, so nothing
  * tried on the page reaches the server or the account signed in on this device.
  */
+import { EVENTS_API } from '#lib/core/events/events.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { PROMO_LOOK_API, PROMO_USE_API } from '#lib/core/promo/promo.ts';
 import { FORUM_LIST_API, FORUM_POSTS_API, FORUM_RULES_API } from '#lib/core/forum/forum.ts';
@@ -145,7 +146,8 @@ function byName(path: string, method: string, body: Body): unknown {
 
 /** Lists anyone may read, the same signed out. */
 const isPublic = (path: string, method: string): boolean =>
-	method === 'GET' && (path.startsWith('/api/workshop') || path === SCHEDULE_PUBLIC_API);
+	method === 'GET' &&
+	(path.startsWith('/api/workshop') || path === SCHEDULE_PUBLIC_API || path === EVENTS_API);
 
 /** The samples' answer, `PASS` for what the server may answer, or a refusal, thrown. */
 export function answerSample(path: string, method = 'GET', body?: unknown): unknown {

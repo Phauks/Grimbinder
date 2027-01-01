@@ -14,7 +14,7 @@ import {
 	type SeatId
 } from '#lib/core/model/index.ts';
 import { readSavedGame } from '#lib/core/engine/index.ts';
-import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import type { EndReason } from '#lib/core/rules/game-end/saved-end-reason.ts';
 import { deriveGameRecord } from '#lib/core/stats/index.ts';
 import type { PublicHistory } from '#lib/core/sync/public-history.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';

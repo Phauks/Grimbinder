@@ -86,12 +86,10 @@ test('its open tab cuts nothing off the view under it', async ({ page }, info) =
 	}
 });
 
-// Trevor (2026-12-31): "Space above needs to be filled". The cover meets what is over it, and on the
-// Storyteller's phone runs on behind the status bar, whose colour follows it.
+// Trevor (2026-12-31): "Space above needs to be filled". The cover meets what is over it: the strip
+// behind the status bar on the Storyteller's phone (leather-frame.e2e.ts), the toolbar on a player's.
 test('its cover leaves no gap above it', async ({ page, browser }, info) => {
 	const code = await demoRoom(page);
-	const barColour = () => page.locator('meta[name="theme-color"]').getAttribute('content');
-	const surface = await barColour();
 	const coverTop = (of: Locator) =>
 		of.evaluate((el) => {
 			const host = el.parentElement!.getBoundingClientRect().top;
@@ -103,21 +101,9 @@ test('its cover leaves no gap above it', async ({ page, browser }, info) => {
 	if (phone) await page.getByRole('tab', { name: 'Game', exact: true }).tap();
 	expect(await coverTop(pane(page))).toBeCloseTo(0, 0);
 	if (!phone) return;
-	// Playwright has no status bar, so one is made up.
-	await page.addStyleTag({ content: ':root { --app-top: 3rem !important; }' });
-	const edge = await box(pane(page).locator('.top-edge'));
-	expect(edge).toMatchObject({ x: 0, y: 0, width: page.viewportSize()!.width });
-	expect(edge.height).toBeCloseTo((await box(page.getByTestId('pane-over'))).y, 0);
-	expect(await barColour()).toBe(await background(pane(page).locator('.top-edge')));
-	await page.getByRole('tab', { name: 'Grim', exact: true }).tap();
-	await expect.poll(barColour).toBe(surface);
-
-	// A player's has the toolbar over it, which keeps the theme's colour.
 	const player = await join(browser, info.project.use, code, 'Ivy');
 	await player.getByRole('tab', { name: 'More', exact: true }).tap();
-	const theirs = player.getByTestId('player-pane');
-	expect(await coverTop(theirs)).toBeCloseTo(0, 0);
-	await expect(theirs.locator('.top-edge')).toHaveCount(0);
+	expect(await coverTop(player.getByTestId('player-pane'))).toBeCloseTo(0, 0);
 	await player.context().close();
 });
 

@@ -29,7 +29,7 @@
 </script>
 
 <!-- Beside the sidebar the title is plain text: its top already shows the logo. -->
-{#snippet logo()}<AppName moment="appOpens" />{/snippet}
+{#snippet logo()}<AppName moment="appOpens" pressable />{/snippet}
 <!-- Above the room code, in its column. The last game is the same row as the menu's top. -->
 {#snippet start()}
 	<LastGameRow />

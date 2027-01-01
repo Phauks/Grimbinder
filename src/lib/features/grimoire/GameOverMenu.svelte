@@ -88,14 +88,23 @@
 {/snippet}
 
 {#if watching}
-	<span class="game-over-pill" role="status" data-testid="game-over" data-team={tone}
-		>{@render face()}</span
+	<span
+		class="game-over-pill"
+		role="status"
+		data-frame="key"
+		data-testid="game-over"
+		data-team={tone}>{@render face()}</span
 	>
 {:else}
 	<Menu
 		label={`${t('room.gameOver')}: ${text}${answers ? `, ${t('room.feedback.viewCount', { count: answers })}` : ''}`}
 		{items}
-		triggerAttrs={{ 'data-testid': 'game-over', 'data-team': tone, class: 'game-over-pill' }}
+		triggerAttrs={{
+			'data-testid': 'game-over',
+			'data-team': tone,
+			'data-frame': 'key',
+			class: 'game-over-pill'
+		}}
 	>
 		{#snippet trigger()}{@render face()}<Icon name="expand" />{#if answers}<span
 					class="answers"
@@ -179,6 +188,14 @@
 		background: var(--team);
 		forced-color-adjust: none;
 		color: var(--on-team);
+	}
+	/* With its words it is one of the buttons on the leather, and says who won; on a phone, over
+	   the board, the winning team's colour helps. */
+	@media (min-width: 40.01rem) {
+		:global(.game-over-pill.game-over-pill.game-over-pill[data-frame][data-team]) {
+			background: var(--surface);
+			color: var(--on-surface);
+		}
 	}
 	@media (max-width: 40rem) {
 		.prefix {

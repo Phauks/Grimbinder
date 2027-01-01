@@ -8,7 +8,7 @@ import { packJson, unpackJson } from '#lib/core/codes/deflate.ts';
 import { readSavedGame, withGameId, type SavedGame } from '#lib/core/engine/persistence.ts';
 import type { GameId } from '#lib/core/model/types.ts';
 import { textHash } from '#lib/core/text/hash.ts';
-import type { EndedGame } from '#lib/features/board/device-notes.ts';
+import type { EndedGame } from '#lib/features/board/game-progress.ts';
 
 /** Raised when the body's shape changes; another format is left alone, never converted. */
 const FORMAT = 1;

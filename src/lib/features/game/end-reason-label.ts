@@ -2,7 +2,7 @@
 /* eslint-disable grim/names-as-badges -- a Select option's accessible name and the saved recap's text; End game shows the badge */
 import type { CharacterLookup } from '#lib/core/model/index.ts';
 import { gameRuleset, nightKillerLabel } from '#lib/features/reference/game-words.svelte.ts';
-import { endReasonCharacter, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import { endReasonCharacter, type EndReason } from '#lib/core/rules/game-end/saved-end-reason.ts';
 
 const LABELS = { 'two-alive': '2 alive', other: 'Other' } as const;
 

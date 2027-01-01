@@ -31,7 +31,7 @@ import {
 } from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
-import type { StreamClientMessage, StreamStatus } from '#lib/core/stream/stream-protocol.ts';
+import type { StreamClientMessage, StreamNews } from '#lib/core/stream/stream-protocol.ts';
 import type { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePaths } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
@@ -666,7 +666,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	}
 
 	#receive(raw: ServerMessage): void {
-		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage | StreamStatus;
+		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage | StreamNews;
 		if (this.chatMessage(message) || this.noticed(message)) return;
 		switch (message.type) {
 			case 'voice-moderation':

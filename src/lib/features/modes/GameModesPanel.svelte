@@ -159,6 +159,7 @@
 		// Kept so Back from the next step brings New game back as it is now (Trevor, 2026-10-23).
 		saveDraft(
 			{
+				game,
 				modeId,
 				stackedModeIds,
 				ruleIds,
