@@ -10,6 +10,9 @@
  *   POST  /api/events/remove                { id } -> EventsAnswer
  *   POST  /api/events/add                   AddEvent -> EventsAnswer, for admins (404 to others)
  *
+ * With an API key the same addresses suggest, change and take back what the key's account
+ * suggested, and answer with a KeyedEvent; only the app lets one in.
+ *
  * Nobody says here that they are going, and the app keeps who suggested an event only until an
  * admin has looked at it.
  */
@@ -126,6 +129,12 @@ export interface SaveEvent extends EventContent {
 export interface SavedEvent extends EventsAnswer {
 	/** The one that was saved. */
 	saved: string;
+}
+
+/** What a key that suggested, changed or took one back is told. */
+export interface KeyedEvent {
+	ok: true;
+	id: string;
 }
 
 export const eventPicturePath = (id: string, hash: string): string =>

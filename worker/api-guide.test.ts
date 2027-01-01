@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { API_CALLS, apiCall } from '../src/lib/core/api-guide/index.ts';
 import type { ApiCall } from '../src/lib/core/api-guide/index.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
+import { EVENTS_API, type EventsAnswer, type SavedEvent } from '../src/lib/core/events/events.ts';
 import type { CreateKeyResponse, KeyScope } from '../src/lib/core/protocol/account/account-keys.ts';
 import type { KeyedGamePage, KeyedGames } from '../src/lib/core/schedule/schedule-api.ts';
 import type { ScheduleChange } from '../src/lib/core/schedule/schedule.ts';
 import type { WorkshopPage } from '../src/lib/core/workshop/workshop.ts';
-import { Device, signedIn } from './testing/client.ts';
+import { ADMIN_EMAIL, Device, signedIn } from './testing/client.ts';
 import { published } from './testing/publish.ts';
 
 /**
@@ -104,6 +105,7 @@ describe('the API page', () => {
 			}
 			const named: Named = { [EXAMPLE_ITEM]: made.id, ...games };
 			if (id === 'games-played') await playedIn(owner);
+			if (EVENT_CALLS.includes(id)) Object.assign(named, await eventFor(owner, id));
 			if (id === 'feedback') await feedbackFor(owner);
 			if (['read-profile', 'read-settings'].includes(id)) await savedAs(owner, call);
 			if (AMONG_FRIENDS.includes(id)) named[RIVER] = await meet(owner, `Guide-${id}`, id);
@@ -137,7 +139,7 @@ describe('the API page', () => {
 				expect(shape(version)).toEqual(shape((example.versions as unknown[])[0]));
 			}
 			if (id === 'key') expect(shape(body.key)).toEqual(shape(example.key));
-			for (const list of ['games', 'groups', 'items', 'docs', 'friends', 'received']) {
+			for (const list of ['games', 'events', 'groups', 'items', 'docs', 'friends', 'received']) {
 				if (!Array.isArray(example[list]) || id === 'all-items' || id === 'read-library') continue;
 				const [first] = body[list] as unknown[];
 				expect(typeof first).toBe(typeof (example[list] as unknown[])[0]);
@@ -241,6 +243,21 @@ async function meet(owner: Device, ownName: string, id: string): Promise<string>
 	return username;
 }
 
+const EVENT_CALLS = ['events', 'event-picture', 'suggest-event', 'take-back-event'];
+const DICE = example<{ body: { from: string; to: string } }>('suggest-event').body;
+
+/** The examples' event next year: on the page for a read, and `owner`'s own for taking it back. */
+async function eventFor(owner: Device, id: string): Promise<Named> {
+	const year = String(new Date().getUTCFullYear() + 1);
+	const days = { [DICE.from]: `${year}-07-09`, [DICE.to]: `${year}-07-11` };
+	if (id === 'suggest-event') return days;
+	const sender = id === 'take-back-event' ? owner : await signedIn(ADMIN_EMAIL);
+	const event = { ...DICE, from: days[DICE.from], to: days[DICE.to], logo: PNG_URL };
+	const answer = await sender.post(EVENTS_API, event);
+	const { saved } = (await answer.json()) as SavedEvent;
+	return { ...days, 'dice-weekend': saved };
+}
+
 /** The documents a read's example answers with, saved as a device would. */
 async function savedAs(owner: Device, call: ApiCall): Promise<void> {
 	const { docs } = call.example.answer as { docs: { kind: string; id: string; body: unknown }[] };
@@ -296,6 +313,58 @@ async function playedIn(player: Device): Promise<void> {
 		expect(saved.status).toBe(200);
 	}
 }
+
+describe('a key and events', () => {
+	const API = '/api/v1/events';
+	const seen = async (key?: string) =>
+		(await (await new Device().get(API, key ? bearer(key) : {})).json()) as EventsAnswer;
+
+	it('reads, changes and takes back its account’s own, and never lets one in', async () => {
+		const [owner, stranger, boss] = await Promise.all([
+			signedIn('event-key@example.com', 'EventKey'),
+			signedIn('event-stranger@example.com'),
+			signedIn(ADMIN_EMAIL)
+		]);
+		const days = await eventFor(owner, 'suggest-event');
+		const event = { ...DICE, name: 'Keyed', from: days[DICE.from], to: days[DICE.to] };
+		const post = (key: string, body: object, path = '') =>
+			new Device().post(`${API}${path}`, body, bearer(key));
+		const writing: KeyScope[] = ['events.suggested:write'];
+		const key = await keyFor(owner, writing);
+		const { id } = (await (await post(key, event)).json()) as { id: string };
+		expect((await post(key, { ...event, id, about: 'Changed.' })).status).toBe(200);
+
+		// Only its own account's keys see it waiting; the one who sent it isn't named.
+		const mine = (await seen(key)).waiting;
+		expect(mine).toMatchObject([{ id, about: 'Changed.' }]);
+		expect(mine[0]).not.toHaveProperty('by');
+		const others = [
+			undefined,
+			await keyFor(owner, scopesOf('key')),
+			await keyFor(stranger, writing)
+		];
+		for (const other of others) expect((await seen(other)).waiting).toEqual([]);
+		// Nor does a cookie count here.
+		const cookied = (await (await owner.get(API)).json()) as EventsAnswer;
+		expect(cookied.waiting).toEqual([]);
+
+		// An admin's key is no admin: what it sends waits, and it settles nobody's.
+		const admins = await keyFor(boss, writing);
+		expect((await post(admins, { id }, '/remove')).status).toBe(404);
+		expect((await post(admins, { ...event, id })).status).toBe(404);
+		const sent = (await (await post(admins, event)).json()) as { id: string };
+		expect((await seen(admins)).waiting).toMatchObject([{ id: sent.id }]);
+		expect((await seen()).events.map((each) => each.id)).not.toContain(sent.id);
+		const unversioned = await new Device().post('/api/events/add', { id }, bearer(admins));
+		expect(unversioned.status).toBe(403);
+		for (const [who, its] of [
+			[admins, sent.id],
+			[key, id]
+		])
+			expect((await post(who, { id: its }, '/remove')).status).toBe(200);
+		expect((await seen(key)).waiting).toEqual([]);
+	});
+});
 
 describe('a key and scheduled games', () => {
 	const API = '/api/v1/scheduled';

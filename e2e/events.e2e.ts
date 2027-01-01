@@ -148,6 +148,7 @@ test('the list stays beside the event where both fit, and gives way where not', 
 	expect((await row(page, name).boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	await row(page, name).tap();
 	await expect(event(page)).toContainText('Online');
+	await expect(page).toHaveTitle(name);
 	const both = (await page.getByTestId('events').boundingBox())!.width >= 704;
 	await expect(row(page, name)).toHaveCount(both ? 1 : 0);
 	if (!both) {

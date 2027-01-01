@@ -19,6 +19,7 @@ import {
 	type AppEvent,
 	type EventsAnswer,
 	type EventWriter,
+	type KeyedEvent,
 	type SavedEvent,
 	type SaveRefusal,
 	type StoredEvent,
@@ -26,7 +27,16 @@ import {
 } from '../../src/lib/core/events/events.ts';
 import type { EventAction } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { isSuspended, userStub } from '../account/objects.ts';
-import { getUser, readBody, sameOriginJson, type Env } from '../account/routes.ts';
+import {
+	getRequester,
+	getUser,
+	isKeyRequest,
+	keyRequester,
+	readBody,
+	requesterMay,
+	sameOriginJson,
+	type Env
+} from '../account/routes.ts';
 import { isAdmin } from '../admins.ts';
 import { noStore, text } from '../http.ts';
 import { passedState } from '../pictures/state.ts';
@@ -44,6 +54,9 @@ export interface EventsEnv {
 type RoutesEnv = Env & EventsEnv & Pick<ShareEnv, 'SHARE_CREATES'>;
 
 const json = (value: unknown) => Response.json(value, { headers: noStore });
+/** Any site's page may read the list; a browser sends no cookie with a question like that. */
+const list = (value: EventsAnswer) =>
+	Response.json(value, { headers: { ...noStore, 'Access-Control-Allow-Origin': '*' } });
 const refuse = (status: number, error: string) =>
 	Response.json({ error }, { status, headers: noStore });
 
@@ -136,13 +149,18 @@ async function picture(
 	});
 }
 
+/** The events after a change, and which one it was; or why there was none. */
+type Changed = { events: StoredEvent[]; id: string } | Response;
+
+const addLog = (env: RoutesEnv, { account }: EventWriter, action: EventAction, reason: string) =>
+	reportBox(env).addLog({ at: Date.now(), admin: account, action, reason });
+
 async function save(
 	request: Request,
 	env: RoutesEnv,
 	bucket: R2Bucket,
-	writer: EventWriter,
-	log: (action: EventAction, name: string) => Promise<void>
-): Promise<Response> {
+	writer: EventWriter
+): Promise<Changed> {
 	if (!(await allowed(env, env.SHARE_CREATES, writer.account)))
 		return refuse(429, 'Too many tries. Wait a minute, then try again.');
 	if (await isSuspended(env, writer.account)) return refuse(403, 'Your account is suspended.');
@@ -176,43 +194,20 @@ async function save(
 		);
 		return REFUSALS[typeof done === 'string' ? done : 'gone']();
 	}
-	if (writer.admin) await log(asked.id ? 'event-changed' : 'event-added', asked.name);
-	return json({ ...(await answer(env, events, writer)), saved: done.id } satisfies SavedEvent);
+	if (writer.admin) {
+		await addLog(env, writer, asked.id ? 'event-changed' : 'event-added', asked.name);
+	}
+	return { events, id: done.id };
 }
 
-/** Undefined for other paths. */
-export async function handleEvents(
+/** Lets one in, for an admin, or takes one away. */
+async function settle(
 	request: Request,
 	env: RoutesEnv,
-	url: URL
-): Promise<Response | undefined> {
-	const { pathname } = url;
-	if (pathname !== EVENTS_API && !pathname.startsWith(`${EVENTS_API}/`)) return undefined;
-	const { method } = request;
-	const wanted = parseEventPicture(pathname);
-	if (wanted) {
-		return method === 'GET' ? picture(request, env, url, wanted) : text('Method not allowed', 405);
-	}
-	const bucket = env.BUILD_FILES;
-	if (method === 'GET' && pathname === EVENTS_API) {
-		const [events, reader] = await Promise.all([
-			bucket ? readEvents(bucket) : [],
-			writerOf(request, env, url)
-		]);
-		return json(await answer(env, events, reader));
-	}
-	if (method !== 'POST') return refuse(405, 'Method not allowed');
-	if (!sameOriginJson(request, url)) return refuse(403, 'This request must come from the app.');
-	const writer = await writerOf(request, env, url);
-	if (!writer) return refuse(401, 'Sign in first.');
-	if (!bucket) return refuse(503, 'This site doesn’t keep events.');
-	const log = (action: EventAction, reason: string) =>
-		reportBox(env).addLog({ at: Date.now(), admin: writer.account, action, reason });
-
-	if (pathname === EVENTS_API) return save(request, env, bucket, writer, log);
-	const adding = pathname === EVENTS_ADD_API;
-	if (!adding && pathname !== EVENTS_REMOVE_API) return text('Not found', 404);
-	if (adding && !writer.admin) return text('Not found', 404);
+	bucket: R2Bucket,
+	writer: EventWriter,
+	adding: boolean
+): Promise<Changed> {
 	const { id, saved } = (await readBody(request)) ?? {};
 	const now = Date.now();
 	let old: StoredEvent | undefined;
@@ -233,7 +228,8 @@ export async function handleEvents(
 	const { by, name } = event;
 	if (writer.admin) {
 		const waited = !isChecked(event);
-		await log(adding ? 'event-added' : waited ? 'event-declined' : 'event-removed', name);
+		const action = adding ? 'event-added' : waited ? 'event-declined' : 'event-removed';
+		await addLog(env, writer, action, name);
 		// Whoever suggested it hears what became of it, unless they did it themselves.
 		if (waited && by && by !== writer.account) {
 			await userStub(env, by).moderate({
@@ -241,7 +237,78 @@ export async function handleEvents(
 			});
 		}
 	}
-	return json(await answer(env, events, writer));
+	return { events, id: event.id };
+}
+
+/**
+ * With an API key: what its account suggested, beside the list. A key is never an admin here,
+ * whoever's it is, so what it sends always waits for one to look at it in the app.
+ */
+async function withKey(
+	request: Request,
+	env: RoutesEnv,
+	bucket: R2Bucket | undefined,
+	pathname: string
+): Promise<Response> {
+	if (request.method === 'GET' && pathname === EVENTS_API) {
+		const keyed = await keyRequester(request, env);
+		if (!keyed) return refuse(401, 'This key isn’t valid.');
+		const { requester } = keyed;
+		const reader = requesterMay(requester, 'events.suggested:read')
+			? { account: requester.userId, admin: false }
+			: undefined;
+		return list(await answer(env, bucket ? await readEvents(bucket) : [], reader));
+	}
+	const saving = pathname === EVENTS_API;
+	if (request.method !== 'POST' || (!saving && pathname !== EVENTS_REMOVE_API))
+		return refuse(403, 'An API key can’t do this.');
+	const requester = await getRequester(request, env, 'events.suggested:write');
+	if (!requester) return refuse(401, 'This key isn’t valid, or can’t suggest events.');
+	if (!bucket) return refuse(503, 'This site doesn’t keep events.');
+	const writer = { account: requester.userId, admin: false };
+	const done = saving
+		? await save(request, env, bucket, writer)
+		: await settle(request, env, bucket, writer, false);
+	return done instanceof Response ? done : json({ ok: true, id: done.id } satisfies KeyedEvent);
+}
+
+/** Undefined for other paths. */
+export async function handleEvents(
+	request: Request,
+	env: RoutesEnv,
+	url: URL
+): Promise<Response | undefined> {
+	const { pathname } = url;
+	if (pathname !== EVENTS_API && !pathname.startsWith(`${EVENTS_API}/`)) return undefined;
+	const { method } = request;
+	const wanted = parseEventPicture(pathname);
+	if (wanted) {
+		return method === 'GET' ? picture(request, env, url, wanted) : text('Method not allowed', 405);
+	}
+	const bucket = env.BUILD_FILES;
+	if (isKeyRequest(request)) return withKey(request, env, bucket, pathname);
+	if (method === 'GET' && pathname === EVENTS_API) {
+		const [events, reader] = await Promise.all([
+			bucket ? readEvents(bucket) : [],
+			writerOf(request, env, url)
+		]);
+		return list(await answer(env, events, reader));
+	}
+	if (method !== 'POST') return refuse(405, 'Method not allowed');
+	if (!sameOriginJson(request, url)) return refuse(403, 'This request must come from the app.');
+	const writer = await writerOf(request, env, url);
+	if (!writer) return refuse(401, 'Sign in first.');
+	if (!bucket) return refuse(503, 'This site doesn’t keep events.');
+	const saving = pathname === EVENTS_API;
+	const adding = pathname === EVENTS_ADD_API;
+	if (!saving && !adding && pathname !== EVENTS_REMOVE_API) return text('Not found', 404);
+	if (adding && !writer.admin) return text('Not found', 404);
+	const done = saving
+		? await save(request, env, bucket, writer)
+		: await settle(request, env, bucket, writer, adding);
+	if (done instanceof Response) return done;
+	const now = await answer(env, done.events, writer);
+	return json(saving ? ({ ...now, saved: done.id } satisfies SavedEvent) : now);
 }
 
 /** What an account suggested that no admin has looked at yet, for "Download my data". */

@@ -153,6 +153,10 @@
 	);
 </script>
 
+<svelte:head>
+	{#if id && event}<title>{event.name}</title>{/if}
+</svelte:head>
+
 {#snippet toolbar()}
 	<SearchField
 		label={t('events.search')}

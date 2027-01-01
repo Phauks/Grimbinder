@@ -25,6 +25,28 @@ GET /api/v1/open-games · Each game’s other facts · script: text
 GET /api/v1/open-games · Each game’s other facts · talk: text, required
 GET /api/v1/open-games · Each game’s other facts · spectators: true or false, required
 GET /api/v1/open-games · Each game’s other facts · begun: true or false, required
+GET /api/v1/events needs none
+GET /api/v1/events · The answer · events: list of events, required
+GET /api/v1/events · The answer · waiting: list of events, required
+GET /api/v1/events · Each event · id: text, required
+GET /api/v1/events · Each event · name: text, required
+GET /api/v1/events · Each event · from: day, required
+GET /api/v1/events · Each event · to: day, required
+GET /api/v1/events · Each event · place: place
+GET /api/v1/events · Each event · site: https link, required
+GET /api/v1/events · Each event · tickets: text
+GET /api/v1/events · Each event · ages: text
+GET /api/v1/events · Each event · conduct: https link
+GET /api/v1/events · Each event · links: list of https links, required
+GET /api/v1/events · Each event · about: text, required
+GET /api/v1/events · Each event · logo: picture hash
+GET /api/v1/events · Each event · pictures: list of picture hashes, required
+GET /api/v1/events · Each event · checked: time, required
+GET /api/v1/events · place · venue: text, required
+GET /api/v1/events · place · city: text, required
+GET /api/v1/events · place · country: text, required
+GET /api/v1/events · Each event in waiting · saved: time, required
+GET /api/v1/events/<id>/picture/<hash> needs none
 GET /api/v1/workshop/items needs none
 GET /api/v1/workshop/items · The answer · items: list of items, required
 GET /api/v1/workshop/items · Each item · id: item ID, required
@@ -231,6 +253,29 @@ POST /api/v1/scheduled/<id>/going · What to send · going: true or false, requi
 POST /api/v1/scheduled/<id>/going · What to send · wait: true
 POST /api/v1/scheduled/<id>/going · The answer · ok: true, required
 POST /api/v1/scheduled/<id>/going · The answer · id: game ID, required
+POST /api/v1/events needs events.suggested:write
+POST /api/v1/events · What to send · id: text
+POST /api/v1/events · What to send · name: text, required
+POST /api/v1/events · What to send · from: day, required
+POST /api/v1/events · What to send · to: day, required
+POST /api/v1/events · What to send · place: place
+POST /api/v1/events · What to send · site: https link, required
+POST /api/v1/events · What to send · tickets: text
+POST /api/v1/events · What to send · ages: text
+POST /api/v1/events · What to send · conduct: https link
+POST /api/v1/events · What to send · links: list of https links, required
+POST /api/v1/events · What to send · about: text, required
+POST /api/v1/events · What to send · logo: data: URL
+POST /api/v1/events · What to send · pictures: list of data: URLs, required
+POST /api/v1/events · place · venue: text, required
+POST /api/v1/events · place · city: text, required
+POST /api/v1/events · place · country: text, required
+POST /api/v1/events · The answer · ok: true, required
+POST /api/v1/events · The answer · id: text, required
+POST /api/v1/events/remove needs events.suggested:write
+POST /api/v1/events/remove · What to send · id: text, required
+POST /api/v1/events/remove · The answer · ok: true, required
+POST /api/v1/events/remove · The answer · id: text, required
 GET /api/v1/friends/groups needs friends.groups:read
 GET /api/v1/friends/groups · The answer · groups: list of groups, required
 GET /api/v1/friends/groups · Each group · code: group code, required
