@@ -55,7 +55,11 @@
 	const SETTINGS = [
 		{ field: 'from', values: () => CHOICE_FROM, say: named },
 		{ field: 'who', values: () => CHOOSERS, say: named },
-		{ field: 'wins', values: (choice: SecretChoiceRule) => WINS_OF[choice.from], say: named },
+		{
+			field: 'wins',
+			values: (choice: SecretChoiceRule) => WINS_OF[choice.from],
+			say: (v: string) => t(`modes.value.secretChoices.wins.${v as SecretChoiceRule['wins']}`)
+		},
 		{
 			field: 'draw',
 			values: () => CHOICE_DRAWS,

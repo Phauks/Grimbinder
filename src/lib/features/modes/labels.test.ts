@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ELECTION_GUIDE, NIGHT_GUIDE, WORD_GUIDE } from '#lib/core/modes/format-guide.ts';
 import { en } from '#lib/i18n/messages/en.ts';
-import { fieldLabel } from './labels.ts';
+import { fieldLabel, valueLabel } from './labels.ts';
 
 describe('fieldLabel', () => {
 	it('reads the pool’s count as hidden extras and a town’s count as towns', () => {
@@ -55,5 +55,12 @@ describe('fieldLabel', () => {
 				.map(({ name }) => `${path}.${name}`);
 		});
 		expect(bare).toEqual([]);
+	});
+});
+
+describe('valueLabel', () => {
+	it('reads a value as the part it sits in does, and any other by its usual words', () => {
+		expect(valueLabel('secretChoices', 'wins', 'highest')).toBe('Highest number');
+		expect(valueLabel('play', 'wins', 'highest')).toBe('The highest of the suit led');
 	});
 });

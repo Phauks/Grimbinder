@@ -132,7 +132,10 @@ const choicesStep = (choices: GameParts['secretChoices']): SubStep => ({
 	path: 'game.secretChoices',
 	icon: 'vote',
 	title: modeLabel('part', 'secretChoices'),
-	rows: choices.map(({ name, wins }) => ({ label: name, value: modeLabel('value', wins) }))
+	rows: choices.map(({ name, wins }) => ({
+		label: name,
+		value: t(`modes.value.secretChoices.wins.${wins}`)
+	}))
 });
 
 function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith): SubStep[] {
