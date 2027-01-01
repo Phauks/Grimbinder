@@ -56,6 +56,7 @@
 		onplay={(card, power) => act({ type: 'play', at, card, ...(power ? { power } : {}) })}
 		onpower={(use, by) => act({ type: 'power', at, ...use }, by)}
 		onhold={(seat) => (held = { at, seat })}
+		ontrade={(card, wanted) => act({ type: 'trade', at, card, wanted })}
 		onnext={() => act({ type: 'next', at })}
 		onnewgame={() => store.set(undefined)}
 	/>

@@ -57,6 +57,14 @@ export const MASKS = {
 		{ ...words('late'), play: { keep: 3 } },
 		{ ...words('chairs'), play: { pass: [{ count: 1, to: 'right' }] } },
 		{ ...words('no-trick'), points: { none: 5 } },
+		{ ...words('last-card'), play: { aside: { count: 1 } } },
+		{ ...words('halves'), play: { aside: {} } },
+		{ ...words('halves-swapped'), play: { aside: { to: 'right' } } },
+		{ ...words('shown'), play: { show: true } },
+		{ ...words('pot'), play: { pot: 1 } },
+		{ ...words('trade'), play: { trade: true } },
+		{ ...words('double'), points: { double: ['masks'] } },
+		{ ...words('pairs'), points: { pairs: { suit: 'masks', with: 'moons', same: 3, other: 2 } } },
 		{ ...words('cats'), final: true, points: { suits: { cats: 1 }, cards: { 'cats-8': 6 } } },
 		{ ...words('no-all'), final: true, points: { noAll: true } }
 	],
@@ -70,7 +78,11 @@ export const MASKS = {
 			{ ...words('zero'), does: { kind: 'zero', most: 7 } },
 			{ ...words('any-card'), does: { kind: 'any-card' } },
 			{ ...words('swap'), does: { kind: 'swap', not: ['cats-8'] } },
-			{ ...words('redeal'), does: { kind: 'redeal', not: ['cats-8'] } }
+			{ ...words('redeal'), does: { kind: 'redeal', not: ['cats-8'] } },
+			{ ...words('lead-suit'), does: { kind: 'lead-suit', suit: 'masks' } },
+			{ ...words('take'), does: { kind: 'take' } },
+			{ ...words('force'), does: { kind: 'force' } },
+			{ ...words('gather'), does: { kind: 'gather' } }
 		]
 	}
 };

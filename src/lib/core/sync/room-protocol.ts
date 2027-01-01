@@ -78,6 +78,8 @@ import type {
 	NightInfoStatus,
 	NightInfoView
 } from './room-night-info.ts';
+import type { ListingRefusal, RefusedReason } from './room-refused.ts';
+import type * as secret from './room-secret-choice.ts';
 import type { WordStopped } from './room-words.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
 
@@ -246,6 +248,7 @@ export type ClientMessage =
 	/** What the Storyteller gives one player (room-night-info.ts): to their device, and back. */
 	| NightInfoHostMessage
 	| NightInfoPlayerMessage
+	| secret.SecretChoiceMessage // What players choose in secret (room-secret-choice.ts).
 	/**
 	 * Back to town reaches this phone while it is locked or the app is closed (plan U12), at this
 	 * push address; none turns that off. `slow`: for a slow game's news instead (slow-news.ts),
@@ -490,6 +493,7 @@ export interface HostView {
 	lobby?: LobbyView; // The room before a game, and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
 	nightInfo?: NightInfoStatus[]; // What single players were given, and what they answered.
+	secretChoice?: secret.SecretChoiceHostView; // Who has chosen, then what, and who won.
 	grimViewers?: string[]; // Members with Grim view.
 	/** The newest build a phone joined with: a Storyteller app built earlier looks for it. */
 	newestBuiltAt?: string;
@@ -590,6 +594,7 @@ export interface PlayerView {
 	lobby?: LobbyView; // The room before a game: who is here and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
 	nightInfo?: NightInfoView; // What the Storyteller gave this player alone (room-night-info.ts).
+	secretChoice?: secret.SecretChoiceView; // A choice in secret this player makes or watches (room-secret-choice.ts).
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
 	soundPacks?: RoomSoundPack[]; // The packs the Storyteller's sounds come from (room-sound-packs.ts).
 	needs?: RoomNeed[]; // The Workshop items the game uses (room-needs.ts).
@@ -635,6 +640,7 @@ export interface TownView {
 	profiles?: Partial<Record<SeatId, ProfileWords>>;
 	/** The vote on a nomination, as the whole table sees it. */
 	nominationVote?: NominationVoteView;
+	secretChoice?: secret.SecretChoiceView;
 	soundPacks?: RoomSoundPack[];
 	followed?: SeatId[]; // The seats someone follows now (room-follow.ts).
 }
@@ -762,38 +768,3 @@ export type ServerMessage =
 			refused?: ListingRefusal;
 	  }
 	| { type: 'closed' };
-
-/** Why a game wasn't put in Public games. */
-export type ListingRefusal = 'sign-in' | 'age' | 'suspended' | 'invalid' | 'storytellers';
-
-/**
- * `too-old`: the app must update before it can use the room; the room itself is fine.
- * `removed`: the Storyteller removed this phone for the current game (plan J37), or removed
- * this Public Town display.
- * `sign-in`: the game is in Public games, which only signed-in people can join.
- * `age`: the game is in Public games and this account hasn't said it is 18 or over.
- * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
- * `slow`: a newcomer to a slow game wasn't told that its messages are kept.
- * `turned-away`: the Storyteller turned this phone away from the waiting room; it may ask again.
- * `waiting-room`: a new Public Town display can't join while the waiting room is on.
- * `recorded`: a newcomer to a listed room tagged Recorded or streamed hasn't agreed to it.
- * `spectators`: the room keeps out spectators, and a newcomer could only watch now
- * (room-spectators.ts).
- * `moved`: its person went on in our app, or back in their browser (room-move.ts).
- */
-export type RefusedReason =
-	| 'no-room'
-	| 'not-host'
-	| 'room-full'
-	| 'too-old'
-	| 'removed'
-	| 'sign-in'
-	| 'age'
-	| 'suspended'
-	| 'rules'
-	| 'recorded'
-	| 'slow'
-	| 'turned-away'
-	| 'waiting-room'
-	| 'spectators'
-	| 'moved';

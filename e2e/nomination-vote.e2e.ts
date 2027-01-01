@@ -139,6 +139,8 @@ test('Votes lists every day, and a tap sets who voted by hand', async ({ page },
 	await expect(hal.getByRole('button')).toHaveCount(0);
 
 	await expect(fay).toContainText('Votes not set');
+	// In view first: a tap would scroll a short pane to it, and only the row's own place counts.
+	await fay.getByRole('button').scrollIntoViewIfNeeded();
 	const before = await fay.boundingBox();
 	await fay.getByRole('button').tap();
 	const dialog = page.getByRole('dialog', { name: /^Votes for/ });

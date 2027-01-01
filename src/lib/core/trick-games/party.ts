@@ -13,8 +13,7 @@ import {
 	kept,
 	mayPlay,
 	nextRound,
-	passCount,
-	passed,
+	gave,
 	played,
 	playRules,
 	powered,
@@ -22,13 +21,19 @@ import {
 	powerCards,
 	powerPlays,
 	powerReady,
+	reachable,
 	sendsNow,
 	startTricks,
+	taskOf,
 	totalsOf,
+	traded,
+	tradesFor,
 	TRICK_FORMAT,
 	turnOf,
 	twistOf,
 	winnersOf,
+	handSize,
+	type Held,
 	type PowerUse,
 	type Send,
 	type TrickGame,
@@ -43,32 +48,49 @@ export type TrickSetup = Record<string, never>;
 export type TrickAction =
 	/** Keeps one of the powers dealt. */
 	| { type: 'keep'; power: string }
+	/** The cards this player was asked to choose: to pass, set aside, show, or for a power. */
 	| { type: 'pass'; at: number; cards: string[] }
 	/** `power`: with the player's power, where it is used on a card. */
 	| { type: 'play'; at: number; card: string; power?: true }
 	| ({ type: 'power'; at: number } & PowerUse)
+	/** Whoever took the trick swaps `card` for `wanted`, one of its cards. */
+	| { type: 'trade'; at: number; card: string; wanted: string }
 	/** On from a trick or a round on show. */
 	| { type: 'next'; at: number }
 	/** From the host: plays for whoever everyone waits for (a player who left). */
 	| { type: 'skip'; at: number };
 
+const PHASES: readonly TrickPhase[] = [
+	'choose',
+	'pass',
+	'aside',
+	'show',
+	'pot',
+	'power',
+	'play',
+	'trick',
+	'round',
+	'done'
+];
+
 /** Goes up with every trick and card, and starts over with no round. */
 export const momentOf = ({ round, tricks, trick, phase }: TrickGame): number =>
-	round * 10_000 + tricks * 100 + trick.plays.length * 2 + (phase === 'pass' ? 0 : 1);
+	round * 100_000 + tricks * 1000 + trick.plays.length * 10 + PHASES.indexOf(phase);
 
 /** Who everyone waits for. */
 export function waitingFor(game: TrickGame): number[] {
-	const { phase, passing, powers } = game;
+	const { phase, powers, players } = game;
 	if (phase === 'choose') return powers.flatMap((p, seat) => (p.length > 1 ? [seat] : []));
-	if (phase === 'pass') return passing.flatMap((p, seat) => (p === null ? [seat] : []));
-	return phase === 'play' ? [turnOf(game)] : [];
+	if (phase === 'play') return [turnOf(game)];
+	return players.flatMap((_, seat) => (taskOf(game, seat) ? [seat] : []));
 }
 
 /** What a seat does when the host goes on without its player: a card it may play, at random. */
 function playedFor(game: TrickGame, seat: number, random: Random): TrickGame {
 	const any = <V>(from: readonly V[]): V => from[pick(from.length, random)];
 	if (game.phase === 'choose') return kept(game, seat, any(game.powers[seat]));
-	if (game.phase === 'pass') return passed(game, seat, game.hands[seat].slice(0, passCount(game)));
+	const task = taskOf(game, seat);
+	if (task) return gave(game, seat, task.cards.slice(0, task.count));
 	return played(game, seat, any(mayPlay(game, seat)));
 }
 
@@ -97,14 +119,15 @@ export function trickAct(
 			if (game.powers[by].length < 2) return 'seat';
 			return game.powers[by].includes(action.power) ? kept(game, by, action.power) : 'power';
 		case 'pass': {
-			if (game.phase !== 'pass') return 'phase';
-			if (game.passing[by] !== null) return 'seat';
+			if (['choose', 'play', 'trick', 'round', 'done'].includes(game.phase)) return 'phase';
+			const task = taskOf(game, by);
+			if (!task) return 'seat';
 			const cards = new Set(action.cards);
 			const fits =
 				cards.size === action.cards.length &&
-				cards.size === passCount(game) &&
-				action.cards.every((card) => game.hands[by].includes(card));
-			return fits ? passed(game, by, action.cards) : 'cards';
+				cards.size === task.count &&
+				action.cards.every((card) => task.cards.includes(card));
+			return fits ? gave(game, by, action.cards) : 'cards';
 		}
 		case 'play': {
 			if (game.phase !== 'play') return 'phase';
@@ -112,6 +135,11 @@ export function trickAct(
 			const may = action.power ? powerPlays(game, by) : mayPlay(game, by);
 			return may.includes(action.card) ? played(game, by, action.card, action.power) : 'card';
 		}
+		case 'trade':
+			if (!tradesFor(game, by).includes(action.wanted)) return 'card';
+			return game.hands[by].includes(action.card)
+				? traded(game, by, action.card, action.wanted)
+				: 'card';
 		case 'power':
 			return powered(game, by, action, random);
 	}
@@ -127,8 +155,12 @@ export interface TrickSeatView {
 	canUse: boolean;
 	/** The cards it may use its power with now: to play one, or to swap it for its own. */
 	withPower: string[];
-	/** The cards it has set aside to pass. */
+	/** The cards it is asked to choose from, and how many. */
+	task?: { cards: string[]; count: number };
+	/** The cards it has chosen, while others still do. */
 	passing?: string[];
+	/** The cards in the trick it may have for one of its own. */
+	trades: string[];
 	/** The powers to keep one of. */
 	offered?: string[];
 	/** Its own card in the trick while it is face down to everyone else. */
@@ -142,6 +174,7 @@ const isDown = (game: TrickGame, at: number): boolean =>
 export function trickSeatView(game: TrickGame, seat: number): TrickSeatView {
 	const { hands, passing, phase, powers, trick } = game;
 	const given = passing[seat];
+	const task = taskOf(game, seat);
 	const down = trick.plays.findLastIndex((p, at) => p.seat === seat && isDown(game, at));
 	return {
 		seat,
@@ -149,7 +182,9 @@ export function trickSeatView(game: TrickGame, seat: number): TrickSeatView {
 		may: phase === 'play' && turnOf(game) === seat ? mayPlay(game, seat) : [],
 		canUse: powerReady(game, seat),
 		withPower: powerCards(game, seat),
+		...(task ? { task } : {}),
 		...(given ? { passing: given } : {}),
+		trades: tradesFor(game, seat),
 		...(phase === 'choose' && powers[seat].length > 1 ? { offered: powers[seat] } : {}),
 		...(down < 0 ? {} : { down: trick.plays[down].card })
 	};
@@ -189,6 +224,20 @@ export interface TrickTableView {
 	above?: number;
 	/** Suits a power named that the leader has none of. */
 	lacks: readonly string[];
+	/** Who must play a card a power chose for them. */
+	must?: number;
+	/** The power waiting for its player, or for everyone, to choose, and whose cards it is on. */
+	using?: Pick<Held, 'kind' | 'by' | 'from'>;
+	/** Whose cards a power that takes or looks at them may reach now. */
+	reach: number[];
+	/** Whoever took the trick may still swap a card for one in it. */
+	trading: boolean;
+	/** The cards each player holds that they have shown everyone. */
+	shown: string[][];
+	/** How many cards whoever takes the trick gets from the pot. */
+	pot: number;
+	/** How many cards each player was dealt. */
+	dealt: number;
 	/** Closed suits that may now be led. */
 	broken: string[];
 	/** Who takes the trick on show. */
@@ -201,7 +250,7 @@ export interface TrickTableView {
 }
 
 export function trickTableView(game: TrickGame): TrickTableView {
-	const { phase, trick, rules, scores, players } = game;
+	const { phase, trick, rules, scores, players, held } = game;
 	const over = phase === 'round' || phase === 'done';
 	const suit = suitLed(trick, playRules(game)) ?? trick.suit;
 	const twist = twistOf(game)?.id;
@@ -226,6 +275,21 @@ export function trickTableView(game: TrickGame): TrickTableView {
 		...(trick.reversed ? { reversed: true as const } : {}),
 		...(trick.above ? { above: trick.above.rank } : {}),
 		lacks: trick.lacks ?? [],
+		...(trick.must ? { must: trick.must.seat } : {}),
+		...(held
+			? {
+					using: {
+						kind: held.kind,
+						by: held.by,
+						...(held.from === undefined ? {} : { from: held.from })
+					}
+				}
+			: {}),
+		shown: game.shown.map((cards, seat) => cards.filter((c) => game.hands[seat].includes(c))),
+		reach: reachable(game),
+		trading: game.taker !== undefined && tradesFor(game, game.taker).length > 0,
+		pot: game.pot.length,
+		dealt: handSize(rules, players.length),
 		broken: game.broken,
 		...(phase === 'trick' ? { taker: game.taker } : {}),
 		points: totalsOf(game),
@@ -240,7 +304,7 @@ const MOST_PASSED = 60;
 
 export function parseTrickAction(raw: unknown): TrickAction | null {
 	if (typeof raw !== 'object' || raw === null) return null;
-	const { type, at, power, card, cards, suit, seat } = raw as Record<string, unknown>;
+	const { type, at, power, card, cards, suit, seat, wanted } = raw as Record<string, unknown>;
 	if (type === 'keep') return isId(power) ? { type, power } : null;
 	if (!isPlace(at)) return null;
 	switch (type) {
@@ -254,6 +318,8 @@ export function parseTrickAction(raw: unknown): TrickAction | null {
 		case 'play':
 			if (!isId(card) || (power !== undefined && power !== true)) return null;
 			return { type, at, card, ...(power ? { power: true as const } : {}) };
+		case 'trade':
+			return isId(card) && isId(wanted) ? { type, at, card, wanted } : null;
 		case 'power':
 			if (suit !== undefined && !isId(suit)) return null;
 			if (seat !== undefined && !isPlace(seat)) return null;

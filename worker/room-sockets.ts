@@ -1,6 +1,6 @@
 /** Sending to and closing a room's WebSockets, shared by the room and its transfers. */
 import { ROOM_PING, ROOM_PONG } from '../src/lib/core/sync/room-ping.ts';
-import type { RefusedReason } from '../src/lib/core/sync/room-protocol.ts';
+import type { RefusedReason } from '../src/lib/core/sync/room-refused.ts';
 import type { ServerMessage } from '../src/lib/core/sync/room.ts';
 import { wholeContext } from './town-context.ts';
 

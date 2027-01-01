@@ -70,7 +70,7 @@ import { roomForItems } from './storage-room.ts';
 import { workshop, type WorkshopApi } from './workshop-api.ts';
 import { asAdmin } from './workshop-log.ts';
 import { handleFollows } from './workshop-follow-routes.ts';
-import { handleIssue } from './workshop-issue-routes.ts';
+import { handleIssue, mayOpen } from './workshop-issue-routes.ts';
 import { refuseSuspended, TOO_MANY } from './workshop-refusals.ts';
 import type { Reader } from './workshop-share.ts';
 import {
@@ -265,17 +265,15 @@ export async function handleWorkshop(
 			: fail(404, 'This is no longer in the Workshop.');
 	}
 
-	// Only someone who may open an item writes on it, and reads its issues.
-	const writes = target?.action === 'favourite' || target?.action === 'review';
-	if (issue || (writes && !keyed)) {
-		const id = (issue ?? target)?.id ?? '';
+	if (issue) return handleIssue(request, env, url, store, issue, code);
+
+	// Only someone who may open an item writes on it.
+	if (!keyed && (target?.action === 'favourite' || target?.action === 'review')) {
 		const auth = await getUser(request, env);
-		const opens =
-			(await store.opens(id, { account: auth?.userId, code })) ||
-			(auth !== undefined && (await isAdmin(env, url, auth)));
-		if (!opens) return fail(404, 'This is no longer in the Workshop.');
+		if (!(await mayOpen(env, url, store, target.id, { auth, code }))) {
+			return fail(404, 'This is no longer in the Workshop.');
+		}
 	}
-	if (issue) return handleIssue(request, env, url, store, issue);
 
 	if (method !== 'GET' && method !== 'POST') return fail(405, 'Method not allowed');
 	const noAccess = () =>
