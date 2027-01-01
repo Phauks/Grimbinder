@@ -34,7 +34,7 @@ import { normaliseGroupCode } from '../src/lib/core/protocol/groups/groups-proto
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import { isSuspended, publicPlayRefusal, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
-import { fail, json, type FriendsEnv } from './friends/routes.ts';
+import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { tellDiscord } from './discord/group-posts.ts';
 import { pushNotice, pushOpen, pushScheduled } from './schedule-push.ts';
 import { ringFor } from './schedule-ringer.ts';
@@ -310,7 +310,8 @@ async function checkVisibility(
 
 /**
  * A game newly showing in the groups `codes`: their members who asked to hear of games there
- * are told, once each, however many of the groups they are in.
+ * are told, once each, however many of the groups they are in. A group hears of a game once,
+ * nobody hears from someone they blocked or were blocked by, and a poster notifies only so often.
  */
 async function tellMembers(
 	env: Env,
@@ -318,9 +319,12 @@ async function tellMembers(
 	game: { id: string; name: string; at: number },
 	poster: string
 ): Promise<void> {
-	const told = new Set<string>();
 	try {
-		for (const code of codes) {
+		const fresh = await scheduledGame(env, game.id)?.tellGroups(codes);
+		if (!fresh?.length) return;
+		if (!(await list(env, accountList(poster))?.mayNotify(Date.now()))) return;
+		const told = new Set(await friendBook(env, poster).apart());
+		for (const code of fresh) {
 			const group = friendGroup(env, code);
 			const [info, members] = await Promise.all([group.info(), group.notified(poster)]);
 			const people = members.filter((member) => !told.has(member));
@@ -610,6 +614,7 @@ export async function forgetSchedule(env: Env, accountId: string): Promise<void>
 			})
 		);
 		await Promise.all(ids.map((id) => mine.remove(id)));
+		await mine.forgetNotices();
 	} catch {
 		// The shared data Worker is older than this app: it holds none of these yet.
 	}

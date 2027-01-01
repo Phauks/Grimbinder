@@ -110,6 +110,8 @@ export class ScheduledGame extends DurableObject {
 			CREATE TABLE IF NOT EXISTS cohost (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 			-- Whom the poster showed the place to.
 			CREATE TABLE IF NOT EXISTS shown (id TEXT PRIMARY KEY);
+			-- The groups whose members were told of it (plan M242), so none hears twice.
+			CREATE TABLE IF NOT EXISTS told (code TEXT PRIMARY KEY);
 		`);
 	}
 
@@ -165,6 +167,15 @@ export class ScheduledGame extends DurableObject {
 			.exec<{ id: string }>('SELECT id FROM cohost ORDER BY at, id')
 			.toArray()
 			.map(({ id }) => id);
+	}
+
+	/** The groups of `codes` not told of this game before, marked told now (plan M242). */
+	async tellGroups(codes: string[]): Promise<string[]> {
+		return codes.filter(
+			(code) =>
+				this.sql.exec('INSERT OR IGNORE INTO told (code) VALUES (?) RETURNING code', code).toArray()
+					.length > 0
+		);
 	}
 
 	/** Everyone told of the game or listing it: going, waiting or answered, once each. */
@@ -557,6 +568,9 @@ export class ScheduledGame extends DurableObject {
 }
 
 /** One list of scheduled games' ids, with when each was added. */
+/** How many of one poster's games a day may notify their groups (plan M242). */
+export const MAX_GAME_NOTICES_A_DAY = 5;
+
 export class ScheduleList extends DurableObject {
 	private readonly sql: SqlStorage;
 
@@ -564,6 +578,21 @@ export class ScheduleList extends DurableObject {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
 		this.sql.exec('CREATE TABLE IF NOT EXISTS entry (id TEXT PRIMARY KEY, at INTEGER NOT NULL)');
+		// On an account's list: when its games' news last went to groups.
+		this.sql.exec('CREATE TABLE IF NOT EXISTS notice (at INTEGER NOT NULL)');
+	}
+
+	/** Counts one more notification to groups, unless the day's are used up. */
+	async mayNotify(now: number): Promise<boolean> {
+		this.sql.exec('DELETE FROM notice WHERE at <= ?', now - 24 * 60 * 60 * 1000);
+		const { n } = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM notice').one();
+		if (n >= MAX_GAME_NOTICES_A_DAY) return false;
+		this.sql.exec('INSERT INTO notice (at) VALUES (?)', now);
+		return true;
+	}
+
+	async forgetNotices(): Promise<void> {
+		this.sql.exec('DELETE FROM notice');
 	}
 
 	async add(id: string, now: number): Promise<void> {
