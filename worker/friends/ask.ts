@@ -42,7 +42,7 @@ async function ask(
 	if (!settings) return { ok: false, reason: 'unavailable' };
 	if (settings.soon) return { ok: false, reason: 'soon' };
 	const here = new Set(settings.accounts);
-	if (body.friends === true) {
+	if (body?.friends === true) {
 		for (const friend of (await mine.contents(now)).friends) {
 			if (here.has(friend.id)) continue;
 			if ((await sendInvite(env, accountId, friend.id, code, title)) === 'limit') break;
