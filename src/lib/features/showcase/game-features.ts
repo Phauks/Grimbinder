@@ -304,6 +304,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="room-open-table"]'
 			},
 			{
+				// On the open table; its Cards tab lists an imported game's (plan M250).
+				id: 'card-reader',
+				icon: 'deck',
+				title: 'showcase.cardReader',
+				line: 'showcase.cardReaderLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// The vote opens a room, which the demo never does.
 				id: 'room-vote',
 				icon: 'vote',

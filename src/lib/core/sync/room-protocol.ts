@@ -64,6 +64,7 @@ import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.
 import type {
 	TableMessage,
 	TableScriptFeed,
+	TableHostMessage,
 	TableScriptMessage,
 	TableServerMessage
 } from './room-table.ts';
@@ -232,6 +233,7 @@ export type ClientMessage =
 	/** The open table (room-table.ts), from anyone at it. */
 	| TableMessage
 	/** That table's own scripts, from the device that runs the room. */
+	| TableHostMessage
 	| TableScriptMessage
 	/** The room before a game (room-lobby.ts): its host's, then a phone's. */
 	| LobbyHostMessage
