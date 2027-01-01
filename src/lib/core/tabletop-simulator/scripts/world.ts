@@ -262,7 +262,8 @@ export class World {
 	}
 
 	/** Starts again from the room's own pieces: at first, and when it refused a change. */
-	reset(pieces: readonly Piece[]): Happening[] {
+	reset(all: readonly Piece[]): Happening[] {
+		const pieces = all.filter(isThere);
 		const gone = [...this.pieces.keys()].filter((id) => !pieces.some((piece) => piece.id === id));
 		this.#touched.clear();
 		this.#there = new Map(pieces.map((piece) => [piece.id, piece.rev]));
@@ -270,7 +271,9 @@ export class World {
 	}
 
 	/** A change someone made at the table. */
-	follow(set: readonly Piece[], gone: readonly string[], by: string | undefined): Happening[] {
+	follow(all: readonly Piece[], left: readonly string[], by: string | undefined): Happening[] {
+		const set = all.filter(isThere);
+		const gone = [...left, ...all.filter((piece) => !isThere(piece)).map(({ id }) => id)];
 		for (const piece of set) this.#there.set(piece.id, piece.rev);
 		for (const id of gone) this.#there.delete(id);
 		return this.#apply(set, gone, by);
@@ -755,6 +758,9 @@ const wasShaken = (was: Piece, now: Piece): boolean =>
 			now.pile.length === was.pile.length &&
 			!!now.down === !!was.down &&
 			now.rev !== was.rev;
+
+/** An empty place for a pile is nothing to a script, which knows only things. */
+const isThere = (piece: Piece): boolean => piece.pile.length > 0;
 
 const countAll = (piece: Piece): number => piece.pile.length + (piece.inside?.length ?? 0);
 

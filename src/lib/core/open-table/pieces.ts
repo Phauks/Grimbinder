@@ -6,6 +6,7 @@
  * table and sends each device only the side that is up (`shownPiece`) and its own hand.
  */
 import type { LiveParts } from './live-parts.ts';
+import { lookingThrough, sortedPlaces, type PileUse } from './pile-use.ts';
 
 export interface Size {
 	width: number;
@@ -99,6 +100,8 @@ export interface Piece extends LiveParts {
 	size?: Size;
 	/** A token with corners. */
 	square?: true;
+	/** What the pile is for; only such a pile can be empty. */
+	use?: PileUse;
 	/** What is in the pile, from the bottom up; the last is on top. A bag's is the bag itself. */
 	pile: PieceSides[];
 	/** What is in a bag. */
@@ -130,6 +133,8 @@ export interface OwnPiece extends LiveParts {
 	face: PieceFace;
 	/** How many it is, when a bag holds a pile. */
 	count?: number;
+	/** How many cards like it are in a pile whose order is hidden, when more than one. */
+	alike?: number;
 	size?: Size;
 	square?: true;
 }
@@ -149,7 +154,8 @@ export const cutOf = ({
 	...(clock ? { clock } : {})
 });
 
-const topOf = (piece: Pick<Piece, 'pile'>): PieceSides => piece.pile[piece.pile.length - 1];
+const NOTHING: PieceSides = { front: {}, back: {} };
+const topOf = (piece: Pick<Piece, 'pile'>): PieceSides => piece.pile.at(-1) ?? NOTHING;
 
 /** How big a piece is on the table. */
 export const sizeOfPiece = ({ shape, size }: Pick<Piece, 'shape' | 'size'>): Size =>
@@ -171,7 +177,7 @@ export const facesOf = ({ pile, die }: Pick<Piece, 'pile' | 'die'>): PieceFace[]
 
 /** An allow-list, so nothing under the side that is up ever reaches a device. */
 export function shownPiece(piece: Piece): ShownPiece {
-	const { id, shape, x, y, z, turn, down, locked } = piece;
+	const { id, shape, x, y, z, turn, down, locked, use } = piece;
 	return {
 		id,
 		shape,
@@ -181,14 +187,22 @@ export function shownPiece(piece: Piece): ShownPiece {
 		turn,
 		...(down ? { down } : {}),
 		...(locked ? { locked } : {}),
+		...(use ? { use } : {}),
 		...cutOf(piece),
 		count: countOf(piece),
 		face: faceUp(piece)
 	};
 }
 
-/** What someone sees on looking inside: every front, a pile's top first. Each is known by its place. */
-export function insideOf(piece: Piece): OwnPiece[] {
+/** Whether looking through this pile shows its order without anyone asking for it. */
+export const showsOrder = ({ shape, use, down }: Pick<Piece, 'shape' | 'use' | 'down'>): boolean =>
+	shape === 'bag' || lookingThrough(use, down) === 'order';
+
+/**
+ * What someone sees on looking inside: every front, a pile's top first and known by its place. With
+ * its order hidden they are sorted, the same ones together, and known by where they come in that.
+ */
+export function insideOf(piece: Piece, order = showsOrder(piece)): OwnPiece[] {
 	if (piece.shape === 'bag')
 		return (piece.inside ?? []).map(({ shape, pile, ...item }, at) => ({
 			id: String(at),
@@ -197,14 +211,17 @@ export function insideOf(piece: Piece): OwnPiece[] {
 			face: topOf({ pile }).front,
 			...(pile.length > 1 ? { count: pile.length } : {})
 		}));
-	return piece.pile
-		.map((sides, at) => ({
-			id: String(at),
-			shape: piece.shape,
-			...cutOf(piece),
-			face: sides.front
-		}))
-		.reverse();
+	const seen = (at: number, { front }: PieceSides) => ({
+		id: String(at),
+		shape: piece.shape,
+		...cutOf(piece),
+		face: front
+	});
+	if (order) return piece.pile.map((sides, at) => seen(at, sides)).reverse();
+	return sortedPlaces(piece.pile).map((places, at) => ({
+		...seen(at, piece.pile[places[0]]),
+		...(places.length > 1 ? { alike: places.length } : {})
+	}));
 }
 
 /** This person's own hand, in the order they took it. */
@@ -235,6 +252,8 @@ export function canStack(
 ): boolean {
 	return (
 		piece.id !== onto.id &&
+		// An empty place only moves.
+		piece.count > 0 &&
 		(onto.shape === 'bag'
 			? canBag(piece.shape) && onto.count < MAX_PILE
 			: canHold(piece.shape) && piece.shape === onto.shape && piece.count + onto.count <= MAX_PILE)

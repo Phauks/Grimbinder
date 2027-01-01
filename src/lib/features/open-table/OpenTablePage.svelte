@@ -9,8 +9,11 @@
 		pileUnder,
 		TABLE_SIZE,
 		type OwnPiece,
-		type PieceShape
+		type PieceShape,
+		type ShownPiece
 	} from '#lib/core/open-table/pieces.ts';
+	import { mayLook } from '#lib/core/open-table/pile-use.ts';
+	import { deckFor } from '#lib/core/open-table/piles.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { roomBefore } from '#lib/features/lobby/room-before.svelte.ts';
 	import RoomNaming from '#lib/features/lobby/RoomNaming.svelte';
@@ -23,13 +26,13 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ActionList from '#lib/ui/primitives/ActionList.svelte';
 	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
+	import BackButton from '#lib/ui/primitives/BackButton.svelte';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AddPieceSheet from './AddPieceSheet.svelte';
 	import HandActions from './HandActions.svelte';
-	import LookSheet from './LookSheet.svelte';
 	import OpeningTable from './OpeningTable.svelte';
 	import { setTableRoom } from './piece-look.ts';
 	import ScriptSwitch from './ScriptSwitch.svelte';
@@ -37,8 +40,8 @@
 	import { tableScripts } from './table-scripts.svelte.ts';
 	import type { ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import PieceActions from './PieceActions.svelte';
-	import { pieceName } from './piece-words.ts';
+	import PiecePanel from './PiecePanel.svelte';
+	import { pieceName, pileName } from './piece-words.ts';
 	import { SurfaceView } from './surface-view.svelte.ts';
 	import { TableLink } from './table-link.svelte.ts';
 	import TableHand from './TableHand.svelte';
@@ -142,20 +145,49 @@
 
 	const piece = $derived(chosen === undefined ? undefined : table?.pieces?.get(chosen));
 	const held = $derived(table?.hand.find(({ id }) => id === chosen));
-	const inside = $derived(table?.inside);
-	const looked = $derived(inside && table?.pieces?.get(inside.id));
+	const me = $derived(player?.view?.me.memberId);
+	/** The chosen pile's settings are open. */
+	let settings = $state(false);
+	const looking = $derived(!!piece && table?.looking?.id === piece.id);
+	/** One hand card can go back in a draw pile. */
+	const canDraw = $derived(
+		!!held && !!deckFor({ shape: held.shape, member: me }, [...(table?.pieces?.values() ?? [])])
+	);
 	const named = $derived(!!player?.view?.me.name);
 	const disabled = $derived(!online || !table?.pieces || !named);
 
 	/** Beside a wide table the pane shows the piece; on a phone a sheet does. */
 	function choose(id: string | undefined, beside: boolean) {
+		const next = id === undefined ? undefined : table?.pieces?.get(id);
+		// Looking through one pile beside the table, pressing another looks through that.
+		if (beside && looking && next && next.id !== chosen && canLook(next)) table?.look(next.id);
+		else if (id !== chosen || !beside) table?.stopLooking();
+		if (id !== chosen || !beside) settings = false;
 		chosen = id;
 		sheet = id !== undefined && !beside;
 	}
+	const canLook = ({ shape, use, count }: ShownPiece) =>
+		(!!use || shape === 'bag' || count > 1) && mayLook(use, me);
+	/** Another of a phone's piles, in the sheet that is open. */
+	function turnTo(id: string) {
+		const next = table?.pieces?.get(id);
+		if (!next) return;
+		chosen = id;
+		if (canLook(next)) table?.look(id);
+		else table?.stopLooking();
+	}
+	function back() {
+		settings = false;
+		table?.stopLooking();
+	}
+	function closeSheet(open: boolean) {
+		if (sheet && !open) back();
+		sheet = open;
+	}
 	function act(what: TableAct) {
 		table?.act(what);
-		// What is inside opens in a sheet of its own, and a roll is seen on the table.
-		if (what.do === 'look' || what.do === 'roll' || what.do === 'roll-all') sheet = false;
+		// A roll is seen on the table.
+		if (what.do === 'roll' || what.do === 'roll-all') sheet = false;
 	}
 	/** New pieces go in the middle of what this person is looking at. */
 	const middle = (down = 1 / 2) => {
@@ -231,13 +263,33 @@
 	/>
 {/snippet}
 {#snippet turn()}
-	{#if piece}<PieceActions {piece} {disabled} onact={act} />
-	{:else if held}<HandActions
-			piece={held}
+	{#if piece && table}<PiecePanel
+			{piece}
+			{table}
+			{me}
+			people={room.people}
+			bind:settings
 			{disabled}
-			onplay={(down) => playOut(held.id, down)}
-		/>{:else}<NoneState icon="deal" text={t('open-table.choose')} fill />{/if}
+			onact={act}
+			onturn={turnTo}
+		/>
+	{:else if held}{@render hand(held, false)}{:else}<NoneState
+			icon="deal"
+			text={t('open-table.choose')}
+			fill
+		/>{/if}
 {/snippet}
+{#snippet hand(card: OwnPiece, titled: boolean)}
+	<HandActions
+		piece={card}
+		{titled}
+		{disabled}
+		{canDraw}
+		onplay={(down) => playOut(card.id, down)}
+		onsend={(to) => table?.act({ do: 'send', id: card.id, to })}
+	/>
+{/snippet}
+{#snippet goBack()}<BackButton label={t('common.back')} hideLabel onclick={back} />{/snippet}
 {#snippet log()}<TableLog log={table?.log ?? []} said={table?.said ?? []} />{/snippet}
 {#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
 {#snippet session()}
@@ -297,24 +349,24 @@
 	onclose={() => (writing = undefined)}
 />
 <AddPieceSheet bind:open={adding} onadd={add} />
-{#if piece}<BottomSheet bind:open={sheet} title={pieceName(piece)}
-		><PieceActions {piece} titled {disabled} onact={act} /></BottomSheet
-	>{:else if held}<BottomSheet bind:open={sheet} title={pieceName(held)}
-		><HandActions
-			piece={held}
-			titled
+{#if piece && table}<BottomSheet
+		bind:open={() => sheet, closeSheet}
+		title={pileName(piece) ?? pieceName(piece)}
+		lead={looking || settings ? goBack : undefined}
+		><PiecePanel
+			{piece}
+			{table}
+			{me}
+			people={room.people}
+			sheet
+			bind:settings
 			{disabled}
-			onplay={(down) => playOut(held.id, down)}
+			onact={act}
+			onturn={turnTo}
 		/></BottomSheet
+	>{:else if held}<BottomSheet bind:open={sheet} title={pieceName(held)}
+		>{@render hand(held, true)}</BottomSheet
 	>{/if}
-<LookSheet
-	title={looked ? pieceName(looked) : t('open-table.look')}
-	pieces={inside?.pieces}
-	{disabled}
-	canPutOut={looked?.shape === 'bag' || (looked?.count ?? 0) > 1}
-	onpick={(at, to) => inside && table?.act({ do: 'pick', id: inside.id, at, rev: inside.rev, to })}
-	onclose={() => table && (table.inside = undefined)}
-/>
 <RoomNaming {room} bind:open={naming} />
 <ConfirmDialog
 	bind:open={puttingAway}

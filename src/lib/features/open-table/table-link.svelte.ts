@@ -3,7 +3,13 @@
  * this person does there. A move shows here at once and goes to the room, whose answer is what
  * stands; when the room turned it down, it sends the whole table again.
  */
-import { MAX_LOG, type TableAct, type TableLine } from '#lib/core/open-table/acts.ts';
+import {
+	MAX_LOG,
+	type TableAct,
+	type TableDeed,
+	type TableLine,
+	type TakeTo
+} from '#lib/core/open-table/acts.ts';
 import {
 	TABLE_SIZE,
 	type OwnPiece,
@@ -25,6 +31,20 @@ interface Held {
 	x: number;
 	y: number;
 }
+
+/** A look through a pile or a bag, as it was then. */
+export interface Looking {
+	id: string;
+	/** Its order was asked for, where that is hidden. */
+	asked: boolean;
+	/** None until the room has answered, and for a pile with nothing in it. */
+	seen?: { rev: number; order: boolean; pieces: readonly OwnPiece[] };
+	/** Something else is in it now. */
+	stale?: true;
+}
+
+/** What is done to a pile without changing what is in it. */
+const SAME_INSIDE: readonly (TableDeed | undefined)[] = ['move', 'rotate', 'lock', 'unlock'];
 
 /** Something the table's scripts said. */
 export interface TableSaid {
@@ -49,8 +69,8 @@ export class TableLink {
 	/** This person's own hand, and how many everyone has in theirs. */
 	hand = $state.raw<readonly OwnPiece[]>([]);
 	hands = $state.raw<HandCounts>({});
-	/** What they saw on looking inside a pile or a bag, until they are done looking. */
-	inside = $state.raw<{ id: string; rev: number; pieces: readonly OwnPiece[] }>();
+	/** The pile or the bag they look through, until they are done looking. */
+	looking = $state.raw<Looking>();
 	/** What the scripts of an imported table put out, and what they said, the oldest first. */
 	buttons = $state.raw<readonly ScriptButton[]>([]);
 	said = $state.raw<readonly TableSaid[]>([]);
@@ -93,6 +113,26 @@ export class TableLink {
 		return true;
 	}
 
+	/** Looks through a pile or a bag; `asked` shows a pile's order where that is hidden. */
+	look(id: string, asked = false): void {
+		const count = this.pieces?.get(id)?.count ?? 0;
+		if (count && !this.act({ do: 'look', id, ...(asked ? { order: true } : {}) })) return;
+		// What they saw stays until the answer comes, so nothing flashes.
+		const before = this.looking?.id === id ? this.looking : undefined;
+		this.looking = { id, asked, ...(count && before?.seen ? { seen: before.seen } : {}) };
+	}
+	stopLooking(): void {
+		this.looking = undefined;
+	}
+	/** Moves number `at` of what they see there. */
+	pick(at: number, to: TakeTo): void {
+		if (!this.looking?.seen) return;
+		const { id, asked, seen } = this.looking;
+		// As they see it now: the order they asked for may not have come yet.
+		const order = asked && seen.order ? { order: true as const } : {};
+		this.act({ do: 'pick', id, at, rev: seen.rev, ...order, to });
+	}
+
 	/** Shows the others where a piece this person drags is now. */
 	hold(id: string, x: number, y: number): void {
 		const now = Date.now();
@@ -119,12 +159,14 @@ export class TableLink {
 			this.buttons = message.buttons ?? [];
 			this.scripts = !!message.scripts;
 			// What was seen inside may be out of date now.
-			this.inside = undefined;
+			this.looking = undefined;
 			return;
 		}
 		if (message.type === 'table-inside') {
-			const { id, rev, pieces } = message;
-			this.inside = pieces.length ? { id, rev, pieces } : undefined;
+			const { id, rev, order, pieces } = message;
+			if (this.looking?.id !== id) return;
+			const { asked } = this.looking;
+			this.looking = { id, asked, ...(pieces.length ? { seen: { rev, order, pieces } } : {}) };
 			return;
 		}
 		if (message.type === 'table-buttons') {
@@ -160,6 +202,14 @@ export class TableLink {
 		}
 		this.pieces = pieces;
 		this.held = held;
+		const look = this.looking;
+		if (look && !pieces.has(look.id)) this.looking = undefined;
+		else if (
+			look &&
+			message.set.some((piece) => piece.id === look.id) &&
+			!SAME_INSIDE.includes(message.line?.did)
+		)
+			this.looking = { ...look, stale: true };
 		if (message.hands) this.hands = message.hands;
 		if (message.hand) this.hand = message.hand;
 		const kept = this.log

@@ -4,6 +4,7 @@
  */
 import { stoppedIn } from '../words/stopped-words.ts';
 import { readLiveParts } from './live-parts.ts';
+import { readPileUse } from './pile-use.ts';
 import {
 	canHold,
 	facesOf,
@@ -101,12 +102,12 @@ const readPile = (raw: unknown): PieceSides[] =>
 			...readGuid(guid)
 		}));
 
-/** What a piece and one in a bag have in common; none when there is nothing in it. */
-function readItem(raw: Json) {
+/** What a piece and one in a bag have in common; none when there is nothing in it, or no `empty`. */
+function readItem(raw: Json, empty = false) {
 	const shape = PIECE_SHAPES.find((s) => s === raw.shape);
 	const pile = readPile(raw.pile);
 	const parts = shape && readLiveParts(shape, raw, readFace);
-	if (!shape || !pile.length || !parts) return undefined;
+	if (!shape || !(pile.length || empty) || !parts) return undefined;
 	const size = readSize(raw.size);
 	return {
 		shape,
@@ -122,8 +123,11 @@ function readItem(raw: Json) {
 
 /** A piece on a table of this size, with this id; none when it isn't one. */
 export function readPiece(raw: unknown, size: Size, id: string): Piece | undefined {
-	const item = isObject(raw) ? readItem(raw) : undefined;
-	if (!item || !isObject(raw)) return undefined;
+	if (!isObject(raw)) return undefined;
+	const use = canHold(raw.shape as Piece['shape']) ? readPileUse(raw.use) : undefined;
+	// Only a pile with a use keeps its place when nothing is in it.
+	const item = readItem(raw, !!use);
+	if (!item) return undefined;
 	const [x, y] = [between(raw.x, 0, size.width), between(raw.y, 0, size.height)];
 	if (x === undefined || y === undefined) return undefined;
 	const inside = list(raw.inside, MAX_PILE).flatMap((one): BagItem[] => {
@@ -137,6 +141,7 @@ export function readPiece(raw: unknown, size: Size, id: string): Piece | undefin
 		z: 0,
 		turn: wholeBetween(raw.turn, 0, 3) ?? 0,
 		...(raw.locked === true ? { locked: true } : {}),
+		...(use ? { use } : {}),
 		...(item.shape === 'bag' ? { inside, ...(raw.endless === true ? { endless: true } : {}) } : {})
 	};
 	return JSON.stringify(piece).length > MAX_PIECE_LENGTH ? undefined : piece;
@@ -150,7 +155,12 @@ export function readLoadedTable(json: unknown, id: () => string): LoadedTable | 
 	const pieces = json.pieces.slice(0, MAX_PIECES).flatMap((raw, at): Piece[] => {
 		// An id of our own, never the file's, which whoever has the file could look a hidden card up by.
 		const piece = readPiece(raw, size, id());
-		return piece ? [{ ...piece, z: at + 1 }] : [];
+		if (!piece) return [];
+		const { use, ...rest } = piece;
+		// Nobody in this room is who a file says a pile belongs to.
+		const { whose: _whose, own: _own, ...kept } = use ?? {};
+		void [_whose, _own];
+		return [{ ...rest, ...(use ? { use: { ...kept, as: use.as } } : {}), z: at + 1 }];
 	});
 	const sides = pieces.flatMap((p) => [p.pile, ...(p.inside ?? []).map((one) => one.pile)]);
 	if (sides.reduce((sum, pile) => sum + pile.length, 0) > MAX_SIDES) return undefined;

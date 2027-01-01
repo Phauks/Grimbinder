@@ -313,6 +313,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="room-open-table"]'
 			},
 			{
+				// Draw, discard and removed piles on that table (plan M257).
+				id: 'table-piles',
+				icon: 'bundle',
+				title: 'showcase.tablePiles',
+				line: 'showcase.tablePilesLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// The vote opens a room, which the demo never does.
 				id: 'room-vote',
 				icon: 'vote',
