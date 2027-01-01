@@ -272,6 +272,7 @@ export const voice = {
 	'voice.place.lookFailed': 'Couldn’t add the background. Check your connection.',
 	'voice.place.outside.places': 'Outside a room, people see',
 	'voice.place.outside.talks': 'Outside a private talk, people see',
+	'voice.place.seenOutside': 'Others see cameras',
 	'voice.place.seen.video': 'Faces, without sound',
 	'voice.place.seen.shown': 'Names',
 	'voice.place.seen.hidden': 'Nothing',

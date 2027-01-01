@@ -3,6 +3,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import type { TalkNow } from './talk-now.ts';
+	import SeenOutside from '../places/SeenOutside.svelte';
 	import TalkWatchers from './TalkWatchers.svelte';
 
 	/** That this is private, and how many spectators watch it. */
@@ -18,6 +19,7 @@
 	<!-- The Storyteller's word with a player is watched by nobody. -->
 	{#if talk.own || talk.watches}<TalkWatchers {call} watchers={talk.watchers} />{/if}
 </div>
+{#if talk.own}<SeenOutside {call} of="talk" />{/if}
 
 <style>
 	.title {
