@@ -24,12 +24,12 @@ export function scheduleOpenMessage(id: string, name: string): ScheduleOpenPushM
 export const SCHEDULE_OPEN_PUSH_TTL_SECONDS = 60 * 60;
 
 /** What else a person going, or waiting, is told of a game (plan M171). */
-export const SCHEDULE_NOTICES = ['soon', 'cancelled', 'seat'] as const;
+export const SCHEDULE_NOTICES = ['soon', 'cancelled', 'seat', 'cohost'] as const;
 export type ScheduleNotice = (typeof SCHEDULE_NOTICES)[number];
 
 /**
- * The reminder they asked for (`soon`), the game's cancelling, or a seat that came free for
- * someone waiting (`seat`). Sent only to devices turned on for scheduled games, so to app
+ * The reminder they asked for (`soon`), the game's cancelling, a seat that came free for
+ * someone waiting (`seat`), or being made a co-host (`cohost`, plan M240). Sent only to devices turned on for scheduled games, so to app
  * versions that know it. The device writes the start in its own time zone.
  */
 export interface ScheduleNoticePushMessage {

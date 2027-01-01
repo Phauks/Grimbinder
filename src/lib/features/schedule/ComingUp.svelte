@@ -11,16 +11,17 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
-	import { groupScheduled, myScheduled, publicScheduled, scheduleApi } from './schedule-api.ts';
+	import { answerOf, answerOptions, giveAnswer, type Answer } from './answers.ts';
+	import { groupScheduled, myScheduled, publicScheduled } from './schedule-api.ts';
 	import { refusedText, rowText, whenText } from './schedule-text.ts';
 
 	/**
 	 * Coming up (plan M117): games scheduled ahead, soonest first, each opening its own page,
-	 * with a Going switch, or Open for its host, and + Schedule. `mine` is the games this account
-	 * posted, hosts or goes to (Join game's Private tab); `public` the ones anyone may see (its
+	 * with your answer, or Open for its host, and + Schedule. `mine` is the games this account
+	 * posted, hosts or has answered (Join game's Private tab); `public` the ones anyone may see (its
 	 * Public tab); a group's code, that group's.
 	 */
 	let {
@@ -34,7 +35,7 @@
 
 	let games = $state<ScheduleSummary[]>();
 	let scheduling = $state(false);
-	/** Rows whose Going is being changed. */
+	/** Rows whose answer is being changed. */
 	let busy = $state<Record<string, boolean>>({});
 
 	/** Still finding out whether this device is signed in: a tap now would wrongly ask to sign in. */
@@ -62,12 +63,23 @@
 		if (await ensureSignedIn(t('schedule.signInBody'))) scheduling = true;
 	}
 
-	async function going(game: ScheduleSummary, on: boolean) {
+	/** Taking an answer back is listed once there is one. */
+	function options(game: ScheduleSummary) {
+		const full = game.going >= game.seats;
+		// A row has less room than the page: the waiting list goes by a short name.
+		const list = answerOptions(game.role, full, 'schedule.waitlist').map((option) =>
+			option.value === 'declined' ? { ...option, description: t('schedule.declinedHint') } : option
+		);
+		return answerOf(game.role) ? [...list, { value: '', label: t('schedule.noAnswer') }] : list;
+	}
+
+	async function answer(game: ScheduleSummary, value: Answer | '') {
 		if (!(await ensureSignedIn(t('schedule.signInBody')))) return;
 		busy[game.id] = true;
 		try {
-			const answer = await scheduleApi.going(game.id, on);
-			if (!answer.ok) toast(refusedText(answer));
+			const full = game.role !== 'going' && game.going >= game.seats;
+			const change = await giveAnswer(game.id, value, full);
+			if (!change.ok) toast(refusedText(change));
 			await load();
 		} catch (e) {
 			toast(e instanceof AccountApiError ? e.message : t('schedule.loadFailed'));
@@ -75,6 +87,9 @@
 			busy[game.id] = false;
 		}
 	}
+
+	/** As wide as the longest answer, so a row never moves on a pick. */
+	const ANSWER_CHARS = 8;
 
 	const page = (id: string) => resolve('/scheduled/[id]', { id });
 	const shownIn = $derived(
@@ -92,13 +107,17 @@
 	{#if game.role === 'host'}
 		<Button href={page(game.id)}>{t('schedule.open')}</Button>
 	{:else}
-		<Toggle
-			label={t(game.role === 'waiting' ? 'schedule.waitingList' : 'schedule.going')}
-			checked={game.role === 'going' || game.role === 'waiting'}
-			disabled={checking ||
-				busy[game.id] ||
-				(game.role !== 'going' && game.role !== 'waiting' && game.going >= game.seats)}
-			onChange={(on) => going(game, on)}
+		<Select
+			label={t('schedule.answerLabel', { name: game.name })}
+			hideLabel
+			placeholder={t('schedule.answerShort')}
+			value={answerOf(game.role) || undefined}
+			options={options(game)}
+			disabled={checking || busy[game.id]}
+			chars={ANSWER_CHARS}
+			listFitsTrigger={false}
+			testid="coming-up-answer"
+			onChange={(value) => answer(game, value as Answer | '')}
 		/>
 	{/if}
 {/snippet}

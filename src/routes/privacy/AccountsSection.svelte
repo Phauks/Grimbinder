@@ -224,10 +224,10 @@
 			API keys you make, which let another app use your account: each key's name, what it may do,
 			any Workshop items and network addresses you limit it to, when it was made, starts and ends,
 			and when it was last used. An app with your key gets what the key covers. That can include
-			other people's details: the usernames of the people going to a scheduled game or waiting for a
-			seat and, only if you choose them, your friends' usernames, your friend requests and the
-			feedback players sent you, without their names. The key itself is stored only as a hash.
-			Revoking a key deletes it.
+			other people's details: the usernames of the people going to a scheduled game, waiting for a
+			seat or who might go and, only if you choose them, your friends' usernames, your friend
+			requests and the feedback players sent you, without their names. The key itself is stored only
+			as a hash. Revoking a key deletes it.
 		</li>
 	</ul>
 	<p>

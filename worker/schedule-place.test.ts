@@ -182,3 +182,50 @@ describe('a game shown in a group', () => {
 		expect((await see(ann, id)).place).toBe(PLACE);
 	});
 });
+
+describe('a public game’s other answers', () => {
+	it('show no names to a stranger who says can’t go, or to anyone signed out', async () => {
+		const [poster, ann, bob, cat] = await Promise.all([person(), person(), person(), person()]);
+		const id = await schedule(poster, PUBLIC);
+		await act(bob, id, 'going', { going: true });
+		await act(poster, id, 'cohost', { id: bob.id, on: true });
+		await act(cat, id, 'answer', { answer: 'maybe' });
+		await act(ann, id, 'answer', { answer: 'declined' });
+		for (const who of [ann, new Device()]) {
+			const answer = await (await who.get(`/api/scheduled/${id}`)).text();
+			expect(answer).not.toContain(bob.id);
+			expect(answer).not.toContain(cat.id);
+			expect(JSON.parse(answer)).toMatchObject({
+				people: [],
+				maybe: [],
+				cohosts: [],
+				peopleHidden: true
+			});
+		}
+		// Might go counts: their own name is there for the others to see.
+		expect((await see(cat, id)).people).toHaveLength(2);
+		expect((await see(bob, id)).maybe.map((p) => p.id)).toEqual([cat.id]);
+	});
+
+	it('lose sight of the place with the seat', async () => {
+		const [poster, ann] = await Promise.all([person(), person()]);
+		const id = await schedule(poster, PUBLIC);
+		await act(ann, id, 'going', { going: true });
+		await act(poster, id, 'place', { account: ann.id, on: true });
+		await act(ann, id, 'answer', { answer: 'maybe' });
+		await act(ann, id, 'going', { going: true });
+		expect(await see(ann, id)).toMatchObject({ place: '', placeHidden: true });
+	});
+
+	it('leave a place a co-host isn’t told as it was', async () => {
+		const [poster, ann] = await Promise.all([person(), person()]);
+		const id = await schedule(poster, PUBLIC);
+		await act(ann, id, 'going', { going: true });
+		await act(poster, id, 'cohost', { id: ann.id, on: true });
+		const view = await see(ann, id);
+		expect(view).toMatchObject({ cohost: true, place: '', placeHidden: true });
+		const changed = draft({ ...PUBLIC, name: 'Friday town', place: '', at: view.at });
+		expect(await act(ann, id, 'edit', { draft: changed })).toMatchObject({ ok: true });
+		expect(await see(poster, id)).toMatchObject({ name: 'Friday town', place: PLACE });
+	});
+});
