@@ -25,6 +25,7 @@ import { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { idbStore } from '#lib/ui/idb-store.ts';
 import type { PlayedGame } from '#lib/core/protocol/history/played-game.ts';
 import { playedGameList, playedPart } from './played-game-list.ts';
+import { noteMoment } from '#lib/features/surveys/moments.ts';
 
 /** The most kept; the oldest go first. */
 export const PLAYED_GAMES_KEPT = 200;
@@ -174,6 +175,7 @@ export async function keepPlayed(view: PlayerView, script: Script | undefined): 
 	// What the grimoire told stays, as the player's true character does.
 	const told = before?.told ?? found.told;
 	if (told) played.told = told;
+	if (!before) noteMoment('finished');
 	if (JSON.stringify(played) !== JSON.stringify(before)) {
 		put(played);
 		unlocks.gameEnded(gameId, before && playedPart(before));

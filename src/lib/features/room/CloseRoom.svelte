@@ -11,7 +11,12 @@
 	 * "Needs to be a way to close a room from session"): the Room and every party game, on the
 	 * device that runs it. Asks first, sends everyone out and goes to Home.
 	 */
-	let { text }: { text: string } = $props();
+	interface Props {
+		text: string;
+		/** They said yes. */
+		onClosed?: () => void;
+	}
+	let { text, onClosed }: Props = $props();
 	const host = roomHost();
 	let asking = $state(false);
 </script>
@@ -25,6 +30,7 @@
 	description={text}
 	danger
 	onConfirm={() => {
+		onClosed?.();
 		// Off the room's screen first, which would show this device out of it like the others.
 		void goto(resolve('/')).finally(() => host.close());
 	}}
