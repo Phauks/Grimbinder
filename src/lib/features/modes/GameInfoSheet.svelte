@@ -259,11 +259,11 @@
 		gap: 0.2em;
 		min-width: 0;
 		max-width: 100%;
-		/* Text high, not a button's 44px: the corner's room is measured from its height
-		   (corner-room.ts); the ::before below keeps the tap target. */
+		/* Text high, not a button's 44px, to sit in the line of game info (InfoLine); the
+		   ::before below keeps the tap target. */
 		min-height: 0;
 		padding: 0;
-		/* The corner title lets taps through to the board; its town name takes them. */
+		/* A town's line lets taps through to the board; its name takes them. */
 		pointer-events: auto;
 		border: 0;
 		background: none;
@@ -273,7 +273,7 @@
 		cursor: pointer;
 		--icon-size: 0.9em;
 	}
-	/* The name is cut short as the corner title cuts it; the caret always shows. */
+	/* The name is cut short where the line is; the caret always shows. */
 	.name > :global(:first-child) {
 		min-width: 0;
 		overflow: hidden;

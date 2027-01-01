@@ -22,11 +22,9 @@
 		 * (Trevor, 2026-10-23: "flexes for a second").
 		 */
 		height?: string;
-		/** Told when the logo's link fails, e.g. so a corner drops it too. */
-		onfail?: () => void;
 	}
 
-	let { src, name, opacity, height, onfail }: Props = $props();
+	let { src, name, opacity, height }: Props = $props();
 
 	let failed = $state(false);
 	$effect(() => {
@@ -42,10 +40,7 @@
 		class="board-logo"
 		--logo-opacity={opacity}
 		--logo-h={height}
-		onfail={() => {
-			failed = true;
-			onfail?.();
-		}}
+		onfail={() => (failed = true)}
 	/>
 {:else if title}
 	<span

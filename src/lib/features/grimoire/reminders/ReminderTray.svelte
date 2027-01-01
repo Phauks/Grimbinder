@@ -391,7 +391,8 @@
 	.tray.inside {
 		left: var(--space-2);
 		right: var(--space-2);
-		bottom: var(--space-2);
+		/* Over the town's line of game info (PlayerGrim `--line-room`). */
+		bottom: calc(var(--space-2) + var(--line-room, 0rem));
 	}
 	.tray.running {
 		--run-w: 5.5rem;

@@ -74,9 +74,9 @@ test("the board's Script sheet has the players' tabs, and its Share matches /pla
 	await expect(share.getByText('Couldn’t make the link.')).toHaveCount(0);
 });
 
-test("the players' Grim is drawn as the board: its seats where the board has them, and its corner", async ({
+test("the players' Grim is drawn as the board: its seats where the board has them, and its line of game info", async ({
 	page
-}, testInfo) => {
+}) => {
 	// Trevor (2026-10-23): the player's grim should look exactly like the Storyteller's board.
 	await startGame(page);
 	const seat = page.getByRole('button', { name: /^Seat 1:/ });
@@ -102,13 +102,18 @@ test("the players' Grim is drawn as the board: its seats where the board has the
 		box.width * 0.05
 	);
 	expect(placed.y + placed.height / 2 - box.y).toBeLessThan(box.height * 0.45);
-	// The board's corner line for line (Trevor, 2026-10-24), and its vignette under the seats.
-	await expect(town.getByTestId('script-title')).toContainText('First Round');
-	// On a phone, the top right's buttons (Full screen among them, as on /play) leave the
-	// corner too narrow for the code's line, so the corner's fit drops it there.
-	if (testInfo.project.name === 'phone') {
-		await expect(town.getByTestId('board-room-code')).toBeAttached();
-	} else await expect(town.getByTestId('board-room-code')).toBeVisible();
+	// The board's own line of game info, under the tray and clear of every
+	// seat, with the whole join code, and the board's vignette under the seats.
+	const line = town.getByTestId('script-title');
+	await expect(line).toContainText('First Round');
+	await expect(line.getByTestId('board-room-code')).toBeVisible();
+	const info = (await line.boundingBox())!;
+	const tray = (await town.locator('[data-tray]').boundingBox())!;
+	expect(tray.y + tray.height).toBeLessThanOrEqual(info.y + 1);
+	for (const seat of await town.getByTestId('grim-seat').all()) {
+		const at = (await seat.boundingBox())!;
+		expect(at.y + at.height).toBeLessThanOrEqual(tray.y);
+	}
 	await expect(town.getByTestId('board-game-clock')).toContainText('0:00');
 	await expect(town.getByTestId('preview-vignette')).toBeAttached();
 });

@@ -25,15 +25,9 @@
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
-	import BoardCorner from '#lib/features/grimoire/BoardCorner.svelte';
 	import { drawnLook } from '#lib/features/board/shared-look.ts';
 	import { screenTheme, themeColours } from '#lib/ui/themes/screen-theme.svelte.ts';
-	import {
-		cornerFit,
-		cornerObstacles,
-		keepClear,
-		nameBoxes
-	} from '#lib/features/board/board-geometry.ts';
+	import { nameBoxes } from '#lib/features/board/board-geometry.ts';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import PlayerSeatReminders from './PlayerSeatReminders.svelte';
 	import PlayerSeating from './PlayerSeating.svelte';
@@ -100,7 +94,7 @@
 	 * and the Travellers the town was told about; nothing else, so it never says more than the
 	 * table does. A tap puts the player's own guess of a seat's character on it, kept on this
 	 * phone only. Drawn as the Storyteller's board is (plan J13): its background and vignette,
-	 * the seats where the board has them, the script's logo and the corner's lines.
+	 * the seats where the board has them, the script's logo and its line of game info.
 	 */
 	interface Props {
 		script: LoadedScript;
@@ -229,7 +223,7 @@
 	// The ring keeps clear of the top right's controls, as the board's of its timer row.
 	let toolsW = $state(0);
 	let toolsH = $state(0);
-	let lineH = $state(0); // Public Town's line of game info, along its foot.
+	let lineH = $state(0); // The line of game info along the town's foot.
 	const gap = $derived(display ? 4 : 12); // A display keeps nearer the board's own places.
 	const tools = $derived({ w: toolsW + gap, h: toolsH + gap });
 	// The player's reminders keep clear of them too (Trevor, 2026-11-10), as on the board.
@@ -258,25 +252,16 @@
 		ring
 	}));
 
-	// The corner's script name keeps clear of every seat and name, as on the board.
 	const names = $derived(
 		nameBoxes({ names: seats.map(nameOf), seats: ringPoints, size, unit, rootFont, board: ring })
 	);
-	const cornerBoxes = $derived(
-		cornerObstacles(ringPoints, names, size, boardLooks.current.nameOffset, ring, stats.room)
-	);
-	const fitCorner = $derived(cornerFit(cornerBoxes, ring));
-	// The player's reminders keep off the controls and the script name too (Trevor, 2026-12-03).
-	let titleW = $state(0);
-	let titleH = $state(0);
-	const title = $derived({ w: titleW, h: titleH });
 	let middle = $state<{ w: number; h: number }>(); // The seating ask in the town's middle.
 	let vote = $state<{ x: number; y: number; w: number; h: number }>(); // The open vote's place.
+	// The player's reminders keep off the controls, as on the board (Trevor, 2026-12-03).
 	const reminderClear = $derived([
 		...toolsClear,
 		...(vote ? [vote] : []),
-		...(middle?.w ? [{ x: width / 2, y: height / 2, w: middle.w + 12, h: middle.h + 12 }] : []),
-		...keepClear({ edge: { w: 0, h: 0 }, timer: undefined, title, board: ring })
+		...(middle?.w ? [{ x: width / 2, y: height / 2, w: middle.w + 12, h: middle.h + 12 }] : [])
 	]);
 
 	/** The characters this player guessed on any seat, and the Travellers the town knows. */
@@ -294,7 +279,6 @@
 	// The board's own colours in the town, not the player's sheet background.
 	const boardColours = $derived(screenTheme.current ? themeColours(preferences.theme) : undefined);
 	const logo = $derived(scriptLogo(script));
-	let logoFailed = $state(false);
 
 	const characterOf = (id: CharacterId | undefined) =>
 		id === undefined
@@ -449,6 +433,7 @@
 			style:--name-offset={boardLooks.current.nameOffset}
 			class:whole-screen={wholeScreen}
 			style:--foot-room={display ? undefined : `${foot}px`}
+			style:--line-room="{lineH}px"
 			style={boardColours}
 			data-board-colours={boardColours ? '' : undefined}
 			data-testid="player-grim"
@@ -461,7 +446,6 @@
 					src={logo}
 					name={script.meta?.hideTitle ? undefined : script.meta?.name}
 					opacity={look.logo}
-					onfail={() => (logoFailed = true)}
 				/>
 			{/if}
 			<PlayerGrimMiddle
@@ -577,21 +561,15 @@
 			<!-- The Grim tab's controls, top right; with Full screen, in its corner. A Public
 			     Town display shows only public things. -->
 			{#if !display && !fullScreen}{@render grimTools(true)}{/if}
-			<!-- The board's info: on a display the board's own line along the foot (Trevor, 2026-12-31),
-			     else its corner (Trevor, 2026-10-24), whose name opens Game info (2026-10-30). -->
-			{#if display}<TownInfoLine meta={script.meta} {town} bind:height={lineH} />{:else}<BoardCorner
-					meta={script.meta}
-					storytellerName={table?.storytellerName}
-					corner={table?.corner}
-					roomCode={town ? (town.roomCode ?? roomHost().code) : code}
-					logo={logo && !logoFailed ? logo : undefined}
-					townInfo={{ roomCode: friendRoom, storyteller: table?.storyteller, seats }}
-					fitRoom={fitCorner}
-					bind:titleW
-					bind:titleH
-					{width}
-					{rootFont}
-				/>{/if}
+			<!-- The board's own line of game info along the foot, whose name opens
+			     Game info (2026-10-30), except on a display. -->
+			<TownInfoLine
+				meta={script.meta}
+				{table}
+				roomCode={town ? (town.roomCode ?? roomHost().code) : code}
+				info={display ? undefined : { roomCode: friendRoom, seats }}
+				bind:height={lineH}
+			/>
 		</div>
 	{/snippet}
 	<!-- Full screen in the town's top right corner (Trevor, 2026-10-27: players too, "same thing

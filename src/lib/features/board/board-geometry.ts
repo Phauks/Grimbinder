@@ -1,11 +1,9 @@
 /**
  * The board's box maths (GrimoireBoard): converting seat points between % of the board and
  * pixels, where a tether leaves a token, each seat's name box, and the boxes a seat's
- * reminders and the corner's script name keep clear of. Pixels unless a name says %.
+ * reminders keep clear of. Pixels unless a name says %.
  */
 import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
-import { statsBox, type StatsRoom } from '#lib/ui/seating/stats-room.ts';
-import { cornerRoom } from './corner-room.ts';
 import { nameBox, placeNames, type Box, type NamePlace } from './name-placement.ts';
 
 export interface BoardSize {
@@ -87,37 +85,6 @@ export function nominationPill(centre: { x: number; y: number }, size: number, u
 	return { x: centre.x - 0.14 * size - w / 2, y: centre.y - 0.58 * size + h / 2, w, h };
 }
 
-/**
- * What the corner's script name keeps clear of: every token, with the name pill straddling
- * its lower rim (PlayerNameMark) lowered by the badge offset, every name box and the stats under
- * them.
- */
-export function cornerObstacles(
-	seats: SeatPoint[],
-	names: ({ box: Box } | undefined)[],
-	size: number,
-	nameOffset: number,
-	board: BoardSize,
-	stats?: StatsRoom
-): Box[] {
-	return seats.flatMap((p, i) => {
-		const c = toPx(p, board);
-		const name = names[i]?.box;
-		const reach = (stats?.pronouns?.[i] ? 0.2 : 0.1) + nameOffset;
-		const token = { x: c.x, y: c.y + (reach / 2) * size, w: size, h: (1 + reach) * size };
-		const under = stats && statsBox(c, size, stats);
-		return [token, ...(name ? [name] : []), ...(under ? [under] : [])];
-	});
-}
-
-/**
- * How wide the corner's script name may be for a given height (corner-room.ts), clear of
- * `obstacles` (cornerObstacles); the name sits 4px in.
- */
-export function cornerFit(obstacles: Box[], board: BoardSize): (height: number) => number {
-	return (height) => cornerRoom(obstacles, board, height + 4, 4 + 8);
-}
-
 export interface AvoidInput {
 	/** The seat's centre, in px. */
 	centre: { x: number; y: number };
@@ -176,19 +143,15 @@ export interface KeepClearInput {
 	edge: Measured;
 	/** The day timer, top right; undefined when it isn't shown. */
 	timer: Measured | undefined;
-	/** The script's name, lower left on a player's grim; undefined on the Storyteller's board. */
-	title?: Measured;
 	board: BoardSize;
 }
 
 /** What every reminder keeps clear of, so those stay clear and tappable; 12px of margin. */
 export function keepClear(input: KeepClearInput): Box[] {
-	const { edge, timer, title, board } = input;
+	const { edge, timer, board } = input;
 	const out: Box[] = [];
 	if (edge.w > 0) out.push({ x: edge.w / 2, y: edge.h / 2, w: edge.w + 12, h: edge.h + 12 });
 	if (timer && timer.w > 0)
 		out.push({ x: board.width - timer.w / 2, y: timer.h / 2, w: timer.w + 12, h: timer.h + 12 });
-	if (title && title.w > 0)
-		out.push({ x: title.w / 2, y: board.height - title.h / 2, w: title.w + 12, h: title.h + 12 });
 	return out;
 }
