@@ -7,11 +7,14 @@ import {
 	startScreen,
 	stopScreen
 } from './room-screens.ts';
+import { withSeen } from './night-talk.ts';
+import { reactionReaches } from './room-reactions.ts';
 import { endTalks, withTalks } from './room-voice-talk-state.ts';
 import { SCREEN, startedTracks, wantedTracks, type Publication } from './room-voice-pulls.ts';
 import {
 	allToTown,
 	closeRoom,
+	communicationOf,
 	moveTo,
 	newVoiceState,
 	openRoom,
@@ -73,6 +76,26 @@ describe('sharing a screen in the call', () => {
 		const apart = { ...openRoom(annShares, 'attic', 'Attic'), at: { ann: 'attic', bob: 'attic' } };
 		expect(screenOf(apart, table, 'bob')).toBe('ann');
 		expect(screenOf(apart, table, 'cat')).toBeUndefined();
+	});
+
+	it('stays in a place or a private talk whose people others see without sound', () => {
+		const day = (voice: VoiceState) => ({
+			...voice,
+			communication: withSeen(communicationOf(voice), { places: 'video', talks: 'video' })
+		});
+		const inLibrary = startScreen(
+			moveTo(openRoom(day(allowed), 'lib', 'Library'), table, 'ann', 'lib'),
+			table,
+			'ann'
+		)!;
+		const talk = { id: 't', people: ['ann', 'cat'], asking: [], invited: [], since: 1 };
+		const inTalk = startScreen(withTalks(day(allowed), [talk]), table, 'ann')!;
+		for (const voice of [inLibrary, inTalk]) {
+			expect(pulled(voice, 'bob')).toEqual(['ann/cam']);
+			expect(screenOf(voice, table, 'bob')).toBeUndefined();
+			expect(reactionReaches(voice, table, ['bob', STORYTELLER], 'ann')).toEqual([]);
+		}
+		expect(screenOf(inTalk, table, 'cat')).toBe('ann');
 	});
 
 	it('works in a game with voice alone, and not without a call', () => {

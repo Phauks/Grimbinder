@@ -345,7 +345,8 @@ export function reaches(
 	members: readonly VoiceMember[],
 	listener: string,
 	speaker: string,
-	channel: 'voice' | 'video' | 'chat'
+	channel: 'voice' | 'video' | 'chat',
+	fromOutside = false
 ): boolean {
 	const mode = modeOf(voice, channel);
 	if (listener === speaker || mode === 'off') return false;
@@ -366,12 +367,13 @@ export function reaches(
 	}
 	// A private talk, by day or night: its people get only each other. No player listens in, nor
 	// the Storyteller; a spectator who watches it gets its people alone, who are told so.
-	// The game or the Storyteller may let everyone elsewhere see them, without sound.
+	// The game or the Storyteller may let everyone elsewhere see them, without sound: their
+	// camera alone, never a shared screen or an emoji (`fromOutside`).
 	const heard = talkSeenBy(voice, listener) ?? talkSeenBy(voice, speaker);
 	if (heard?.people.includes(speaker) && heard === talkSeenBy(voice, listener)) return true;
 	// Those who run the game together hear each other, by night too.
 	if (mode === 'call') return !heard && st(listener) && st(speaker);
-	if (channel === 'video' && seenOutside(voice, speaker)) return true;
+	if (fromOutside && channel === 'video' && seenOutside(voice, speaker)) return true;
 	if (heard) return false;
 	// Open. A spectator is in Town, heard there only when the game allows.
 	const spectating = !st(speaker) && !seatedOf(members, speaker);
@@ -397,7 +399,7 @@ export function receives(
 	// The Storyteller's own switch comes first: voice or video turned off reaches nobody.
 	if (!carries(voice, kind)) return false;
 	if (kind === 'video' && unseenHere(members, listener, speaker)) return false;
-	return reaches(voice, members, listener, speaker, kind === 'audio' ? 'voice' : 'video');
+	return reaches(voice, members, listener, speaker, kind === 'audio' ? 'voice' : 'video', true);
 }
 
 /** The speakers `listener` receives `kind` from, in `speakers`' order. */

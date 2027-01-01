@@ -7,14 +7,14 @@
 
 	/**
 	 * The game's info on one line at a board's foot (Trevor's pick, 2026-12-23): the Storyteller's
-	 * board has it under the reminder bank (BoardInfoLine), Public Town along the town's foot
-	 * (TownInfoLine). The join code is never cut off. Where the line is short, the game's name goes
+	 * board has it under the reminder bank (BoardInfoLine), a player's grim under its tray and
+	 * Public Town along its foot (TownInfoLine). The join code is never cut off. Where the line is short, the game's name goes
 	 * first, then the author, then the Storyteller, and with large text on a small phone Game time
 	 * and the night or day, each whole or not at all.
 	 */
 	interface Props {
 		text: CornerText;
-		/** What the script's name opens (ModeMenu), given its words; without it, only the words. */
+		/** What the script's name opens (ModeMenu, TownGameInfo), given its words; without it, only the words. */
 		opens?: Snippet<[Snippet]>;
 		/** Read only while the grim is shown to a player. */
 		inert?: boolean;

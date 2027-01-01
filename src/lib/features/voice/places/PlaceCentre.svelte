@@ -6,6 +6,7 @@
 	import type { CallFace } from '../call-faces.ts';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import CentreOfBoard from './CentreOfBoard.svelte';
+	import SeenOutside from './SeenOutside.svelte';
 
 	/** The place this device is in, in the middle of the board, and the way back to Town. */
 	interface Props {
@@ -18,7 +19,8 @@
 </script>
 
 <CentreOfBoard {call} {others} {faces} testid="place-centre">
-	{#snippet title()}<div class="title"><Icon name="places" />{place.name}</div>{/snippet}
+	{#snippet title()}<div class="title"><Icon name="places" />{place.name}</div>
+		<SeenOutside {call} of="place" />{/snippet}
 	{#snippet controls()}
 		<Button
 			icon="signOut"

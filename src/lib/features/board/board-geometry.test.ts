@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	avoidBoxes,
-	cornerObstacles,
 	nominationPill,
 	keepClear,
 	nameBoxes,
@@ -67,34 +66,6 @@ describe('nameBoxes', () => {
 	});
 });
 
-describe('cornerObstacles', () => {
-	it('gives each token, lowered for its name pill, and its name box', () => {
-		const name = { x: 1, y: 2, w: 3, h: 4 };
-		const boxes = cornerObstacles(
-			[
-				{ x: 50, y: 50 },
-				{ x: 0, y: 0 }
-			],
-			[{ box: name }],
-			40,
-			0,
-			board
-		);
-		expect(boxes).toEqual([{ x: 200, y: 102, w: 40, h: 44 }, name, { x: 0, y: 2, w: 40, h: 44 }]);
-	});
-
-	it('reaches lower for a seat with pronouns under its name', () => {
-		const at = [
-			{ x: 50, y: 50 },
-			{ x: 0, y: 0 }
-		];
-		const room = { count: 0, nameSize: 1, nameOffset: 0, rootFont: 16, pronouns: [true, false] };
-		const [with_, without] = cornerObstacles(at, [], 40, 0, board, room);
-		expect(with_).toEqual({ x: 200, y: 104, w: 40, h: 48 });
-		expect(without).toEqual({ x: 0, y: 2, w: 40, h: 44 });
-	});
-});
-
 describe('nominationPill', () => {
 	it("reaches past the token's left edge, over its top rim", () => {
 		const pill = nominationPill({ x: 200, y: 100 }, 100, 16);
@@ -144,13 +115,11 @@ describe('keepClear', () => {
 		const boxes = keepClear({
 			edge: { w: 60, h: 30 },
 			timer: { w: 50, h: 20 },
-			title: { w: 80, h: 24 },
 			board
 		});
 		expect(boxes).toEqual([
 			{ x: 30, y: 15, w: 72, h: 42 },
-			{ x: 375, y: 10, w: 62, h: 32 },
-			{ x: 40, y: 188, w: 92, h: 36 }
+			{ x: 375, y: 10, w: 62, h: 32 }
 		]);
 	});
 
@@ -159,7 +128,6 @@ describe('keepClear', () => {
 			keepClear({
 				edge: { w: 0, h: 0 },
 				timer: undefined,
-				title: { w: 0, h: 0 },
 				board
 			})
 		).toEqual([]);

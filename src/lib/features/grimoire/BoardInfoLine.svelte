@@ -11,8 +11,8 @@
 	/**
 	 * The game's info on one line under the reminder bank (Trevor's pick, 2026-12-23: "A line
 	 * under the reminder bank"; it was in the board's lower left corner, cut off beside the
-	 * seats). The script's name opens Game info. Public Town has the same line (TownInfoLine); a
-	 * player's grim keeps the corner (BoardCorner), with the same words (corner-text.svelte.ts).
+	 * seats). The script's name opens Game info. A player's
+	 * grim and Public Town have the same line (TownInfoLine).
 	 */
 	interface Props {
 		game: Game;
