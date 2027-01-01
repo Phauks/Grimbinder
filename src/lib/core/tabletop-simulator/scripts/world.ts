@@ -18,15 +18,23 @@ import {
 	type PieceSides
 } from '../../open-table/pieces.ts';
 import type { ScriptChange } from '../../open-table/script-change.ts';
-import { isObject, objects, type Json } from '../save-json.ts';
+import {
+	handsOf,
+	headingFrom,
+	headingOf,
+	liesDown,
+	placeIn as place,
+	quarterOf,
+	transformOf as transform,
+	wrap,
+	type HandArea,
+	type Place
+} from '../lying.ts';
+import { objects, type Json } from '../save-json.ts';
 import { UNIT } from '../to-table.ts';
 import type { ScriptSource } from './source.ts';
 
-export interface Place {
-	x: number;
-	y: number;
-	z: number;
-}
+export type { Place };
 
 /** Someone at the table, who plays the colour a script knows them by. */
 export interface Seat {
@@ -55,31 +63,14 @@ export type Happening =
 	| { what: 'leave' | 'enter'; container: Thing; thing: Thing }
 	| { what: 'zone-in' | 'zone-out'; zone: Thing; thing: Thing };
 
-interface HandArea {
-	color: string;
-	at: Place;
-	turned: number;
-	scale: Place;
-}
-
 /** The colours a seat can have, in the order people are given them. */
 export const SEAT_COLORS = [
 	...['White', 'Brown', 'Red', 'Orange', 'Yellow'],
 	...['Green', 'Teal', 'Blue', 'Purple', 'Pink']
 ] as const;
 
-const number = (value: unknown, otherwise: number): number =>
-	typeof value === 'number' && Number.isFinite(value) ? value : otherwise;
-const place = (raw: Json, name: string, otherwise: number): Place => ({
-	x: number(raw[`${name}X`], otherwise),
-	y: number(raw[`${name}Y`], otherwise),
-	z: number(raw[`${name}Z`], otherwise)
-});
-const transform = (save: Json): Json => (isObject(save.Transform) ? save.Transform : {});
-const wrap = (degrees: number) => ((degrees % 360) + 360) % 360;
-
-/** A piece's quarter turn for a turn of theirs: 180 degrees faces the maker's own seat. */
-const quarter = (degrees: number) => ((Math.round((degrees - 180) / 90) % 4) + 4) % 4;
+/** How near its middle a card comes down on another to join it, in that game's units. */
+const JOINS = 0.3;
 
 /** Whether a place is inside a zone, whichever way that is turned. */
 function within(at: Place, zone: { at: Place; turned: number; scale: Place }): boolean {
@@ -98,6 +89,8 @@ export class World {
 	readonly #id: () => string;
 	readonly random: () => number;
 	readonly #hands: HandArea[];
+	/** Whether the table is shown from its far side. */
+	readonly #far: boolean;
 	/** Every object of the file with a GUID, however deep in a bag. */
 	readonly #saves = new Map<string, Json>();
 	/** The GUIDs of pieces that came with none, or with one that was taken. */
@@ -105,6 +98,7 @@ export class World {
 	/** The room's pieces as they are once it has all that was sent, by their `rev`. */
 	#there = new Map<string, number | undefined>();
 	#touched = new Set<string>();
+	readonly #falling = new Set<Thing>();
 	/** Which things are in each zone, by GUID. */
 	readonly #zones = new Map<string, Set<string>>();
 	/** What is left where a deck was, by the deck's GUID: its last card. */
@@ -127,18 +121,8 @@ export class World {
 			const guid = typeof save.GUID === 'string' ? save.GUID : this.newGuid();
 			if (!this.things.has(guid)) this.things.set(guid, this.#thing(guid, save));
 		}
-		const older = isObject(source.json.Hands) ? objects(source.json.Hands.HandTransforms) : [];
-		this.#hands = [
-			...all
-				.filter((save) => save.Name === 'HandTrigger')
-				.map((save) => ({ color: String(save.FogColor), from: transform(save) })),
-			...older.map((hand) => ({ color: String(hand.Color), from: transform(hand) }))
-		].map(({ color, from }) => ({
-			color,
-			at: place(from, 'pos', 0),
-			turned: number(from.rotY, 0),
-			scale: place(from, 'scale', 1)
-		}));
+		this.#hands = handsOf(source.json);
+		this.#far = source.far === true;
 	}
 
 	#thing(guid: string, save: Json): Thing {
@@ -147,7 +131,7 @@ export class World {
 			guid,
 			save: { ...save },
 			at: place(from, 'pos', 0),
-			turned: { ...place(from, 'rot', 0), y: number(from.rotY, 180) },
+			turned: place({ rotY: 180, ...from }, 'rot', 0),
 			scale: place(from, 'scale', 1)
 		};
 	}
@@ -227,11 +211,18 @@ export class World {
 	/** Its place on the table there, from its place on ours. */
 	#placeOf(piece: Piece): { x: number; z: number } {
 		const { origin } = this.#source;
-		return { x: (piece.x - origin.x) / UNIT, z: (origin.y - piece.y) / UNIT };
+		const unit = this.#far ? -UNIT : UNIT;
+		return { x: (piece.x - origin.x) / unit, z: (origin.y - piece.y) / unit };
 	}
 	onOurs({ x, z }: { x: number; z: number }): { x: number; y: number } {
 		const { origin, size } = this.#source;
-		return onTable(origin.x + x * UNIT, origin.y - z * UNIT, size);
+		const unit = this.#far ? -UNIT : UNIT;
+		return onTable(origin.x + x * unit, origin.y - z * unit, size);
+	}
+	/** How far round it is turned as our table shows it, in degrees. */
+	shownTurn(thing: Thing): number {
+		const piece = this.pieceOf(thing);
+		return piece ? piece.turn * 90 : headingOf(thing.turned) - headingFrom(0, this.#far);
 	}
 
 	/** Takes over how a piece lies, where that isn't how the thing has it already. */
@@ -244,10 +235,14 @@ export class World {
 			if (shown.x !== piece.x || shown.y !== piece.y)
 				thing.at = { ...this.#placeOf(piece), y: Math.max(thing.at.y, 1) };
 		}
-		if (quarter(thing.turned.y) !== piece.turn && piece.shape !== 'bag')
-			thing.turned = { ...thing.turned, y: wrap(180 + piece.turn * 90) };
-		if (Math.cos((thing.turned.z * Math.PI) / 180) < 0 !== !!piece.down)
-			thing.turned = { ...thing.turned, z: piece.down ? 180 : 0 };
+		const heading = headingOf(thing.turned);
+		const same = quarterOf(heading, this.#far) === piece.turn || piece.shape === 'bag';
+		if (!same || liesDown(thing.turned) !== !!piece.down)
+			thing.turned = {
+				x: 0,
+				y: same ? heading : headingFrom(piece.turn, this.#far),
+				z: piece.down ? 180 : 0
+			};
 	}
 
 	/** Starts again from the room's own pieces: at first, and when it refused a change. */
@@ -415,6 +410,51 @@ export class World {
 			...(holder === undefined ? this.onOurs(to) : { x: 0, y: 0, holder }),
 			z: this.#top()
 		});
+		if (piece.shape === 'card' && holder === undefined) this.#falling.add(thing);
+	}
+
+	/** The cards a script has put down since the last look, which may come down on another. */
+	takeFalling(): Thing[] {
+		const falling = [...this.#falling];
+		this.#falling.clear();
+		return falling;
+	}
+
+	/**
+	 * A card that came down on a card or a deck that lies the same way up is part of that deck, as
+	 * it is once it has fallen there.
+	 */
+	land(thing: Thing): Happening[] {
+		const piece = this.pieceOf(thing);
+		const still = (p: Piece) => p.shape === 'card' && p.holder === undefined && !p.locked;
+		if (!piece || thing.away || this.things.get(thing.guid) !== thing || !still(piece)) return [];
+		const near = (a: number, b: number) => Math.abs(a - b) <= JOINS * UNIT;
+		const wide = sizeOfPiece(piece).width;
+		const under = [...this.pieces.values()]
+			.filter(
+				(other) =>
+					other.id !== piece.id &&
+					still(other) &&
+					!!other.down === !!piece.down &&
+					near(other.x, piece.x) &&
+					near(other.y, piece.y) &&
+					near(sizeOfPiece(other).width, wide)
+			)
+			.toSorted((a, b) => b.pile.length - a.pile.length || b.z - a.z)[0];
+		const other = under && this.thingOf(under);
+		if (!other) return [];
+		// A deck goes on being that deck, whichever of the two came down.
+		const [into, added] =
+			under.pile.length === 1 && piece.pile.length > 1 ? [thing, other] : [other, thing];
+		if (!this.putIn(into, added)) return [];
+		if (this.things.get(into.guid) === into)
+			return [{ what: 'enter', container: into, thing: added }];
+		const container = this.latest!;
+		return [
+			{ what: 'spawn', thing: container },
+			{ what: 'enter', container, thing: into },
+			{ what: 'enter', container, thing: added }
+		];
 	}
 
 	/** A piece that goes on under another id is still the thing it was. */
@@ -426,7 +466,7 @@ export class World {
 	}
 
 	turn(thing: Thing, to: Place): void {
-		const down = Math.cos((to.z * Math.PI) / 180) < 0;
+		const down = liesDown(to);
 		thing.turned = { x: wrap(to.x), y: wrap(to.y), z: wrap(to.z) };
 		const piece = this.pieceOf(thing);
 		if (!piece) return;
@@ -436,7 +476,7 @@ export class World {
 			...(over ? { ...rest, ...(down ? { down: true as const } : {}) } : piece),
 			// Turned over, what was at the bottom of the pile is on top.
 			...(over ? { pile: piece.pile.toReversed() } : {}),
-			turn: piece.shape === 'bag' ? 0 : quarter(to.y)
+			turn: piece.shape === 'bag' ? 0 : quarterOf(headingOf(to), this.#far)
 		};
 		this.#keep(thing, now, over && piece.pile.length > 1);
 	}
@@ -524,7 +564,7 @@ export class World {
 		this.#adopt(one);
 		const out = this.thingOf(one)!;
 		out.at = to ?? { ...thing.at, x: thing.at.x + 2.5, y: thing.at.y + 1 };
-		out.turned = { ...thing.turned, z: one.down ? 180 : 0 };
+		out.turned = { x: 0, y: headingOf(thing.turned), z: one.down ? 180 : 0 };
 		this.move(out, out.at);
 		return out;
 	}

@@ -151,7 +151,7 @@ export const showcase = {
 		'People watching guess who is evil. Everyone sees the guesses at the end.',
 	'showcase.followPlayer': 'Follow a player',
 	'showcase.followPlayerLine':
-		'Someone watching sees one player’s screen and messages, if that player agrees.',
+		'Someone watching sees one player’s game, and the messages and notes that player shares.',
 	'showcase.replay': 'Replay',
 	'showcase.replayLine': 'Go back through a finished game on its board, step by step.',
 	'showcase.room': 'Room',

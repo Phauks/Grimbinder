@@ -6,6 +6,7 @@ import {
 	STORYTELLER,
 	type VoiceMember
 } from '../src/lib/core/sync/room-voice.ts';
+import { goesAlongWith } from '../src/lib/core/sync/room-follow.ts';
 import { talkPart } from '../src/lib/core/sync/nomination-talk.ts';
 import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vote.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
@@ -35,12 +36,14 @@ export function rosterOf(room: RoomState): VoiceMember[] {
 	const order = new Map(seats.map((seat, i) => [seat.seatId, i]));
 	return room.members.map((m) => {
 		const seat = m.seatId === undefined ? undefined : order.get(m.seatId);
+		const along = goesAlongWith(room, m.memberId);
 		const dead = seat !== undefined && seats[seat].dead;
 		return {
 			memberId: m.memberId,
 			seated: m.seatId !== undefined,
 			...(seat !== undefined && { seat, seatId: m.seatId }),
-			...(dead && { dead: true as const })
+			...(dead && { dead: true as const }),
+			...(along !== undefined && { along })
 		};
 	});
 }

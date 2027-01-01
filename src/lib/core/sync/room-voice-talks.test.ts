@@ -245,6 +245,54 @@ describe('private talks', () => {
 			expect(settleTalks(voice, roster).talks![1].watching).toBeUndefined();
 	});
 
+	it('takes a player’s follower along, whom everyone is told of before they join', () => {
+		const people = members.map((m) => (m.memberId === 'sam' ? { ...m, along: 'ben' } : m));
+		const asked = act(game(), 'ana', { do: 'invite', members: ['ben'] });
+		expect(talksView(asked, people, 'ana')?.mine?.coming).toEqual(['sam']);
+		expect(talksView(asked, people, 'ben')?.invites?.[0].watching).toEqual(['sam']);
+		const joined = act(asked, 'ben', { do: 'join', talk: idOf(asked) });
+		const on = settleTalks(joined, people);
+		expect(hears(on, 'sam')).toEqual(['ana', 'ben']);
+		expect(talksView(on, people, 'ana')?.mine?.watching).toEqual(['sam']);
+		expect(talksView(on, people, 'ana')?.mine).not.toHaveProperty('coming');
+		expect(talksView(on, people, 'sam')).toMatchObject({ along: true, watching: idOf(on) });
+		// Where they go is the player's choice, not theirs.
+		const at = { id: 'talk-x', now: 1 };
+		expect(applyTalk(on, people, 'sam', { do: 'leave' }, at)).toBe(on);
+		expect(talksView(on, people, 'sam')).not.toHaveProperty('mayWatch');
+
+		// Ben goes back to Town, or no longer takes anyone along.
+		const gone = settleTalks(act(on, 'ben', { do: 'leave' }), people);
+		expect(hears(gone, 'sam')).toEqual(['ana', 'ben', 'cat', 'dev', STORYTELLER]);
+		expect(settleTalks(on, members).talks![0].watching).toBeUndefined();
+
+		// Nor with someone who blocked them.
+		const apart = { ...asked, apart: { sam: ['ana'] } };
+		expect(talksView(apart, people, 'ben')?.invites?.[0]).not.toHaveProperty('watching');
+		const without = act(apart, 'ben', { do: 'join', talk: idOf(apart) });
+		const talking = settleTalks(without, people);
+		expect(talking.talks![0].watching).toBeUndefined();
+		// Who blocked whom is kept only while there is a talk.
+		expect(talking.apart).toEqual({ sam: ['ana'] });
+		expect(act(talking, 'ben', { do: 'leave' })).not.toHaveProperty('apart');
+		expect(allToTown(talking)).not.toHaveProperty('apart');
+	});
+
+	it('tells someone who asks to join who watches, and who would come along with them', () => {
+		const quiet = anaAndBen();
+		const on = act(quiet, 'sam', { do: 'watch', talk: idOf(quiet) });
+		const seen = (voice: VoiceState, who: string, people = members) =>
+			talksView(voice, people, who)?.others?.[0].watching;
+		const asking = act(on, 'cat', { do: 'ask', talk: idOf(on) });
+		expect(seen(asking, 'cat')).toEqual(['sam']);
+		// Someone who didn't ask isn't told.
+		expect(seen(asking, 'dev')).toBeUndefined();
+
+		const people = [...members, { memberId: 'tia', seated: false, along: 'cat' }];
+		expect(seen(asking, 'cat', people)).toEqual(['sam', 'tia']);
+		expect(seen({ ...asking, apart: { tia: ['ben'] } }, 'cat', people)).toEqual(['sam']);
+	});
+
 	it('is left by going to a place, or back to Town from one', () => {
 		const talk = openRoom(anaAndBen(), 'porch', 'Porch');
 		const gone = moveTo(talk, members, 'ana', 'porch');

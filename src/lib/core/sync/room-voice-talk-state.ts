@@ -27,6 +27,8 @@ export interface VoiceTalk {
 	 * nobody. Its people are told who they are.
 	 */
 	watching?: string[];
+	/** Those of them a player took along, who go when that player does. */
+	along?: string[];
 	/** When it began (a second person came), in ms since the epoch; none while waiting. */
 	since?: number;
 }
@@ -41,7 +43,10 @@ export function talkSeenBy(voice: VoiceState, who: string): VoiceTalk | undefine
 	return talkOf(voice, who) ?? voice.talks?.find((talk) => talk.watching?.includes(who));
 }
 
-/** `voice` with `talks`; those that ended are dropped, and none leaves no list. */
+/**
+ * `voice` with `talks`; those that ended are dropped, and none leaves no list, nor who is kept
+ * out of them for a block.
+ */
 export function withTalks(voice: VoiceState, talks: readonly VoiceTalk[]): VoiceState {
 	const on = talks.filter((talk) =>
 		talk.since === undefined
@@ -50,7 +55,10 @@ export function withTalks(voice: VoiceState, talks: readonly VoiceTalk[]): Voice
 	);
 	const next = { ...voice };
 	if (on.length) next.talks = on;
-	else delete next.talks;
+	else {
+		delete next.talks;
+		delete next.apart;
+	}
 	return next;
 }
 

@@ -19,6 +19,8 @@ import type { SoundFor, TownSoundCommand } from './room-sound.ts';
 import type { FeedbackView } from './room-feedback.ts';
 import type { Guess, GuessResult } from './room-guesses.ts';
 import type { StandInView } from './room-stand-in.ts';
+import type { FollowShare, Span } from './room-follow.ts';
+import type { FollowedNotes } from './follow-notes.ts';
 import type { SlowGame } from './slow-game.ts';
 import type { PlanMessage } from './slow-plans.ts';
 import type { SlowStage } from './slow-stage.ts';
@@ -182,6 +184,12 @@ export type ClientMessage =
 	| { type: 'follow'; seatId?: SeatId }
 	/** A seated player lets spectators follow them, or no longer does. */
 	| { type: 'followers'; on: boolean }
+	/** That player chooses whether their followers get one part of theirs (`FollowShare`). */
+	| { type: 'follower-share'; what: FollowShare; on: boolean }
+	/** Their notes and guesses, for the followers who get them (follow-notes.ts). */
+	| { type: 'follow-notes'; notes: FollowedNotes }
+	/** A follower's device asks for those, as the room keeps none. */
+	| { type: 'follow-notes-wanted' }
 	/** That player sends one follower away, by member id. */
 	| { type: 'follower-stop'; memberId: string }
 	/** The Storyteller is away: this person offers to run the game, or no longer does. */
@@ -523,6 +531,7 @@ export interface PlayerView {
 	following?: FollowedView;
 	mayFollow?: SeatId[]; // The seats this spectator may choose to follow.
 	followers?: boolean; // This player lets spectators follow them; absent where nobody may.
+	followerShares?: FollowShare[]; // What they let those who do have, beside it.
 	/** The Storyteller has been away too long (room-stand-in.ts). */
 	standIn?: StandInView;
 	/**
@@ -589,6 +598,7 @@ export interface FollowSeen {
 	seatId?: SeatId; // The player's, while they are followed.
 	since: number;
 	until?: number;
+	reads?: Span[]; // When they read the player's private messages.
 }
 
 /** A followed player's own part of the game, for their follower to see (room-follow.ts). */
@@ -601,6 +611,7 @@ export interface FollowedView extends Pick<
 	name?: string;
 	/** Since when they are followed (epoch ms, the room's clock). */
 	since: number;
+	shares: FollowShare[]; // What the player lets them have.
 }
 
 /**
@@ -688,6 +699,10 @@ export type ServerMessage =
 	| { type: 'grimoire-wanted'; on: boolean }
 	/** To a spectator: they can't follow the player they chose (worker/room-follow.ts). */
 	| { type: 'follow-refused' }
+	/** To a follower: the player's notes and guesses as they are now (follow-notes.ts). */
+	| { type: 'follow-notes'; notes: FollowedNotes }
+	/** To a followed player's device: a follower who gets those has none yet. */
+	| { type: 'follow-notes-wanted' }
 	/** To a device taking over: the code is right, and this comes with the room. */
 	| { type: 'transfer'; details: TransferDetails }
 	/** To a device taking over: wrong code, or no transfer open (`triesLeft` 0). */

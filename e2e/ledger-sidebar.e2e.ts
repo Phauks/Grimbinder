@@ -52,6 +52,40 @@ test('its tabs stand clear on a phone and a tablet, and its lists are paper', as
 	expect(await token(open, '--surface')).toBe(await token(pane(page), '--surface'));
 });
 
+// Trevor (2027-01-01): "Cut off top of bluffs". The open tab's foot is drawn over the page's top
+// edge, so a view starts under it, and it stays within the page's sides.
+test('its open tab cuts nothing off the view under it', async ({ page }, info) => {
+	await openDay(page);
+	const phone = info.project.name === 'phone';
+	for (const subject of phone ? ['Game', 'More'] : [undefined]) {
+		if (subject) await page.getByRole('tab', { name: subject, exact: true }).tap();
+		for (const tab of await pane(page).getByRole('tab').all()) {
+			await tab.click();
+			await expect(tab).toHaveAttribute('aria-selected', 'true');
+			const name = await tab.innerText();
+			const gaps = () =>
+				pane(page).evaluate((el) => {
+					const tab = el.querySelector('[role="tab"][data-selected]')!;
+					const foot = getComputedStyle(tab, '::before');
+					const at = tab.getBoundingClientRect();
+					const view = el.querySelector('[role="tabpanel"]:not([hidden])')!;
+					const page = view.getBoundingClientRect();
+					// Tucked behind a second row of tabs, it has no foot.
+					if (foot.display === 'none') return { above: page.top - at.bottom, left: 0, right: 0 };
+					const top = page.top + parseFloat(getComputedStyle(view).paddingTop);
+					return {
+						above: top - (at.bottom - parseFloat(foot.bottom)),
+						left: at.left + parseFloat(foot.left) - page.left,
+						right: page.right - (at.right - parseFloat(foot.right))
+					};
+				});
+			await expect.poll(async () => (await gaps()).above, name).toBeGreaterThan(0);
+			const { left, right } = await gaps();
+			expect(Math.min(left, right), name).toBeGreaterThanOrEqual(-0.1);
+		}
+	}
+});
+
 // Trevor (2026-12-31): "Space above needs to be filled". The cover meets what is over it: the strip
 // behind the status bar on the Storyteller's phone (leather-frame.e2e.ts), the toolbar on a player's.
 test('its cover leaves no gap above it', async ({ page, browser }, info) => {

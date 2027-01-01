@@ -11,10 +11,12 @@ import {
 } from '../src/lib/core/sync/room-voice-talks.ts';
 import {
 	isCo,
+	isStoryteller,
 	outOfPlaces,
 	type VoiceMember,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
+import { blockedEither, type Asked } from './room-follow.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { settledScreen } from './room-screens.ts';
 import { loadModeration } from './room-voice-moderation.ts';
@@ -28,20 +30,56 @@ function present(mod: VoiceModeration | undefined, roster: VoiceMember[]): Voice
 	return roster.filter((member) => !isRemoved(mod, member.memberId));
 }
 
+/** `voice` with whom each follower isn't taken along to, for a block between the two. */
+async function keptApart(
+	live: Asked,
+	voice: VoiceState,
+	members: readonly VoiceMember[]
+): Promise<VoiceState> {
+	const { apart: _was, ...rest } = voice;
+	void _was;
+	const followers = members.filter((member) => member.along !== undefined);
+	if (!followers.length || !voice.talks) return voice.apart ? rest : voice;
+	const people = [
+		...new Set(
+			voice.talks.flatMap((talk) => [
+				...talk.people,
+				...talk.invited.map((one) => one.who),
+				...talk.asking
+			])
+		)
+	].filter((id) => !isStoryteller(id));
+	const apart: [string, string[]][] = await Promise.all(
+		followers.map(async ({ memberId }) => {
+			const blocked = await Promise.all(people.map((id) => blockedEither(live, memberId, id)));
+			return [memberId, people.filter((_, i) => blocked[i])] as [string, string[]];
+		})
+	);
+	const some = apart.filter(([, ids]) => ids.length);
+	return some.length ? { ...rest, apart: Object.fromEntries(some) } : rest;
+}
+
 /** What `sender` asked of private talks, saved; `undefined` when it changed nothing. */
 export async function talkMessage(
-	ctx: DurableObjectState,
+	live: Asked,
 	roster: VoiceMember[],
 	sender: string,
 	message: TalkClientMessage
 ): Promise<VoiceState | undefined> {
+	const { ctx } = live;
 	const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 	const mod = await loadModeration(ctx);
 	if (!voice || isRemoved(mod, sender)) return undefined;
 	const at = { id: `talk-${crypto.randomUUID().slice(0, 8)}`, now: Date.now() };
-	const applied = applyTalk(voice, present(mod, roster), sender, message, at);
+	const members = present(mod, roster);
+	const applied = applyTalk(voice, members, sender, message, at);
 	if (applied === voice) return undefined;
-	const next = settledScreen(applied, roster, mod);
+	// Whoever follows someone goes where that player went.
+	const next = settledScreen(
+		settleTalks(await keptApart(live, applied, members), members),
+		roster,
+		mod
+	);
 	await ctx.storage.put(VOICE_KEY, next);
 	return next;
 }
@@ -79,13 +117,15 @@ export function storytellersToTown(ctx: DurableObjectState, who: string[]): Prom
  * it may not go on; saved when that changes it.
  */
 export async function settledTalks(
-	ctx: DurableObjectState,
+	live: Asked,
 	roster: VoiceMember[],
 	voice: VoiceState
 ): Promise<VoiceState> {
 	if (!voice.talks && !voice.screen) return voice;
+	const { ctx } = live;
 	const mod = await loadModeration(ctx);
-	const talks = voice.talks ? settleTalks(voice, present(mod, roster)) : voice;
+	const members = present(mod, roster);
+	const talks = voice.talks ? settleTalks(await keptApart(live, voice, members), members) : voice;
 	const next = settledScreen(talks, roster, mod);
 	if (next !== voice) await ctx.storage.put(VOICE_KEY, next);
 	return next;

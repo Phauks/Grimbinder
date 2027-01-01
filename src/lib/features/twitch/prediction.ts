@@ -65,6 +65,13 @@ export const prediction = {
 		writeStored(STORE_KEY, { room, id: made.id, outcomes } satisfies Running);
 	},
 
+	/** Gives everyone's points back and forgets it: the streamer disconnects. */
+	async cancel(): Promise<void> {
+		const now = readParsed(STORE_KEY, parse);
+		writeStored(STORE_KEY, undefined);
+		if (now) await end(now.id);
+	},
+
 	/** Settles the room's: everyone's points go back when nobody is said to have won. */
 	async settle(room: string, winner: string | undefined): Promise<void> {
 		const now = readParsed(STORE_KEY, parse);

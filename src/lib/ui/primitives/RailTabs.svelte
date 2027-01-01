@@ -42,13 +42,22 @@
 	const panels = $derived(keep(views.map((view) => view.value)));
 	const look = useLook();
 
-	/** On a window too short for every view, the chosen one is always on screen. */
+	/**
+	 * On a window too short for every view, the chosen one is always on screen. Along the top,
+	 * `data-open-above` says another row of tabs is under it, so it doesn't meet its view.
+	 */
 	function followChosen(list: HTMLElement) {
 		void value;
 		// Once the tabs have marked it, and again when the window gets shorter.
-		const sized = new ResizeObserver(() =>
-			list.querySelector(':scope > [data-selected]')?.scrollIntoView({ block: 'nearest' })
-		);
+		const sized = new ResizeObserver(() => {
+			const chosen = list.querySelector<HTMLElement>(':scope > [data-selected]');
+			chosen?.scrollIntoView({ block: 'nearest' });
+			const last = list.querySelector<HTMLElement>(':scope > [data-part="trigger"]:last-of-type');
+			list.toggleAttribute(
+				'data-open-above',
+				along === 'top' && !!chosen && !!last && last.offsetTop > chosen.offsetTop
+			);
+		});
 		sized.observe(list);
 		return () => sized.disconnect();
 	}

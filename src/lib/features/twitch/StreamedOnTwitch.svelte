@@ -1,5 +1,7 @@
 <script lang="ts" module>
 	import { ChatTally } from '#lib/core/twitch/chat-guesses.ts';
+	import type { PanelVote } from '#lib/core/twitch/panel.ts';
+	import { ViewerPanel } from './viewer-panel.ts';
 
 	/** The game this device streams, which goes on from one of its screens to the next. */
 	interface Streamed {
@@ -10,15 +12,28 @@
 		/** A prediction was opened, or tried: once a game. */
 		predicted: boolean;
 		last?: StreamGame;
+		/** The game's nominations so far, for the viewer panel. */
+		votes: PanelVote[];
+		panel?: ViewerPanel;
+		/** The stream was ended before the game: chat and the video hear no more of it. */
+		stopped?: true;
 	}
 	let streamed: Streamed | undefined;
+	/** Runs from one of the game's screens going until the next comes; without one, they left. */
+	let leaving: ReturnType<typeof setTimeout> | undefined;
 </script>
 
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { StreamGame } from '#lib/core/stream/stream-protocol.ts';
-	import { chatCommand, namedSeat, topGuesses } from '#lib/core/twitch/chat-guesses.ts';
+	import {
+		chatCommand,
+		guessShares,
+		namedSeat,
+		topGuesses
+	} from '#lib/core/twitch/chat-guesses.ts';
 	import { momentsBetween, type GameMoment } from '#lib/core/twitch/moments.ts';
+	import { PANEL_RENEW_MS } from '#lib/core/twitch/panel.ts';
 	import { guessQuestion } from '#lib/core/rules/spectator-guesses.ts';
 	import {
 		alignmentLabel,
@@ -30,6 +45,7 @@
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import { ChatReader } from './chat-reader.ts';
+	import { panelGame, votesWith } from './panel-game.ts';
 	import { prediction } from './prediction.ts';
 	import { scriptAnswer } from './script-answer.ts';
 	import { markMoment, sayInChat, twitch } from './twitch-account.svelte.ts';
@@ -48,6 +64,7 @@
 	/** How many of chat's guesses the line after the game names. */
 	const NAMED = 3;
 	const CHECK_MS = 10 * 60 * 1000;
+	const LEFT_MS = 10_000;
 
 	const live = $derived(call.stream?.live);
 	const mine = $derived(!!live && live.by === call.you);
@@ -67,7 +84,13 @@
 	function current(): Streamed {
 		const room = call.code ?? '';
 		if (streamed?.room !== room)
-			streamed = { room, tally: new ChatTally(), answered: 0, predicted: prediction.runs(room) };
+			streamed = {
+				room,
+				tally: new ChatTally(),
+				answered: 0,
+				predicted: prediction.runs(room),
+				votes: []
+			};
 		return streamed;
 	}
 
@@ -144,6 +167,38 @@
 		});
 	});
 
+	/** The page came back from the browser's history, where its closing emptied the panel. */
+	let returns = $state(0);
+	/** The panel on the streamer's channel: the game as it is now, with chat's guesses. */
+	$effect(() => {
+		void changes;
+		void returns;
+		const next = game;
+		if (!choices.panel || !next) return;
+		const shown = guessing && choices.when === 'live' ? title : undefined;
+		untrack(() => {
+			const now = current();
+			now.votes = votesWith(now.votes, next);
+			now.panel ??= new ViewerPanel();
+			const guesses = shown && { title: shown, shares: guessShares(now.tally.totals()) };
+			now.panel.show(panelGame(next, now.votes, guesses || undefined)).catch(failed);
+		});
+	});
+	/** Nothing is left on the channel once it is turned off or the stream ends. */
+	$effect(() => {
+		if (choices.panel && mine) return;
+		untrack(() => streamed?.panel?.show(undefined).catch(failed));
+	});
+
+	/** The room says the stream is off, with its game still on. */
+	$effect(() => {
+		if (!call.stream || over) return;
+		const stopped = !mine;
+		untrack(() => {
+			if (streamed) streamed.stopped = stopped || undefined;
+		});
+	});
+
 	/** After the game, for a streamer who kept the guesses until then. */
 	function guessesLine({ tally, last }: Streamed): string | undefined {
 		const names = topGuesses(tally.totals(), NAMED).flatMap(({ seatId, share }) => {
@@ -159,7 +214,8 @@
 			prediction.settle(call.code ?? '', over.winner).catch(failed);
 			const now = streamed;
 			streamed = undefined;
-			if (now?.room !== call.code || !now) return;
+			now?.panel?.show(undefined).catch(failed);
+			if (!now || now.room !== call.code || now.stopped) return;
 			const line = choices.guesses && choices.when === 'end' && guessesLine(now);
 			if (line) sayInChat(line).catch(failed);
 			if (choices.marks && now.last) markMoment(t('twitch.mark.over')).catch(failed);
@@ -167,10 +223,19 @@
 	});
 
 	onMount(() => {
+		clearTimeout(leaving);
 		const check = setInterval(() => twitch.check().catch(failed), CHECK_MS);
+		const renew = setInterval(() => streamed?.panel?.renew().catch(failed), PANEL_RENEW_MS);
 		return () => {
 			clearInterval(check);
+			clearInterval(renew);
 			clearTimeout(timer);
+			leaving = setTimeout(() => streamed?.panel?.show(undefined).catch(failed), LEFT_MS);
 		};
 	});
 </script>
+
+<svelte:window
+	onpagehide={() => streamed?.panel?.leave()}
+	onpageshow={(event) => event.persisted && returns++}
+/>

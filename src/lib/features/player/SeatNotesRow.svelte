@@ -11,16 +11,18 @@
 	 */
 	interface Props {
 		notes: readonly TitledNote[];
+		/** A followed player's, to read only. */
+		readonly?: boolean;
 		onSave: (note: Omit<TitledNote, 'noteId'> & { noteId?: string }) => void;
 		onDelete: (noteId: string) => void;
 	}
 
-	let { notes, onSave, onDelete }: Props = $props();
+	let { notes, readonly = false, onSave, onDelete }: Props = $props();
 </script>
 
 <div class="row" data-testid="seat-note">
 	<span class="label">{t('player.notes')}</span>
-	<NoteList {notes} {onSave} {onDelete} />
+	<NoteList {notes} {readonly} {onSave} {onDelete} />
 </div>
 
 <style>

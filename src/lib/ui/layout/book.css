@@ -555,10 +555,17 @@
 	border-radius: calc(0.3 * var(--u));
 	background: var(--surface);
 	box-shadow: var(--leaves);
-	padding-top: calc(0.3 * var(--u));
 }
-.subject-pane[data-look='book'] > .subject > [data-part='root'] > .bar {
-	margin-inline: calc(0.4 * var(--u));
+/* A view starts clear of the open tab's foot, which is drawn over the page's top edge (Trevor,
+   2027-01-01: "Cut off top of bluffs"). */
+.subject-pane[data-look='book']:not([data-alone])
+	> :is(.rail-tabs[data-along='top'], .subject)
+	> [data-part='root']
+	> [data-part='content']:not([hidden]) {
+	padding-top: calc(var(--worn) + 0.15 * var(--u));
+}
+.subject-pane[data-look='book']:not([data-alone]) > .subject > [data-part='root'] > .bar {
+	margin-inline: var(--turn); /* the first and last tabs turn into the page within its sides */
 	border: 0;
 }
 .subject-pane[data-look='book']
@@ -614,6 +621,19 @@
 		radial-gradient(circle at 100% 0, var(--page-turn)) 100% 0 / var(--square) 100%,
 		linear-gradient(var(--surface) 0 0) 50% 0 / calc(100% - 2 * var(--square) + 0.3 * var(--u)) 100%;
 	background-repeat: no-repeat;
+	/* It fades into the page, so the page's own sides run on up to it. */
+	mask: linear-gradient(var(--surface) calc(100% - 0.5 * var(--worn)), transparent);
+}
+/* With a second row of tabs under it, it is tucked behind them as they are behind the page. */
+.subject-pane[data-look='book']
+	> .rail-tabs[data-along='top']
+	> [data-part='root']
+	> [data-part='list'][data-open-above]
+	> [data-part='trigger'][data-selected] {
+	--past: none;
+	&::before {
+		display: none;
+	}
 }
 
 /* ---------- headings ---------- */

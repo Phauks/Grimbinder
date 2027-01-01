@@ -23,7 +23,7 @@
 	const leave = () => call.control({ type: 'voice-talk', do: 'leave' });
 </script>
 
-{#if talk.watches || talk.own}
+{#if (talk.watches && !talk.along) || talk.own}
 	<div class="bar">
 		{#if talk.watches}
 			<Button icon="callRemove" onclick={leave}>{t('voice.talk.stopWatching')}</Button>

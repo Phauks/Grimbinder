@@ -62,6 +62,8 @@ export const player = {
 	'player.grim.deleteGeneric': 'Delete token',
 	'player.grim.duplicateToken': 'Duplicate token',
 	'player.grim.yourGuesses': 'Your guesses',
+	// On the grim of someone following a player: that player's.
+	'player.grim.theirGuesses': 'Their guesses',
 	'player.grim.onTheScript': 'On the script',
 	'player.local.title': 'Players only',
 	'player.local.summary': '{seats} · {dead}',

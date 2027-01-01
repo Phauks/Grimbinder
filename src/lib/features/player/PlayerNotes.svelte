@@ -8,6 +8,7 @@
 	import { characterGuesses } from './grim-guesses.ts';
 	import { gameGuesses } from './guesses.svelte.ts';
 	import { NotebookState } from './notebook-store.svelte.ts';
+	import FollowedNotes from './FollowedNotes.svelte';
 	import NotesPanel from './NotesPanel.svelte';
 	import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
@@ -149,7 +150,9 @@
 	}
 </script>
 
-{#if !notebook}
+{#if player?.followedNotes}
+	<FollowedNotes notes={player.followedNotes} {seats} />
+{:else if !notebook}
 	<p class="muted">{t('player.loading')}</p>
 {:else}
 	<NotesPanel

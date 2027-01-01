@@ -9,6 +9,8 @@ export interface ScriptSource {
 	size: Size;
 	/** Where the middle of its own table is on ours. */
 	origin: { x: number; y: number };
+	/** Its far side is at the bottom of ours. */
+	far?: boolean;
 }
 
 function* everyObject(json: Json): Generator<Json> {

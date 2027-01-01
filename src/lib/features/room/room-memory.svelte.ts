@@ -127,6 +127,9 @@ export function gameKey(code: string): string {
 	return code === lastRoom() && roomTable.gameId ? `${code}:${roomTable.gameId}` : code;
 }
 
+/** The notebook of that game (features/player/notebook.ts). */
+export const gameNotesKey = (code: string): string => `game:${gameKey(code)}`;
+
 export function setTable(code: string, table: RoomTable): void {
 	if (JSON.stringify(table) === JSON.stringify($state.snapshot(roomTable))) return;
 	roomTable.storyteller = table.storyteller;

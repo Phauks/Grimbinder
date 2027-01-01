@@ -54,6 +54,8 @@ export interface RunnerOptions {
 }
 
 const MAX_WAITING = 2000;
+/** How long a card takes to come down where a script puts it. */
+const FALL_MS = 500;
 /** Problems shown of one run; after these a script that fails each time is only in the way. */
 const MAX_PROBLEMS = 50;
 const SAVE_EVERY_MS = 20_000;
@@ -67,6 +69,8 @@ export class ScriptRunner implements CommandHost {
 	readonly #missing = new Set<string>();
 	readonly #saved: Record<string, string>;
 	#waiting: Waiting[] = [];
+	/** When each card that a script put down has landed. */
+	readonly #landing = new Map<Thing, number>();
 	#nextId = 1;
 	/** Things whose scripts are to open once the command that made them is over. */
 	#toStart: Thing[] = [];
@@ -102,7 +106,12 @@ export class ScriptRunner implements CommandHost {
 
 	/** Whether time passing matters: something waits, or a script wants to be told. */
 	get waits(): boolean {
-		return this.#waiting.length > 0 || this.lua.busy || this.#ticking().length > 0;
+		return (
+			this.#waiting.length > 0 ||
+			this.#landing.size > 0 ||
+			this.lua.busy ||
+			this.#ticking().length > 0
+		);
 	}
 
 	receive(input: ScriptInput): void {
@@ -342,6 +351,11 @@ export class ScriptRunner implements CommandHost {
 			}
 			this.#guard(GLOBAL, run);
 		}
+		for (const [thing, at] of this.#landing) {
+			if (now < at) continue;
+			this.#landing.delete(thing);
+			this.#tell(this.world.land(thing));
+		}
 		this.#guard(GLOBAL, () => this.lua.resume());
 		for (const { owner, name } of this.#ticking()) this.#call(owner, name, []);
 	}
@@ -379,6 +393,7 @@ export class ScriptRunner implements CommandHost {
 				this.#openOf(thing);
 				this.#load(thing.guid);
 			}
+		for (const thing of this.world.takeFalling()) this.#landing.set(thing, this.now + FALL_MS);
 		if (!this.#began) return;
 		for (const it of this.world.zoneChanges()) {
 			if (it.what !== 'zone-in' && it.what !== 'zone-out') continue;

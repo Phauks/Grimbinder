@@ -54,6 +54,8 @@ interface Sent {
 	account?: string;
 	/** Whoever got it as the player they follow (room-follow.ts); it isn't theirs to change. */
 	followers?: string[];
+	/** A private message. */
+	isPrivate?: true;
 }
 /** Who sent and who got each recent line, per room, newest last: in memory only. */
 const lines = new WeakMap<DurableObjectState, Map<string, Sent>>();
@@ -160,8 +162,8 @@ export function relayChat(
 	const { ctx } = host;
 	const refuse = (): undefined =>
 		void sendText(ws, JSON.stringify({ type: 'voice-error', reason } satisfies VoiceServerMessage));
-	const change = ({ to, followers = [] }: Sent, news: VoiceServerMessage): undefined =>
-		void tell(sockets, [...to, ...stillFollowing(room, followers, to)], news);
+	const change = ({ to, followers = [], isPrivate }: Sent, news: VoiceServerMessage): undefined =>
+		void tell(sockets, [...to, ...stillFollowing(room, followers, to, isPrivate)], news);
 	if (!voice) return refuse();
 	const now = Date.now();
 
@@ -222,13 +224,14 @@ export function relayChat(
 	};
 	// Only where the writer is told a follower reads along: not a talk, a place or the
 	// Storyteller's call.
-	const shared = scope === TOWN || scope === PRIVATE;
-	const followers = readers.filter((r) => shared && to.includes(r.player)).map((r) => r.follower);
+	const reads = (r: Reader) => scope === TOWN || (scope === PRIVATE && r.privately);
+	const followers = readers.filter((r) => reads(r) && to.includes(r.player)).map((r) => r.follower);
 	remember(ctx, line.id, {
 		from: sender,
 		to,
 		...(account && { account }),
-		...(followers.length && { followers })
+		...(followers.length && { followers }),
+		...(scope === PRIVATE && { isPrivate: true })
 	});
 	keepLine(host, room, line, to, account);
 	tell(sockets, to, { type: 'voice-chat', message: line });
