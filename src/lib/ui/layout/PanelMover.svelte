@@ -6,7 +6,15 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import { SIDEBAR, type Column, type PanelId, type Side, type Spot } from './arrangement.ts';
+	import {
+		SIDEBAR,
+		VIDEOS,
+		placeOf,
+		type Column,
+		type PanelId,
+		type Side,
+		type Spot
+	} from './arrangement.ts';
 	import { dragPanel } from './drag-panel.ts';
 	import PanelEdge from './PanelEdge.svelte';
 	import type { PanelLayout } from './panel-layout.svelte.ts';
@@ -14,7 +22,8 @@
 
 	/**
 	 * Moving a game's panels round its board (plan M225): every panel is covered by its name, and
-	 * the sidebar by the names of its views, each dragged to where it should be. Pressing one
+	 * the sidebar by the names of its views, each dragged to where it should be; the call's
+	 * videos are covered by theirs, by the board too. Pressing one
 	 * instead lists the same places, for a keyboard. What is under it can't be used until Done.
 	 */
 	interface Props {
@@ -29,8 +38,11 @@
 	/** Where each panel is, and the board with what is fixed over it, within this layer. */
 	let rects = $state.raw<ReadonlyMap<PanelId<V>, Rect>>(new Map());
 	let board = $state.raw<Rect>({ left: 0, top: 0, width: 0, height: 0 });
+	/** The videos while they are by the board (CallBeside). */
+	let videos = $state.raw<Rect>();
 	$effect(() => {
 		void layout.shown;
+		void layout.videos;
 		if (!screen || !over) return;
 		const at = screen;
 		const layer = over;
@@ -41,6 +53,10 @@
 				return { left: left - from.left, top: top - from.top, width, height };
 			};
 			const panes = [...at.querySelectorAll<HTMLElement>('[data-panel]')];
+			const faces = at.querySelector('[data-videos]');
+			if (faces) resized.observe(faces);
+			const place = faces && rect(faces);
+			videos = place?.width ? place : undefined;
 			rects = new Map(panes.map((pane) => [pane.dataset.panel as PanelId<V>, rect(pane)]));
 			const main = panes[0]?.parentElement?.firstElementChild;
 			if (main) resized.observe(main);
@@ -55,10 +71,13 @@
 
 	const name = (panel: PanelId<V>) => layout.face(panel)?.label ?? t('room.panels.sidebar');
 	const icon = (panel: PanelId<V>) => layout.face(panel)?.icon ?? 'preview';
+	/** The panels in the place a covered one stands for. */
+	const placed = (panel: PanelId<V>) => placeOf(layout.shown, panel) ?? [panel];
 	const inside = $derived(layout.faces.filter((face) => !layout.holds(face.value)));
 
-	function spotName(spot: Spot<V>): string {
-		if (spot.kind === 'inside') return t('room.panels.inside');
+	function spotName(panel: PanelId<V>, spot: Spot<V>): string {
+		if (spot.kind === 'inside')
+			return t(panel === VIDEOS ? 'room.panels.underBoard' : 'room.panels.inside');
 		if (spot.kind === 'side') return t(`room.panels.${spot.side}`);
 		const beside = layout.face(spot.panel)?.label ?? t('room.panels.theSidebar');
 		return t(`room.panels.${spot.kind}`, { panel: beside });
@@ -77,8 +96,12 @@
 	let held = $state.raw<{ panel: PanelId<V>; x: number; y: number }>();
 	/** Escape let go of it; the pointer still down moves nothing more. */
 	let letGo = false;
+	/** By every panel, those behind another tab too. */
+	const everyRect = $derived(
+		new Map([...rects].flatMap(([first, rect]) => placed(first).map((panel) => [panel, rect])))
+	);
 	const zones = $derived<Zone<V>[]>(
-		held ? zonesFor(layout.spots(held.panel), held.panel, rects, board) : []
+		held ? zonesFor(layout.spots(held.panel), held.panel, everyRect, board) : []
 	);
 	const under = $derived(
 		held &&
@@ -122,7 +145,7 @@
 	const grips = $derived(
 		(['left', 'right'] as const).flatMap((side) =>
 			layout.shown[side].flatMap((column, at) => {
-				const [top, under] = column.map((panel) => rects.get(panel));
+				const [top, under] = column.map((place) => rects.get(place[0]));
 				if (!top) return [];
 				const x = side === 'left' ? top.left + top.width : top.left;
 				const width = { side, at, column, x, y: board.height / 2, split: undefined };
@@ -157,7 +180,7 @@
 			label={name(panel)}
 			items={layout.spots(panel).map((spot) => ({
 				value: `${spot.kind}:${'side' in spot ? spot.side : 'panel' in spot ? spot.panel : ''}`,
-				label: spotName(spot),
+				label: spotName(panel, spot),
 				onSelect: () => void move(panel, spot)
 			}))}
 		>
@@ -184,7 +207,9 @@
 			data-of={panel}
 			{@attach moreGlow}
 		>
-			{@render chip(panel)}
+			<div class="views">
+				{#each placed(panel) as own (own)}{@render chip(own)}{/each}
+			</div>
 			{#if panel === SIDEBAR}
 				<div class="views">
 					{#each inside as view (view.value)}{@render chip(view.value)}{/each}
@@ -192,6 +217,11 @@
 			{/if}
 		</div>
 	{/each}
+	{#if videos && !layout.holds(VIDEOS)}
+		<div class="panel" style={place(videos)} data-testid="mover-videos" {@attach moreGlow}>
+			{@render chip(VIDEOS)}
+		</div>
+	{/if}
 	{#each zones as zone (JSON.stringify(zone.spot))}
 		<div
 			class="zone"

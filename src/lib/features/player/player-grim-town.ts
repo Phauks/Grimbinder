@@ -3,6 +3,7 @@ import type { SeatId } from '#lib/core/model/index.ts';
 import type { ShownFlags } from '#lib/core/profile/flags.ts';
 import type { PlanMark } from '#lib/core/profile/plan-mark.ts';
 import type { ProfileWords } from '#lib/core/profile/index.ts';
+import { followedSeats as followedNow } from '#lib/core/sync/room-follow.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { wordsOf } from '#lib/core/sync/room-look.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -48,6 +49,8 @@ export interface PlayerGrimTown {
 	pictures?: Partial<Record<string, string>>;
 	/** Each seat's player's tag-line and details (2026-11-01); else, on the board, its room's. */
 	profiles?: Partial<Record<string, ProfileWords>>;
+	/** The seats someone watching follows (plan M235). */
+	followed?: readonly SeatId[];
 	/** Who is on the block today. */
 	block?: PublicBlock;
 	/** The vote on a nomination, as the whole table sees it. */
@@ -85,6 +88,11 @@ export interface GrimSource {
 	player: RoomPlayer | undefined;
 	code: string | undefined;
 	display: boolean;
+}
+
+/** The seats someone watching follows, as everyone in the room is told. */
+export function followedSeats({ town, player }: GrimSource): readonly SeatId[] {
+	return (town ? town.followed : followedNow(player?.view?.follows ?? [])) ?? [];
 }
 
 /** A seat's player's picture: the room's, or on the Storyteller's board this device's own room's. */

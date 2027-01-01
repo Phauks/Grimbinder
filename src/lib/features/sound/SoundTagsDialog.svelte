@@ -44,7 +44,6 @@
 	h3 {
 		margin: var(--space-3) 0 0;
 		font-size: 1rem;
-		color: var(--heading);
 		overflow-wrap: anywhere;
 	}
 </style>

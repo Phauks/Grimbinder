@@ -63,6 +63,11 @@
 	.show > :global(.icon-button) {
 		color: var(--heading);
 	}
+	:global(:where(:root[data-quiet-headings]))
+		.show:where(:not(:global([data-board-colours] *)))
+		> :global(.icon-button) {
+		color: var(--on-surface);
+	}
 	.time {
 		font-variant-numeric: tabular-nums;
 	}
