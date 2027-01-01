@@ -461,6 +461,7 @@ const FILE_FIELDS: readonly string[] = [
 	'about',
 	'sources',
 	'authors',
+	'ai',
 	'unconfirmed',
 	'conflictsWith',
 	'setup',
@@ -518,6 +519,7 @@ function checkHeader(
 			if (value[field] !== undefined) add(field, 'only a game of its own holds these');
 	}
 	if (value.about !== undefined && typeof value.about !== 'string') add('about', 'must be text');
+	if (value.ai !== undefined && typeof value.ai !== 'boolean') add('ai', 'must be true or false');
 	if (value.revision !== undefined && !Number.isInteger(value.revision))
 		add('revision', 'must be a whole number');
 	// A mode of one's own may have none (Trevor, 2026-10-19: no notes as a source).

@@ -22,7 +22,13 @@
 	} from '#lib/core/workshop/workshop.ts';
 	import { accountOf, type CreditedAccount } from '#lib/core/workshop/credited-accounts.ts';
 	import type { PartCredits } from '#lib/core/workshop/item-credits.ts';
-	import { aiUse, answeredParts, type AiPart, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
+	import {
+		aiUse,
+		answeredParts,
+		helperParts,
+		type AiPart,
+		type AiUse
+	} from '#lib/core/workshop/workshop-ai.ts';
 	import {
 		currentLanguages,
 		helperTranslated,
@@ -220,9 +226,9 @@
 					made = last.ai.parts;
 				}
 			}
-			if (helped && !last?.ai?.admin) {
+			if (byHelper.length && !last?.ai?.admin) {
 				use = 'used';
-				if (!made.includes('words')) made = [...made, 'words'];
+				made = [...new Set([...made, ...byHelper])];
 			}
 			if (last?.credits) credits = last.credits;
 			if (last) accounts = creditedAccounts(last.id);
@@ -273,7 +279,10 @@
 		])
 	);
 
-	const helped = $derived(helperTranslated(languages));
+	/** What the Helper drafted of the file; else the words it translated. */
+	const drafted = $derived(helperParts(file));
+	const translated = $derived(helperTranslated(languages));
+	const byHelper = $derived<AiPart[]>(drafted.length ? drafted : translated ? ['words'] : []);
 
 	const signedIn = $derived(account.status === 'signed-in');
 	const named = $derived(Boolean(account.user?.username));
@@ -424,7 +433,17 @@
 			</div>
 		</fieldset>
 		<!-- An admin's correction stays through new versions. -->
-		<AiUseField bind:use bind:made disabled={earlier?.ai?.admin} {helped} />
+		<AiUseField
+			bind:use
+			bind:made
+			disabled={earlier?.ai?.admin}
+			{byHelper}
+			helperLine={drafted.length
+				? t('workshop.ai.helperDrafted')
+				: translated
+					? t('workshop.ai.helper')
+					: undefined}
+		/>
 		<TextField
 			label={t('workshop.publish.notes')}
 			bind:value={notes}

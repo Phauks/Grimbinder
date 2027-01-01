@@ -13,10 +13,18 @@
 		use: AiUse | undefined;
 		made: AiPart[];
 		disabled?: boolean;
-		/** The Helper wrote some of its words, so AI did help with those. */
-		helped?: boolean;
+		/** What the Helper made of it, which stays said. */
+		byHelper?: readonly AiPart[];
+		/** What the line under it says of that. */
+		helperLine?: string;
 	}
-	let { use = $bindable(), made = $bindable(), disabled = false, helped = false }: Props = $props();
+	let {
+		use = $bindable(),
+		made = $bindable(),
+		disabled = false,
+		byHelper = [],
+		helperLine
+	}: Props = $props();
 
 	const toggle = (part: AiPart) =>
 		(made = made.includes(part) ? made.filter((other) => other !== part) : [...made, part]);
@@ -31,7 +39,7 @@
 			options={(['none', 'app', 'used'] as const).map((value) => ({
 				value,
 				label: t(`workshop.ai.${value}`),
-				disabled: helped && value !== 'used'
+				disabled: byHelper.length > 0 && value !== 'used'
 			}))}
 			{disabled}
 			onChange={(value) => (use = value)}
@@ -42,7 +50,7 @@
 				{#each AI_PARTS as part (part)}
 					<Chip
 						pressed={use === 'used' && made.includes(part)}
-						disabled={disabled || use !== 'used' || (helped && part === 'words')}
+						disabled={disabled || use !== 'used' || byHelper.includes(part)}
 						onclick={() => toggle(part)}>{t(`workshop.ai.${part}`)}</Chip
 					>
 				{/each}
@@ -50,7 +58,7 @@
 		</fieldset>
 	</div>
 	<p>
-		{disabled ? t('workshop.ai.byAdmin') : helped ? t('workshop.ai.helper') : t('workshop.ai.note')}
+		{disabled ? t('workshop.ai.byAdmin') : (helperLine ?? t('workshop.ai.note'))}
 	</p>
 </div>
 
