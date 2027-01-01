@@ -19,6 +19,7 @@ import {
 } from '#lib/core/events/events.ts';
 import { MAX_LINKS } from '#lib/core/profile/links.ts';
 import { rows } from '#lib/core/workshop/file-guide/guide.ts';
+import { MAX_PICTURE_BYTES, MAX_PICTURES } from '#lib/core/workshop/workshop-pictures.ts';
 import type { ApiCall, CallFields } from './guide.ts';
 import { versioned } from './version.ts';
 
@@ -164,7 +165,7 @@ export const SUGGEST_CALL: ApiCall = {
 		'If we edit it first, it’s posted once you approve that in the app.',
 		`You can have ${MAX_WAITING_EACH} waiting at once, for 90 days at most.`,
 		'Once it’s on the Events page, a key can’t change it.',
-		'A new logo or picture is added in the app, not with a key.'
+		'We take a photo’s location and camera details off.'
 	],
 	fields: [
 		{
@@ -176,10 +177,10 @@ export const SUGGEST_CALL: ApiCall = {
 					type: 'text',
 					about: `What it is, in ${MAX_EVENT_ABOUT} characters at most. It can be empty.`
 				},
-				logo: { type: 'picture hash', optional: true, about: 'The logo it has already.' },
+				logo: { type: 'data: URL', optional: true, about: 'Its logo, or the hash it has already.' },
 				pictures: {
-					type: 'list of picture hashes',
-					about: 'The pictures it has already, or an empty list.'
+					type: 'list of data: URLs',
+					about: `${MAX_PICTURES} at most: PNG, JPEG or WebP, ${MAX_PICTURE_BYTES / 1000} KB each.`
 				}
 			})
 		},

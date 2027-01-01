@@ -333,12 +333,11 @@ describe('a key and events', () => {
 		const key = await keyFor(owner, writing);
 		const { id } = (await (await post(key, event)).json()) as { id: string };
 		expect((await post(key, { ...event, id, about: 'Changed.' })).status).toBe(200);
-		// The app cleans a picture before it sends it, so new ones come from there.
-		expect((await post(key, { ...event, id, logo: PNG_URL })).status).toBe(400);
+		expect((await post(key, { ...event, id, about: 'Changed.', logo: PNG_URL })).status).toBe(200);
 
 		// Only its own account's keys see it waiting; the one who sent it isn't named.
 		const mine = (await seen(key)).waiting;
-		expect(mine).toMatchObject([{ id, about: 'Changed.' }]);
+		expect(mine).toMatchObject([{ id, about: 'Changed.', logo: expect.any(String) }]);
 		expect(mine[0]).not.toHaveProperty('by');
 		const others = [
 			undefined,
