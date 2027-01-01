@@ -545,7 +545,7 @@ export const workshop = {
 	'workshop.team.dialog': '{name}’s team',
 	'workshop.team.note':
 		'Members can publish as {name} and manage its items. Only {name} can invite people.',
-	'workshop.team.on': 'You publish as {name}',
+	'workshop.team.on': 'You can publish as {name}',
 	'workshop.publish.as': 'Publish as',
 	'workshop.ai': 'AI use',
 	'workshop.ai.any': 'Any AI use',
