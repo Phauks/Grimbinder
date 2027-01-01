@@ -99,10 +99,10 @@ export const isForTheTable = (message: { type: string }): message is TableServer
  */
 export const MAX_TABLE_FILE_BYTES = 4_000_000;
 export const MAX_TABLE_PICTURE_BYTES = 1_500_000;
-/** A sheet of 70 cards is up to 16 of them; the most any mod tried needs is 138. */
-export const MAX_TABLE_PICTURES = 240;
+/** A sheet of 70 cards is up to 16 of them. Slay the Spire needs 417, and Root 572. */
+export const MAX_TABLE_PICTURES = 600;
 /** All of its pictures together. */
-export const MAX_TABLE_PICTURES_BYTES = 40_000_000;
+export const MAX_TABLE_PICTURES_BYTES = 150_000_000;
 
 export const roomTablePath = (code: string): string => `/api/room/${code}/table`;
 export const roomTablePicturePath = (code: string, hash: string): string =>

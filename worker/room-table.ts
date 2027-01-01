@@ -58,6 +58,7 @@ import {
 	type TableScriptMessage,
 	type TableServerMessage
 } from '../src/lib/core/sync/room-table.ts';
+import { SeenFine } from './pictures/seen-fine.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
 
 const PREFIX = 'table:';
@@ -136,6 +137,7 @@ export class RoomTable {
 	#scripts: number | undefined;
 	#runner: string | undefined;
 	#buttons: ScriptButton[] = [];
+	readonly #seen = new SeenFine();
 
 	constructor(ctx: DurableObjectState) {
 		this.#ctx = ctx;
@@ -355,6 +357,7 @@ export class RoomTable {
 		this.#scripts = undefined;
 		this.#buttons = [];
 		await this.#clearPieces();
+		this.#seen.clear();
 		await this.#dropPictures(() => true);
 	}
 
@@ -390,9 +393,10 @@ export class RoomTable {
 		const id = room?.lobby?.open ? room.lobby.table : undefined;
 		if (!room || !id) return refuse(404, 'No such table');
 		if (path.hash && request.method === 'GET') {
-			const picture = await this.picture(path.hash);
+			const picture = await this.#picture(path.hash);
 			// Checked as it is sent too, as an admin may have said no to it since it came.
-			const state = picture && (await checked(picture.bytes, path.hash));
+			const state =
+				picture && (await this.#seen.state(path.hash, () => checked(picture.bytes, path.hash!)));
 			// One that is only held may be allowed yet; one removed is not to stay here either.
 			if (state === 'removed') await this.#dropPictures((hash) => hash === path.hash);
 			if (!picture || state !== 'fine') return refuse(404, 'No such picture');
@@ -425,8 +429,13 @@ export class RoomTable {
 		return this.#open(id, upload.image);
 	}
 
-	/** One of the table's pictures, whatever is thought of it. */
-	picture(hash: string): Promise<StoredPicture | undefined> {
+	/** One of the table's pictures, whatever is thought of it, for an admin about to hide it. */
+	pictureToHide(hash: string): Promise<StoredPicture | undefined> {
+		this.#seen.askAlways(hash);
+		return this.#picture(hash);
+	}
+
+	#picture(hash: string): Promise<StoredPicture | undefined> {
 		return this.#ctx.storage.get<StoredPicture>(PICTURE + hash);
 	}
 
