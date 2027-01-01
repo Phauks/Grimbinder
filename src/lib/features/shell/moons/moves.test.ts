@@ -31,17 +31,20 @@ describe('the moves of the logo’s moons', () => {
 			const { phase, ...rest } = poseAt(move, lengthOf(move), index);
 			const stands = standing(night, moon);
 			expect({ ...rest, phase: stands.phase }).toEqual(stands);
-			expect(phase % 1).toBeCloseTo(stands.phase, 9);
+			expect(phase - Math.floor(phase)).toBeCloseTo(stands.phase, 9);
 		});
 	});
 
-	it.each(moves)('%s never takes a moon back through its phases', (_, move) => {
-		for (const index of [0, 1]) {
-			const phases = Array.from(
-				{ length: 101 },
-				(_, step) => poseAt(move, (lengthOf(move) * step) / 100, index).phase
-			);
-			phases.slice(1).forEach((phase, step) => expect(phase).toBeGreaterThanOrEqual(phases[step]));
+	// Trevor, 2026-12-31: "the left and right moon need to animate in different directions".
+	it.each(moves)('%s has the moons mirror each other all the way', (_, { ms, frames }) => {
+		const together: MoonMove = { ms, stagger: 0, frames };
+		for (let step = 0; step <= 100; step += 1) {
+			const [one, other] = [0, 1].map((index) => poseAt(together, (ms * step) / 100, index));
+			expect({ sunk: other.sunk, turn: other.turn }).toEqual({ sunk: one.sunk, turn: one.turn });
+			expect(lightOn(other.phase).bulge).toBeCloseTo(lightOn(one.phase).bulge, 9);
+			// At new and full moon neither side is the lit one.
+			if (Math.abs(Math.sin(2 * Math.PI * one.phase)) > 1e-6)
+				expect(lightOn(other.phase).waxing).toBe(!lightOn(one.phase).waxing);
 		}
 	});
 
@@ -54,17 +57,17 @@ describe('the moves of the logo’s moons', () => {
 		expect(poseAt(move, 100, 1).sunk).toBe(0.5);
 	});
 
-	it('takes each moon forward to the next time its phase comes round, and whole months more', () => {
+	it('takes each moon the short way round to a phase, and whole months more', () => {
 		const night: MoonMove = {
 			ms: 100,
 			stagger: 0,
 			frames: [{ at: 0 }, { at: 0.5, phase: 'full' }, { at: 1, months: 1 }]
 		};
-		// The right moon waxes to full; the left passes new moon on its way there.
+		// Both crescents fill without going dark first, then go a month round, opposite ways.
+		expect([0, 50, 100].map((ms) => poseAt(night, ms, 0).phase)).toEqual([0.81, 0.5, 1.81]);
+		expect(poseAt(night, 0, 1).phase).toBeCloseTo(0.19);
 		expect(poseAt(night, 50, 1).phase).toBeCloseTo(0.5);
-		expect(poseAt(night, 50, 0).phase).toBeCloseTo(1.5);
-		expect(poseAt(night, 100, 1).phase).toBeCloseTo(2.19);
-		expect(poseAt(night, 100, 0).phase).toBeCloseTo(2.81);
+		expect(poseAt(night, 100, 1).phase).toBeCloseTo(-0.81);
 	});
 });
 

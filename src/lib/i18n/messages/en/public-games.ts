@@ -64,11 +64,11 @@ export const publicGames = {
 	'public-games.talkVoice': 'Voice',
 	'public-games.talkVideo': 'Voice and video',
 	'public-games.video': 'Video',
-	// About 250 kbit/s a camera and 64 kbit/s a voice, for a full table (online play write-up).
+	// The download for 480p with 15 players and a Storyteller, as the FAQ page says (SpeedTable).
 	'public-games.data': 'Data',
 	'public-games.dataText': 'Very little',
 	'public-games.dataVoice': 'About 0.5 Mbps',
-	'public-games.dataVideo': 'About 3 Mbps',
+	'public-games.dataVideo': 'About 1.5 Mbps',
 	// A game's own page.
 	'public-games.starts': 'Starts',
 	'public-games.seats': 'Seats',

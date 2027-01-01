@@ -358,6 +358,8 @@ export const showcase = {
 	'showcase.friendsLine': 'Keep in touch with people you want to play with again.',
 	'showcase.useCode': 'Use a code',
 	'showcase.useCodeLine': 'Get the gift from a card or an event.',
+	'showcase.survey': 'Short surveys',
+	'showcase.surveyLine': 'Tell us how it’s going with one press.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine': 'Earn them by playing, and show them on your profile.',
 	'showcase.sharedThemes': 'Themes to share',
@@ -390,5 +392,7 @@ export const showcase = {
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine': 'Let apps, scripts and AI agents use your Workshop items and Library.',
 	'showcase.api': 'API for developers',
-	'showcase.apiLine': 'Every call your app, script or site can make, each with an example.'
+	'showcase.apiLine': 'Every call your app, script or site can make, each with an example.',
+	'showcase.extensions': 'Extensions',
+	'showcase.extensionsLine': 'Use the app with OBS Studio, Tabletop Simulator and your own apps.'
 } as const;

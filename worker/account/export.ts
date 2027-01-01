@@ -17,6 +17,7 @@ import { forum } from '../forum/api.ts';
 import { liveGameIndex } from '../live-games.ts';
 import { promoBook } from '../promo/api.ts';
 import type { StoredLogLine } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import { surveyBook } from '../surveys/api.ts';
 import { workshop } from '../workshop-api.ts';
 import { writtenInRooms } from '../room-chat-accounts.ts';
 import { accountRecordings } from '../record/export.ts';
@@ -62,6 +63,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		role,
 		slowGames,
 		codesUsed,
+		surveys,
 		usage
 	] = await Promise.all([
 		accountGroups(env, userId),
@@ -82,6 +84,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		directoryStub(env)?.listedRole(userId),
 		writtenInRooms(env, userId),
 		promoBook(env)?.usedBy(userId),
+		surveyBook(env)?.keptOf(userId),
 		directoryStub(env)?.usageOf(userId)
 	]);
 	const names = await giftNames(env, userId, [
@@ -136,6 +139,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		messages: messages ?? [],
 		slowGames,
 		codesUsed: codesUsed ?? [],
+		/** Gifts for finishing one, and answers it put its name to; any other has nobody's name. */
+		surveys: surveys ?? { gifts: [], answers: [] },
 		forum: posted ?? { posts: [], replies: [] },
 		...(recordings && { recordings })
 	};

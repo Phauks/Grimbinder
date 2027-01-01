@@ -38,9 +38,11 @@
 		 * the game's background): only drawn, so it never takes Settings' link from the board.
 		 */
 		cover?: boolean;
+		/** It is night in the game (BoardBackdrop). */
+		night?: boolean;
 	}
 
-	let { game, logo, watched, onlook, cover = false }: Props = $props();
+	let { game, logo, watched, onlook, cover = false, night = false }: Props = $props();
 
 	// ── Background: an image of the Storyteller's own, kept on this device ──
 	let chosen = $state.raw<BackgroundChoice>({ kind: 'none' });
@@ -129,6 +131,7 @@
 		layers={roomBackground.of(watched?.room, shared.layers)}
 		vignette={shared.vignette}
 		{cover}
+		{night}
 	/>
 {:else}
 	<BoardBackdrop
@@ -136,5 +139,6 @@
 		layers={drawnLayers(background)}
 		vignette={boardLooks.current.vignette ? boardLooks.current.vignetteStrength : undefined}
 		{cover}
+		{night}
 	/>
 {/if}

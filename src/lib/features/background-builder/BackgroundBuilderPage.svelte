@@ -113,7 +113,7 @@
 
 {#snippet sample()}
 	<div class="stage">
-		<BoardSample layers={list.shown} {seats} />
+		<BoardSample layers={list.shown} night={list.night} {seats} />
 		<div class="seats">
 			<Toggle
 				label={t('background-builder.seats')}
