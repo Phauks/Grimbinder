@@ -16,11 +16,11 @@
 	import GameInfoSheet, { type GameInfo } from './GameInfoSheet.svelte';
 
 	/**
-	 * Game info on a player's grim, from its corner's script name (Trevor, 2026-10-30): what the
+	 * Game info on a player's grim, from the script's name in its line of game info (Trevor, 2026-10-30): what the
 	 * Storyteller's board sends the town, laid out as the Storyteller's own Game info. The Storyteller's name opens their profile, so a player can add them as a friend.
 	 */
 	interface Props {
-		/** The corner name, which opens it; without it, a sheet opened by `open` (the grim's ⓘ). */
+		/** The script's name, which opens it; without it, a sheet opened by `open` (the grim's ⓘ). */
 		children?: Snippet;
 		open?: boolean;
 		meta: ScriptMeta;
@@ -48,7 +48,7 @@
 	/** The room this device is in, whose connection the sheet tells of. */
 	const gameCall = gameCallOf();
 
-	/** Game time ticks while it is open, as the corner's does. */
+	/** Game time ticks while it is open, as the line's does. */
 	let clockNow = $state(Date.now());
 	const clock = $derived(corner?.gameTime);
 	$effect(() => {
@@ -57,7 +57,7 @@
 		const tick = setInterval(() => (clockNow = Date.now()), 1000);
 		return () => clearInterval(tick);
 	});
-	// 0:00 until the first night, as on the corner: Game phase says Setup.
+	// 0:00 until the first night, as on the line: Game phase says Setup.
 	const gameTime = $derived(
 		!clock
 			? undefined

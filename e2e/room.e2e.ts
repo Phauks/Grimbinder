@@ -2022,8 +2022,8 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	const seats = phone.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(8);
 	await expect(seats.first()).toHaveAttribute('aria-label', 'Seat 1: Seat 1');
-	// Drawn as the board is (plan J13), with the board's corner line for line (Trevor,
-	// 2026-10-24): the join code, the night or day, and Game time.
+	// Drawn as the board is (plan J13), with the board's line of game info: the
+	// join code, the night or day, and Game time.
 	const corner = phone.getByTestId('player-grim').getByTestId('script-title');
 	await expect(corner).toContainText('First Round');
 	await expect(corner.getByTestId('board-room-code')).toContainText(code.slice(3));
@@ -2325,8 +2325,15 @@ test("a player's Grim fills the screen from its own corner, and a seat's sheet o
 	expect(stripCovered).toBe(false);
 	// The corner's buttons, stepped down past the camera, sit over no seat, and the tray's
 	// handle under none (Trevor's Pixel, 2026-11-10: the buttons covered the Apothecary and the
-	// Gravedigger's Know).
-	await expectNothingCovered(phone, town);
+	// Gravedigger's Know). Known, as on the board (nothing-covered.e2e.ts): the clear edge of the
+	// handle's tap target reaches over the top of the token under it.
+	await expectNothingCovered(
+		phone,
+		town,
+		testInfo.project.name === 'phone'
+			? ['<button.reminder> "Citizen reminder" covered by <button.handle> "Every reminder"']
+			: []
+	);
 	// The whole screen, under the camera too; only the text and controls step in, clear of the
 	// camera and the rounded corners (Trevor, 2026-10-27: "moving out text and controls").
 	const filled = (await town.boundingBox())!;

@@ -81,7 +81,7 @@
 	   the screen's edges, under the camera too; only its text and controls step in, by what
 	   the phone reports for its camera and home bar, with a gutter for the rounded corners
 	   (Trevor, 2026-10-27: a margin all round "was a bit much ... moving out text and
-	   controls"). Corner text reads the same --edge-* values (BoardCorner). */
+	   controls"). The line of game info reads the same --edge-* values (TownInfoLine). */
 	.stage[data-filled] {
 		--edge-top: var(--app-top);
 		--edge-right: max(env(safe-area-inset-right), var(--space-4));

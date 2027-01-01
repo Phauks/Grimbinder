@@ -1,7 +1,7 @@
 /**
  * The words of the game's info on the board, from the lines the Storyteller shows on the
  * board (corner-lines.ts): the Storyteller's line under the reminder bank (BoardInfoLine) and the
- * corner of a player's grim (BoardCorner) say the same things, each in its own layout.
+ * one along a player's grim and Public Town (TownInfoLine) say the same things.
  */
 import type { ScriptMeta } from '#lib/core/data/index.ts';
 import * as gameClock from '#lib/core/rules/game-clock.ts';
