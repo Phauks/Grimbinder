@@ -44,6 +44,10 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	'surveys/admin.ts': { logs: 1 },
 	'surveys/routes.ts': { reads: 1 },
 	'reports.ts': { logs: 1 },
+	// A scheduled game's cover: taking one out, and seeing one still waiting for its check.
+	'schedule-cover.ts': { logs: 1, reads: 1 },
+	// Whether to offer an admin that button.
+	'schedule-routes.ts': { reads: 1 },
 	'team.ts': { logs: 1 },
 	// Opening one person's usage, and clearing a sign.
 	'usage/routes.ts': { logs: 1 },
