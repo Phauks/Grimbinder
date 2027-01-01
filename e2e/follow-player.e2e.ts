@@ -61,7 +61,7 @@ test('someone watching follows a player who agrees, and reads their private chat
 	await expect(sheet).toBeHidden();
 	await seatOf(mina, 'Cat').tap();
 	await mina.getByTestId('follow-row').getByRole('button', { name: 'Follow' }).tap();
-	const confirm = mina.getByRole('dialog', { name: 'Follow Cat?' });
+	const confirm = mina.getByRole('dialog', { name: 'Follow Cat' });
 	await expect(confirm).toContainText('You’ll see what they see, and nobody else');
 	await mina.screenshot({ path: testInfo.outputPath('follow-ask.png') });
 	await confirm.getByRole('button', { name: 'Follow', exact: true }).tap();
