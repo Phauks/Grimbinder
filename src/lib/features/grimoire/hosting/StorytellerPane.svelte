@@ -74,8 +74,6 @@
 		watching?: boolean;
 		/** One view alone, in a panel out of the pane (SubjectPane). */
 		only?: PaneView;
-		/** It starts at the top of the screen (SubjectPane). */
-		atTop?: boolean;
 	}
 
 	let {
@@ -90,8 +88,7 @@
 		history,
 		session,
 		watching = false,
-		only,
-		atTop
+		only
 	}: Props = $props();
 	const live = $derived(new LiveDay(game));
 	onMount(() => soon(notes, votes, ...(watching ? [] : [players, chat, call, transcript])));
@@ -166,7 +163,6 @@
 <SubjectPane
 	choice={sidePane}
 	{only}
-	{atTop}
 	label={t('room.players.pane')}
 	{subjects}
 	{views}

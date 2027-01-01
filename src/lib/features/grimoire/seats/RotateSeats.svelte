@@ -7,10 +7,21 @@
 	 * edge as the buttons beside it: in the top bar on a phone, in the pane's footer beside the
 	 * board.
 	 */
-	let { grimoire }: { grimoire: Grimoire } = $props();
+	interface Props {
+		grimoire: Grimoire;
+		/** In the leather bar over the board, whose buttons are its own (frame.css). */
+		onBar?: boolean;
+	}
+
+	let { grimoire, onBar = false }: Props = $props();
 </script>
 
-<span class="rotate" role="group" aria-label="Rotate players">
+<span
+	class="rotate"
+	role="group"
+	aria-label="Rotate players"
+	data-frame={onBar ? 'key' : undefined}
+>
 	<IconButton
 		icon="rotateAnticlockwise"
 		label="Rotate players anticlockwise"
