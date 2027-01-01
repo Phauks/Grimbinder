@@ -154,8 +154,11 @@ describe('reading the chat', () => {
 		first.chat('v1', '!evil Dev');
 		expect(heard).toEqual(['v1: !evil Dev']);
 
-		first.say('session_reconnect', { session: { reconnect_url: 'wss://moved.example' } });
-		expect(FakeSocket.all[1].url).toBe('wss://moved.example');
+		first.say('session_reconnect', { session: { reconnect_url: 'wss://moved.example/ws' } });
+		expect(FakeSocket.all).toHaveLength(1);
+		const moved = 'wss://eventsub.wss.twitch.tv/ws?challenge=a1&id=b2';
+		first.say('session_reconnect', { session: { reconnect_url: moved } });
+		expect(FakeSocket.all[1].url).toBe(moved);
 		expect(first.closed).toBe(false);
 		FakeSocket.all[1].welcome('s1');
 		expect(first.closed).toBe(true);

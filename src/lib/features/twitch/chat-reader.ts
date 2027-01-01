@@ -6,6 +6,15 @@
 import { twitch } from './twitch-account.svelte.ts';
 
 const ADDRESS = 'wss://eventsub.wss.twitch.tv/ws';
+
+/** The address Twitch asked us to go on at: nowhere but its own chat server. */
+function movedTo(address: string | undefined): string | undefined {
+	if (!address || !URL.canParse(address)) return;
+	const { origin, pathname, search } = new URL(address);
+	if (origin !== new URL(ADDRESS).origin) return;
+	return `wss://eventsub.wss.twitch.tv/${pathname.slice(1)}${search}`;
+}
+
 /** Past the silence Twitch promises, the connection is taken for lost. */
 const GRACE_MS = 5000;
 const FIRST_WAIT_MS = 1000;
@@ -58,9 +67,12 @@ export class ChatReader {
 					else if (id) void this.#subscribe(socket, id);
 					return;
 				}
-				case 'session_reconnect':
-					if (payload?.session?.reconnect_url) this.#open(payload.session.reconnect_url, true);
+				case 'session_reconnect': {
+					// None we know: Twitch then closes this one, and a new connection asks again.
+					const address = movedTo(payload?.session?.reconnect_url);
+					if (address) this.#open(address, true);
 					return;
+				}
 				case 'notification': {
 					const { chatter_user_id: viewer, message } = payload?.event ?? {};
 					if (viewer && message?.text) this.#heard(viewer, message.text);
