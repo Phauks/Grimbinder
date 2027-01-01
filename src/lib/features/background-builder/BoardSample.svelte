@@ -6,7 +6,8 @@
 	import { DEFAULT_SEAT_LAYOUT, seatPoints } from '#lib/ui/seating/seat-layout.ts';
 
 	/** The background as it looks on a board, with a ring of seats over it when asked. */
-	let { layers, seats }: { layers: readonly Layer[]; seats: boolean } = $props();
+	let { layers, seats, night }: { layers: readonly Layer[]; seats: boolean; night?: boolean } =
+		$props();
 
 	const ids = Array.from({ length: 10 }, (_, i) => `sample-${i}` as SeatId);
 	let width = $state(0);
@@ -23,7 +24,7 @@
 	bind:clientHeight={height}
 	data-testid="background-sample"
 >
-	<LayeredPreview own {layers} />
+	<LayeredPreview own {layers} {night} />
 	{#if seats && width}
 		{#each ids as id, i (id)}
 			<span

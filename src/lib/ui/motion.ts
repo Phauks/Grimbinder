@@ -1,5 +1,5 @@
 import { quartOut } from 'svelte/easing';
-import { fly, type TransitionConfig } from 'svelte/transition';
+import { fade, fly, type TransitionConfig } from 'svelte/transition';
 
 /** The motion tokens in `tokens/base.css`; `none` means no motion. */
 export type Speed = 'fast' | 'normal' | 'slow' | 'none';
@@ -40,4 +40,13 @@ export function rise(
 	{ x = 0, y = '1rem', speed = 'normal', delay = 0 }: RiseParams = {}
 ): TransitionConfig {
 	return fly(node, { x, y, delay, duration: duration(speed), easing: quartOut, opacity: 0 });
+}
+
+/**
+ * One whole-screen picture turning into another, such as the board's background at nightfall:
+ * a fade alone, two and a half `slow`s long. Unlike `rise` it sets no transform, which would
+ * take the screen away from anything fixed inside.
+ */
+export function dissolve(node: Element): TransitionConfig {
+	return fade(node, { duration: duration('slow') * 2.5 });
 }

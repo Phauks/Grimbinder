@@ -62,6 +62,7 @@
 		url={look.image ? roomImagePath(code, look.image) : undefined}
 		layers={roomBackground.of(code, look.layers)}
 		vignette={look.vignette}
+		night={phase?.kind === 'night'}
 	/>
 	{#if view.layout === 'rows'}<StreamRows {view} {seats} {storyteller} {speaking} />
 	{:else}<StreamRing {view} {seats} {storyteller} {speaking} />{/if}
