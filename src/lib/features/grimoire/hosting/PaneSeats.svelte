@@ -162,7 +162,6 @@
 		margin: 0;
 		font-family: var(--font-control);
 		font-size: 1rem;
-		color: var(--heading);
 	}
 	.hint {
 		margin: 0;

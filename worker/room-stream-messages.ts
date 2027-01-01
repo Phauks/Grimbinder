@@ -15,8 +15,10 @@ import { callHostId, callSfu } from './call-host.ts';
 import { iceServers } from './realtime-sfu.ts';
 import { checkedChoice } from './room-record.ts';
 import type { Attachment } from './room-sockets.ts';
+import { takeChat } from './room-stream-chat.ts';
 import {
 	changeStream,
+	linkOf,
 	loadPages,
 	noteAccount,
 	offerHolds,
@@ -68,6 +70,13 @@ export async function streamMessage(
 			const choice = await checkedChoice(host.ctx, host.env, ws, message);
 			await noteAccount(host, ws, speaker, choice.adult && (choice.voice || choice.camera));
 			changed = await changeStream(host, room, (s) => chooseStreamed(s, speaker, choice, now));
+			break;
+		}
+		case 'stream-chat': {
+			// Only the pages show it: nobody in the room is told, and the call sends nothing new.
+			const { storage } = host.ctx;
+			if (await takeChat(storage, await linkOf(storage, room), speaker, message.chat))
+				await tellPages(host.ctx, room, await loadVoice(host.ctx));
 		}
 	}
 	if (changed) await streamChanged(host, room);

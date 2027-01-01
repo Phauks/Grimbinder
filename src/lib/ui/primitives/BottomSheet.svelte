@@ -2,6 +2,7 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { Drawer } from '@ark-ui/svelte/drawer';
 	import { Portal } from '@ark-ui/svelte/portal';
+	import { setOverlayLook } from './overlay-look.ts';
 	import { usePortalTarget } from './portal-target.ts';
 	import { fieldTakesEscape } from './own-escape.ts';
 	import type { Snippet } from 'svelte';
@@ -77,6 +78,7 @@
 	}
 	/** Inside a full-screen view (the grim cover), into it; else the body (portal-target.ts). */
 	const portalTarget = usePortalTarget();
+	setOverlayLook();
 
 	// Drawn above every overlay opened before it (layers.ts); kept after closing so the exit
 	// animation stays where it was.

@@ -12,6 +12,7 @@
 		type PickerItemState
 	} from '#lib/features/characters/CharacterPicker.svelte';
 	import CharacterSearchBox from '#lib/features/characters/CharacterSearchBox.svelte';
+	import { watchPinnedBand } from '#lib/ui/watch-pinned.ts';
 	import CountsBar from './CountsBar.svelte';
 
 	interface Props {
@@ -71,6 +72,7 @@
 	data-scrolls={pinned ? undefined : ''}
 	style:--band-top={top}
 	bind:offsetHeight={bandHeight}
+	{@attach watchPinnedBand}
 >
 	{#if head}{@render head()}{:else if analysis}<CountsBar
 			{analysis}
@@ -120,8 +122,9 @@
 		/* Edge to edge, so nothing shows beside it. */
 		margin-inline: calc(-1 * var(--page-gutter));
 		padding-inline: var(--page-gutter);
-		/* The backdrop as a pinned heading paints it (components.css): held still, and fading to
-		   --surface at the top as the body's does, so the band shows no edge where it stops. */
+	}
+	/* Filled as a pinned heading is, only while the characters pass under it. */
+	.band[data-surface='page']:global([data-stuck]) {
 		background: var(--pin-background);
 		background-attachment: fixed;
 	}

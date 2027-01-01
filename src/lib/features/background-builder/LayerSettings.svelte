@@ -1,11 +1,17 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ShaderSource } from '#lib/core/backgrounds/shader-layer.ts';
-	import { groupsOf, MAX_LAYER_NAME, type Layer } from '#lib/core/backgrounds/layers.ts';
+	import {
+		groupsOf,
+		LAYER_TIMES,
+		MAX_LAYER_NAME,
+		type Layer
+	} from '#lib/core/backgrounds/layers.ts';
 	import ParamRows from '#lib/features/board/ParamRows.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
 	import { LayerList } from './layer-list.svelte.ts';
 	import LayerMenu from './LayerMenu.svelte';
@@ -22,6 +28,7 @@
 	}
 	let { list, layer, headed = false, shaderEditor }: Props = $props();
 	let pictures = $state<PictureInput>();
+	const shows = $derived(layer.shows ?? 'always');
 </script>
 
 <div class="settings" data-testid="layer-settings">
@@ -35,6 +42,15 @@
 		label={t('background-builder.layerName')}
 		maxlength={MAX_LAYER_NAME}
 		bind:value={() => layer.name, (name) => list.change({ name })}
+	/>
+	<SettingSelect
+		label={t('background-builder.shows')}
+		value={shows}
+		options={(['always', ...LAYER_TIMES] as const).map((value) => ({
+			value,
+			label: t(`background-builder.shows.${value}`)
+		}))}
+		onChange={(value) => list.change({ shows: LAYER_TIMES.find((time) => time === value) })}
 	/>
 	{#if layer.kind === 'picture'}
 		<Button variant="quiet" icon="layerPicture" onclick={() => pictures?.ask()}
@@ -71,7 +87,6 @@
 	}
 	h2 {
 		margin: 0;
-		color: var(--heading);
 		font-size: 1rem;
 	}
 </style>

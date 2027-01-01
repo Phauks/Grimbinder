@@ -152,7 +152,7 @@ A new provider is one adapter, one entry in `worker/payments/providers.ts` and o
 
 ## Discord bot
 
-The bot posts a group's open and scheduled games in one channel of a Discord server its owner chose, and changes each post until the game is over. It runs in the `grim-games` Worker (`worker/discord/`): there is no program to keep connected to Discord. It is off, and groups show nothing about Discord, until its first three secrets are set. Its page and menu row are for admins only until `DISCORD_BOT_OPEN` (`src/lib/core/discord/open.ts`) is true.
+The bot posts a group's open and scheduled games in one channel of a Discord server its owner chose, and changes each post until the game is over. It runs in the `grim-games` Worker (`worker/discord/`): there is no program to keep connected to Discord. It is off, and groups show nothing about Discord, until its first three secrets are set. On Extensions, it is listed for admins only until `DISCORD_BOT_OPEN` (`src/lib/core/discord/open.ts`) is true.
 
 To turn it on:
 
@@ -163,6 +163,16 @@ To turn it on:
 5. After that, under General Information, set the Interactions Endpoint URL to `https://<the app's address>/api/discord/commands`. Discord checks it before saving. This is for `/games`; the command itself is added the next time a group connects.
 
 Removing the secrets stops new posts and hides the settings.
+
+## Twitch
+
+A streamer connects their Twitch channel on Extensions, and their own device does the rest (`src/lib/features/twitch/`): it reads chat, counts who viewers think is evil and sends the room only the totals, answers `!script`, and runs predictions and stream markers. No server of ours holds a Twitch key. It is listed for admins only until `TWITCH_OPEN` (`src/lib/core/twitch/open.ts`) is true.
+
+To turn it on:
+
+1. On [Twitch's developer console](https://dev.twitch.tv/console/apps), register an application (the account needs two-factor sign-in). Its redirect URL is `https://<the app's address>/extensions/twitch` and its client type is Public, which has no secret.
+2. Put its Client ID in `TWITCH_CLIENT_ID` (`src/lib/core/twitch/open.ts`). It is public.
+3. Try it on a real channel, then set `TWITCH_OPEN` with the privacy policy's lines about Twitch.
 
 ## Build info and issue reports
 

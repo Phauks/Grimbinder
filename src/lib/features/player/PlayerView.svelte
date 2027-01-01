@@ -81,6 +81,7 @@
 	import { roomHref } from '#lib/features/room/party-route.ts';
 	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import LeaveGuard from '#lib/features/setup/LeaveGuard.svelte';
+	import { noteMoment } from '#lib/features/surveys/moments.ts';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
@@ -667,7 +668,9 @@
 <!-- How was the game, once it ends (Trevor, 2026-12-23), and a slow game whose Storyteller is away. -->
 {#snippet notices()}{#if held.player}<RateCard player={held.player} /><StandInCard
 			player={held.player}
-		/>{/if}{/snippet}
+		/>{#if held.player.view?.followers === false}{#await import('#lib/features/room/FollowersCard.svelte') then { default: FollowersCard }}<FollowersCard
+					player={held.player}
+				/>{/await}{/if}{/if}{/snippet}
 
 <!-- More's Session: a Local game's New game, and leaving the game, which asks first
      (LeaveGuard), as leaving from the drawer does. -->
@@ -722,6 +725,10 @@
 		url.pathname.startsWith(resolve('/join-game')) ||
 		url.pathname.startsWith('/join/')}
 	unload={false}
+	onLeft={() => {
+		const view = held.player?.view;
+		if (view?.gameId && !view.ended) noteMoment('left-early');
+	}}
 />
 <ConfirmDialog
 	bind:open={newGameOpen}

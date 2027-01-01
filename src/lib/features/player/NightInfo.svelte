@@ -48,6 +48,7 @@
 		{characterOf}
 		onConfirm={(seats) => player.send({ type: 'night-answer', id: info.id, seats: [...seats] })}
 		onClose={() => player.send({ type: 'night-close', id: info.id })}
+		readOnly={!!player.view?.following}
 		{points}
 		{board}
 		bind:box

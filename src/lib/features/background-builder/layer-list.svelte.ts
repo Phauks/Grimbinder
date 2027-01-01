@@ -56,6 +56,8 @@ export class LayerList {
 	/** Whether it can be saved: within every limit, with every shader working. */
 	readonly ready = $derived(!this.limit && !this.broken);
 	readonly chosen = $derived(this.items.find((item) => item.key === this.#chosen));
+	/** Whether the preview is of the night: while the chosen layer shows only then. */
+	readonly night = $derived(this.chosen?.layer.shows === 'night');
 	/** What is wrong with the chosen layer's shader. */
 	readonly shaderProblem = $derived(this.chosen?.problem);
 	readonly #at = $derived(this.items.findIndex((item) => item.key === this.#chosen));
@@ -110,7 +112,7 @@ export class LayerList {
 	}
 
 	/** Changes the chosen layer. */
-	change(to: Partial<Pick<Layer, 'name' | 'params' | 'picture' | 'shader'>>): void {
+	change(to: Partial<Pick<Layer, 'name' | 'params' | 'picture' | 'shader' | 'shows'>>): void {
 		const at = this.#at;
 		if (at < 0) return;
 		const item = this.items[at];

@@ -173,6 +173,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="spectator-guesses"]'
 			},
 			{
+				// The Storyteller's switch is there; a spectator then finds Follow on a player's seat.
+				id: 'follow-player',
+				icon: 'watchers',
+				title: 'showcase.followPlayer',
+				line: 'showcase.followPlayerLine',
+				target: { demo: 'day', view: 'session' },
+				spot: 'section:has([data-testid="follow-setting"])'
+			},
+			{
 				id: 'narrator',
 				icon: 'soundPlay',
 				title: 'showcase.narrator',
@@ -369,6 +378,16 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.chat',
 				line: 'showcase.chatLine',
 				target: { demo: 'day', view: 'chat' }
+			},
+			{
+				// Over the field of the Storyteller's private chats (plan M233): a player's chat in
+				// the list, which opens on them.
+				id: 'saved-replies',
+				icon: 'reply',
+				title: 'showcase.savedReplies',
+				line: 'showcase.savedRepliesLine',
+				target: { demo: 'day', view: 'chat' },
+				spot: '[data-testid="chat-list-item"][data-chat^="sample-"]'
 			},
 			{
 				id: 'private-talks',

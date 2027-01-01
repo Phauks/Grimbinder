@@ -183,6 +183,8 @@ export const ICON_SLOTS = {
 	reference: { label: 'Character reference', choices: ['ph:books', 'ph:book-bookmark'] },
 	/** The File guide: how to write each kind of Workshop file (Trevor, 2026-12-22). */
 	fileGuide: { label: 'File guide', choices: ['ph:file-text', 'ph:file-code'] },
+	/** The menu's Legal section: paper, not a lock (Trevor, 2026-12-31). */
+	legal: { label: 'Legal', choices: ['ph:file-text', 'ph:scroll'] },
 	/** An ended game's board, by whole night or day (plan M187). */
 	stageBack: { label: 'Previous night or day', choices: ['ph:caret-double-left'] },
 	stageForward: { label: 'Next night or day', choices: ['ph:caret-double-right'] },
@@ -366,6 +368,8 @@ export const ICON_SLOTS = {
 	siteReddit: { label: 'Reddit', choices: ['ph:reddit-logo'], later: true },
 	sitePatreon: { label: 'Patreon', choices: ['ph:patreon-logo'], later: true },
 	siteGithub: { label: 'GitHub', choices: ['ph:github-logo'], later: true },
+	/** The other services the app works with (Trevor, 2026-12-31). */
+	extensions: { label: 'Extensions', choices: ['ph:puzzle-piece', 'ph:plug'] },
 	/** A link to any other site. */
 	website: { label: 'Website', choices: ['ph:globe-simple'], later: true },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

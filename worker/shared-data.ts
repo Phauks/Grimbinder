@@ -29,6 +29,8 @@ import type {
 	RulingsResponse
 } from '../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import type { RulingRoom, RulingsAnswer } from './rulings/rulings.ts';
+import type { WorkshopCloseUp } from '../src/lib/core/workshop/close-up-kinds.ts';
+import type { Reader } from './workshop-share.ts';
 
 /** The kinds of shared object, by what each is found by. */
 export type DataKind =
@@ -45,7 +47,8 @@ export type DataKind =
 	| 'schedule'
 	| 'schedule-list'
 	| 'forum'
-	| 'promos';
+	| 'promos'
+	| 'surveys';
 
 /** One method call on one shared object. */
 export interface DataCall {
@@ -112,6 +115,8 @@ export interface DataBinding {
 	checkPictureFirst(bytes: ArrayBuffer, hash?: string): Promise<PictureState | null>;
 	/** An exported table's picture, for whoever has its link (worker/table-pictures.ts). */
 	tablePicture(folder: string, hash: string): Promise<TablePicture | undefined>;
+	/** What a Workshop item's picture shows of it in use; missing from an older data Worker. */
+	closeUp(id: string, version?: number, reader?: Reader): Promise<WorkshopCloseUp | undefined>;
 	forgetRulings(account: string): Promise<void>;
 	exportRulings(account: string): Promise<object>;
 }

@@ -13,6 +13,8 @@ import {
 	RUNTIME_CACHE,
 	servedPageInstead,
 	staleCaches,
+	TABLE_BUILD_KEY,
+	tableOfOther,
 	unchanged
 } from './cache-rules.ts';
 
@@ -174,6 +176,18 @@ describe('otherBuild', () => {
 			'/data/a.json: content of another build'
 		);
 		expect(otherBuild('/data/b.json', { hash: 'ffffffffffffffff' }, build)).toBeUndefined();
+	});
+});
+
+// 2026-12-31: an install that got the last build's table of names downloaded every file again.
+describe('tableOfOther', () => {
+	it('names the build a table was made by when it is another', () => {
+		expect(tableOfOther({ '/a.js': 1, [TABLE_BUILD_KEY]: BUILD }, BUILD)).toBeUndefined();
+		expect(tableOfOther({ '/a.js': 1, [TABLE_BUILD_KEY]: 'v0.1.0 · def5678' }, BUILD)).toBe(
+			'v0.1.0 · def5678'
+		);
+		for (const table of [{}, null, undefined, { '/a.js': 1 }])
+			expect(tableOfOther(table, BUILD)).toBeUndefined();
 	});
 });
 

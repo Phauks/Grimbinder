@@ -57,7 +57,6 @@
 		margin: 0;
 	}
 	h2 {
-		color: var(--heading);
 		font: 600 1.35rem var(--font-heading);
 	}
 	h3 {

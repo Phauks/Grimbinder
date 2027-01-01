@@ -15,14 +15,19 @@
 		mine: SeatId;
 		/** A hand up spends this player's ghost vote. */
 		ghost?: boolean;
+		/** Seen by someone following the player: only the player raises it. */
+		readOnly?: boolean;
 		onHand: (up: boolean) => void;
 	}
 
-	let { vote, mine, ghost = false, onHand }: Props = $props();
+	let { vote, mine, ghost = false, readOnly = false, onHand }: Props = $props();
 
 	const up = $derived(vote.hands.includes(mine));
 	const off = $derived(
-		!vote.order.includes(mine) || !!vote.barred?.includes(mine) || handCounted(vote, mine)
+		readOnly ||
+			!vote.order.includes(mine) ||
+			!!vote.barred?.includes(mine) ||
+			handCounted(vote, mine)
 	);
 	/** Both names keep the button one width, so it doesn't move under the thumb. */
 	const names = $derived([

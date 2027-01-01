@@ -78,7 +78,8 @@ export const showcase = {
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.movePanels': 'Panels you can move',
-	'showcase.movePanelsLine': 'Keep chat, notes or the night list beside the board, on either side.',
+	'showcase.movePanelsLine':
+		'Keep chat, notes or a call’s videos beside the board, on either side.',
 	'showcase.paneWindow': 'Sidebar in its own window',
 	'showcase.paneWindowLine':
 		'Put the sidebar on a second screen, and give the board the whole window.',
@@ -89,6 +90,8 @@ export const showcase = {
 	'showcase.playersLine': 'All the players and devices in the room, in one list.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chat with the town, a room or one player.',
+	'showcase.savedReplies': 'Saved replies',
+	'showcase.savedRepliesLine': 'Answer a player’s private message with words you keep ready.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, and choose who can message whom.',
@@ -142,6 +145,9 @@ export const showcase = {
 	'showcase.spectatorGuesses': 'Spectator guesses',
 	'showcase.spectatorGuessesLine':
 		'People watching guess who is evil. Everyone sees the guesses at the end.',
+	'showcase.followPlayer': 'Follow a player',
+	'showcase.followPlayerLine':
+		'Someone watching sees one player’s screen and messages, if that player agrees.',
 	'showcase.replay': 'Replay',
 	'showcase.replayLine': 'Go back through a finished game on its board, step by step.',
 	'showcase.room': 'Room',
@@ -360,6 +366,8 @@ export const showcase = {
 	'showcase.friendsLine': 'Keep in touch with people you want to play with again.',
 	'showcase.useCode': 'Use a code',
 	'showcase.useCodeLine': 'Get the gift from a card or an event.',
+	'showcase.survey': 'Short surveys',
+	'showcase.surveyLine': 'Tell us how it’s going with one press.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine': 'Earn them by playing, and show them on your profile.',
 	'showcase.sharedThemes': 'Themes to share',
@@ -392,5 +400,7 @@ export const showcase = {
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine': 'Let apps, scripts and AI agents use your Workshop items and Library.',
 	'showcase.api': 'API for developers',
-	'showcase.apiLine': 'Every call your app, script or site can make, each with an example.'
+	'showcase.apiLine': 'Every call your app, script or site can make, each with an example.',
+	'showcase.extensions': 'Extensions',
+	'showcase.extensionsLine': 'Use the app with OBS Studio, Tabletop Simulator and your own apps.'
 } as const;

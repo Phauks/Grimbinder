@@ -33,6 +33,8 @@
 		/** Answers a question with these players; none where they may choose no one. */
 		onConfirm: (seats: readonly SeatId[]) => void;
 		onClose: () => void;
+		/** Seen by someone following the player: only the player answers or closes it. */
+		readOnly?: boolean;
 		points: readonly SeatPoint[];
 		board: { width: number; height: number };
 		/** Where it is on the board, in px, for the grim's reminders to keep clear of it. */
@@ -46,6 +48,7 @@
 		characterOf,
 		onConfirm,
 		onClose,
+		readOnly = false,
 		points,
 		board,
 		box = $bindable()
@@ -75,7 +78,7 @@
 	{points}
 	{board}
 	wide={info.kind === 'cards' && info.cards.some((c) => c.characters)}
-	onClose={info.kind === 'cards' ? onClose : undefined}
+	onClose={info.kind === 'cards' && !readOnly ? onClose : undefined}
 	bind:box
 >
 	{#snippet head()}
@@ -102,11 +105,11 @@
 				{/each}
 			</span>
 			<span class="answers"
-				>{#if info.orNoOne}<Button variant="quiet" onclick={() => onConfirm([])}
+				>{#if info.orNoOne}<Button variant="quiet" disabled={readOnly} onclick={() => onConfirm([])}
 						>{t('show.send.noOne')}</Button
 					>{/if}<Button
 					variant="accent"
-					disabled={picked.length < info.count}
+					disabled={readOnly || picked.length < info.count}
 					onclick={() => onConfirm(picked)}>{t('common.confirm')}</Button
 				></span
 			>

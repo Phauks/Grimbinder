@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { tick, untrack } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page as route } from '$app/state';
 	import {
 		FORUM_CHAT,
 		forumLine,
@@ -19,7 +22,7 @@
 	import AuthorLink from '#lib/features/workshop/AuthorLink.svelte';
 	import NeedsUsername from '#lib/features/workshop/NeedsUsername.svelte';
 	import PostHead from '#lib/features/workshop/PostHead.svelte';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -28,6 +31,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Menu, { type MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import PageNumbers from '#lib/ui/primitives/PageNumbers.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import WebText from '#lib/ui/primitives/WebText.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -41,12 +45,14 @@
 	import { forumRules } from './forum-rules.svelte.ts';
 	import { keepSeen } from './forum-seen.ts';
 	import { agoText, boardName, gameOf, postTitle, requestTag, writerName } from './forum-text.ts';
+	import { keepReply, keptReply, replyPlace } from './forum-words.ts';
 	import { copyRequest, downloadRequest } from './request-export.ts';
 	import RequestSentPanel from './RequestSentPanel.svelte';
 	import RequestStatusLine from './RequestStatusLine.svelte';
 
 	/**
-	 * One post with its replies, one level under each, and a reply of your own. Everyone's words
+	 * One post, the reply that settled it, then the others in pages, one level under each, and a
+	 * reply of your own. Everyone's words
 	 * have a menu: your own to edit or delete, someone else's to report or block, whoever started the post
 	 * marks the reply that settled it, and admins delete, pin and close. `kept` is a request that
 	 * isn't in the forum: only its writer, of any age, and the admins read it.
@@ -55,6 +61,7 @@
 
 	/** How much of someone's words a report starts with; the admins get all of them. */
 	const QUOTED = 500;
+	const REPLIES_A_PAGE = 50;
 
 	const mayRead = $derived(kept ? account.status === 'signed-in' : forumAccess.mayRead);
 	/** `null` once the post is known to be gone. */
@@ -69,6 +76,39 @@
 	/** What Delete or Block asks about, kept while its question closes. */
 	let choice = $state.raw<{ kind: 'remove' | 'block'; reply?: ForumReply }>({ kind: 'remove' });
 	let asking = $state(false);
+	const place = $derived(replyPlace(n, kept));
+	let writing = $state<HTMLElement>();
+	let heading = $state<HTMLElement>();
+
+	/** The answer with what was said under it, right after the post. */
+	const answer = $derived(thread?.replies.find((each) => each.settled));
+	const answers = $derived(
+		answer
+			? (thread?.replies.filter((each) => each === answer || each.under === answer.id) ?? [])
+			: []
+	);
+	const others = $derived(thread?.replies.filter((each) => !answers.includes(each)) ?? []);
+	const pages = $derived(Math.max(1, Math.ceil(others.length / REPLIES_A_PAGE)));
+	/** In the address, so Back and a reload keep it. */
+	const page = $derived(
+		Math.min(
+			pages,
+			Math.max(1, Math.trunc(Number(route.url.hash.match(/^#page=(\d+)$/)?.[1] ?? 1)))
+		)
+	);
+	const shown = $derived(others.slice((page - 1) * REPLIES_A_PAGE, page * REPLIES_A_PAGE));
+
+	async function turn(to: number) {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address
+		await goto(to > 1 ? `#page=${to}` : route.url.pathname, { reset: false });
+		heading?.scrollIntoView({ block: 'start' });
+	}
+
+	function toReply() {
+		writing?.scrollIntoView({ block: 'center' });
+		writing?.querySelector('textarea')?.focus({ preventScroll: true });
+	}
+
 	/** An admin's say about someone else's words: with a reason, and the writer is told. */
 	let sheet = $state<ReturnType<typeof ActSheet>>();
 
@@ -90,6 +130,14 @@
 		if (mayRead) void load();
 	});
 
+	// What was typed here before, for whoever is signed in now; then kept as it is typed.
+	$effect(() => {
+		void account.user?.id;
+		const before = place;
+		reply = untrack(() => keptReply(before));
+	});
+	$effect(() => keepReply(place, reply));
+
 	/** Does something to the post and shows it after; true when it worked. */
 	async function change(action: ForumAction, body: object = {}): Promise<boolean> {
 		busy = true;
@@ -107,7 +155,13 @@
 		(kept || (await forumRules.ready())) && (await change(action, body));
 
 	async function sendReply() {
-		if (await write('reply', { text: reply.trim() })) reply = '';
+		if (!(await write('reply', { text: reply.trim() }))) return;
+		reply = '';
+		await tick();
+		if (page === pages) return;
+		// To where it is.
+		await turn(pages);
+		writing?.scrollIntoView({ block: 'end' });
 	}
 
 	function ask(kind: 'remove' | 'block', about?: ForumReply) {
@@ -244,9 +298,8 @@
 					? { title: t('forum.deleteRequestTitle'), text: t('forum.deleteRequestText') }
 					: { title: t('forum.deletePostTitle'), text: t('forum.deletePostText') }
 	);
-	const canReply = $derived(
-		Boolean(thread && !thread.post.closed && !thread.post.hidden && account.user?.username) && !busy
-	);
+	const open = $derived(Boolean(thread && !thread.post.closed && !thread.post.hidden));
+	const canReply = $derived(open && Boolean(account.user?.username) && !busy);
 </script>
 
 {#snippet said(words: ForumWords, about?: ForumReply)}
@@ -304,11 +357,35 @@
 {/snippet}
 {#snippet actions()}
 	<IconButton
-		icon="share"
-		label={t('forum.share')}
-		disabled={!thread}
-		onclick={() => (sharing = true)}
+		icon="reply"
+		label={t('forum.reply')}
+		disabled={!open || thread?.post.request?.signedOut}
+		onclick={toReply}
 	/>
+	{#if !kept}<IconButton
+			icon="share"
+			label={t('forum.share')}
+			disabled={!thread}
+			onclick={() => (sharing = true)}
+		/>{/if}
+{/snippet}
+{#snippet foot()}
+	<PageNumbers
+		{page}
+		{pages}
+		size={REPLIES_A_PAGE}
+		count={others.length}
+		all={t('forum.replyCount', { count: others.length })}
+		onTurn={(to) => void turn(to)}
+	/>
+{/snippet}
+{#snippet list(those: readonly ForumReply[])}
+	{#each those as each (each.id)}
+		<li class:under={each.under && each !== answer} class:settled={each.settled}>
+			{#if each.settled}<span class="mark"><Icon name="check" />{t('forum.settled')}</span>{/if}
+			{@render said(each, each)}
+		</li>
+	{/each}
 {/snippet}
 
 <svelte:head>
@@ -319,7 +396,8 @@
 	crumbs={[{ label: t('forum.title'), href: forumList.href }]}
 	title={thread ? postTitle(thread.post) : t('forum.title')}
 	subtitle={mayRead ? subtitle : undefined}
-	actions={mayRead && !kept ? actions : undefined}
+	actions={mayRead ? actions : undefined}
+	foot={thread && pages > 1 ? foot : undefined}
 >
 	<ForumGate {kept}>
 		{#if failed}
@@ -342,19 +420,19 @@
 			/>
 			<article>{@render said(thread.words)}</article>
 			{#if thread.sent}<RequestSentPanel sent={thread.sent} />{/if}
-			<h2>{t('forum.replies')} <span class="muted">{thread.post.replies}</span></h2>
-			{#if thread.replies.length}
-				<ol data-testid="forum-replies">
-					{#each thread.replies as each (each.id)}
-						<li class:under={each.under} class:settled={each.settled}>
-							{#if each.settled}<span class="mark"><Icon name="check" />{t('forum.settled')}</span
-								>{/if}
-							{@render said(each, each)}
-						</li>
-					{/each}
-				</ol>
-			{:else}<NoneState icon="forum" text={t('none.replies')} />{/if}
-			<div class="write">
+			{#if answers.length}
+				<ol class="answer" data-testid="forum-answer">{@render list(answers)}</ol>
+			{/if}
+			{#if others.length || !answer}
+				<h2 bind:this={heading}>
+					{answer ? t('forum.otherReplies') : t('forum.replies')}
+					<span class="muted">{intl.number(answer ? others.length : thread.post.replies)}</span>
+				</h2>
+				{#if shown.length}
+					<ol data-testid="forum-replies">{@render list(shown)}</ol>
+				{:else}<NoneState icon="forum" text={t('none.replies')} />{/if}
+			{/if}
+			<div class="write" bind:this={writing}>
 				{#if thread.post.closed}
 					<p class="muted">{t('forum.closed')}</p>
 				{:else if thread.post.request?.signedOut}
@@ -390,6 +468,7 @@
 			? t('forum.editReply')
 			: t('forum.replyTo', { name: about.writer?.username ?? '' })}
 		start={kind === 'edit' ? about.text : ''}
+		place={kind === 'edit' ? undefined : replyPlace(n, kept, about.id)}
 		confirmLabel={kind === 'edit' ? undefined : t('forum.reply')}
 		{busy}
 		onSend={(text) =>
@@ -445,9 +524,12 @@
 	article .text {
 		font-size: 1.05rem;
 	}
+	.answer {
+		margin-top: var(--space-4);
+	}
 	h2 {
 		margin: var(--space-4) 0 var(--space-2);
-		color: var(--heading);
+		scroll-margin-top: var(--space-6);
 		font-size: 1.1rem;
 	}
 	ol {
@@ -467,6 +549,7 @@
 	}
 	li.settled {
 		border-color: var(--accent-edge);
+		background: var(--surface-raised);
 	}
 	.mark {
 		display: inline-flex;

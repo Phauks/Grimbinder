@@ -170,10 +170,22 @@ export function unchanged(path: string, hashes: FileHashes, previous: FileHashes
 }
 
 /**
- * The hashes file's entry naming the build it describes (vite.config.ts `buildLine`, the
- * service worker's `version`). Not a served path.
+ * The entry of each table about the build's files (hashes, sizes, chunk names) that names the
+ * build it describes (vite.config.ts `buildLine`, the service worker's `version`). Not a served
+ * path.
  */
-export const HASHES_BUILD_KEY = '/__build';
+export const TABLE_BUILD_KEY = '/__build';
+
+/**
+ * The build a table was made by, when it isn't `version`; undefined when it is, or doesn't say. A
+ * table can come from another deploy, as a page can (`otherBuild`). An older chunk names table
+ * matched no file of the new build, so none was rebuilt from its stored copy, and one small change
+ * downloaded 905 files instead of 14 (measured 2026-12-31).
+ */
+export function tableOfOther(table: unknown, version: string): string | undefined {
+	const made = (table as Record<string, unknown> | null | undefined)?.[TABLE_BUILD_KEY];
+	return typeof made === 'string' && made !== version ? made : undefined;
+}
 
 /**
  * The build a copy of the app's page was made by: app.html stamps SvelteKit's version name on

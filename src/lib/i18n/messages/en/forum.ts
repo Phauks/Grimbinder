@@ -85,6 +85,7 @@ export const forum = {
 	'forum.shareTitle': 'Share this post',
 	'forum.qr': 'QR code of this post',
 	'forum.replies': 'Replies',
+	'forum.otherReplies': 'Other replies',
 	'forum.yourReply': 'Your reply',
 	'forum.reply': 'Reply',
 	'forum.replyTo': 'Reply to {name}',

@@ -99,7 +99,8 @@
 				data-testid="setup-bluff-set"
 				data-set={set.index}
 				onclick={() => (bluffs.at = set.index)}
-				><span class="line-title"><BluffSetTitle who={set.who} name={set.name} /></span>
+				><span class="line-title like-heading"><BluffSetTitle who={set.who} name={set.name} /></span
+				>
 				{#if !set.off}<span class="pics"
 						>{#each placesOf(set) as place (place)}{@const character =
 								set.bluffs[place]}{#if character}{@render picture(character)}{:else}<span
@@ -175,8 +176,6 @@
 		gap: var(--space-2);
 		min-width: 0;
 		margin: 0;
-		color: var(--heading);
-		font-family: var(--font-heading);
 		font-weight: 700;
 	}
 	h2 {

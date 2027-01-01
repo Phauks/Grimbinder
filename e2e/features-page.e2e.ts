@@ -108,6 +108,20 @@ test('each row shows its place: a view of the game, the ended game, or a page', 
 	await expect(frame.getByText('Welcome to the forum')).toBeVisible({ timeout: DEMO_LOAD });
 });
 
+// The made-up call goes with the view that shows it: leaving Players once took the page with it.
+test('the demo game goes from Players, with its call, to a view without one', async ({ page }) => {
+	await openGrimoire(page);
+	const frame = frameOf(page);
+	await frame.getByRole('tab', { name: 'Players' }).first().tap();
+	await expect(frame.getByTestId('call-face').first()).toBeAttached({ timeout: DEMO_LOAD });
+	const transcript = frame.getByRole('tab', { name: 'Transcript' });
+	await transcript.tap();
+	await expect(transcript).toHaveAttribute('aria-selected', 'true');
+	await expect(frame.getByTestId('call-face')).toHaveCount(0);
+	await expect(frame.getByTestId('seat')).toHaveCount(8);
+	await expect(frame.getByText('Something went wrong')).toHaveCount(0);
+});
+
 // Plan M187 (Trevor, 2026-12-24, "Replay only").
 test('a finished game goes back and forward by whole nights and days', async ({ page }) => {
 	await openGrimoire(page);

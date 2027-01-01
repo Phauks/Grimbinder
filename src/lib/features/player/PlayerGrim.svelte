@@ -8,7 +8,8 @@
 	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import { finalGrimoireOf, seatProfile, type PlayerGrimTown } from './player-grim-town.ts';
 	import PlayerGrimMiddle from './PlayerGrimMiddle.svelte';
-	import { objectUrl } from './object-url.svelte.ts';
+	import TownBackdrop from './TownBackdrop.svelte';
+	import TownInfoLine from './TownInfoLine.svelte';
 	import { NightPick } from './night-pick.svelte.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -19,15 +20,13 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
-	import TalkRow from '#lib/features/voice/talks/TalkRow.svelte';
+	import SeatPeopleRows from './SeatPeopleRows.svelte';
+	import { shownSeat } from '#lib/features/room/followed-view.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
-	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
 	import BoardCorner from '#lib/features/grimoire/BoardCorner.svelte';
-	import { roomBackground } from '#lib/features/board/room-background.svelte.ts';
 	import { drawnLook } from '#lib/features/board/shared-look.ts';
-	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import { screenTheme, themeColours } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import {
 		cornerFit,
@@ -176,8 +175,8 @@
 		playerTrayPlaces(() => ({ reminders, town: townEl, seats, points, size }))
 	);
 	let held = $state<string>(); // The seat a finger is on, its reminder lines under "While held".
-	/** The seat the room gave this phone; it has a ring on the grim. */
-	const mine = $derived(player?.view?.me.seatId);
+	/** The seat the room gave this phone, or the one it follows; it has a ring on the grim. */
+	const mine = $derived(shownSeat(player?.view));
 	/** The player's own notes on each seat (Trevor, 2026-10-24), shared with the Notes tab. */
 	// Set in an effect, not a derived, so the derived below follows the notes it reads.
 	let book = $state<ReturnType<typeof seatNotes>>();
@@ -231,10 +230,12 @@
 	// The ring keeps clear of the top right's controls, as the board's of its timer row.
 	let toolsW = $state(0);
 	let toolsH = $state(0);
-	const tools = $derived(display ? undefined : { w: toolsW + 12, h: toolsH + 12 });
+	let lineH = $state(0); // Public Town's line of game info, along its foot.
+	const gap = $derived(display ? 4 : 12); // A display keeps nearer the board's own places.
+	const tools = $derived({ w: toolsW + gap, h: toolsH + gap });
 	// The player's reminders keep clear of them too (Trevor, 2026-11-10), as on the board.
 	const toolsClear = $derived(
-		tools && toolsW > 0 ? [{ x: width - tools.w / 2, y: tools.h / 2, w: tools.w, h: tools.h }] : []
+		toolsW > 0 ? [{ x: width - tools.w / 2, y: tools.h / 2, w: tools.w, h: tools.h }] : []
 	);
 	const fit = $derived(matchesShape(display));
 	const root = watchRootFont();
@@ -243,7 +244,8 @@
 	const pronouns = $derived(seats.map((seat) => !!extrasOf(seat).pronouns));
 	const told = $derived({ script, mine, own: player?.view?.stats, rootFont, pronouns });
 	const stats = $derived(townStats(seats, told));
-	const room = $derived({ board, aspect, fit, tools, tray: !display, stats: stats.room });
+	const foots = $derived({ tray: !display, under: lineH });
+	const room = $derived({ board, aspect, fit, tools, ...foots, stats: stats.room });
 	const placement = $derived(ringAboveTray({ seats, layout, ...room }, preferences.current));
 	const { chip, foot, ring, ringPoints, size, points } = $derived(placement);
 	const arrange = localArranging(() => ({
@@ -283,16 +285,14 @@
 	const firstReminders = $derived(namedCharacters(guesses, seats));
 
 	// The Storyteller's background, vignette and logo, the same on every device whatever its own
-	// settings or theme (Trevor, 2026-10-26); the script's own image only as a web link.
+	// settings or theme (Trevor, 2026-10-26).
 	/** The live room a seat's profile can add friends from (plan F2). */
 	const friendRoom = $derived(display ? undefined : town ? town.roomCode : code);
 	const look = $derived(drawnLook(parsePublicLook(table?.look)));
 	// The room's picture (Trevor, 2026-10-26), or the board's own on the Storyteller's device.
 	const pictureRoom = $derived(town ? (town.pictureRoom ?? town.roomCode) : code);
-	const pictureUrl = objectUrl(() => town?.picture);
-	const scriptImage = $derived(
-		/^https:\/\//.test(script.meta?.background ?? '') ? script.meta?.background : undefined
-	);
+	/** Public Town's own screen has the background behind all of it, as the board does (2026-12-31). */
+	const wholeScreen = $derived(display && fullScreen);
 	// The board's own colours in the town, not the player's sheet background.
 	const boardColours = $derived(screenTheme.current ? themeColours(preferences.theme) : undefined);
 	const logo = $derived(scriptLogo(script));
@@ -418,7 +418,7 @@
 	const label = (seat: PublicSeat) =>
 		seatLabel(seat, {
 			name: nameOf(seat),
-			mine: seat.seatId === mine,
+			mine: seat.seatId === player?.view?.me.seatId,
 			traveller: characterOf(seat.traveller)?.name,
 			revealed: characterOf(seat.revealed)?.name,
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
@@ -449,6 +449,7 @@
 			class:holding={!!arrange.drag}
 			style:--name-scale={boardLooks.current.nameSize}
 			style:--name-offset={boardLooks.current.nameOffset}
+			class:whole-screen={wholeScreen}
 			style:--foot-room={display ? undefined : `${foot}px`}
 			style={boardColours}
 			data-board-colours={boardColours ? '' : undefined}
@@ -456,17 +457,7 @@
 			bind:this={townEl}
 			{@attach fitAboveBar}
 		>
-			<BoardBackdrop
-				contained
-				url={pictureUrl.current ??
-					(look.image && pictureRoom
-						? roomImagePath(pictureRoom, look.image)
-						: look.script
-							? scriptImage
-							: undefined)}
-				layers={town?.layers ?? roomBackground.of(pictureRoom, look.layers)}
-				vignette={look.vignette}
-			/>
+			<TownBackdrop {look} town={table} room={pictureRoom} meta={script.meta} {wholeScreen} />
 			{#if look.logo !== undefined}
 				<BoardLogo
 					src={logo}
@@ -587,23 +578,21 @@
 			<!-- The Grim tab's controls, top right; with Full screen, in its corner. A Public
 			     Town display shows only public things. -->
 			{#if !display && !fullScreen}{@render grimTools(true)}{/if}
-			<!-- The board's corner, line for line as the Storyteller's board shows it (Trevor,
-			     2026-10-24); its name opens Game info (Trevor, 2026-10-30), nothing to share. -->
-			<BoardCorner
-				meta={script.meta}
-				storytellerName={table?.storytellerName}
-				corner={table?.corner}
-				roomCode={town ? (town.roomCode ?? roomHost().code) : code}
-				logo={logo && !logoFailed ? logo : undefined}
-				townInfo={display
-					? undefined
-					: { roomCode: friendRoom, storyteller: table?.storyteller, seats }}
-				fitRoom={fitCorner}
-				bind:titleW
-				bind:titleH
-				{width}
-				{rootFont}
-			/>
+			<!-- The board's info: on a display the board's own line along the foot (Trevor, 2026-12-31),
+			     else its corner (Trevor, 2026-10-24), whose name opens Game info (2026-10-30). -->
+			{#if display}<TownInfoLine meta={script.meta} {town} bind:height={lineH} />{:else}<BoardCorner
+					meta={script.meta}
+					storytellerName={table?.storytellerName}
+					corner={table?.corner}
+					roomCode={town ? (town.roomCode ?? roomHost().code) : code}
+					logo={logo && !logoFailed ? logo : undefined}
+					townInfo={{ roomCode: friendRoom, storyteller: table?.storyteller, seats }}
+					fitRoom={fitCorner}
+					bind:titleW
+					bind:titleH
+					{width}
+					{rootFont}
+				/>{/if}
 		</div>
 	{/snippet}
 	<!-- Full screen in the town's top right corner (Trevor, 2026-10-27: players too, "same thing
@@ -662,7 +651,7 @@
 	     it off, the same toggle as the picker below (Trevor, 2026-11-10). Then the note, a row
 	     of its own, so the two never read as one. -->
 	<!-- A players-only game: what the town knows about this seat, marked by the player (plan M55). -->
-	<TalkRow seatId={chosen?.seatId} onsent={() => (open = false)} />
+	<SeatPeopleRows {player} seat={current} {nameOf} onsent={() => (open = false)} />
 	{#if local && current}<LocalSeatRows notesKey={local} seat={current} />{/if}
 	<SeatSheetRow label={t('player.grim.guesses')} testid="seat-guesses">
 		<SeatGuessChips
@@ -747,6 +736,19 @@
 	.town[data-board-colours] {
 		background: var(--page-background);
 		color: var(--on-surface);
+	}
+	/* Public Town's own screen: the board's background behind the whole of it, not in a frame. */
+	.town.whole-screen {
+		isolation: auto;
+		border-radius: 0;
+		background: none;
+	}
+	.whole-screen[data-board-colours]::before {
+		content: '';
+		position: fixed;
+		inset: 0;
+		z-index: var(--z-backdrop);
+		background: var(--page-background);
 	}
 	.display .seat {
 		cursor: default;

@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	SIDEBAR,
 	USUAL_SIZES,
+	keepPanels,
+	VIDEOS,
 	columnWidths,
 	fitArrangement,
 	isUsual,
 	movePanel,
+	placeOf,
 	readArrangement,
 	readSizes,
 	resizeColumn,
@@ -20,7 +23,7 @@ import {
 
 type View = 'chat' | 'notes' | 'night';
 const usual = usualArrangement<View>();
-const chatLeft: Arrangement<View> = { left: [['chat']], right: [[SIDEBAR]] };
+const chatLeft: Arrangement<View> = { left: [[['chat']]], right: [[[SIDEBAR]]] };
 /** Common laptops' widths, in rem at the usual text size. */
 const [SMALL, LAPTOP, WIDE] = [1024 / 16, 1440 / 16, 1920 / 16];
 
@@ -33,35 +36,35 @@ describe('moving a panel', () => {
 		expect(movePanel(usual, 'chat', { kind: 'side', side: 'left' })).toEqual(chatLeft);
 		expect(movePanel(usual, 'chat', { kind: 'side', side: 'right' })).toEqual({
 			left: [],
-			right: [['chat'], [SIDEBAR]]
+			right: [[['chat']], [[SIDEBAR]]]
 		});
 	});
 
 	it('puts a new column inside the ones already there', () => {
 		expect(movePanel(chatLeft, 'notes', { kind: 'side', side: 'left' }).left).toEqual([
-			['chat'],
-			['notes']
+			[['chat']],
+			[['notes']]
 		]);
 	});
 
 	it('shares a column, over or under the panel in it', () => {
 		expect(movePanel(usual, 'chat', { kind: 'over', panel: SIDEBAR }).right).toEqual([
-			['chat', SIDEBAR]
+			[['chat'], [SIDEBAR]]
 		]);
 		expect(movePanel(chatLeft, 'notes', { kind: 'under', panel: 'chat' }).left).toEqual([
-			['chat', 'notes']
+			[['chat'], ['notes']]
 		]);
 	});
 
 	it('swaps two panels that share a column', () => {
 		const shared = movePanel(usual, 'chat', { kind: 'under', panel: SIDEBAR });
 		expect(movePanel(shared, 'chat', { kind: 'over', panel: SIDEBAR }).right).toEqual([
-			['chat', SIDEBAR]
+			[['chat'], [SIDEBAR]]
 		]);
 	});
 
 	it('leaves a full column as it is', () => {
-		const full: Arrangement<View> = { left: [['chat', 'notes']], right: [[SIDEBAR]] };
+		const full: Arrangement<View> = { left: [[['chat'], ['notes']]], right: [[[SIDEBAR]]] };
 		expect(movePanel(full, 'night', { kind: 'under', panel: 'chat' })).toBe(full);
 	});
 
@@ -72,9 +75,65 @@ describe('moving a panel', () => {
 
 	it('moves the sidebar itself', () => {
 		expect(movePanel(usual, SIDEBAR, { kind: 'side', side: 'left' })).toEqual({
-			left: [[SIDEBAR]],
+			left: [[[SIDEBAR]]],
 			right: []
 		});
+	});
+});
+
+describe('several panels in one place', () => {
+	const joined = movePanel(chatLeft, 'notes', { kind: 'with', panel: 'chat' });
+
+	it('are tabs in the order they came', () => {
+		expect(joined.left).toEqual([[['chat', 'notes']]]);
+		expect(placeOf(joined, 'notes')).toEqual(['chat', 'notes']);
+		expect(movePanel(joined, 'night', { kind: 'with', panel: 'notes' }).left).toEqual([
+			[['chat', 'notes', 'night']]
+		]);
+	});
+
+	it('come apart again, and the place stays while one is left', () => {
+		expect(movePanel(joined, 'chat', { kind: 'under', panel: 'notes' }).left).toEqual([
+			[['notes'], ['chat']]
+		]);
+		expect(movePanel(joined, 'chat', { kind: 'side', side: 'right' })).toEqual({
+			left: [[['notes']]],
+			right: [[['chat']], [[SIDEBAR]]]
+		});
+		expect(movePanel(joined, 'notes', { kind: 'inside' })).toEqual(chatLeft);
+	});
+
+	it('takes four, as many as fit the narrowest column', () => {
+		const usual = usualArrangement<string>();
+		const four = ['b', 'c', 'd'].reduce(
+			(all, panel) => movePanel(all, panel, { kind: 'with', panel: 'a' }),
+			movePanel(usual, 'a', { kind: 'side', side: 'left' })
+		);
+		expect(four.left).toEqual([[['a', 'b', 'c', 'd']]]);
+		expect(movePanel(four, 'e', { kind: 'with', panel: 'a' })).toBe(four);
+	});
+
+	it('never has the sidebar among them', () => {
+		expect(movePanel(joined, SIDEBAR, { kind: 'with', panel: 'chat' })).toBe(joined);
+		expect(spotsFor(usual, 'chat', WIDE).map(({ kind }) => kind)).not.toContain('with');
+		const raw = { left: [], right: [[[SIDEBAR, 'chat']]] };
+		expect(readArrangement(raw, ['chat'])).toEqual(usual);
+	});
+
+	it('offers each other place once', () => {
+		const offered = spotsFor(joined, 'night', WIDE).filter((spot) => 'panel' in spot);
+		expect(offered.map((spot) => `${spot.kind} ${spot.panel}`)).toEqual([
+			'over chat',
+			'under chat',
+			'with chat',
+			'over sidebar',
+			'under sidebar'
+		]);
+	});
+
+	it('share the sizes of their column', () => {
+		const sizes = splitColumn(USUAL_SIZES, [['chat', 'notes'], ['night']], 0.7);
+		expect(topShare([['notes'], ['night']], sizes)).toBe(0.7);
 	});
 });
 
@@ -115,12 +174,12 @@ describe('a remembered arrangement', () => {
 	it.each([
 		null,
 		'left',
-		{ left: [['chat']] },
-		{ left: [['chat']], right: [] },
-		{ left: [['chat'], ['chat']], right: [[SIDEBAR]] },
-		{ left: [['gone']], right: [[SIDEBAR]] },
-		{ left: [[]], right: [[SIDEBAR]] },
-		{ left: [], right: [[SIDEBAR, 'chat', 'notes']] }
+		{ left: [[['chat']]] },
+		{ left: [[['chat']]], right: [] },
+		{ left: [[['chat']], [['chat']]], right: [[[SIDEBAR]]] },
+		{ left: [[['gone']]], right: [[[SIDEBAR]]] },
+		{ left: [[]], right: [[[SIDEBAR]]] },
+		{ left: [], right: [[[SIDEBAR], ['chat'], ['notes']]] }
 	])('is the usual one for %j', (raw) => {
 		expect(readArrangement(raw, views)).toEqual(usual);
 	});
@@ -128,9 +187,9 @@ describe('a remembered arrangement', () => {
 
 describe('resizing', () => {
 	it('gives only a resized column a width of its own', () => {
-		const sizes = resizeColumn(USUAL_SIZES, ['chat'], 25);
+		const sizes = resizeColumn(USUAL_SIZES, [['chat']], 25);
 		expect(columnWidths(chatLeft, WIDE, sizes)).toEqual([25, undefined]);
-		expect(columnWidths(chatLeft, WIDE, resizeColumn(sizes, ['chat'], undefined))).toEqual([
+		expect(columnWidths(chatLeft, WIDE, resizeColumn(sizes, [['chat']], undefined))).toEqual([
 			undefined,
 			undefined
 		]);
@@ -151,7 +210,7 @@ describe('resizing', () => {
 	});
 
 	it('takes a wide column back before a panel has to go', () => {
-		const sizes = resizeColumn(USUAL_SIZES, ['chat'], 45);
+		const sizes = resizeColumn(USUAL_SIZES, [['chat']], 45);
 		expect(fitArrangement(chatLeft, LAPTOP, sizes)).toEqual(chatLeft);
 		const [chat] = columnWidths(chatLeft, LAPTOP, sizes);
 		expect(chat).toBeGreaterThanOrEqual(20);
@@ -159,13 +218,13 @@ describe('resizing', () => {
 	});
 
 	it('goes by the sidebar in a column it shares', () => {
-		const shared: Arrangement<View> = { left: [], right: [['chat', SIDEBAR]] };
-		const sizes = resizeColumn(USUAL_SIZES, ['chat'], 19);
+		const shared: Arrangement<View> = { left: [], right: [[['chat'], [SIDEBAR]]] };
+		const sizes = resizeColumn(USUAL_SIZES, [['chat']], 19);
 		expect(columnWidths(shared, LAPTOP, sizes)).toEqual([undefined]);
 	});
 
 	it('splits a shared column, leaving each panel a quarter at least', () => {
-		const column = ['chat', 'notes'] as const;
+		const column = [['chat'], ['notes']] as const;
 		expect(topShare(column, USUAL_SIZES)).toBe(0.5);
 		expect(topShare(column, splitColumn(USUAL_SIZES, column, 0.7))).toBe(0.7);
 		expect(topShare(column, splitColumn(USUAL_SIZES, column, 0.95))).toBe(0.75);
@@ -179,5 +238,22 @@ describe('resizing', () => {
 		};
 		expect(readSizes(kept, views)).toEqual({ widths: { chat: 25 }, shares: { chat: 0.6 } });
 		expect(readSizes(undefined, views)).toEqual(USUAL_SIZES);
+	});
+});
+
+describe('the videos', () => {
+	const left: Arrangement<View> = { left: [[[VIDEOS]]], right: [[[SIDEBAR]]] };
+
+	it('are a panel beside any views, while there are any', () => {
+		expect(movePanel(usual, VIDEOS, { kind: 'side', side: 'left' })).toEqual(left);
+		expect(readArrangement(left, ['chat'])).toEqual(left);
+		expect(keepPanels(left, ['chat', VIDEOS])).toEqual(left);
+		expect(keepPanels(left, ['chat'])).toEqual(usual);
+	});
+
+	it('go back by the board, which is no move while they are there', () => {
+		expect(movePanel(left, VIDEOS, { kind: 'inside' })).toEqual(usual);
+		expect(spotsFor(usual, VIDEOS, WIDE)).not.toContainEqual({ kind: 'inside' });
+		expect(spotsFor(left, VIDEOS, WIDE)).toContainEqual({ kind: 'inside' });
 	});
 });

@@ -13,7 +13,6 @@
 	import AlignmentDraw from '#lib/features/grimoire/seats/AlignmentDraw.svelte';
 	import { endedGames, type EndedGame } from '#lib/features/board/device-notes.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
-	import RoomPanel from '#lib/features/room/RoomPanel.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import GameBackdrop from './GameBackdrop.svelte';
@@ -45,12 +44,9 @@
 	import DayTimer from '#lib/features/day/DayTimer.svelte';
 	import BoardActionSounds from '#lib/features/sound/BoardActionSounds.svelte';
 	import SoundboardLink from '#lib/features/sound/SoundboardLink.svelte';
-	import PaneSeats from './hosting/PaneSeats.svelte';
-	import PaneSession from './hosting/PaneSession.svelte';
 	import PlayerFeedbackSection from '#lib/features/room/PlayerFeedbackSection.svelte';
 	import SpectatorGuessesSection from '#lib/features/room/SpectatorGuessesSection.svelte';
 	import SessionDialogs from './hosting/SessionDialogs.svelte';
-	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import { showableBluffSets } from '#lib/features/bluffs/bluffs.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -109,7 +105,7 @@
 	import BoardToolbar from './BoardToolbar.svelte';
 	import TownPreview from './TownPreview.svelte';
 	import DayPane from './hosting/DayPane.svelte';
-	import NightPane from '#lib/features/grimoire/hosting/NightPane.svelte';
+	import { boardViews, boardViewsSoon } from './hosting/board-views.ts';
 	import { followGame } from './hosting/pane-follow.svelte.ts';
 	import { paneTokens } from './hosting/pane-tokens.ts';
 	import RuleCharacters from './RuleCharacters.svelte';
@@ -184,6 +180,8 @@
 	}: Props = $props();
 	/** Spectators on this game's view-only link, as the room reports them; none for a viewer. */
 	const watcherCount = $derived(!watching && roomHost().code ? roomHost().grimoire.watchers : 0);
+
+	onMount(() => (watching ? undefined : boardViewsSoon()));
 
 	const game = $derived(grimoire.game);
 	/** Characters a special rule put in play from off the script, not flagged (+1). */
@@ -671,6 +669,7 @@
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
 	const atNight = $derived(phaseNow.kind === 'night');
+	const backdrop = $derived({ game, watched, night: atNight });
 	const gameId = untrack(() => game.gameId);
 	followGame(gameId, nw, () => atNight);
 	callFollowsNight(nw, () => atNight && !ended && !watching);
@@ -773,7 +772,7 @@
 			style:--strip-h={STRIP_H}
 			bind:clientHeight={sizing.stripReserve}
 		></div>
-		<GameBackdrop {game} logo={boardLogo || undefined} {watched} onlook={lookNow.share} />
+		<GameBackdrop {...backdrop} logo={boardLogo || undefined} onlook={lookNow.share} />
 		{#if toolbar}<BoardToolbar
 				{grimoire}
 				night={atNight}
@@ -946,30 +945,30 @@
 {/if}
 
 {#snippet seatsView()}
-	<PaneSeats {grimoire} {seatArr} {onAddSeat} />
+	{#if boardViews.seats.current}<boardViews.seats.current {grimoire} {seatArr} {onAddSeat} />{/if}
 {/snippet}
 {#snippet playerFeedback()}<PlayerFeedbackSection
 		game={grimoire.open}
 		ended
 	/><SpectatorGuessesSection game={grimoire.open} />{/snippet}
 {#snippet sessionView()}
-	<PaneSession
-		{watching}
-		gameInfo={infoHidden}
-		ended={!!ended}
-		onGameInfo={() => (modeMenuOpen = true)}
-		onAddRule={() => rules?.add()}
-		onCharacterSelection={startedAt === undefined && !setUp && !ended
-			? () => goto(resolve('/game/[gameId]/setup', { gameId: game.gameId }))
-			: undefined}
-		onLatePlayer={startedAt === undefined && setUp && game.pastDays.length === 0 && !ended
-			? () => latePlayer?.start()
-			: undefined}
-		onReopen={() => (reopenOpen = true)}
-		newGame={newGameSheet}
-		onEnd={() => (endOpen = true)}
-		feedback={ended && !watching ? playerFeedback : undefined}
-	/>
+	{#if boardViews.session.current}<boardViews.session.current
+			{watching}
+			gameInfo={infoHidden}
+			ended={!!ended}
+			onGameInfo={() => (modeMenuOpen = true)}
+			onAddRule={() => rules?.add()}
+			onCharacterSelection={startedAt === undefined && !setUp && !ended
+				? () => goto(resolve('/game/[gameId]/setup', { gameId: game.gameId }))
+				: undefined}
+			onLatePlayer={startedAt === undefined && setUp && game.pastDays.length === 0 && !ended
+				? () => latePlayer?.start()
+				: undefined}
+			onReopen={() => (reopenOpen = true)}
+			newGame={newGameSheet}
+			onEnd={() => (endOpen = true)}
+			feedback={ended && !watching ? playerFeedback : undefined}
+		/>{/if}
 {/snippet}
 {#if !watching}<NewGameSheet
 		bind:this={newGameSheet}
@@ -1083,7 +1082,7 @@
 
 <!-- Over the board, so the Storyteller never leaves the game (Trevor, 2026-10-17). -->
 <Dialog bind:open={phonesOpen} title={t('room.title')} size="full" shownToPlayers>
-	<RoomPanel game={grimoire.open} />
+	{#if boardViews.room.current}<boardViews.room.current game={grimoire.open} />{/if}
 </Dialog>
 
 <SavantAsk bind:this={savant} {grimoire} />
@@ -1095,7 +1094,9 @@
 />
 <AlignmentDraw bind:open={drawOpen} {grimoire} seatId={drawFor} />
 
-<BluffsSheet
+<LazyDialog
+	load={() => import('#lib/features/bluffs/BluffsSheet.svelte')}
+	soon
 	bind:open={bluffsOpen}
 	{game}
 	{characters}
@@ -1116,24 +1117,24 @@
 {/snippet}
 
 {#snippet nightPane()}
-	<NightPane
-		{grimoire}
-		walk={nw}
-		{flow}
-		ended={!!ended}
-		setup={phaseNow.kind === 'setup'}
-		onDrag={tokens.drag}
-		onInfoTokens={(token, filled, send) => {
-			// A card the step's text names opens over the step, which stays as it is.
-			if (token && infoSheet)
-				return void infoSheet.ready().then((sheet) => sheet.openWith(token, filled, send));
-			infoReturn = undefined;
-			infoOpen = true;
-		}}
-		onChooseBluffs={() => (bluffsOpen = true)}
-		onShowGrimoire={() => (showingGrim = true)}
-		{onDraw}
-	/>
+	{#if boardViews.night.current}<boardViews.night.current
+			{grimoire}
+			walk={nw}
+			{flow}
+			ended={!!ended}
+			setup={phaseNow.kind === 'setup'}
+			onDrag={tokens.drag}
+			onInfoTokens={(token, filled, send) => {
+				// A card the step's text names opens over the step, which stays as it is.
+				if (token && infoSheet)
+					return void infoSheet.ready().then((sheet) => sheet.openWith(token, filled, send));
+				infoReturn = undefined;
+				infoOpen = true;
+			}}
+			onChooseBluffs={() => (bluffsOpen = true)}
+			onShowGrimoire={() => (showingGrim = true)}
+			{onDraw}
+		/>{/if}
 {/snippet}
 
 <!-- The day timer, the toolbar's last button (Trevor, 2026-11-18: "i like it in the very top"),
@@ -1166,8 +1167,7 @@
 	</span>
 {/snippet}
 
-<!-- The board's own background on the cover (Trevor, 2026-11-16). -->
-{#snippet coverBackdrop()}<GameBackdrop {game} logo={coverDetails.logo} {watched} cover />{/snippet}
+{#snippet coverBackdrop()}<GameBackdrop {...backdrop} logo={coverDetails.logo} cover />{/snippet}
 
 {#snippet coverActions()}<GrimCoverActions view={playerView} />{/snippet}
 

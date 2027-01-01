@@ -47,7 +47,6 @@ export const voice = {
 	'voice.servers.newApp': 'Host is now part of {app}',
 	'voice.servers.add': 'Add your computer',
 	'voice.servers.addWhat': 'Free app for computers',
-	'voice.servers.hideWhat': 'From whoever’s computer it is',
 	// What this device can do for a call (Trevor, 2026-12-27, picked as pictured).
 	'voice.quality.title': 'Video quality',
 	'voice.quality.open': 'Video quality: up to {size}',
@@ -81,7 +80,6 @@ export const voice = {
 	'voice.quality.tooLittle': 'Too little:',
 	'voice.quality.test': 'Test',
 	'voice.quality.again': 'Test again',
-	'voice.servers.seen': 'Hidden from now on. They may have seen it already.',
 	'voice.servers.moveTitle': 'Move the call to {name}’s computer?',
 	'voice.servers.moveWhat':
 		'{name}’s computer can’t hear the call, but {name} could work out who talks in private.',
@@ -100,15 +98,13 @@ export const voice = {
 	// What each person is asked before their device connects to someone's own computer.
 	'voice.host.title': 'This call runs on the {Host}’s computer',
 	'voice.host.what':
-		'The {Host} can see your internet address, which shows roughly where you are. You can hide it below.',
+		'The {Host} can see your internet address, which shows roughly where you are. Nobody else in the call can.',
 	'voice.host.theirTitle': 'This call runs on {name}’s computer',
 	'voice.host.theirWhat':
 		'{name} can see your internet address, which shows roughly where you are. Nobody else in the call can.',
 	'voice.host.theirTalks':
 		'They can’t hear or see the call, but could work out who talks in private.',
-	'voice.host.hide': 'Hide my internet address',
-	'voice.host.hideHint': 'Can add a short delay.',
-	'voice.host.cantHide': 'This isn’t available right now.',
+	'voice.host.without': 'You can play without the call.',
 	'voice.call.title': 'Call',
 	'voice.call.voice': 'Voice',
 	'voice.call.video': 'Video',
@@ -418,6 +414,13 @@ export const voice = {
 	'voice.chat.private': 'Private',
 	// A slow game's room keeps its chat for weeks, and says so where it is written (plan M198).
 	'voice.chat.privateKept': 'Kept until a week after the game. Only you and {name} can read it.',
+	// Someone follows one of the two, or whose chat it is (plan M235).
+	'voice.chat.privateFollowed': 'Private, but a spectator reads it too',
+	'voice.chat.follows': '{follower} follows {name}, and reads this chat too',
+	'voice.chat.follows.you': '{follower} follows you, and reads this chat too',
+	'voice.chat.unfollows': '{follower} stopped following {name}',
+	'voice.chat.unfollows.you': '{follower} stopped following you',
+	'voice.chat.followedOnly': 'Only {name} can write here',
 	'voice.chat.townKept': 'Everyone in Town. Kept until a week after the game.',
 	'voice.chat.off.title': 'Turn off chat?',
 	'voice.chat.off.text':
@@ -469,6 +472,17 @@ export const voice = {
 	'voice.chat.history': 'Edit history',
 	'voice.chat.historyNow': '{time}, now',
 	'voice.chat.historySent': '{time}, sent',
+	// The Storyteller's saved replies (plan M233), and the five they start with.
+	'voice.chat.saved': 'Saved replies',
+	'voice.chat.saved.edit': 'Edit saved replies',
+	'voice.chat.saved.one': 'Reply {number}',
+	'voice.chat.saved.remove': 'Delete reply {number}',
+	'voice.chat.saved.add': 'Add a reply',
+	'voice.chat.saved.who': 'Who do you choose tonight?',
+	'voice.chat.saved.nothing': 'Nothing for you tonight.',
+	'voice.chat.saved.yes': 'Yes',
+	'voice.chat.saved.no': 'No',
+	'voice.chat.saved.night': 'Good night',
 	'voice.chat.attach': 'Send something else',
 	'voice.chat.card.script': 'Script',
 	'voice.chat.card.invite': 'Game invite',

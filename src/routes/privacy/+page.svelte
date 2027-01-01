@@ -41,7 +41,8 @@
 			(below). If you turn on Caption my voice, the devices of people who hear you can write what you
 			say as text, and neither the sound nor the text goes to our server for it (below). If you turn on
 			Record my voice or Record my camera in a game, what is recorded of you is kept for 30 days (below).
-			The app also counts games and errors without saying who or which device they came from (below).
+			The app also counts games, errors and how often a survey was shown, without saying who or which
+			device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -82,8 +83,8 @@
 				and how you last viewed the <a href={resolve('/character-analyzer')}>Character Analyzer</a> page;
 				your Library tags and folders; a script you are building; the characters you make and one you
 				are building; your custom info tokens; the player names you have used; feedback you started and
-				haven't sent, with any contact you typed; the last 300 forum posts you opened and how many replies
-				each had; and setup in progress (localStorage).
+				haven't sent, with any contact you typed; forum posts and replies you started and haven't sent;
+				the last 300 forum posts you opened and how many replies each had; and setup in progress (localStorage).
 			</li>
 			<li>
 				A log of up to 20 recent problems the app ran into: the error, where in the app and on which
@@ -105,8 +106,8 @@
 				needed to move between our app and your browser (localStorage).
 			</li>
 			<li>
-				The last room where you agreed to a call on someone's computer, whose it was, and whether
-				you hid your address (localStorage).
+				The last room where you agreed to a call on someone's computer, and whose it was
+				(localStorage).
 			</li>
 			<li>
 				If you offered your computer for a call, the room and a key for the program there
@@ -120,17 +121,23 @@
 				For a game recap you shared, or a game result your room shared, its link and the key to
 				delete it (localStorage).
 			</li>
+			<li>
+				For our short surveys: which ones you saw and what you answered, when you last opened the
+				app, and when you last did each of nine things and how often, such as finishing a game,
+				leaving one early or publishing an item. Your device uses it to work out which survey to
+				show (localStorage).
+			</li>
 			<li>Copies of script lists you have browsed.</li>
 			<li>A copy of the app itself, so it works offline, plus images from homebrew scripts.</li>
 		</ul>
 		<p>
 			None of this is sent to us, apart from the counts of games and errors (below), a script you
 			share, a game recap you share, a live room's public table (and the grimoire, while its
-			view-only link is on), a report you send, and your scripts, characters, games, history, notes
-			and Profile if you sign in (below). When the app opens it asks your browser to keep this data
-			rather than clear it to free up space; Settings, Data shows the answer. Clearing this site's
-			data in your browser deletes it all. Settings, Data lets you clear parts of it, and Reset
-			settings resets your settings.
+			view-only link is on), a report you send, what you answer in a survey (below), and your
+			scripts, characters, games, history, notes and Profile if you sign in (below). When the app
+			opens it asks your browser to keep this data rather than clear it to free up space; Settings,
+			Data shows the answer. Clearing this site's data in your browser deletes it all. Settings,
+			Data lets you clear parts of it, and Reset settings resets your settings.
 		</p>
 	</PageSection>
 	<PageSection title="Shared scripts">
@@ -342,15 +349,14 @@
 		</p>
 		<p>
 			That computer does see your IP address, which shows roughly where you are, and you can see its
-			address. If you choose Hide my internet address, your call goes through Cloudflare's relay
-			(TURN), and the computer sees only the relay's address. That is off unless you turn it on,
-			also in public games, where you may not know the others. You can change it at any time, but an
-			address that computer has already seen can't be taken back. We can't control what someone
-			else's computer does with it. The program is also told the join code and the game's name, to
-			show in its window, and on the computer of whoever runs the room, the names of the people in
-			the call. It has to know whose voice and camera go to whom, so its owner could work out who is
-			in a private talk and who said yes to a stream, but not what is said. It records and stores
-			nothing. When it stops, the call goes back to Cloudflare.
+			address, also in public games, where you may not know the others. An address it has already
+			seen can't be taken back. We can't control what someone else's computer does with it. When the
+			call goes through Cloudflare, nobody else in it sees your address. The program is also told
+			the join code and the game's name, to show in its window, and on the computer of whoever runs
+			the room, the names of the people in the call. It has to know whose voice and camera go to
+			whom, so its owner could work out who is in a private talk and who said yes to a stream, but
+			not what is said. It records and stores nothing. When it stops, the call goes back to
+			Cloudflare.
 		</p>
 		<p>
 			If you offer your computer, everyone in the room sees your name and how many people it can
@@ -358,17 +364,29 @@
 			when you take it back or leave.
 		</p>
 		<p>
-			Room chat goes through the room to the same people who would hear you speak at that moment.
-			Our server passes each message on. Of these it keeps only the last 200 written to everyone in
-			Town, with who wrote each, when, its reactions and who it was for, so people who lose their
-			connection or close the app get the ones they missed. They are deleted when the game ends or a
-			new one starts, when the Storyteller turns Chat off or closes the room, and after a day with
-			nobody in it, and leave Cloudflare's own history of our storage within 30 days. Except in a
-			slow game (below), our server keeps no other room chat, and your device keeps the messages
-			only while you stay where they were said, and forgets them when you move to another room, join
-			or leave the Storyteller's call, or close the app. While you write, the people who would get
-			your message see that you are typing, not what. We don't keep that. The same goes for a quick
-			emoji you send in a call: it shows for a few seconds and we don't keep it.
+			Room chat goes through the room to the same people who would hear you speak at that moment,
+			and, in Town, to a spectator who follows one of them (below). Our server passes each message
+			on. Of these it keeps only the last 200 written to everyone in Town, with who wrote each,
+			when, its reactions and who it was for, so people who lose their connection or close the app
+			get the ones they missed. They are deleted when the game ends or a new one starts, when the
+			Storyteller turns Chat off or closes the room, and after a day with nobody in it, and leave
+			Cloudflare's own history of our storage within 30 days. Except in a slow game (below), our
+			server keeps no other room chat, and your device keeps the messages only while you stay where
+			they were said, and forgets them when you move to another room, join or leave the
+			Storyteller's call, or close the app. While you write, the people who would get your message
+			see that you are typing, not what. We don't keep that. The same goes for a quick emoji you
+			send in a call: it shows for a few seconds and we don't keep it.
+		</p>
+		<p>
+			If the Storyteller allows it, a player can let spectators follow them for one game. A follower
+			is sent what that player's device is: their character, what the Storyteller shows them, their
+			votes, and the messages they send and get, private ones too, from when the follow starts. So
+			if you write to a followed player, the follower reads it. An eye by the player's name, and a
+			line where you write, tell you before you send. Followers can't write as the player, and don't
+			get their notes or guesses, or hear their private talks, or read what is typed in one, in a
+			place away from Town or in the Storyteller's call. The player can stop it at any time, but
+			what was already read can't be taken back. The room keeps who said yes and who follows whom,
+			with the time, until the next game or until the room is deleted.
 		</p>
 		<ul>
 			<li>
@@ -674,6 +692,46 @@
 				Only the site's admins see the numbers. Which error it was and which version of the app it
 				happened in is deleted after 90 days. How many games were started, devices joined, errors
 				met and sign-in codes refused each day is kept for good, with nothing about who.
+			</li>
+		</ul>
+	</PageSection>
+	<PageSection title="Surveys">
+		<p>
+			Now and then the app may ask you a short question about itself, never during a game. Your
+			device works out whether a survey is for you, and doesn't tell us what you did.
+		</p>
+		<ul>
+			<li>
+				Each answer is sent as you choose it, even if you don't finish. We keep your answers, the
+				day, whether you finished, whether you got its gift, whether you used a computer, tablet or
+				phone, and the app's version.
+			</li>
+			<li>
+				Your account isn't kept with your answers unless you turn on "You can write back to me".
+				Then admins see your username with all your answers to that survey.
+			</li>
+			<li>Please don't write names or anything private in your answers.</li>
+			<li>
+				If a survey has a gift, you sign in to get it. We keep that your account got it, the day and
+				what it was, apart from your answers. A scrambled form of your email address and account
+				stays until the survey is deleted, so each person gets one gift.
+			</li>
+			<li>Only the site's admins see the answers. They can download them without usernames.</li>
+			<li>
+				Answers, and which account got a gift, are deleted after a year. Deleting your account
+				deletes its gift records and the answers that have your username.
+			</li>
+			<li>
+				We count how often each survey was shown, with nothing about who. You can turn that off with
+				the other counts in Settings, Data.
+			</li>
+			<li>
+				We use your IP address only to limit how many answers it can send each minute, and don't
+				store it with them.
+			</li>
+			<li>
+				You can turn surveys off in Settings, Data. Your device then stops noting what you do for
+				them.
 			</li>
 		</ul>
 	</PageSection>

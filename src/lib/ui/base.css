@@ -69,34 +69,13 @@ body::before,
 	inset: calc(-1 * env(safe-area-inset-top)) calc(-1 * env(safe-area-inset-right))
 		calc(-1 * env(safe-area-inset-bottom)) calc(-1 * env(safe-area-inset-left));
 	z-index: var(--z-backdrop);
-	background: var(--page-background);
+	background: var(--backdrop-edges), var(--page-background);
 	pointer-events: none;
 }
 /* A screen laid over the whole page (the waiting room over a game) has the same backdrop, with
    the page's colour under it so nothing beneath shows through. */
 .page-cover {
 	background: var(--surface);
-}
-/* No header or footer on any screen (2026-10-22/23): the backdrop fades to the theme's --surface at
-   the top and bottom edges. A phone's status and navigation bars take that flat colour (the
-   theme-color meta, apply.ts) and can't show a gradient, so they now run into the screen
-   instead of standing apart from it (Trevor, 2026-10-19, on a Pixel). */
-body::before,
-.page-cover::before {
-	/* Solid over the bars themselves (the layer starts one inset above the screen), then fading. */
-	--edge-top: calc(2 * env(safe-area-inset-top));
-	--edge-bottom: calc(2 * env(safe-area-inset-bottom));
-	background:
-		linear-gradient(
-			var(--surface) var(--edge-top),
-			transparent calc(var(--edge-top) + 4 * var(--u))
-		),
-		linear-gradient(
-			to top,
-			var(--surface) var(--edge-bottom),
-			transparent calc(var(--edge-bottom) + 4 * var(--u))
-		),
-		var(--page-background);
 }
 
 /* A bar pinned to the screen's bottom edge (the setup steps' Back and Next bar, SetupNav):
@@ -123,14 +102,28 @@ body:has(.pinned-bottom[data-captions]) {
 	);
 }
 
+/* `.like-heading`: a field's label that stands as a heading, as the room code's does. */
 h1,
 h2,
-h3 {
+h3,
+.like-heading {
 	font-family: var(--font-heading);
 	font-weight: var(--font-heading-weight);
 	color: var(--heading);
+}
+h1,
+h2,
+h3 {
 	letter-spacing: 0.01em;
 	line-height: calc(1.2 * var(--line-spacing));
+}
+/* `quietHeadings`: any colour of a heading's own still wins, and a surface with colours of its own
+   (the ledger, a theme's preview) keeps its headings' colour. What stands as a heading without
+   being one (a setting's name) has the same rule beside its own. */
+:where(:root[data-quiet-headings]) h2:where(:not([data-board-colours] *)),
+:where(:root[data-quiet-headings]) h3:where(:not([data-board-colours] *)),
+:where(:root[data-quiet-headings]) .like-heading:where(:not([data-board-colours] *)) {
+	color: var(--on-surface);
 }
 
 /* A page's title and its sections' (Page, PageSection): in sign capitals (`resolveTitleFont`), or

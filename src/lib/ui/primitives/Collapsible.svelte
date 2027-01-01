@@ -32,90 +32,13 @@
 		groupOpen[group] = open ? key : now === key ? undefined : now;
 		writeStoredText(GROUP_PREFIX + group, groupOpen[group]);
 	}
-
-	/*
-	 * A pinned header is only filled while it is stuck, with rows passing under it. At rest it
-	 * shows whatever box it sits in, so a section in a card, panel or banner never shows the
-	 * page's backdrop as a band behind its title (Trevor, 2026-11-06). One listener for every
-	 * pinned header; it is stuck when it has moved down from the top of its own section.
-	 */
-	// Not reactive state: only the scroll listener reads it.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const pinnedHeads = new Set<HTMLElement>();
-	let frame = 0;
-
-	function markStuck(head: HTMLElement): void {
-		const section = head.parentElement;
-		if (!section) return;
-		// Where it sits unstuck: under its section's top line and padding, plus its own margin.
-		const box = getComputedStyle(section);
-		const rest =
-			section.clientTop +
-			(parseFloat(box.paddingTop) || 0) +
-			(parseFloat(getComputedStyle(head).marginTop) || 0);
-		const top = head.getBoundingClientRect().top;
-		const stuck = top - section.getBoundingClientRect().top - rest > 0.5;
-		head.toggleAttribute('data-stuck', stuck);
-		// Stuck a scroll box's top padding below its edge, rows passed by in that strip above it
-		// (Trevor, 2026-11-18: "i can see behind the collapsible menus"). The fill reaches up over
-		// the strip; no further, so it never covers a bar or a parent's header pinned above it.
-		const scroller = stuck ? scrollBoxOf(head) : undefined;
-		const gap = scroller ? top - scroller.getBoundingClientRect().top - scroller.clientTop : 0;
-		const padding = scroller ? parseFloat(getComputedStyle(scroller).paddingTop) || 0 : 0;
-		if (gap > 0.5 && gap <= padding + 0.5) head.style.setProperty('--pin-reach', `${gap}px`);
-		else head.style.removeProperty('--pin-reach');
-	}
-
-	/** The nearest box above `element` that scrolls up and down itself; none for the page. */
-	function scrollBoxOf(element: HTMLElement): HTMLElement | undefined {
-		for (let node = element.parentElement; node; node = node.parentElement) {
-			// By the element's own document: a game's pane can be in another window (PaneWindow).
-			if (node === node.ownerDocument.body || node === node.ownerDocument.documentElement)
-				return undefined;
-			const { overflowY } = getComputedStyle(node);
-			if (overflowY === 'auto' || overflowY === 'scroll') return node;
-		}
-		return undefined;
-	}
-
-	function markAll(): void {
-		frame = 0;
-		for (const head of pinnedHeads) markStuck(head);
-	}
-
-	function schedule(): void {
-		if (!frame) frame = requestAnimationFrame(markAll);
-	}
-
-	function watchPinned(head: HTMLElement): () => void {
-		// Its own document's: a game's pane can be in another window (PaneWindow). Added again for
-		// each header there, which a browser takes as one.
-		const page = head.ownerDocument;
-		// Capture: a dialog's or sheet's own scroll box scrolls without the page.
-		page.addEventListener('scroll', schedule, { capture: true, passive: true });
-		page.defaultView?.addEventListener('resize', schedule, { passive: true });
-		pinnedHeads.add(head);
-		markStuck(head);
-		// Opening, closing or rows changing above it moves it without a scroll.
-		const resized = new ResizeObserver(schedule);
-		if (head.parentElement) resized.observe(head.parentElement);
-		return () => {
-			resized.disconnect();
-			pinnedHeads.delete(head);
-			head.removeAttribute('data-stuck');
-			head.style.removeProperty('--pin-reach');
-			if (![...pinnedHeads].some((other) => other.ownerDocument === page)) {
-				page.removeEventListener('scroll', schedule, { capture: true });
-				page.defaultView?.removeEventListener('resize', schedule);
-			}
-		};
-	}
 </script>
 
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from './CountBadge.svelte';
+	import { watchPinned } from '#lib/ui/watch-pinned.ts';
 	import { useLook } from '#lib/ui/themes/look.ts';
 	import type { TypeTone } from '#lib/core/data/character-type.ts';
 
@@ -345,7 +268,7 @@
 		z-index: var(--z-pinned);
 	}
 	/* Filled only while stuck, so at rest it is the box it sits in (no band behind it). */
-	/* data-stuck is set by watchPinned above, so Svelte cannot see it in the markup. */
+	/* data-stuck is set by watchPinned, so Svelte cannot see it in the markup. */
 	.collapsible[data-pinned] > .head:global([data-stuck]) {
 		background: var(--pin-background, var(--surface));
 		background-attachment: fixed;
@@ -390,6 +313,9 @@
 		text-align: start;
 		cursor: pointer;
 		touch-action: manipulation;
+	}
+	:global(:where(:root[data-quiet-headings])) .toggle:where(:not(:global([data-board-colours] *))) {
+		color: var(--collapsible-heading, var(--on-surface));
 	}
 	.label.sign-title {
 		font-size: var(--section-sign-size);

@@ -1,0 +1,298 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import type {
+	StreamClientMessage,
+	StreamGame,
+	StreamStatus
+} from '#lib/core/stream/stream-protocol.ts';
+import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+import { ChatReader } from './chat-reader.ts';
+import StreamedOnTwitch from './StreamedOnTwitch.svelte';
+import { prediction } from './prediction.ts';
+import TwitchChoicesList from './TwitchChoices.svelte';
+import { twitch, type TwitchChoices } from './twitch-account.svelte.ts';
+
+const LEFT = 'grim-games:twitch-sign-in:v1';
+const KEPT = 'grim-games:twitch:v1';
+
+/** Twitch as its documents describe it: what the app asked of it, and what it answers. */
+class FakeTwitch {
+	asked: { path: string; body: Record<string, unknown> }[] = [];
+	/** What the channel is to Twitch: '' for one that isn't an affiliate. */
+	channel = 'affiliate';
+	/** Keys it no longer takes. */
+	stale = new Set<string>();
+	refuses = false;
+	scopes = [
+		'user:read:chat',
+		'user:write:chat',
+		'channel:manage:predictions',
+		'channel:manage:broadcast'
+	];
+
+	fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+		const url = new URL(String(input));
+		const path = url.pathname.replace(/^\/(oauth2|helix)\//, '');
+		const raw = init?.body;
+		const body =
+			raw instanceof URLSearchParams
+				? Object.fromEntries(raw)
+				: raw
+					? (JSON.parse(String(raw)) as Record<string, unknown>)
+					: {};
+		this.asked.push({ path, body });
+		const key = new Headers(init?.headers).get('Authorization')?.split(' ')[1];
+		if (key && this.stale.has(key)) return new Response('{}', { status: 401 });
+		if (path === 'validate')
+			return Response.json({ user_id: '42', login: 'morgan_tells', scopes: this.scopes });
+		if (path === 'token')
+			return this.refuses
+				? new Response('{}', { status: 400 })
+				: Response.json({ access_token: 'new-key', refresh_token: 'new-refresh' });
+		if (path === 'users') return Response.json({ data: [{ broadcaster_type: this.channel }] });
+		if (path === 'predictions' && init?.method === 'POST') {
+			const asked = body.outcomes as { title: string }[];
+			const outcomes = asked.map(({ title }) => ({ id: `${title} wins` }));
+			return Response.json({ data: [{ id: 'p1', outcomes }] });
+		}
+		return Response.json({}, { status: path.startsWith('eventsub') ? 202 : 200 });
+	};
+	bodies = (path: string) => this.asked.filter((a) => a.path === path).map((a) => a.body);
+}
+
+/** The chat's connection, driven by the test. */
+class FakeSocket extends EventTarget {
+	static all: FakeSocket[] = [];
+	closed = false;
+	readonly url: string;
+	constructor(url: string) {
+		super();
+		this.url = url;
+		FakeSocket.all.push(this);
+	}
+	close() {
+		if (this.closed) return;
+		this.closed = true;
+		this.dispatchEvent(new Event('close'));
+	}
+	say(type: string, payload: unknown = {}) {
+		const data = JSON.stringify({ metadata: { message_type: type }, payload });
+		this.dispatchEvent(new MessageEvent('message', { data }));
+	}
+	welcome = (id = 's1') =>
+		this.say('session_welcome', { session: { id, keepalive_timeout_seconds: 10 } });
+	chat = (viewer: string, text: string) =>
+		this.say('notification', { event: { chatter_user_id: viewer, message: { text } } });
+}
+
+let there: FakeTwitch;
+beforeEach(() => {
+	there = new FakeTwitch();
+	FakeSocket.all = [];
+	vi.stubGlobal('fetch', there.fetch);
+	vi.stubGlobal('WebSocket', FakeSocket);
+});
+afterEach(async () => {
+	await twitch.disconnect();
+	vi.unstubAllGlobals();
+	vi.useRealTimers();
+});
+
+/** Back from Twitch's page, with what was asked for. */
+async function connected(choices: Partial<TwitchChoices> = { guesses: true }) {
+	localStorage.setItem(LEFT, JSON.stringify({ verifier: 'v', state: 'mine', choices }));
+	expect(await twitch.finish(new URLSearchParams('code=c&state=mine'))).toBe(true);
+}
+
+describe('connecting', () => {
+	it('keeps the account on this device, and Disconnect forgets it here and there', async () => {
+		await connected();
+		expect(twitch.login).toBe('morgan_tells');
+		expect(there.bodies('token')[0]).toMatchObject({ code: 'c', code_verifier: 'v' });
+		expect(localStorage.getItem(LEFT)).toBeNull();
+		await twitch.disconnect();
+		expect(twitch.login).toBeUndefined();
+		expect(localStorage.getItem(KEPT)).toBeNull();
+		expect(there.bodies('revoke')).toMatchObject([{ token: 'new-key' }]);
+	});
+
+	it('takes no answer it didn’t ask for, nor one that was refused', async () => {
+		expect(await twitch.finish(new URLSearchParams('code=c&state=mine'))).toBe(false);
+		localStorage.setItem(LEFT, JSON.stringify({ verifier: 'v', state: 'mine', choices: {} }));
+		expect(await twitch.finish(new URLSearchParams('code=c&state=other'))).toBe(false);
+		localStorage.setItem(LEFT, JSON.stringify({ verifier: 'v', state: 'mine', choices: {} }));
+		expect(await twitch.finish(new URLSearchParams('error=access_denied&state=mine'))).toBe(false);
+		expect(there.asked).toEqual([]);
+	});
+
+	it('gets a new key when the old one runs out, and lets go when Twitch gives none', async () => {
+		await connected();
+		there.stale.add('new-key');
+		// The new key is the same one here, so Twitch refuses it again: asked once, not for ever.
+		expect((await twitch.ask('POST', 'chat/messages', () => ({})))?.status).toBe(401);
+		expect(there.bodies('token')).toHaveLength(2);
+		there.refuses = true;
+		expect(await twitch.ask('POST', 'chat/messages', () => ({}))).toBeUndefined();
+		expect(twitch.login).toBeUndefined();
+	});
+});
+
+describe('reading the chat', () => {
+	it('asks for the streamer’s own chat, moves when told to, and connects again', async () => {
+		await connected();
+		vi.useFakeTimers();
+		const heard: string[] = [];
+		const reader = new ChatReader((viewer, text) => heard.push(`${viewer}: ${text}`));
+		const [first] = FakeSocket.all;
+		first.welcome();
+		await vi.waitFor(() => expect(there.bodies('eventsub/subscriptions')).toHaveLength(1));
+		expect(there.bodies('eventsub/subscriptions')[0]).toMatchObject({
+			type: 'channel.chat.message',
+			condition: { broadcaster_user_id: '42', user_id: '42' },
+			transport: { method: 'websocket', session_id: 's1' }
+		});
+		first.chat('v1', '!evil Dev');
+		expect(heard).toEqual(['v1: !evil Dev']);
+
+		for (const elsewhere of ['wss://moved.example/ws', 'wss://eventsub.wss.twitch.tv/other'])
+			first.say('session_reconnect', { session: { reconnect_url: elsewhere } });
+		expect(FakeSocket.all).toHaveLength(1);
+		const moved = 'wss://eventsub.wss.twitch.tv/ws?challenge=a1&id=b2';
+		first.say('session_reconnect', { session: { reconnect_url: moved } });
+		expect(FakeSocket.all[1].url).toBe(moved);
+		expect(first.closed).toBe(false);
+		FakeSocket.all[1].welcome('s1');
+		expect(first.closed).toBe(true);
+		expect(there.bodies('eventsub/subscriptions')).toHaveLength(1);
+
+		// Nothing heard for longer than Twitch promises: a new connection asks again.
+		await vi.advanceTimersByTimeAsync(17_000);
+		expect(FakeSocket.all).toHaveLength(3);
+		reader.stop();
+		await vi.advanceTimersByTimeAsync(120_000);
+		expect(FakeSocket.all).toHaveLength(3);
+	});
+});
+
+describe('chat on a streamed game', () => {
+	function streaming() {
+		const sent: StreamClientMessage[] = [];
+		const call = $state({
+			you: 'me',
+			code: '482913',
+			stream: {
+				type: 'stream-status',
+				on: true,
+				me: { voice: false, camera: false },
+				live: { by: 'me', name: 'Morgan', at: 1, layout: 'table' }
+			} as Partial<StreamStatus>,
+			streamGame: {
+				type: 'stream-game',
+				now: { kind: 'night', number: 1 },
+				seats: ['Dev', undefined, 'Fay', 'Gus', 'Hal'].map((name, i) => ({
+					seatId: 'abcde'[i],
+					number: i + 1,
+					dead: false,
+					...(name && { name })
+				}))
+			} as StreamGame,
+			streamOwn: (message: StreamClientMessage) => sent.push(message)
+		});
+		render(StreamedOnTwitch, { call: call as unknown as VoiceCall });
+		return { sent, call };
+	}
+
+	it('sends the room totals alone, never who said what', async () => {
+		await connected();
+		const { sent } = streaming();
+		await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
+		expect(sent).toMatchObject([{ type: 'stream-chat', chat: { when: 'live', voters: 0 } }]);
+		const [socket] = FakeSocket.all;
+		socket.chat('viewer-1', '!evil dev');
+		socket.chat('viewer-1', '!evil 2');
+		socket.chat('viewer-2', '!evil dev');
+		socket.chat('viewer-3', 'nothing to count');
+		await vi.waitFor(() => expect(sent).toHaveLength(2), { timeout: 5000 });
+		expect(sent[1]).toMatchObject({ chat: { voters: 2, seats: { a: 1, b: 1 } } });
+		expect(JSON.stringify(sent)).not.toContain('viewer');
+	});
+
+	it('posts the guesses once the game is over, for a streamer who waits until then', async () => {
+		await connected({ guesses: true, when: 'end' });
+		const { call } = streaming();
+		await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
+		FakeSocket.all[0].chat('viewer-1', '!evil dev');
+		call.stream = { over: {} };
+		await vi.waitFor(() => expect(there.bodies('chat/messages')).toHaveLength(1));
+		expect(there.bodies('chat/messages')[0]).toEqual({
+			broadcaster_id: '42',
+			sender_id: '42',
+			message: 'Chat’s guesses: Dev 100%'
+		});
+	});
+
+	it('opens a prediction on the first day and settles it on who won', async () => {
+		await connected({ predict: true });
+		const { call } = streaming();
+		await new Promise((done) => setTimeout(done, 300));
+		expect(there.bodies('predictions')).toEqual([]);
+		call.streamGame = { ...call.streamGame, now: { kind: 'day', number: 1 } };
+		await vi.waitFor(() => expect(there.bodies('predictions')).toHaveLength(1));
+		expect(there.bodies('predictions')[0]).toMatchObject({
+			title: 'Who wins this game?',
+			outcomes: [{ title: 'Good' }, { title: 'Evil' }]
+		});
+		call.streamGame = { ...call.streamGame, now: { kind: 'day', number: 2 } };
+		await vi.waitFor(() => expect(prediction.runs('482913')).toBe(true));
+		call.stream = { over: { winner: 'evil' as never } };
+		await vi.waitFor(() => expect(there.bodies('predictions')).toHaveLength(2));
+		expect(there.bodies('predictions')[1]).toMatchObject({
+			id: 'p1',
+			status: 'RESOLVED',
+			winning_outcome_id: 'Evil wins'
+		});
+		expect(prediction.runs('482913')).toBe(false);
+	});
+
+	it('gives the points back when nobody is said to have won', async () => {
+		await connected({ predict: true });
+		const teams = [
+			{ id: 'good', name: 'Good' },
+			{ id: 'evil', name: 'Evil' }
+		];
+		await prediction.open('482913', 'Who wins?', teams);
+		await prediction.settle('another room', 'good');
+		await prediction.settle('482913', undefined);
+		expect(there.bodies('predictions').slice(1)).toMatchObject([{ id: 'p1', status: 'CANCELED' }]);
+	});
+
+	it('marks what happens, by the names the page shows', async () => {
+		await connected({ marks: true });
+		const { call } = streaming();
+		await vi.waitFor(() => expect(call.streamGame).toBeDefined());
+		await new Promise((done) => setTimeout(done, 300));
+		const seats = call.streamGame.seats.map((s) => ({ ...s, dead: s.number < 3 }));
+		call.streamGame = { ...call.streamGame, seats, now: { kind: 'day', number: 1 } };
+		await vi.waitFor(() => expect(there.bodies('streams/markers')).toHaveLength(1));
+		expect(there.bodies('streams/markers')[0]).toEqual({
+			user_id: '42',
+			description: 'Day 1, Dev died, and Player 2 died'
+		});
+	});
+});
+
+describe('predictions', () => {
+	it('stay off for a channel Twitch keeps them from', async () => {
+		await connected();
+		there.channel = '';
+		const screen = render(TwitchChoicesList);
+		const predict = screen.getByRole('checkbox', { name: 'Predict who wins' });
+		await screen.getByText('Predict who wins').click();
+		await vi.waitFor(() => expect(there.bodies('users')).toHaveLength(1));
+		await expect.element(predict).not.toBeChecked();
+		there.channel = 'affiliate';
+		await screen.getByText('Predict who wins').click();
+		await expect.element(predict).toBeChecked();
+		expect(twitch.choices.predict).toBe(true);
+	});
+});

@@ -15,12 +15,9 @@
 		type PromoMakeRefusal
 	} from '#lib/core/promo/promo.ts';
 	import {
-		canRepeat,
-		MAX_REWARDS,
 		REWARD_KINDS,
 		shownReward,
 		type Reward,
-		type RewardKind,
 		type RewardResult
 	} from '#lib/core/promo/rewards.ts';
 	import AdminGate from '#lib/features/account/AdminGate.svelte';
@@ -28,14 +25,11 @@
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { groups } from '#lib/features/groups/groups.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
-	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DateField from '#lib/ui/primitives/DateField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
@@ -43,7 +37,6 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import {
-		blankReward,
 		blankSettings,
 		dayOf,
 		endOfDay,
@@ -56,8 +49,7 @@
 	import CountField from './CountField.svelte';
 	import GiftCard from './GiftCard.svelte';
 	import GiftPanel from './GiftPanel.svelte';
-	import { REWARD_ICONS, rewardDetail } from './reward-words.ts';
-	import RewardDialog from './RewardDialog.svelte';
+	import GivesList from './GivesList.svelte';
 
 	/**
 	 * Making a code, or changing one (plan M216; Trevor, 2026-12-27: "Make sure the whole process
@@ -73,7 +65,6 @@
 	let failed = $state(false);
 	let ready = $state(false);
 	let previewing = $state(false);
-	let rewardDialog = $state<ReturnType<typeof RewardDialog>>();
 	const title = $derived(t(editing ? 'codes.edit' : 'codes.new'));
 
 	const access = $derived(adminAccess.current);
@@ -139,31 +130,6 @@
 			busy = false;
 		}
 	}
-
-	function add(kind: RewardKind): void {
-		rewardDialog?.edit(blankReward(kind), (reward) => s.gives.push(reward));
-	}
-	function edit(i: number): void {
-		rewardDialog?.edit(s.gives[i], (reward) => (s.gives[i] = reward));
-	}
-	const full = $derived(s.gives.length >= MAX_REWARDS);
-	const addItems = $derived([
-		...REWARD_KINDS.map((kind) => ({
-			value: kind,
-			label: t(`codes.kind.${kind}`),
-			icon: REWARD_ICONS[kind],
-			disabled: full || (!canRepeat(kind) && s.gives.some((reward) => reward.kind === kind)),
-			onSelect: () => add(kind)
-		})),
-		{
-			value: 'money',
-			label: t('codes.kind.money'),
-			icon: REWARD_ICONS.pro,
-			disabled: true,
-			divider: true,
-			onSelect: () => {}
-		}
-	]);
 
 	/** How it will look once used, as if all went well. */
 	const sampleResult = (reward: Reward): RewardResult => {
@@ -235,27 +201,7 @@
 				]}
 				onChange={(value) => (s.choose = value === 'one')}
 			/>
-			<ul data-testid="code-gives">
-				{#each s.gives as reward, i (i)}
-					<ItemRow
-						icon={REWARD_ICONS[reward.kind]}
-						name={t(`codes.kind.${reward.kind}`)}
-						line={rewardDetail(reward)}
-						onclick={() => edit(i)}
-					>
-						{#snippet end()}
-							<IconButton
-								icon="close"
-								label={t('codes.remove', { name: t(`codes.kind.${reward.kind}`) })}
-								onclick={() => s.gives.splice(i, 1)}
-							/>
-						{/snippet}
-					</ItemRow>
-				{/each}
-			</ul>
-			<Menu label={t('codes.add')} items={addItems}>
-				{#snippet trigger()}<span class="add"><Icon name="add" /> {t('codes.add')}</span>{/snippet}
-			</Menu>
+			<GivesList bind:gives={s.gives} kinds={REWARD_KINDS} money testid="code-gives" />
 		{:else if shownTab === 'code'}
 			<TextField label={t('codes.nameHidden')} bind:value={s.name} maxlength={60} />
 			<!-- They may be printed already, so what makes the codes stays as it was. -->
@@ -441,7 +387,6 @@
 	</AdminGate>
 </Page>
 
-<RewardDialog bind:this={rewardDialog} />
 <Dialog bind:open={previewing} title={t('codes.preview')}>{@render preview()}</Dialog>
 
 <style>
@@ -470,21 +415,7 @@
 	}
 	h2 {
 		margin: 0 0 var(--space-2);
-		color: var(--heading);
 		font-size: 1rem;
-	}
-	ul {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.add {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-		padding: 0 var(--space-3);
-		color: var(--heading);
-		white-space: nowrap;
 	}
 	.button {
 		margin: var(--space-2) 0 0;

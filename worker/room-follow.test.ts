@@ -1,0 +1,158 @@
+/** Following one player (src/lib/core/sync/room-follow.ts), between real devices in a room. */
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { SeatId } from '../src/lib/core/model/index.ts';
+import type { ChatLine } from '../src/lib/core/sync/chat-lines.ts';
+import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts';
+import type { PlayerView } from '../src/lib/core/sync/room-protocol.ts';
+import { memberId, openRoom, RoomPhone, type FromRoom } from './testing/client.ts';
+
+const [S1, S2, S3] = ['s1', 's2', 's3'] as SeatId[];
+const table = () =>
+	({
+		seats: [S1, S2, S3].map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false })),
+		now: { kind: 'day', number: 1 }
+	}) as unknown as PublicGameState;
+const say = (phone: RoomPhone, message: unknown) => phone.sendRaw(JSON.stringify(message));
+const view = (phone: RoomPhone) => phone.last('player-view') as unknown as PlayerView | undefined;
+/** The lines `phone` was sent as the ones of the player it follows. */
+const followed = (phone: RoomPhone) =>
+	(phone.messages as (FromRoom & { lines: ChatLine[] })[])
+		.filter((m) => m.type === 'voice-chat-followed')
+		.flatMap((m) => m.lines.map((line) => line.text));
+
+let code: string;
+let host: RoomPhone;
+let ana: RoomPhone;
+let ben: RoomPhone;
+let dana: RoomPhone;
+
+/** `phone` types `text` and has it back, so whoever else gets it was sent it too. */
+async function types(phone: RoomPhone, text: string, more: object = {}): Promise<ChatLine> {
+	say(phone, { type: 'voice-chat', text, ...more });
+	const mine = () =>
+		(phone.messages as (FromRoom & { message: ChatLine })[]).find(
+			(m) => m.type === 'voice-chat' && m.message.text === text
+		)?.message;
+	return phone.until(mine, `"${text}"`);
+}
+
+beforeEach(async () => {
+	({ code, host } = await openRoom());
+	say(host, { type: 'voice-ready' });
+	say(host, { type: 'voice-on', on: true, kind: 'chat' });
+	host.send({ type: 'publish', gameId: 'one', state: table() });
+	[ana, ben, dana] = await Promise.all([1, 2, 3].map(() => RoomPhone.connect(code, 'player')));
+	for (const [phone, name, seatId] of [
+		[ana, 'Ana', S1],
+		[ben, 'Ben', S2],
+		[dana, 'Dana', undefined]
+	] as const) {
+		await phone.until(() => view(phone), 'joining');
+		phone.send({ type: 'request', name });
+		await phone.until(() => view(phone)?.me.name, 'its name');
+		if (seatId) host.send({ type: 'seat', memberId: await memberId(phone.key), seatId });
+		await phone.until(() => view(phone)?.me.seatId === seatId, 'its seat');
+		say(phone, { type: 'voice-ready' });
+		await phone.until(() => phone.last('voice-view'), 'the call');
+	}
+	host.send({ type: 'following', allow: true });
+	await ana.until(() => view(ana)?.followers === false, 'the switch');
+	ana.send({ type: 'followers', on: true });
+	await dana.until(() => view(dana)?.mayFollow, 'the choice');
+});
+
+async function follows(): Promise<void> {
+	dana.send({ type: 'follow', seatId: S1 });
+	await dana.until(() => view(dana)?.following, 'following');
+}
+
+describe('a follower', () => {
+	it('gets the player’s private messages and their changes, only while following', async () => {
+		const [anaId, benId] = [await memberId(ana.key), await memberId(ben.key)];
+		const early = await types(ben, 'Too early', { to: anaId });
+		await follows();
+		await ben.until(() => view(ben)?.follows?.some((f) => f.seatId === S1), 'the eye');
+		const line = await types(ben, 'I am the Sheriff', { to: anaId });
+		await types(ana, 'Me too', { to: benId });
+		await dana.until(() => followed(dana).length === 2, 'both lines');
+		expect(followed(dana)).toEqual(['I am the Sheriff', 'Me too']);
+		say(ben, { type: 'voice-chat-edit', id: line.id, text: 'I was the Sheriff' });
+		await dana.until(() => dana.last('voice-chat-edit')?.text === 'I was the Sheriff', 'the edit');
+		// Nor is what a line from before they followed says now.
+		say(ben, { type: 'voice-chat-edit', id: early.id, text: 'Still too early' });
+		await ben.until(() => ben.last('voice-chat-edit')?.text === 'Still too early', 'the edit');
+		// It isn't theirs to change.
+		say(dana, { type: 'voice-chat-react', id: line.id, emoji: '👍', on: true });
+		await dana.until(() => dana.last('voice-error')?.reason === 'voice-chat-change', 'a refusal');
+
+		dana.send({ type: 'follow' });
+		await dana.until(() => !view(dana)?.following, 'stopping');
+		await types(ben, 'Alone again', { to: anaId });
+		await types(dana, 'Hello', { channel: 'spectators' });
+		expect(followed(dana)).not.toContain('Alone again');
+		expect(JSON.stringify(dana.messages)).not.toContain('Still too early');
+	}, 20_000);
+
+	it('gets what is typed in Town and privately, not in the Storyteller’s call or a talk', async () => {
+		const anaId = await memberId(ana.key);
+		await follows();
+		say(host, { type: 'voice-call', members: [anaId] });
+		await ana.until(
+			() => (ana.last('voice-view') as unknown as { view: { called?: boolean } })?.view.called,
+			'the call'
+		);
+		const line = await types(ana, 'Only for the Storyteller');
+		say(ana, { type: 'voice-chat-edit', id: line.id, text: 'Still only for them' });
+		await ana.until(() => ana.last('voice-chat-edit'), 'the edit');
+		say(host, { type: 'voice-call', members: [] });
+		await ana.until(
+			() => !(ana.last('voice-view') as unknown as { view: { called?: boolean } }).view.called,
+			'the call’s end'
+		);
+		await types(ana, 'For everyone');
+		await dana.until(() => followed(dana).includes('For everyone'), 'Town’s');
+		expect(followed(dana)).toEqual(['For everyone']);
+		expect(JSON.stringify(dana.messages)).not.toContain('only for');
+	}, 20_000);
+
+	it('is held back by a block between them and the player, or whoever writes', async () => {
+		const [anaId, benId, danaId] = await Promise.all(
+			[ana, ben, dana].map((phone) => memberId(phone.key))
+		);
+		// Ben blocked Dana, so Ana's messages go to Dana and Ben's don't.
+		say(ben, { type: 'voice-chat-blocks', people: [danaId] });
+		await types(ben, 'Before', { to: anaId });
+		await follows();
+		await types(ben, 'Not for Dana', { to: anaId });
+		await types(ana, 'For Dana too', { to: benId });
+		await dana.until(() => followed(dana).length, 'the line');
+		expect(followed(dana)).toEqual(['For Dana too']);
+
+		dana.send({ type: 'follow' });
+		await dana.until(() => !view(dana)?.following, 'stopping');
+		say(ana, { type: 'voice-chat-blocks', people: [danaId] });
+		await types(ana, 'Blocked now', { to: benId });
+		dana.send({ type: 'follow', seatId: S1 });
+		await dana.until(() => dana.last('follow-refused'), 'a refusal');
+		expect(view(dana)?.following).toBeUndefined();
+	}, 20_000);
+
+	it('sees the Grimoire the player is shown, one they already look at too', async () => {
+		const grimoire = { saved: { secret: 'the whole grimoire' } };
+		const give = (id: string) =>
+			say(host, { type: 'night-info', id, seatId: S1, info: { kind: 'grimoire' }, grimoire });
+		give('g1');
+		await ana.until(() => ana.last('night-grimoire'), 'the Grimoire');
+		expect(dana.last('night-grimoire')).toBeUndefined();
+		await follows();
+		await dana.until(() => dana.last('night-grimoire')?.id === 'g1', 'it too');
+		expect(view(dana)?.following?.nightInfo).toMatchObject({ id: 'g1' });
+		give('g2');
+		await dana.until(() => dana.last('night-grimoire')?.id === 'g2', 'the next one');
+		expect(ben.last('night-grimoire')).toBeUndefined();
+		// Closing it is the player's.
+		say(dana, { type: 'night-close', id: 'g2' });
+		await types(dana, 'Hello', { channel: 'spectators' });
+		expect(view(ana)?.nightInfo).toMatchObject({ id: 'g2' });
+	});
+});

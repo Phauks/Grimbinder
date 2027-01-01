@@ -12,6 +12,7 @@
 	import EndGameFields from './EndGameFields.svelte';
 	import GameEndPrompt from './GameEndPrompt.svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
+	import { noteMoment } from '#lib/features/surveys/moments.ts';
 
 	/**
 	 * Ending and reopening the game (Trevor, 2026-10-16): End game moves it to History, Reopen
@@ -55,6 +56,7 @@
 		endedGames.end(grimoire.game.gameId, winner, endReason, alsoWon);
 		grimoire.open.setViewOnly(true);
 		unlocks.gameEnded(grimoire.game.gameId);
+		noteMoment('hosted');
 		onChange();
 	}
 	/**

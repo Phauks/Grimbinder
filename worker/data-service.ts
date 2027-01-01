@@ -38,6 +38,8 @@ import { GameLedger } from './game-ledger.ts';
 import { Forum } from './forum/forum.ts';
 import { readTablePicture } from './table-pictures.ts';
 import { Workshop } from './workshop.ts';
+import { closeUpFor } from './workshop-close-up.ts';
+import type { Reader } from './workshop-share.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
 import * as joining from './messages/joining.ts';
@@ -47,6 +49,7 @@ import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
 import * as voiceChannels from './messages/voice.ts';
 import { PromoBook } from './promo/book.ts';
+import { SurveyBook } from './surveys/book.ts';
 import { RulingDesk } from './rulings/desk.ts';
 import { RulingPool } from './rulings/pool.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
@@ -69,6 +72,7 @@ export {
 	FriendGroup,
 	GameLedger,
 	PromoBook,
+	SurveyBook,
 	ReportBox,
 	RulingDesk,
 	RulingPool,
@@ -95,6 +99,7 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		RULING_QUESTIONS: DurableObjectNamespace<RulingQuestionBox>;
 		FORUMS: DurableObjectNamespace<Forum>;
 		PROMOS: DurableObjectNamespace<PromoBook>;
+		SURVEYS: DurableObjectNamespace<SurveyBook>;
 		WORKSHOP_FILES: R2Bucket;
 		COPIES: R2Bucket;
 	};
@@ -123,7 +128,8 @@ const kinds: Record<DataKind, [{ prototype: object }, (env: DataEnv, key: string
 		(env, key) => env.SCHEDULE_LISTS.get(env.SCHEDULE_LISTS.idFromName(key))
 	],
 	forum: [Forum, (env, key) => env.FORUMS.get(env.FORUMS.idFromName(key))],
-	promos: [PromoBook, (env, key) => env.PROMOS.get(env.PROMOS.idFromName(key))]
+	promos: [PromoBook, (env, key) => env.PROMOS.get(env.PROMOS.idFromName(key))],
+	surveys: [SurveyBook, (env, key) => env.SURVEYS.get(env.SURVEYS.idFromName(key))]
 };
 
 /** The methods the app may call on each kind of object: its own, not the runtime's. */
@@ -314,6 +320,12 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	tablePicture(folder: string, hash: string) {
 		return readTablePicture(this.env.ACCOUNT_FILES, folder, hash);
+	}
+
+	closeUp(id: string, version?: number, reader?: Reader) {
+		const { WORKSHOPS, WORKSHOP_FILES } = this.env;
+		const store = WORKSHOPS.get(WORKSHOPS.idFromName('all'));
+		return closeUpFor(store, WORKSHOP_FILES, id, version, reader);
 	}
 
 	/** Every night (`triggers` in wrangler.data.jsonc). */

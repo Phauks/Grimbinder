@@ -342,7 +342,7 @@ describe('the large picture', () => {
 		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true, lines: 480 }]]);
 	});
 
-	it('counts what someone hidden from the Storyteller’s computer is sent as data of ours', () => {
+	it('counts what a stream’s page is sent past the Storyteller’s computer as data of ours', () => {
 		const { state, bob, sync } = shown();
 		sync();
 		largeStarted(bob);

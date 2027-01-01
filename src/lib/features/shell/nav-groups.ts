@@ -1,4 +1,3 @@
-import { DISCORD_BOT_OPEN } from '#lib/core/discord/open.ts';
 import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
@@ -14,7 +13,6 @@ export function navGroups(): NavSection[][] {
 	return menuGroups(account.adminAccount ? 'admin' : account.moderator && 'moderator', {
 		plans: PLANS_OPEN,
 		support: SUPPORT_OPEN,
-		forum: FORUM_OPEN,
-		discord: DISCORD_BOT_OPEN
+		forum: FORUM_OPEN
 	});
 }

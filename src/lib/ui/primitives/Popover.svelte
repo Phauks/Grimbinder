@@ -2,6 +2,7 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { Popover } from '@ark-ui/svelte/popover';
 	import { Portal } from '@ark-ui/svelte/portal';
+	import { useOverlayLook } from './overlay-look.ts';
 	import { usePortalTarget } from './portal-target.ts';
 	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -48,6 +49,7 @@
 	}: Props = $props();
 	/** Inside a full-screen view (the grim cover), into it; else the body (portal-target.ts). */
 	const portalTarget = usePortalTarget();
+	const overlayLook = useOverlayLook();
 
 	/**
 	 * An overlay under this one closed (a step dialog with a glossary word open in it). Zag
@@ -86,7 +88,12 @@
 >
 	<Portal container={portalTarget()}>
 		<Popover.Positioner>
-			<Popover.Content {@attach moreGlow} aria-label={title} data-wide={wide ? '' : undefined}>
+			<Popover.Content
+				{...overlayLook()}
+				{@attach moreGlow}
+				aria-label={title}
+				data-wide={wide ? '' : undefined}
+			>
 				<div class="head">
 					{#if onback}
 						<!-- Takes the focus the tapped row had, so it isn't lost with the list. -->

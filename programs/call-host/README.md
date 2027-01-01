@@ -28,8 +28,8 @@ room gives names by connection only to the Storyteller's own computer, and peopl
    moved yet.
 3. The Storyteller picks a computer (`voice-server`). Its owner is asked each time
    (`RunHere.svelte`), and the call moves once they agree. The others are asked before their device
-   connects to that person's computer (`CallOnHost.svelte`). Hiding the address goes through our
-   relay, whose data counts in the monthly limit.
+   connects to that person's computer (`CallOnHost.svelte`), as it sees their address. A
+   stream's page goes through our relay instead, whose data counts in the monthly limit.
 4. A computer that carried a call and doesn't any more hears `idle`, and stays on the list.
 
 ## Running it
