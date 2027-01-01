@@ -14,6 +14,7 @@ import { misdealt, MOST_PLAYERS, playerCounts } from './deal-counts.ts';
 import { GAME_PARTS, type GamePartKey } from './parts/index.ts';
 import type { GamePart } from './parts/part.ts';
 import { MOST_STAT, MOST_STATS, STAT_ICON_LENGTH, STAT_NAME_LENGTH } from './parts/playerStats.ts';
+import { checkSecretChoices } from './read-secret-choices.ts';
 import type { GameParts, Ruleset } from './types.ts';
 
 const PART_KEYS = Object.keys(GAME_PARTS) as GamePartKey[];
@@ -116,6 +117,7 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 	const add = (key: string, message: string) => issues.add(at(path, key), message);
 	checkDealing(game, add);
 	checkPlayerStats(game.playerStats, add);
+	checkSecretChoices(game.secretChoices, (key, message) => add(`secretChoices${key}`, message));
 	const types = new Set<string>(game.types.map((t) => t.id));
 	game.types.forEach((type, i) => {
 		if (type.shownWith !== undefined && !types.has(type.shownWith)) {

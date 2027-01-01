@@ -55,7 +55,9 @@ export async function openProfile(phone: Page) {
 		if (await profile.isVisible()) return;
 		const menu = await menuAt(phone, 'You');
 		await menu.getByRole('link', { name: 'Profile', exact: true }).tap({ timeout: 2000 });
-		await expect(profile).toBeVisible({ timeout: 2000 });
+		// Long enough for a slow device to load it: arriving after this, it covers the menu the
+		// next try presses, which then waits until the test runs out.
+		await expect(profile).toBeVisible({ timeout: 8000 });
 	}).toPass();
 	return profile;
 }

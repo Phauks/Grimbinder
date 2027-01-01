@@ -435,9 +435,34 @@ function trickSteps(game: TrickParts): Steps {
 				),
 				...(pass.some((sends) => sends.length)
 					? [step('pass', deal, 'forward', t('trick-designer.pass'), t('trick-designer.passLine'))]
-					: [])
+					: []),
+				...(play.aside
+					? [
+							step(
+								'aside',
+								tricks,
+								'forward',
+								fieldLabel('play', 'aside'),
+								play.aside.count === undefined
+									? t('trick-designer.half')
+									: t('trick-designer.dealSome', { count: play.aside.count })
+							)
+						]
+					: []),
+				...(play.show ? [step('show', tricks, 'vote', fieldLabel('play', 'show'))] : [])
 			],
 			play: [
+				...(play.pot
+					? [
+							step(
+								'pot',
+								tricks,
+								'deal',
+								fieldLabel('play', 'pot'),
+								t('trick-designer.dealSome', { count: play.pot })
+							)
+						]
+					: []),
 				step('leads', deal, 'players', t('trick-designer.leads'), modeLabel('value', lead.by)),
 				step('follow', tricks, 'vote', t('trick-designer.follow'), t('trick-designer.followLine'), [
 					...(play.closed?.length
@@ -454,11 +479,12 @@ function trickSteps(game: TrickParts): Steps {
 						? undefined
 						: [{ label: fieldLabel('play', 'trump'), value: suits([play.trump]) }]
 				),
+				...(play.trade ? [step('trade', tricks, 'forward', fieldLabel('play', 'trade'))] : []),
 				{
 					id: 'again',
 					path: tricks,
 					title: t('trick-designer.again'),
-					ask: { back: 'leads', loop: 'yes' }
+					ask: { back: play.pot ? 'pot' : 'leads', loop: 'yes' }
 				}
 			],
 			points: [

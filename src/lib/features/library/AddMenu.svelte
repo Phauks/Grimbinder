@@ -56,6 +56,12 @@
 			onSelect: () => void goto(resolve('/background-builder'))
 		},
 		{
+			value: 'laurel',
+			label: t('library.add.laurel'),
+			icon: 'laurel',
+			onSelect: () => void goto(resolve('/laurel-builder'))
+		},
+		{
 			value: 'collection',
 			label: t('library.newCollection'),
 			icon: 'players',

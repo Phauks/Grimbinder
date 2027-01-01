@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { changed } from '#lib/core/data/ruleset/read.test-support.ts';
 import { deckOf, type TrickRules } from '#lib/core/data/ruleset/read-trick.ts';
-import { collected, roundPoints, startTricks, type TrickGame } from './game.ts';
+import { collected, dealtAs, roundPoints, startTricks, type TrickGame } from './game.ts';
 import {
 	momentOf,
 	parseTrickAction,
@@ -43,9 +43,10 @@ function anyMove(game: TrickGame, seat: number, random: () => number): TrickGame
 	const view = trickSeatView(game, seat);
 	const one = <V>(from: readonly V[]) => from[Math.floor(random() * from.length)];
 	if (view.offered) return move(game, seat, { type: 'keep', power: one(view.offered) });
-	if (game.phase === 'pass') {
-		const { count } = { count: trickTableView(game).sends.reduce((n, s) => n + s.count, 0) };
-		return move(game, seat, { type: 'pass', cards: view.hand.slice(0, count) });
+	if (view.task) {
+		const { cards, count } = view.task;
+		const from = Math.floor(random() * (cards.length - count + 1));
+		return move(game, seat, { type: 'pass', cards: cards.slice(from, from + count) });
 	}
 	if (view.withPower.length && random() < 0.5)
 		return move(game, seat, { type: 'play', card: one(view.withPower), power: true });
@@ -71,6 +72,18 @@ function tryPower(game: TrickGame, random: () => number): TrickGame {
 	return typeof next === 'string' ? game : next;
 }
 
+/** Whoever took the trick swaps a card, where the round lets them. */
+function tryTrade(game: TrickGame, random: () => number): TrickGame {
+	const { taker } = game;
+	const wanted = taker === undefined ? [] : trickSeatView(game, taker).trades;
+	if (!wanted.length) return game;
+	const card = game.hands[taker!][Math.floor(random() * game.hands[taker!].length)];
+	used.add('trade');
+	return move(game, taker!, { type: 'trade', card, wanted: wanted[0] });
+}
+/** What the whole games below got to use. */
+const used = new Set<string>();
+
 function playOut(rules: TrickRules, players: number, seed: number, each: (g: TrickGame) => void) {
 	const random = seeded(seed);
 	let game = startTricks(rules, names(players), random);
@@ -78,6 +91,8 @@ function playOut(rules: TrickRules, players: number, seed: number, each: (g: Tri
 		if (moves > 20_000) throw new Error('the game never ends');
 		each(game);
 		if (random() < 0.3) game = tryPower(game, random);
+		if (random() < 0.5) game = tryTrade(game, random);
+		if (game.held) used.add(game.held.kind);
 		const waiting = waitingFor(game);
 		game = waiting.length
 			? anyMove(game, waiting[0], random)
@@ -88,13 +103,20 @@ function playOut(rules: TrickRules, players: number, seed: number, each: (g: Tri
 
 describe('whole games', () => {
 	const everyCard = (game: TrickGame) =>
-		[...game.hands.flat(), ...game.won.flat(), ...game.trick.plays.map((p) => p.card)].sort();
+		[
+			...game.hands.flat(),
+			...game.won.flat(),
+			...game.trick.plays.map((p) => p.card),
+			...game.aside.flat(),
+			...game.pot,
+			...(game.held?.kind === 'gather' ? game.held.cards : [])
+		].sort();
 
 	it.each([3, 4, 5, 6])('of cards and powers end, no card lost, with %i players', (players) => {
 		const rules = rulesOf(MASKS);
 		const deck = [...deckOf(rules, players)].sort();
 		const seen = new Set<string>();
-		for (let seed = 1; seed <= 25; seed++) {
+		for (let seed = 1; seed <= 40; seed++) {
 			const game = playOut(rules, players, seed * 31 + players, (g) => {
 				if (g.phase === 'round') return;
 				expect(everyCard(g)).toEqual(deck);
@@ -107,6 +129,7 @@ describe('whole games', () => {
 			expect(trickTableView(game).winners.length).toBeGreaterThan(0);
 		}
 		expect(seen.size).toBe(MASKS.twists.length);
+		for (const kind of ['trade', 'take', 'force', 'gather']) expect(used).toContain(kind);
 	});
 
 	it('of Hearts share out 26 points a round, until someone has 100', () => {
@@ -242,6 +265,76 @@ describe('a move', () => {
 		expect(swapped.hands[1]).toEqual(['moons-9']);
 	});
 
+	it('takes a card at random and gives one back', () => {
+		const game = table(hands, { powers: powers('take', 'swap', 'redeal') });
+		expect(trickTableView(game).reach).toEqual([0, 1, 2]);
+		expect(refused(game, 0, { type: 'power', seat: 0 })).toBe('seat');
+		const taken = move(game, 0, { type: 'power', seat: 1 });
+		expect(waitingFor(taken)).toEqual([0]);
+		expect(trickTableView(taken).using).toEqual({ kind: 'take', by: 0, from: 1 });
+		const [card] = taken.held!.cards;
+		expect(trickSeatView(taken, 0).task).toMatchObject({ count: 1 });
+		expect(trickSeatView(taken, 0).hand).toContain(card);
+		expect(JSON.stringify([trickTableView(taken), trickSeatView(taken, 2)])).not.toContain(card);
+		const back = move(taken, 0, { type: 'pass', cards: ['masks-2'] });
+		expect(back.phase).toBe('play');
+		expect(back.hands[1]).toContain('masks-2');
+		expect(back.hands[0]).toContain(card);
+		expect(back.hands.map((hand) => hand.length)).toEqual([2, 2, 2]);
+	});
+
+	it('chooses the card another player must play, closed or not, and nobody else hears which', () => {
+		const game = table(hands, { powers: powers('swap', 'force', 'redeal') });
+		const looked = move(game, 1, { type: 'power', seat: 0 });
+		expect([...trickSeatView(looked, 1).task!.cards].sort()).toEqual(['masks-2', 'moons-3']);
+		expect(trickSeatView(looked, 0).task).toBeUndefined();
+		const forced = move(looked, 1, { type: 'pass', cards: ['masks-2'] });
+		expect(trickTableView(forced).must).toBe(0);
+		expect(JSON.stringify([trickTableView(forced), trickSeatView(forced, 2)])).not.toContain(
+			'masks-2'
+		);
+		expect(trickSeatView(forced, 0).may).toEqual(['masks-2']);
+		expect(move(forced, 0, { type: 'play', card: 'masks-2' }).broken).toEqual(['masks']);
+	});
+
+	it('gathers a card from everyone and shares them out', () => {
+		const game = table(hands, { powers: powers('swap', 'gather', 'redeal') });
+		let on = move(game, 1, { type: 'power' });
+		expect(waitingFor(on)).toEqual([0, 1, 2]);
+		for (const [seat, card] of ['masks-2', 'cats-8', 'cats-4'].entries())
+			on = move(on, seat, { type: 'pass', cards: [card] });
+		expect(waitingFor(on)).toEqual([1]);
+		expect(trickSeatView(on, 1).task).toEqual({ cards: ['masks-2', 'cats-8', 'cats-4'], count: 2 });
+		// The next player round first, and the card left over is kept.
+		on = move(on, 1, { type: 'pass', cards: ['cats-8', 'cats-4'] });
+		expect(on.hands).toEqual([
+			['moons-3', 'cats-4'],
+			['moons-9', 'masks-2'],
+			['leaves-1', 'cats-8']
+		]);
+	});
+
+	it('leads a closed suit when a power says so, which opens it for no one', () => {
+		const game = table(hands, { powers: powers('swap', 'lead-suit', 'name-leader') });
+		const told = move(game, 1, { type: 'power' });
+		expect(trickSeatView(told, 0).may).toEqual(['masks-2']);
+		expect(refused(told, 2, { type: 'power', seat: 2 })).toBe('phase');
+		expect(move(told, 0, { type: 'play', card: 'masks-2' }).broken).toEqual([]);
+	});
+
+	it('swaps a card for one in the trick, once, by whoever took it', () => {
+		let on = table(hands, { twists: ['trade'], powers: powers('swap', 'swap', 'swap') });
+		for (const [seat, card] of ['moons-3', 'moons-9', 'leaves-1'].entries())
+			on = move(on, seat, { type: 'play', card });
+		expect(trickSeatView(on, 1).trades).toEqual(['moons-3', 'leaves-1']);
+		expect(refused(on, 0, { type: 'trade', card: 'masks-2', wanted: 'moons-9' })).toBe('card');
+		const swapped = move(on, 1, { type: 'trade', card: 'cats-8', wanted: 'leaves-1' });
+		expect(swapped.hands[1]).toEqual(['leaves-1']);
+		expect(trickTableView(swapped)).toMatchObject({ taker: 1 });
+		expect(trickSeatView(swapped, 1).trades).toEqual([]);
+		expect(collected(swapped).won[1]).toEqual(['moons-3', 'moons-9', 'cats-8']);
+	});
+
 	it('from the host plays for whoever everyone waits for', () => {
 		const game = table(hands);
 		expect(refused(game, 1, { type: 'skip' })).toBe('host');
@@ -260,9 +353,87 @@ describe('a move', () => {
 			{ type: 'play', at: 1, card: 3 },
 			{ type: 'pass', at: 1, cards: 'a-1' },
 			{ type: 'power', at: 1, seat: -1 },
+			{ type: 'trade', at: 1, card: 'a-1' },
 			{ type: 'deal', at: 1 }
 		])
 			expect(parseTrickAction(raw)).toBeNull();
+	});
+});
+
+describe('a round', () => {
+	/** A round with this card, everyone's hand as said and nothing passed. */
+	const round = (twist: string, hands: string[][]): TrickGame =>
+		dealtAs(
+			startTricks(
+				rulesOf({ ...MASKS, pass: undefined, powers: undefined, lead: { by: 'dealer' } }),
+				names(3),
+				() => 0.999999
+			),
+			{ twist, hands }
+		);
+	const choose = (game: TrickGame, cards: string[][]) =>
+		cards.reduce((on, each, seat) => move(on, seat, { type: 'pass', cards: each }), game);
+	const play = (game: TrickGame, cards: string[]) =>
+		cards.reduce((on, card) => move(on, waitingFor(on)[0], { type: 'play', card }), game);
+	const four = [
+		['moons-1', 'moons-4', 'cats-1', 'cats-4'],
+		['moons-2', 'moons-5', 'cats-2', 'cats-5'],
+		['moons-3', 'moons-6', 'cats-3', 'cats-6']
+	];
+
+	it('keeps a card for its last trick', () => {
+		const start = round('last-card', four);
+		expect(start.phase).toBe('aside');
+		const on = choose(start, [['cats-4'], ['cats-5'], ['cats-6']]);
+		expect(on.phase).toBe('play');
+		expect(on.hands[0]).toEqual(['moons-1', 'moons-4', 'cats-1']);
+		// Not even the cards of the player it belongs to say it is there.
+		expect(JSON.stringify([trickTableView(on), trickSeatView(on, 1)])).not.toContain('cats-4');
+		let next = on;
+		for (const trick of [
+			['moons-1', 'moons-2', 'moons-3'],
+			['moons-6', 'moons-4', 'moons-5'],
+			['cats-3', 'cats-1', 'cats-2']
+		])
+			next = collected(play(next, trick));
+		expect(next.hands).toEqual([['cats-4'], ['cats-5'], ['cats-6']]);
+		expect(collected(play(next, ['cats-6', 'cats-4', 'cats-5'])).phase).toBe('round');
+	});
+
+	it('plays one half of the hand and then the other, or the next player’s', () => {
+		const halves = [
+			['cats-1', 'cats-4'],
+			['cats-2', 'cats-5'],
+			['cats-3', 'cats-6']
+		];
+		const first = ['moons-1', 'moons-2', 'moons-3', 'moons-6', 'moons-4', 'moons-5'];
+		const after = (twist: string) => {
+			const on = choose(round(twist, four), halves);
+			return collected(play(collected(play(on, first.slice(0, 3))), first.slice(3))).hands;
+		};
+		expect(after('halves')).toEqual(halves);
+		expect(after('halves-swapped')).toEqual([halves[1], halves[2], halves[0]]);
+	});
+
+	it('shows everyone one suit of each hand, for as long as it is held', () => {
+		const on = choose(round('shown', four), [['moons-1'], ['cats-2'], ['moons-6']]);
+		expect(trickTableView(on).shown).toEqual([
+			['moons-1', 'moons-4'],
+			['cats-2', 'cats-5'],
+			['moons-3', 'moons-6']
+		]);
+		expect(trickTableView(play(on, ['moons-4'])).shown[0]).toEqual(['moons-1']);
+	});
+
+	it('gives whoever takes a trick the pot, in half as many tricks', () => {
+		const on = choose(round('pot', four), [['cats-1'], ['cats-2'], ['cats-3']]);
+		expect(trickTableView(on).pot).toBe(3);
+		expect(JSON.stringify(trickTableView(on))).not.toContain('cats-1');
+		const next = collected(play(on, ['moons-1', 'moons-2', 'moons-3']));
+		expect(next.won[2]).toHaveLength(6);
+		expect(next.phase).toBe('pot');
+		const last = choose(next, [['cats-4'], ['cats-5'], ['cats-6']]);
+		expect(collected(play(last, ['moons-6', 'moons-4', 'moons-5'])).phase).toBe('round');
 	});
 });
 
@@ -284,6 +455,21 @@ describe('a round’s points', () => {
 		['or not, when the round says', [[...masks, ...rest], [], []], 'no-all', [15, 0, 0]]
 	])('count %s', (_, cards, twist, points) => {
 		expect(roundPoints(won(cards, twist))).toEqual(points);
+	});
+
+	it('double a suit, except for whoever has the most already', () => {
+		const game = won([['masks-1'], ['masks-2', 'cats-8'], []], 'double');
+		// Before anyone has scored, everyone has the most.
+		expect(roundPoints(game)).toEqual([1, 6, 0]);
+		expect(roundPoints({ ...game, scores: [[4, 2, 4]] })).toEqual([1, 7, 0]);
+	});
+
+	it('pair two suits, equal ranks first', () => {
+		const game = won(
+			[['masks-1', 'moons-1', 'masks-5', 'moons-9', 'masks-7'], ['moons-3'], ['masks-9', 'cats-8']],
+			'pairs'
+		);
+		expect(roundPoints(game)).toEqual([3 + 2 + 1, 0, 1 + 5]);
 	});
 
 	it('count the cards left in hand', () => {
@@ -337,8 +523,21 @@ describe('the file', () => {
 		expect(issues(changes)).toContain(issue);
 	});
 
+	it.each<[string, Record<string, unknown>, string]>([
+		['a pot that leaves no trick', { 'play.pot': 20 }, 'play.pot: leaves no trick'],
+		['every card set aside', { 'play.aside': { count: 17 } }, 'play.aside: leaves no trick'],
+		[
+			'a suit paired with itself',
+			{ 'points.pairs': { suit: 'hearts', with: 'hearts', same: 1, other: 1 } },
+			'points.pairs.with: the same suit'
+		],
+		['an unknown suit doubled', { 'points.double': ['stars'] }, 'points.double: no suit “stars”']
+	])('is refused with %s', (_, changes, issue) => {
+		expect(issues(changes)).toContain(issue);
+	});
+
 	it('is refused with too few powers or round cards', () => {
-		expect(issues({ 'powers.offer': 2 }, MASKS)).toContain('powers.cards: at least 12');
-		expect(issues({ 'end.rounds': 20 }, MASKS)).toContain('twists: not enough');
+		expect(issues({ 'powers.offer': 3 }, MASKS)).toContain('powers.cards: at least 18');
+		expect(issues({ 'end.rounds': 30 }, MASKS)).toContain('twists: not enough');
 	});
 });

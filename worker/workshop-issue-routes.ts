@@ -4,7 +4,13 @@ import {
 	readIssue,
 	readReply
 } from '../src/lib/core/workshop/workshop-issues.ts';
-import { getUser, isKeyRequest, readBody } from './account/routes.ts';
+import {
+	getRequester,
+	getUser,
+	isKeyRequest,
+	readBody,
+	requesterMayItem
+} from './account/routes.ts';
 import { isAdmin } from './admins.ts';
 import { fail, json } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
@@ -14,34 +20,61 @@ import { asAdmin } from './workshop-log.ts';
 import { refuseSuspended, TOO_MANY } from './workshop-refusals.ts';
 import type { WorkshopRoutesEnv } from './workshop-routes.ts';
 
+type SignedIn = NonNullable<Awaited<ReturnType<typeof getUser>>>;
+
+/** Whether an item opens to someone: to an admin always, and with its beta code. */
+export const mayOpen = async (
+	env: WorkshopRoutesEnv,
+	url: URL,
+	store: WorkshopApi,
+	id: string,
+	{ auth, code }: { auth?: SignedIn; code?: string }
+): Promise<boolean> =>
+	(await store.opens(id, { account: auth?.userId, code })) ||
+	(auth !== undefined && (await isAdmin(env, url, auth)));
+
 /**
- * An item's issues: anyone reads one; opening, answering, closing and deleting stay with a
- * signed-in session, never a key.
+ * An item's issues. Anyone reads one on an item that opens to them; opening, answering and closing
+ * need an account, or a key with Issues, Write (Trevor, 2027-01-01), on the items it reaches.
+ * Deleting, and what an admin does to others' issues, stay with a signed-in session.
  */
 export async function handleIssue(
 	request: Request,
 	env: WorkshopRoutesEnv,
 	url: URL,
 	store: WorkshopApi,
-	{ id, n, action }: IssueTarget
+	{ id, n, action }: IssueTarget,
+	code?: string
 ): Promise<Response> {
 	const gone = () => fail(404, 'This is no longer in the Workshop.');
-	if (request.method === 'GET') {
-		if (n === undefined || action) return fail(405, 'Method not allowed');
-		const reader = await getUser(request, env);
-		const thread = await store.issue(id, n, reader?.userId);
+	const reads = request.method === 'GET';
+	if (reads ? n === undefined || action : request.method !== 'POST') {
+		return fail(405, 'Method not allowed');
+	}
+	const keyed = isKeyRequest(request);
+	const session = keyed ? undefined : await getUser(request, env);
+	const keyHolder = keyed
+		? await getRequester(request, env, reads ? 'workshop.issues:read' : 'workshop.issues:write')
+		: undefined;
+	const auth = keyHolder && requesterMayItem(keyHolder, id) ? keyHolder : session;
+	if (keyed && !reads && (!auth || action === 'remove'))
+		return fail(403, 'This key can’t do that.');
+	const opens = keyed
+		? await store.opens(id, { account: auth?.userId, code })
+		: await mayOpen(env, url, store, id, { auth: session, code });
+	if (!opens) return gone();
+	if (reads) {
+		const thread = n === undefined ? undefined : await store.issue(id, n, auth?.userId);
 		return thread ? json(thread) : gone();
 	}
-	if (request.method !== 'POST') return fail(405, 'Method not allowed');
-	if (isKeyRequest(request)) return fail(403, 'This key can’t do that.');
-	const auth = await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
 	const { userId, user } = auth;
 	const body = await readBody(request);
 	/** Tries as this account, then again as an admin if it is one. */
 	const orAdmin = async (action: WorkshopAction, change: (admin: boolean) => Promise<boolean>) =>
 		(await change(false)) ||
-		((await isAdmin(env, url, auth)) &&
+		(session !== undefined &&
+			(await isAdmin(env, url, session)) &&
 			(await asAdmin(env, store, userId, id, action, () => change(true))));
 	const answer = async (number: number) => {
 		const thread = await store.issue(id, number, userId);

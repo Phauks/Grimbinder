@@ -5,11 +5,12 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import NarratorPart from '../NarratorPart.svelte';
+	import ChoicesPart from '../ChoicesPart.svelte';
 	import StatsPart from '../StatsPart.svelte';
 	import BuilderPart from '../BuilderPart.svelte';
 	import BoardDealing from '../dealing/BoardDealing.svelte';
 	import type { PieceProps } from '../designer-pieces.ts';
-	import { addCard, cardAbout, cardLabel, isShown, STATS, stepAt, WINS } from './steps.ts';
+	import { CHOICES, addCard, cardAbout, cardLabel, isShown, STATS, stepAt, WINS } from './steps.ts';
 	import WinsCard from './WinsCard.svelte';
 
 	/**
@@ -35,8 +36,15 @@
 	/** The parts drawn by hand, in place of the fields the format guide gives. */
 	const DRAWN: Record<string, Snippet<[unknown]> | undefined> = {
 		'game.setup': dealing,
-		[STATS]: stats
+		[STATS]: stats,
+		[CHOICES]: choices
 	};
+
+	/** None left is left out of the file, but for a game that has some of its own to take away. */
+	function setList(part: 'playerStats' | 'secretChoices', next: readonly unknown[]) {
+		const own = designer.baseGame?.parts[part] as readonly unknown[] | undefined;
+		designer.setGamePart(part, next.length || own?.length ? next : undefined);
+	}
 
 	let open = $state(false);
 	async function add(card: string) {
@@ -52,17 +60,11 @@
 {/snippet}
 
 {#snippet stats(value: unknown)}
-	<!-- None left is left out of the file, but for a game that has some of its own to take away. -->
-	<StatsPart
-		{value}
-		onChange={(next) =>
-			designer.setGamePart(
-				'playerStats',
-				next.length || (designer.baseGame?.parts.playerStats as unknown[] | undefined)?.length
-					? next
-					: undefined
-			)}
-	/>
+	<StatsPart {value} onChange={(next) => setList('playerStats', next)} />
+{/snippet}
+
+{#snippet choices(value: unknown)}
+	<ChoicesPart {value} onChange={(next) => setList('secretChoices', next)} />
 {/snippet}
 
 <header class="step" data-testid="designer-step">
