@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { CharacterId } from '#lib/core/data/types.ts';
+	import type { CharacterId, PlayerName } from '#lib/core/data/types.ts';
 	import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 	import { executedInstead, insteadCandidates } from '#lib/core/rules/day/executed-instead.ts';
 	import {
@@ -20,6 +20,17 @@
 		nominatorsAfterExecution,
 		storytellerNominee
 	} from '#lib/core/rules/day/nominations.ts';
+	import { nominationLog } from '#lib/core/rules/day/nomination-log.ts';
+	import type { SecretStakes } from '#lib/core/secret-choice/round.ts';
+	import {
+		STORYTELLER_CHOOSES,
+		type Chooser,
+		type SecretChoiceRule
+	} from '#lib/core/secret-choice/types.ts';
+	import { chooserName } from '#lib/features/secret-choice/chooser-name.ts';
+	import { offeredChoices } from '#lib/features/secret-choice/offered.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { seatLabel } from '#lib/features/game/seat-label.ts';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
@@ -44,6 +55,8 @@
 		characters: CharacterLookup;
 		/** Chosen to start with when nothing is logged yet (a seat's status chose Executed). */
 		chosen?: SeatId;
+		/** What saves them to start with, when a secret choice played for it has said. */
+		saveChosen?: CharacterId | 'dies';
 		/**
 		 * Start game not yet tapped (Trevor, 2026-11-01): a warning says so, and Confirm still
 		 * works (warn, never lock).
@@ -62,6 +75,8 @@
 			keepGoing: boolean,
 			outcome?: ExecutionOutcome
 		) => void;
+		/** Plays the secret choice that `stakes.savedBy` saves them by; the dialog closes. */
+		onPlay: (rule: SecretChoiceRule, against: Chooser, stakes: SecretStakes) => void;
 	}
 
 	let {
@@ -69,8 +84,10 @@
 		game,
 		characters,
 		chosen,
+		saveChosen,
 		notStarted = false,
-		onConfirm
+		onConfirm,
+		onPlay
 	}: Props = $props();
 
 	const NONE = 'none';
@@ -125,9 +142,38 @@
 			(s) => s.problem !== 'not-in-play'
 		)
 	);
-	let save = $derived<string>(saved === 'override' ? OVERRIDE : (saved?.characterId ?? DIES));
+	let save = $derived<string>(
+		saveChosen && choice === chosen
+			? saveChosen
+			: saved === 'override'
+				? OVERRIDE
+				: (saved?.characterId ?? DIES)
+	);
 	/** No save for no execution, a dead player, or an execution already logged. */
 	const saveOff = $derived(!player || choice === executed || !!game.seats[choice as SeatId]?.dead);
+	/**
+	 * A save that is played for (`protects.choice`, plan M247): which secret choice, and who the
+	 * player plays it with, their nominator unless the Storyteller says otherwise. There for as
+	 * long as such a character is in play, disabled until they are the one chosen (no reflow).
+	 */
+	const playedFor = $derived.by(() => {
+		const saver = savers.find((s) => s.choice);
+		const rule = saver && offeredChoices(game).find((c) => c.id === saver.choice);
+		return rule && { rule, saver };
+	});
+	const playOff = $derived(saveOff || playedFor?.saver.problem === 'not-this-player');
+	/** Who the Storyteller says `of` plays with, kept while the game goes on around the dialog. */
+	let rival = $state<{ of: string; with: Chooser }>();
+	const against = $derived.by<Chooser>(() => {
+		if (rival && rival.of === choice) return rival.with;
+		const last = nominationLog(game.today).findLast((n) => n.nominee === choice);
+		const nominator = last?.nominator;
+		return nominator && nominator !== choice ? nominator : STORYTELLER_CHOOSES;
+	});
+	const rivals = $derived(
+		[...game.seating, STORYTELLER_CHOOSES].filter((c) => c !== choice) as Chooser[]
+	);
+
 	/**
 	 * What an ability does to the execution (`executionOutcome`, M9d), one row per character
 	 * whose ability works, there for the whole time the dialog is open (no reflow) and
@@ -366,6 +412,29 @@
 						/>{/if}{/if}
 			{/if}
 		</p>
+		{#if playedFor}
+			<div class="play" data-testid="execution-choice">
+				<Select
+					label={t('secret-choice.with', { choice: playedFor.rule.name })}
+					value={against}
+					options={rivals.map((c) => ({ value: c, label: chooserName(game, c) }))}
+					disabled={playOff}
+					onChange={(value) => (rival = { of: choice as string, with: value })}
+				>
+					{#snippet item(option)}<PlayerBadge name={option.label as PlayerName} />{/snippet}
+					{#snippet selected(option)}<PlayerBadge name={option.label as PlayerName} />{/snippet}
+				</Select>
+				<Button
+					disabled={playOff}
+					onclick={() =>
+						playedFor &&
+						onPlay(playedFor.rule, against, {
+							seatId: choice as SeatId,
+							savedBy: playedFor.saver.source.characterId
+						})}>{t('secret-choice.play')}</Button
+				>
+			</div>
+		{/if}
 		{#if insteadShown.length > 0}
 			<!-- Its character as a badge, then the switch (hidden label: its accessible name). -->
 			{@const by = insteadFor[0] ?? insteadShown[0]}
@@ -478,6 +547,12 @@
 		display: grid;
 		gap: var(--space-2);
 		padding-block: var(--space-2);
+	}
+	.play {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: end;
+		gap: var(--space-2);
 	}
 	.instead {
 		display: flex;

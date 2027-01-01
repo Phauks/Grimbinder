@@ -14,13 +14,18 @@ import type { PlayRules, PowerEffect } from '#lib/core/data/ruleset/trick-parts.
 import { pick, playersProblem, type Random } from '#lib/core/word-games/table.ts';
 import { playable, suitLed, trickWinner, type Played, type Trick } from './trick.ts';
 
-export const TRICK_FORMAT = 1;
+export const TRICK_FORMAT = 2;
+
+/** What everyone chooses cards for at once before a trick, in order, as the round's rules ask. */
+const STEPS = ['pass', 'aside', 'show', 'pot'] as const;
+type Step = (typeof STEPS)[number];
 
 /**
- * Players keep a power, pass cards, and play; `trick` shows a full trick and `round` a finished
- * round, each until someone goes on.
+ * Players keep a power, choose cards for each step that the round has, and play; `power` waits for the
+ * cards a power asks for, `trick` shows a full trick and `round` a finished round, each until
+ * someone goes on.
  */
-export type TrickPhase = 'choose' | 'pass' | 'play' | 'trick' | 'round' | 'done';
+export type TrickPhase = 'choose' | Step | 'power' | 'play' | 'trick' | 'round' | 'done';
 
 export type Send = TrickParts['pass'][number][number];
 export type Twist = TrickParts['twists'][number];
@@ -45,8 +50,17 @@ export interface TrickGame {
 	/** Who has used their power this round. */
 	spent: boolean[];
 	hands: string[][];
-	/** The cards each player has set aside to pass, while everyone chooses. */
+	/** The cards each player has chosen, while everyone chooses. */
 	passing: (string[] | null)[];
+	/** Cards to play once the hand runs out, by who set them aside, and whether that has come. */
+	aside: string[][];
+	late: boolean;
+	/** The cards each player has shown everyone, which count only while they hold them. */
+	shown: string[][];
+	/** Face down, for whoever takes the trick. */
+	pot: string[];
+	/** The cards a power waits for a choice of. */
+	held?: Held;
 	/** Who led the round's first trick. */
 	starter: number;
 	trick: Trick;
@@ -61,6 +75,16 @@ export interface TrickGame {
 	broken: string[];
 	/** Each finished round's points, by seat. */
 	scores: number[][];
+}
+
+/** A power in the middle of being used. */
+export interface Held {
+	kind: 'take' | 'force' | 'gather';
+	by: number;
+	/** Whose cards they are. */
+	from?: number;
+	/** Only for `by`; none yet while everyone is giving theirs. */
+	cards: string[];
 }
 
 const range = (count: number): number[] => Array.from({ length: count }, (_, i) => i);
@@ -162,18 +186,27 @@ type Between = Pick<
 > &
 	Partial<Pick<TrickGame, 'starter' | 'taker'>>;
 
+/** How many cards each of `players` is dealt. */
+export const handSize = (rules: TrickRules, players: number): number =>
+	rules.deck.deal ?? Math.floor(deckOf(rules, players).length / players);
+
 /** The round's cards dealt, and on to passing or playing. */
 function deal(game: Between, random: Random): TrickGame {
 	const { rules, players } = game;
 	const deck = shuffled(deckOf(rules, players.length), random);
-	const size = rules.deck.deal ?? Math.floor(deck.length / players.length);
+	const size = handSize(rules, players.length);
 	const none = players.map(() => [] as string[]);
-	return toPass({
+	return toStep({
 		...game,
 		phase: 'pass',
 		spent: players.map(() => false),
 		hands: players.map((_, seat) => sortHand(rules, deck.slice(seat * size, (seat + 1) * size))),
 		passing: players.map(() => null),
+		aside: none,
+		late: false,
+		shown: none,
+		pot: [],
+		held: undefined,
 		starter: starterOf(game),
 		trick: { leader: 0, plays: [] },
 		tricks: 0,
@@ -204,11 +237,23 @@ export function sortHand({ deck }: Pick<TrickParts, 'deck'>, hand: readonly stri
 	return [...hand].sort((a, b) => at(a) - at(b) || rankOf(a) - rankOf(b));
 }
 
-/** On to passing, when there is anything to pass, else to the next trick. */
-function toPass(game: TrickGame): TrickGame {
-	return sendsNow(game).length && game.hands[0].length
-		? { ...game, phase: 'pass', passing: game.players.map(() => null) }
-		: toTrick(game);
+/** How many cards each player chooses at a step now; none when the round has no such step. */
+function stepCount(game: TrickGame, step: Step): number {
+	const { aside, show, pot = 0 } = playRules(game);
+	const held = game.hands[0].length;
+	if (step === 'pass') return passCount(game);
+	if (step === 'pot') return Math.min(pot, held);
+	if (game.tricks) return 0;
+	if (step === 'show') return show ? 1 : 0;
+	return aside ? (aside.count ?? Math.floor(held / 2)) : 0;
+}
+
+/** On to the next thing everyone chooses cards for, after `done`, else to the next trick. */
+function toStep(game: TrickGame, done?: Step): TrickGame {
+	const step = STEPS.slice(done ? STEPS.indexOf(done) + 1 : 0).find((s) => stepCount(game, s));
+	return step
+		? { ...game, phase: step, passing: game.players.map(() => null) }
+		: toTrick({ ...game, passing: game.players.map(() => null) });
 }
 
 /**
@@ -219,7 +264,7 @@ export function dealtAs(
 	game: TrickGame,
 	{ twist, powers, hands }: { twist?: string; powers?: string[]; hands?: string[][] }
 ): TrickGame {
-	return toPass({
+	return toStep({
 		...game,
 		twists: twist === undefined ? game.twists : game.twists.with(game.round - 1, twist),
 		powers: powers ? powers.map((power) => [power]) : game.powers,
@@ -231,44 +276,121 @@ export function dealtAs(
 function toTrick(game: TrickGame): TrickGame {
 	const { rules, hands, tricks, taker } = game;
 	const { by, card } = rules.lead;
-	const starter =
-		tricks || by !== 'card' ? game.starter : hands.findIndex((hand) => hand.includes(card!));
+	const holder = hands.findIndex((hand) => hand.includes(card!));
+	// A card set aside or in the pot can't lead, so the round starts as if the file named none.
+	const starter = tricks || by !== 'card' || holder < 0 ? game.starter : holder;
 	const leader = tricks ? taker! : starter;
 	return { ...game, phase: 'play', starter, trick: { leader, plays: [] } };
 }
 
 /** How many cards go to each player passed to: fewer once a hand runs low. */
-export const passCount = (game: TrickGame): number =>
+const passCount = (game: TrickGame): number =>
 	Math.min(
 		sendsNow(game).reduce((sum, { count }) => sum + count, 0),
 		game.hands[0].length
 	);
 
-/** `seat` sets cards aside, the first for the first player passed to; the last one in swaps all. */
-export function passed(game: TrickGame, seat: number, cards: readonly string[]): TrickGame {
+/** Every hand without the cards its player has just chosen. */
+const handsLeft = ({ hands, passing }: TrickGame): string[][] =>
+	hands.map((hand, at) => hand.filter((card) => !passing[at]!.includes(card)));
+
+const sorted = (game: TrickGame, hands: readonly string[][]): string[][] =>
+	hands.map((hand) => sortHand(game.rules, hand));
+
+/** What `seat` chooses from now, and how many; none when nobody waits for them to choose cards. */
+export function taskOf(
+	game: TrickGame,
+	seat: number
+): { cards: string[]; count: number } | undefined {
+	const { phase, hands, passing, held, players } = game;
+	const cards = hands[seat];
+	const step = STEPS.find((s) => s === phase);
+	if (step) return passing[seat] ? undefined : { cards, count: stepCount(game, step) };
+	if (phase !== 'power' || !held) return undefined;
+	if (held.kind === 'gather' && !held.cards.length)
+		return passing[seat] ? undefined : { cards, count: 1 };
+	if (held.by !== seat) return undefined;
+	if (held.kind === 'take') return { cards, count: 1 };
+	// Of the cards gathered, the one left over is kept.
+	return { cards: held.cards, count: held.kind === 'force' ? 1 : players.length - 1 };
+}
+
+/** `seat` has chosen the cards it was asked for; the last one in goes on for everyone. */
+export function gave(game: TrickGame, seat: number, cards: readonly string[]): TrickGame {
+	if (game.phase === 'power' && game.held!.cards.length) return settledPower(game, cards);
 	const passing = game.passing.with(seat, [...cards]);
-	if (passing.some((p) => p === null)) return { ...game, passing };
-	const sends = sendsNow(game);
-	const hands = game.hands.map((hand, at) => hand.filter((card) => !passing[at]!.includes(card)));
-	passing.forEach((given, from) => {
+	const next = { ...game, passing };
+	if (passing.some((p) => p === null)) return next;
+	const given = passing as string[][];
+	switch (game.phase) {
+		case 'pass':
+			return toStep(swapped(next), 'pass');
+		case 'aside':
+			return toStep({ ...next, hands: handsLeft(next), aside: given }, 'aside');
+		case 'show':
+			// One card says which suit.
+			return toStep(
+				{
+					...next,
+					shown: next.hands.map((hand, at) =>
+						hand.filter((card) => suitOf(card) === suitOf(given[at][0]))
+					)
+				},
+				'show'
+			);
+		case 'pot':
+			return toStep({ ...next, hands: handsLeft(next), pot: given.flat() }, 'pot');
+		default:
+			return {
+				...next,
+				hands: handsLeft(next),
+				passing: game.players.map(() => null),
+				held: { ...game.held!, cards: given.flat() }
+			};
+	}
+}
+
+/** Everyone's chosen cards change hands, the first for the first player passed to. */
+function swapped(game: TrickGame): TrickGame {
+	const hands = handsLeft(game);
+	game.passing.forEach((given, from) => {
 		let at = 0;
-		for (const { count, to } of sends) {
+		for (const { count, to } of sendsNow(game)) {
 			hands[seatTo(to, from, hands.length)].push(...given!.slice(at, at + count));
 			at += count;
 		}
 	});
-	return toTrick({
+	return { ...game, hands: sorted(game, hands) };
+}
+
+/** Whoever uses a power has chosen from the cards it gave them. */
+function settledPower(game: TrickGame, cards: readonly string[]): TrickGame {
+	const { by, kind, from, cards: held } = game.held!;
+	const next: TrickGame = {
 		...game,
-		hands: hands.map((hand) => sortHand(game.rules, hand)),
+		phase: 'play',
+		held: undefined,
 		passing: game.players.map(() => null)
-	});
+	};
+	const [card] = cards;
+	if (kind === 'force') return { ...next, trick: { ...game.trick, must: { seat: from!, card } } };
+	const hands = game.hands.map((hand) => [...hand]);
+	if (kind === 'take') {
+		hands[by] = hands[by].filter((c) => c !== card);
+		hands[from!].push(card);
+	} else {
+		// In turn from the next player round, the last to whoever gathered them.
+		const kept = held.filter((c) => !cards.includes(c));
+		[...cards, ...kept].forEach((c, i) => hands[(by + 1 + i) % hands.length].push(c));
+	}
+	return { ...next, hands: sorted(game, hands) };
 }
 
 /** `seat` keeps one of the powers they were dealt. */
 export function kept(game: TrickGame, seat: number, power: string): TrickGame {
 	const powers = game.powers.with(seat, [power]);
 	const next = { ...game, powers };
-	return powers.every((p) => p.length === 1) ? toPass(next) : next;
+	return powers.every((p) => p.length === 1) ? toStep(next) : next;
 }
 
 /** How many cards a full trick has. */
@@ -314,13 +436,15 @@ export function powerPlays(game: TrickGame, seat: number): string[] {
 	if (game.phase !== 'play' || turnOf(game) !== seat) return [];
 	if (does?.kind === 'zero') return mayPlay(game, seat).filter((c) => rankOf(c) <= does.most);
 	if (does?.kind !== 'any-card' || !game.trick.plays.length) return [];
-	return game.hands[seat].filter((card) => cardPoints(game, card) === 0);
+	const from = game.trick.must?.seat === seat ? mayPlay(game, seat) : game.hands[seat];
+	return from.filter((card) => cardPoints(game, card) === 0);
 }
 
 /** The cards `seat` could take back theirs for, with the trick on show. */
 function swaps(game: TrickGame, seat: number, not: readonly string[] = []): string[] {
 	const own = game.trick.plays.findLast((p) => p.seat === seat)?.card;
-	if (game.phase !== 'trick' || own === undefined || not.includes(own)) return [];
+	if (game.phase !== 'trick' || game.trick.traded) return [];
+	if (own === undefined || not.includes(own)) return [];
 	return game.hands[seat].filter((card) => suitOf(card) === suitOf(own));
 }
 
@@ -330,11 +454,28 @@ export function powerCards(game: TrickGame, seat: number): string[] {
 	return does?.kind === 'swap' ? swaps(game, seat, does.not) : powerPlays(game, seat);
 }
 
+/** Whether a power has had its say on what the leader plays, which another would undo. */
+const isBound = ({ trick }: TrickGame): boolean =>
+	trick.suit !== undefined || !!trick.lacks || trick.must?.seat === trick.leader;
+
+/** Whose cards `seat`, or anyone, may take or look at, at random: any but those shown to everyone. */
+export function reachable(game: TrickGame, seat?: number): number[] {
+	return game.players.flatMap((_, at) =>
+		at === seat || !hiddenCards(game, at).length || (at === game.trick.leader && isBound(game))
+			? []
+			: [at]
+	);
+}
+const hiddenCards = ({ hands, shown }: TrickGame, seat: number): string[] =>
+	hands[seat].filter((card) => !shown[seat].includes(card));
+
 /** Whether `seat` may use their power now. */
 export function powerReady(game: TrickGame, seat: number): boolean {
 	const does = ready(game, seat);
 	const { phase, trick } = game;
 	const before = phase === 'play' && !trick.plays.length;
+	/** Nothing is left to choose from once all that is held are the cards set aside for the end. */
+	const open = before && !(game.late && playRules(game).aside?.count !== undefined);
 	switch (does?.kind) {
 		case undefined:
 			return false;
@@ -343,14 +484,21 @@ export function powerReady(game: TrickGame, seat: number): boolean {
 		case 'above':
 			return before && !trick.above;
 		case 'name-suit':
-			return before && trick.suit === undefined;
+			return before && trick.suit === undefined && trick.must?.seat !== trick.leader;
 		case 'name-leader':
-			// A suit named for the old leader would be undone.
-			return before && trick.suit === undefined && !trick.lacks;
+		case 'lead-suit':
+			return before && !isBound(game);
+		case 'take':
+			return open && reachable(game, seat).length > 0;
+		case 'force':
+			return open && !trick.must && reachable(game, seat).length > 0;
+		case 'gather':
+			return open && !trick.must && !isBound(game);
 		case 'redeal':
 			return (
 				phase === 'trick' &&
 				game.taker === seat &&
+				!trick.traded &&
 				!trick.plays.some((p) => does.not?.includes(p.card))
 			);
 		case 'swap':
@@ -366,12 +514,12 @@ export function played(game: TrickGame, seat: number, card: string, power = fals
 	const zero = power && ready(game, seat)?.kind === 'zero';
 	const play: Played = { seat, card, ...(zero ? { zero: true as const } : {}) };
 	const suit = suitOf(card);
-	// Leading a closed suit, with nothing else or by a power, doesn't open it for anyone.
+	// Leading a closed suit, with nothing else or as a power named it, doesn't open it for anyone.
+	const forced = game.trick.must?.seat === seat && game.trick.must.card === card;
 	const breaks =
-		!!game.trick.plays.length &&
 		!!rules.closed?.includes(suit) &&
 		!game.broken.includes(suit) &&
-		suit !== suitLed(game.trick, rules);
+		(forced || (!!game.trick.plays.length && suit !== suitLed(game.trick, rules)));
 	const next: TrickGame = {
 		...game,
 		hands: game.hands.with(
@@ -395,16 +543,55 @@ const settled = (game: TrickGame): TrickGame => ({
 /** On from a trick on show: its cards are won, and the next is led or the round is counted. */
 export function collected(game: TrickGame): TrickGame {
 	const taker = game.taker!;
-	const cards = game.trick.plays.map((p) => p.card);
-	const next: TrickGame = {
+	const cards = [...game.trick.plays.map((p) => p.card), ...game.pot];
+	const on: TrickGame = {
 		...game,
 		won: game.won.with(taker, [...game.won[taker], ...cards]),
 		taken: game.taken.with(taker, game.taken[taker] + 1),
 		tricks: game.tricks + 1,
+		pot: [],
 		trick: { leader: taker, plays: [] }
 	};
-	const { keep = 0, twice } = playRules(game);
-	return next.hands[0].length - keep >= (twice ? 2 : 1) ? toPass(next) : counted(next);
+	const { keep = 0, twice, pot = 0, aside } = playRules(game);
+	const goesOn = ({ hands }: TrickGame) => hands[0].length - keep >= (twice ? 2 : 1) + pot;
+	if (goesOn(on)) return toStep(on);
+	if (!on.aside[0].length) return counted(on);
+	// Now for the cards set aside, by whoever plays them.
+	const hands = on.hands.map((hand) => [...hand]);
+	on.aside.forEach((set, seat) => {
+		hands[aside?.to ? seatTo(aside.to, seat, hands.length) : seat].push(...set);
+	});
+	const late: TrickGame = {
+		...on,
+		hands: sorted(on, hands),
+		aside: on.players.map(() => []),
+		late: true
+	};
+	return goesOn(late) ? toStep(late) : counted(late);
+}
+
+/** The cards in the trick whoever took it may still have for one of theirs. */
+export function tradesFor(game: TrickGame, seat: number): string[] {
+	const { phase, taker, trick, hands } = game;
+	const may = playRules(game).trade && phase === 'trick' && taker === seat && !trick.traded;
+	if (!may || !hands[seat].length) return [];
+	return trick.plays.filter((p) => p.seat !== seat).map((p) => p.card);
+}
+
+/** Whoever took the trick gives it `card` and takes `wanted` into their hand; it stays theirs. */
+export function traded(game: TrickGame, seat: number, card: string, wanted: string): TrickGame {
+	const { trick, hands } = game;
+	const at = trick.plays.findIndex((p) => p.card === wanted);
+	const hand = [...hands[seat].filter((c) => c !== card), wanted];
+	return {
+		...game,
+		hands: hands.with(seat, sortHand(game.rules, hand)),
+		trick: {
+			...trick,
+			plays: trick.plays.with(at, { seat: trick.plays[at].seat, card }),
+			traded: true
+		}
+	};
 }
 
 /** What each player scores for the round, the cards left in hand counted as won. */
@@ -421,17 +608,47 @@ export function roundPoints(game: TrickGame): number[] {
 		const winner = total ? worth.indexOf(total) : -1;
 		if (winner >= 0)
 			return won.map((cards, seat) =>
-				seat === winner ? all.winner : scored(cards, taken[seat]) + (all.others ?? 0)
+				seat === winner ? all.winner : scored(cards, seat) + (all.others ?? 0)
 			);
 	}
-	return won.map((cards, seat) => scored(cards, taken[seat]));
+	return won.map(scored);
 
-	function scored(cards: readonly string[], tricks: number): number {
+	function scored(cards: readonly string[], seat: number): number {
+		const tricks = taken[seat];
 		const each = twist?.trick ?? rules.points.trick ?? 0;
 		const none = twist?.none ?? rules.points.none ?? 0;
-		const sum = cards.reduce((n, card) => n + cardPoints(game, card), 0);
-		return sum + tricks * each + (tricks ? 0 : none);
+		const { paired, points } = pairsIn(cards, twist?.pairs ?? rules.points.pairs);
+		// Whoever has the most so far is spared: everyone, before anyone has scored.
+		const before = totalsOf(game);
+		const twice =
+			before[seat] < Math.max(...before) ? (twist?.double ?? rules.points.double ?? []) : [];
+		const sum = cards
+			.filter((card) => !paired.has(card))
+			.reduce((n, card) => n + cardPoints(game, card) * (twice.includes(suitOf(card)) ? 2 : 1), 0);
+		return points + sum + tricks * each + (tricks ? 0 : none);
 	}
+}
+
+/** The cards of two suits that pair up among `cards`, equal ranks first, and what the pairs score. */
+function pairsIn(
+	cards: readonly string[],
+	pairs: TrickParts['points']['pairs']
+): { paired: ReadonlySet<string>; points: number } {
+	if (!pairs) return { paired: new Set(), points: 0 };
+	const of = (suit: string) => cards.filter((card) => suitOf(card) === suit);
+	const [ones, others] = [of(pairs.suit), of(pairs.with)];
+	const ranks = (side: readonly string[]) => new Set(side.map(rankOf));
+	const [inOnes, inOthers] = [ranks(ones), ranks(others)];
+	const same = ones.filter((card) => inOthers.has(rankOf(card)));
+	const mates = others.filter((card) => inOnes.has(rankOf(card)));
+	const left = [ones, others].map((side) =>
+		side.filter((card) => !same.includes(card) && !mates.includes(card))
+	);
+	const more = Math.min(left[0].length, left[1].length);
+	return {
+		paired: new Set([...same, ...mates, ...left.flatMap((side) => side.slice(0, more))]),
+		points: same.length * pairs.same + more * pairs.other
+	};
 }
 
 /** The round is over: its points are counted, and the game's end is known. */
@@ -502,6 +719,26 @@ export function powered(
 			const may = mayPlay(game, trick.leader).map(suitOf);
 			const closed = playRules(game).closed?.includes(suit!) && !game.broken.includes(suit!);
 			return closed && !may.includes(suit!) ? 'closed' : change({ suit });
+		}
+		case 'lead-suit':
+			return change({ suit: does.suit });
+		case 'gather':
+			return { ...spent, phase: 'power', held: { kind: 'gather', by: seat, cards: [] } };
+		case 'take':
+		case 'force': {
+			if (target === undefined || !reachable(game, seat).includes(target)) return 'seat';
+			const { kind } = does;
+			const cards = shuffled(hiddenCards(game, target), random).slice(0, kind === 'force' ? 2 : 1);
+			const held = { kind, by: seat, from: target, cards };
+			if (kind === 'force') return { ...spent, phase: 'power', held };
+			// In the hand of whoever took it, who may give back that one or another.
+			const hands = game.hands
+				.with(
+					target,
+					game.hands[target].filter((c) => !cards.includes(c))
+				)
+				.with(seat, sortHand(rules, [...game.hands[seat], ...cards]));
+			return { ...spent, phase: 'power', hands, held };
 		}
 		case 'swap': {
 			if (card === undefined || !powerCards(game, seat).includes(card)) return 'card';

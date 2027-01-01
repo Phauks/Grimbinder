@@ -187,8 +187,9 @@
 			favourites are kept on your account and only their count is shown. The creators you follow are
 			kept too, and nobody else sees them, the creators included. A review, issue or reply you write
 			there is public too, with your username and its date; you can delete what you wrote at any
-			time. Taking an item down, or deleting your account, removes it and every version of it from
-			the Workshop straight away, and its files within 30 days.
+			time. Apps can read public issues too, and we can't delete what an app has already copied.
+			Taking an item down, or deleting your account, removes it and every version of it from the
+			Workshop straight away, and its files within 30 days.
 		</li>
 		<li>
 			Events you suggest for the Events page: the name, words, dates, venue, city, price, age rule,
@@ -227,8 +228,9 @@
 			and when it was last used. An app with your key gets what the key covers. That can include
 			other people's details: the usernames of the people going to a scheduled game, waiting for a
 			seat or who might go and, only if you choose them, your friends' usernames, your friend
-			requests and the feedback players sent you, without their names. The key itself is stored only
-			as a hash. Revoking a key deletes it.
+			requests and the feedback players sent you, without their names. If you choose it, the app can
+			also write Workshop issues and replies under your username. The key itself is stored only as a
+			hash. Revoking a key deletes it.
 		</li>
 	</ul>
 	<p>

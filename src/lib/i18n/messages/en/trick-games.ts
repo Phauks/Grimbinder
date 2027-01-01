@@ -27,6 +27,29 @@ export const trickGames = {
 		one: 'Pass {count} card to {name}',
 		other: 'Pass {count} cards to {name}'
 	},
+	'trick-games.asideSome': {
+		one: 'Choose a card to set aside.',
+		other: 'Choose {count} cards to set aside.'
+	},
+	'trick-games.setAside': 'Set aside',
+	'trick-games.potSome': {
+		one: 'Choose a card for the pot.',
+		other: 'Choose {count} cards for the pot.'
+	},
+	'trick-games.toPot': 'Put in the pot',
+	'trick-games.showSuit': 'Choose a suit to show everyone.',
+	'trick-games.show': 'Show {suit}',
+	'trick-games.showNone': 'Show a suit',
+	'trick-games.putIn': 'Put in a card of yours too.',
+	'trick-games.forceWhich': 'Choose the card {name} must play.',
+	'trick-games.choose': 'Choose the {rank}',
+	'trick-games.chooseNone': 'Choose a card',
+	'trick-games.playIt': 'Play the card chosen for you.',
+	'trick-games.swapOne': 'Swap a card',
+	'trick-games.swapThe': 'Swap the {rank}',
+	'trick-games.maySwap': 'Choose a card to swap, or go on.',
+	'trick-games.theyMaySwap': '{name} may swap a card',
+	'trick-games.swapWhich': 'Which card for your {rank}?',
 	'trick-games.readyToPass': 'Ready to pass',
 	'trick-games.forPlayer': 'For {name}',
 	'trick-games.waitingFor': 'Waiting for {names}',
@@ -41,6 +64,7 @@ export const trickGames = {
 	'trick-games.lowWins': 'Lowest card wins',
 	'trick-games.above': 'Play above {rank}',
 	'trick-games.lacks': '{name} has no {suits}',
+	'trick-games.must': '{name}’s card is chosen',
 	'trick-games.passDevice': 'Pass the device to {name}',
 	'trick-games.showCards': 'Show {name}’s cards',
 	// On the seats.
@@ -54,7 +78,15 @@ export const trickGames = {
 		other: '{count} cards to the right'
 	},
 	'trick-games.sends.across': { one: '{count} card across', other: '{count} cards across' },
+	'trick-games.centre.aside': 'Everyone sets cards aside',
+	'trick-games.centre.show': 'Everyone shows a suit',
+	'trick-games.centre.pot': 'Everyone puts cards in the pot',
+	'trick-games.inPot': { one: '{count} card in the pot', other: '{count} cards in the pot' },
+	'trick-games.using.take': '{name} took a card from {other}',
+	'trick-games.using.force': '{name} chooses what {other} plays',
+	'trick-games.using.gather': '{name} shares out a card from everyone',
 	// Beside the table.
+	'trick-games.onShow': 'On show',
 	'trick-games.roundCard': 'This round',
 	'trick-games.yourPower': 'Your power, once a round',
 	'trick-games.powerOf': '{name}’s power',
@@ -66,6 +98,8 @@ export const trickGames = {
 	'trick-games.powers': 'Powers',
 	'trick-games.whichSuit': 'Which suit must {name} lead?',
 	'trick-games.whoLeads': 'Who leads this trick?',
+	'trick-games.takeFrom': 'Take a card from whom?',
+	'trick-games.forceWhom': 'Whose card will you choose?',
 	'trick-games.playFor': 'Play for {name}',
 	'trick-games.player': 'Player',
 	'trick-games.tricksHead': 'Tricks',

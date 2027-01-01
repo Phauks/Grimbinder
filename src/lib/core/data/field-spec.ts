@@ -59,8 +59,8 @@ type Shape =
 	/** One of the character's own reminders. */
 	| { kind: 'token' }
 	/**
-	 * One of `values`. `open`: a character type, where `values` are Clocktower's and any game's
-	 * own type id is taken too (`TYPE_ID`).
+	 * One of `values`. `open`: something a game may have more of, such as its character types,
+	 * where `values` are offered and any game's own id is taken too (`TYPE_ID`).
 	 */
 	| { kind: 'enum'; values: readonly string[]; open?: true }
 	/** Any number of `values` (`open` as for `enum`). */
@@ -147,15 +147,17 @@ export function inEnum(spec: { values: readonly string[]; open?: true }, value: 
 	if (typeof value !== 'string') return false;
 	return spec.values.includes(value) || (spec.open === true && TYPE_ID.test(value));
 }
-/**
- * A character type: Clocktower's `values` are offered, and a game's own type id is taken too
- * (Werewolf's `werewolf`). Whether the game has it is the script's check, not the part's.
- */
-export const typeOf = (values: readonly string[]): Spec<string> => ({
+/** One of a game's things by id: `values` are offered, and any other id is taken too. */
+export const idOf = (values: readonly string[]): Spec<string> => ({
 	kind: 'enum',
 	values,
 	open: true
 });
+/**
+ * A character type: Clocktower's `values` are offered, and a game's own type id is taken too
+ * (Werewolf's `werewolf`). Whether the game has it is the script's check, not the part's.
+ */
+export const typeOf = (values: readonly string[]): Spec<string> => idOf(values);
 /** Any number of character types, as `typeOf`. */
 export const typesOf = (values: readonly string[]): Spec<readonly string[]> => ({
 	kind: 'enums',

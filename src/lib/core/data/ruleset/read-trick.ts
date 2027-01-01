@@ -77,15 +77,24 @@ function checkDeal(parts: TrickParts, add: Add): void {
 			add('deck', `not enough cards for ${players} players`);
 			continue;
 		}
-		const spare = (rules: PlayRules) => hand - (rules.keep ?? 0);
+		/** What keeps a round played by `rules` from having a trick. */
+		const short = (rules: PlayRules) => {
+			const { keep = 0, twice, pot = 0, aside } = rules;
+			const needs = (twice ? 2 : 1) + pot;
+			if (hand - keep < needs) return pot ? 'pot' : 'keep';
+			return aside && Math.ceil(hand - (aside.count ?? hand / 2)) < needs ? 'aside' : undefined;
+		};
+		const leavesNone = (path: string, rules: PlayRules) => {
+			const by = short(rules);
+			if (by) add(`${path}.${by}`, `leaves no trick at ${players} players`);
+		};
 		if (pass.some((sends) => sent(sends) > hand))
 			add('pass', `too many cards at ${players} players`);
-		if (spare(play) < 1) add('play.keep', `leaves no trick at ${players} players`);
+		leavesNone('play', play);
 		twists.forEach((twist, i) => {
 			if (sent(twist.pass ?? []) > hand)
 				add(`twists[${i}].pass`, `too many cards at ${players} players`);
-			if (spare({ ...play, ...twist.play }) < 1)
-				add(`twists[${i}].play.keep`, `leaves no trick at ${players} players`);
+			leavesNone(`twists[${i}].play`, { ...play, ...twist.play });
 		});
 	}
 }
@@ -105,7 +114,12 @@ function checkNames(parts: TrickParts, add: Add): void {
 		suit(`${path}.wild`, wild);
 		closed?.forEach((id) => suit(`${path}.closed`, id));
 	};
-	const scored = (path: string, points: Pick<TrickParts['points'], 'suits' | 'cards'>) => {
+	const scored = (path: string, points: Omit<TrickParts['points'], 'all'>) => {
+		suit(`${path}.pairs.suit`, points.pairs?.suit);
+		suit(`${path}.pairs.with`, points.pairs?.with);
+		if (points.pairs && points.pairs.suit === points.pairs.with)
+			add(`${path}.pairs.with`, 'the same suit');
+		points.double?.forEach((id) => suit(`${path}.double`, id));
 		Object.keys(points.suits ?? {}).forEach((id) => suit(`${path}.suits`, id));
 		Object.keys(points.cards ?? {}).forEach((id) => card(`${path}.cards`, id));
 	};
@@ -129,6 +143,7 @@ function checkNames(parts: TrickParts, add: Add): void {
 		scored(`twists[${i}].points`, twist.points ?? {});
 	});
 	parts.powers.cards.forEach(({ does }, i) => {
+		if (does.kind === 'lead-suit') suit(`powers.cards[${i}].does.suit`, does.suit);
 		if ('not' in does) does.not?.forEach((id) => card(`powers.cards[${i}].does.not`, id));
 	});
 }
@@ -138,11 +153,13 @@ function checkPoints({ points, twists }: TrickParts, add: Add): void {
 		if (values.some((n) => n !== undefined && Math.abs(n) > MOST.points))
 			add(path, `no more than ${MOST.points}`);
 	};
-	const all = ({ suits, cards, trick, none }: Omit<TrickParts['points'], 'all'>) => [
+	const all = ({ suits, cards, trick, none, pairs }: Omit<TrickParts['points'], 'all'>) => [
 		...Object.values(suits ?? {}),
 		...Object.values(cards ?? {}),
 		trick,
-		none
+		none,
+		pairs?.same,
+		pairs?.other
 	];
 	inReach('points', [...all(points), points.all?.winner, points.all?.others]);
 	twists.forEach((twist, i) => inReach(`twists[${i}].points`, all(twist.points ?? {})));

@@ -117,7 +117,8 @@ describe('streaming a game', () => {
 
 		// The long link is cut short: on a narrow screen it once pushed this button off the edge.
 		await yours.getByRole('button', { name: 'End stream' }).click();
-		await expect.poll(() => streamed().at(-1)).toEqual({ type: 'stream-end' });
+		// Not the last: the Twitch part loads by itself and may say "no chat" after it.
+		await expect.poll(streamed).toContainEqual({ type: 'stream-end' });
 	});
 
 	it('asks everyone else once, both off, and marks the game as streamed', async () => {

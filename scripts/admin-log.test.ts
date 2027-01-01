@@ -51,10 +51,11 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	'team.ts': { logs: 1 },
 	// Opening one person's usage, and clearing a sign.
 	'usage/routes.ts': { logs: 1 },
-	// Changed: an issue. Read in the next: a hidden item's page, numbers, contents and pictures.
-	'workshop-issue-routes.ts': { logs: 1 },
+	// Changed: an issue. Read: a hidden item, before anything is done on it.
+	'workshop-issue-routes.ts': { logs: 1, reads: 1 },
 	// Changed: a review, taking down, hiding, credits, picking and the AI statement.
-	'workshop-routes.ts': { logs: 6, reads: 4 }
+	// Read: a hidden item's page, numbers and pictures.
+	'workshop-routes.ts': { logs: 6, reads: 3 }
 };
 
 const sources = readdirSync('worker', { recursive: true, encoding: 'utf8' })

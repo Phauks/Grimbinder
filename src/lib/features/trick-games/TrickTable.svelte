@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PowerEffect } from '#lib/core/data/ruleset/trick-parts.ts';
 	import { suitOf, type TrickRules } from '#lib/core/data/ruleset/read-trick.ts';
-	import { seatTo, type PowerUse } from '#lib/core/trick-games/game.ts';
+	import { seatTo, type PowerUse, type TrickPhase } from '#lib/core/trick-games/game.ts';
 	import type { TrickSeatView, TrickTableView } from '#lib/core/trick-games/party.ts';
 	import TableGameScreen, { type TableSeat } from '#lib/features/table-game/TableGameScreen.svelte';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -12,6 +12,8 @@
 	import PowerText from './PowerText.svelte';
 	import TrickHand from './TrickHand.svelte';
 	import TrickScore from './TrickScore.svelte';
+	import TrickShown from './TrickShown.svelte';
+	import TrickSwap from './TrickSwap.svelte';
 	import { cardRank, rankName, suitBy, suitName } from './trick-words.ts';
 
 	/**
@@ -37,11 +39,14 @@
 		/** This device may go on from a trick or a round: it has a seat, or runs the game. */
 		mayGoOn?: boolean;
 		onkeep: (power: string) => void;
+		/** The cards they were asked to choose: to pass, set aside or show, or for a power. */
 		onpass: (cards: string[]) => void;
 		onplay: (card: string, power: boolean) => void;
 		onpower: (use: PowerUse, by?: number) => void;
 		/** On one device: someone other than the trick's taker takes it, to use their power. */
 		onhold?: (seat: number) => void;
+		/** Whoever took the trick swaps a card for one in it. */
+		ontrade: (card: string, wanted: string) => void;
 		onnext: () => void;
 		onskip?: () => void;
 		onnewgame: () => void;
@@ -61,6 +66,7 @@
 		onplay,
 		onpower,
 		onhold,
+		ontrade,
 		onnext,
 		onskip,
 		onnewgame
@@ -75,7 +81,7 @@
 	let shownFor = $state<number>();
 	const covered = $derived(one && !!me && shownFor !== mine);
 	const asksToShow = $derived(
-		covered && (holding || ['choose', 'pass', 'play'].includes(table.phase))
+		covered && (holding || (mine !== undefined && table.waiting.includes(mine)))
 	);
 
 	// Choices made on this device, which last as long as the moment they were made in.
@@ -90,6 +96,8 @@
 
 	// The round card and the powers.
 	const twist = $derived(rules.twists.find((card) => card.id === table.twist));
+	const showing = $derived(!!(twist?.play?.show ?? rules.play.show));
+	const hasRoundText = $derived(rules.twists.length > 0 || !!rules.play.show);
 	const powerBy = (id: string | undefined) => rules.powers.cards.find((card) => card.id === id);
 	const power = $derived(mine === undefined || covered ? undefined : powerBy(table.powers[mine]));
 	/** Used on a card of theirs, so choosing one comes first. */
@@ -105,6 +113,8 @@
 		})
 	);
 	let asking = $state.raw<{ at: string; seat: number }>();
+	/** What they need an answer to before they are used. */
+	const ASKS: readonly PowerEffect['kind'][] = ['name-suit', 'name-leader', 'take', 'force'];
 	let reading = $state<'round' | 'power'>();
 	function usePower(seat: number) {
 		reading = undefined;
@@ -113,36 +123,40 @@
 		if (ON_CARD.includes(kind)) {
 			if (seat === mine && !covered) choose({ using: !using, cards: [] });
 			else onhold?.(seat);
-		} else if (kind === 'name-suit' || kind === 'name-leader') asking = { at: moment, seat };
+		} else if (ASKS.includes(kind)) asking = { at: moment, seat };
 		else onpower({}, seat);
 	}
 	/** Whose power asks which suit or who leads; nobody's once the moment has passed. */
 	const asker = $derived(
 		asking?.at === moment ? powers.find((p) => p.ready && p.seat === asking?.seat) : undefined
 	);
+	const askedOf = $derived(asker?.card.does.kind);
 	function answer(use: PowerUse) {
 		const by = asker?.seat;
 		asking = undefined;
 		onpower(use, by);
 	}
 
-	// Passing: the first cards chosen go to the first player passed to.
-	const passing = $derived(table.phase === 'pass' && !!me && !me.passing);
+	// Cards to choose, for what everyone does before a trick or for a power. The first go to the
+	// first player they are for.
+	const task = $derived(covered ? undefined : me?.task);
 	const given = $derived(me?.passing ?? now.cards);
-	const sends = $derived(
-		mine === undefined
-			? []
-			: table.sends.map(({ count, to }) => ({
-					count,
-					to: seatTo(to, mine, table.players.length)
-				}))
-	);
-	const toPass = $derived(
-		Math.min(
-			sends.reduce((sum, { count }) => sum + count, 0),
-			me?.hand.length ?? 0
-		)
-	);
+	/** Chosen from cards that aren't in their hand. */
+	const lent = $derived(!!task && !task.cards.every((card) => me!.hand.includes(card)));
+	const sends = $derived.by((): { count: number; to: number }[] => {
+		if (mine === undefined) return [];
+		const players = table.players.length;
+		if (table.phase === 'pass')
+			return table.sends.map(({ count, to }) => ({ count, to: seatTo(to, mine, players) }));
+		const { using } = table;
+		if (!using || !task || using.kind === 'force') return [];
+		if (using.kind === 'take') return [{ count: 1, to: using.from! }];
+		// Everyone's card goes to whoever shares them out, who goes round from the next player.
+		return lent
+			? Array.from({ length: players - 1 }, (_, i) => ({ count: 1, to: (mine + 1 + i) % players }))
+			: [{ count: 1, to: using.by }];
+	});
+	const toPass = $derived(task?.count ?? 0);
 	/** Who the card at this place among the chosen ones goes to. */
 	function goesTo(at: number): number | undefined {
 		let upTo = 0;
@@ -150,34 +164,43 @@
 	}
 	const passNext = $derived(goesTo(Math.min(now.cards.length, toPass - 1)));
 
+	/** They took the trick, and may swap a card for one in it. */
+	const trading = $derived(table.phase === 'trick' && !!me?.trades.length);
 	const may = $derived(
 		!me || covered
 			? []
-			: passing
-				? me.hand
+			: task
+				? task.cards
 				: using
 					? me.withPower
 					: table.phase === 'play'
 						? me.may
-						: []
+						: trading
+							? me.hand
+							: []
 	);
 	const myTurn = $derived(table.phase === 'play' && !!me?.may.length);
-	const chosen = $derived(table.phase === 'pass' ? given : now.cards);
 	const picked = $derived(now.cards[0]);
+	let swapping = $state.raw<string>();
+	const swapFor = $derived(trading && swapping === moment ? picked : undefined);
+	const chosen = $derived(
+		// One card says which suit to show.
+		table.phase === 'show' && given.length
+			? (me?.hand ?? []).filter((card) => suitOf(card) === suitOf(given[0]))
+			: me?.passing?.length
+				? me.passing
+				: now.cards
+	);
 	function press(card: string) {
 		const without = now.cards.filter((c) => c !== card);
-		if (!passing) choose({ cards: without.length < now.cards.length ? [] : [card] });
+		if (toPass < 2) choose({ cards: without.length < now.cards.length ? [] : [card] });
 		else if (without.length < now.cards.length) choose({ cards: without });
 		else if (now.cards.length < toPass) choose({ cards: [...now.cards, card] });
 	}
 
-	/** How many cards this player's round began with, the ones already played among them. */
+	/** The most cards this player can hold in the round, so their hand keeps its height. */
 	const size = $derived(
-		me
-			? me.hand.length +
-					table.trick.filter((p) => p.seat === me.seat).length +
-					table.taken.reduce((a, b) => a + b, 0) * perTrick()
-			: 0
+		me ? table.dealt + (rules.powers.cards.some(({ does }) => does.kind === 'take') ? 1 : 0) : 0
 	);
 	function perTrick() {
 		return (twist?.play?.twice ?? rules.play.twice) ? 2 : 1;
@@ -189,6 +212,7 @@
 	const settledFor = $derived(
 		table.phase === 'trick' &&
 			(one || table.taker === mine) &&
+			!table.trading &&
 			!table.powers.some((id, seat) => {
 				const kind = powerBy(id)?.does.kind;
 				return !table.spent[seat] && (kind === 'swap' || kind === 'redeal');
@@ -209,12 +233,14 @@
 			: (mine - Math.floor(table.players.length / 2) + table.players.length) % table.players.length
 	);
 	const order = $derived(table.players.map((_, at) => (first + at) % table.players.length));
+	/** Everyone chooses at once, in secret. */
+	const CHOICES: readonly TrickPhase[] = ['choose', 'pass', 'aside', 'show', 'pot'];
 	function marksOf(seat: number): SeatMark[] {
 		if (over) {
 			const added = table.added[seat];
 			return [{ text: added > 0 ? `+${added}` : `${added}` }];
 		}
-		if (table.phase === 'choose' || table.phase === 'pass')
+		if (CHOICES.includes(table.phase))
 			// Those still choosing are ringed.
 			return table.waiting.includes(seat) ? [] : [{ text: t('trick-games.chosen'), kind: 'done' }];
 		const count = table.taken[seat];
@@ -243,9 +269,14 @@
 		return rounds ? t('trick-games.roundOf', { round, rounds }) : t('trick-games.round', { round });
 	});
 
-	/** What powers have said of this trick; its line is kept in a game that has powers. */
+	/** A game with powers or a pot keeps a line for them, in every round. */
+	const hasNotes = $derived(
+		rules.powers.cards.length > 0 || [rules, ...rules.twists].some(({ play }) => play?.pot)
+	);
+	/** The pot, and what powers have said of this trick. */
 	const notes = $derived(
 		[
+			table.pot > 0 && t('trick-games.inPot', { count: table.pot }),
 			table.reversed && t('trick-games.lowWins'),
 			table.above && t('trick-games.above', { rank: rankName(rules, table.above) }),
 			...table.lacks.map((suit) =>
@@ -253,7 +284,10 @@
 					name: name(table.leader),
 					suits: suitBy(rules, suit)?.many ?? suit
 				})
-			)
+			),
+			table.must !== undefined &&
+				table.must !== mine &&
+				t('trick-games.must', { name: name(table.must) })
 		]
 			.filter(Boolean)
 			.join(' · ')
@@ -268,14 +302,62 @@
 						: 'trick-games.chooseAny'
 			);
 		const { suit } = table;
+		if (table.must === mine) return t('trick-games.playIt');
 		if (!table.trick.length)
-			return suit
+			return suit && me?.may.some((card) => suitOf(card) === suit)
 				? t('trick-games.lead', { suit: suitName(rules, suit) })
 				: t('trick-games.leadAny');
 		return suit && me?.may.some((card) => suitOf(card) === suit)
 			? t('trick-games.follow', { suit: suitName(rules, suit) })
 			: t('trick-games.playAny');
 	});
+
+	/** What to do with the cards asked for, when they aren't for another player. */
+	const tasked = $derived.by(() => {
+		if (!task || !me) return '';
+		const count = toPass;
+		const { phase, using } = table;
+		if (phase === 'aside') return t('trick-games.asideSome', { count });
+		if (phase === 'show') return t('trick-games.showSuit');
+		if (phase === 'pot') return t('trick-games.potSome', { count });
+		if (using?.kind === 'force')
+			return t('trick-games.forceWhich', { name: name(using.from ?? 0) });
+		if (using?.kind === 'gather' && using.by === mine && !lent) return t('trick-games.putIn');
+		if (now.cards.length === toPass && sends.length > 1) return t('trick-games.readyToPass');
+		if (passNext === undefined) return '';
+		return t('trick-games.passTo', {
+			count: sends.length === 1 ? toPass : (sends.find((s) => s.to === passNext)?.count ?? 1),
+			name: name(passNext)
+		});
+	});
+	const taskButton = $derived.by(() => {
+		const { phase, using } = table;
+		if (phase === 'aside') return t('trick-games.setAside');
+		if (phase === 'pot') return t('trick-games.toPot');
+		if (phase === 'show')
+			return picked
+				? t('trick-games.show', { suit: suitName(rules, suitOf(picked)) })
+				: t('trick-games.showNone');
+		if (using?.kind === 'force')
+			return picked
+				? t('trick-games.choose', { rank: cardRank(rules, picked) })
+				: t('trick-games.chooseNone');
+		return t('trick-games.pass', { count: toPass });
+	});
+	/** What the power in use does, for everyone. */
+	const used = $derived.by(() => {
+		const { using } = table;
+		if (!using) return '';
+		const by = name(using.by);
+		return using.from === undefined
+			? t('trick-games.using.gather', { name: by })
+			: t(`trick-games.using.${using.kind === 'take' ? 'take' : 'force'}`, {
+					name: by,
+					other: name(using.from)
+				});
+	});
+	/** Nobody else goes on while the taker may still swap a card, but whoever runs the game. */
+	const mayNext = $derived(mayGoOn && (hosting || trading || !table.trading));
 
 	const left = $derived(onskip ? table.waiting.filter((seat) => seat !== mine) : []);
 </script>
@@ -284,35 +366,38 @@
 
 {#snippet label()}
 	<p data-testid="trick-label">
-		{#if asksToShow}
-			{t('trick-games.passDevice', { name: name(me!.seat) })}
-		{:else if table.phase === 'choose'}
-			{#if me?.offered}{t('trick-games.keepOne')}{:else}{@render waiting()}{/if}
-		{:else if table.phase === 'pass'}
-			{#if passing && sends.length > 1 && now.cards.length === toPass}
-				{t('trick-games.readyToPass')}
-			{:else if passing && passNext !== undefined}
-				{t('trick-games.passTo', {
-					count: sends.length === 1 ? toPass : (sends.find((s) => s.to === passNext)?.count ?? 1),
-					name: name(passNext)
-				})}
-			{:else}{@render waiting()}{/if}
-		{:else if using}
-			{follow}
-		{:else if table.phase === 'play'}
-			{#if myTurn}<b>{t('trick-games.yourTurn')}</b> {follow}
-			{:else}{t('trick-games.toPlay', { name: names(table.waiting) })}{/if}
-		{:else if table.phase === 'trick'}
-			{table.taker === mine && !one
-				? t('trick-games.youTakeIt')
-				: t('trick-games.takesIt', { name: name(table.taker ?? 0) })}
-		{:else if table.phase === 'done'}
-			{t('word-games.wins', { names: names(table.winners) })}
-		{:else}
-			{t('trick-games.roundOver', { round: table.round })}
-		{/if}
+		<span>
+			{#if asksToShow}
+				{t('trick-games.passDevice', { name: name(me!.seat) })}
+			{:else if table.phase === 'choose'}
+				{#if me?.offered}{t('trick-games.keepOne')}{:else}{@render waiting()}{/if}
+			{:else if task}
+				{tasked}
+			{:else if table.phase !== 'play' && table.waiting.length}
+				{@render waiting()}
+			{:else if using}
+				{follow}
+			{:else if table.phase === 'play'}
+				{#if myTurn}<b>{t('trick-games.yourTurn')}</b> {follow}
+				{:else}{t('trick-games.toPlay', { name: names(table.waiting) })}{/if}
+			{:else if table.phase === 'trick'}
+				{#if trading && !covered}
+					{t('trick-games.maySwap')}
+				{:else if table.trading}
+					{t('trick-games.theyMaySwap', { name: name(table.taker ?? 0) })}
+				{:else}
+					{table.taker === mine && !one
+						? t('trick-games.youTakeIt')
+						: t('trick-games.takesIt', { name: name(table.taker ?? 0) })}
+				{/if}
+			{:else if table.phase === 'done'}
+				{t('word-games.wins', { names: names(table.winners) })}
+			{:else}
+				{t('trick-games.roundOver', { round: table.round })}
+			{/if}
+		</span>
 	</p>
-	{#if rules.powers.cards.length}<p class="note" data-testid="trick-note">{notes}</p>{/if}
+	{#if hasNotes}<p class="note" data-testid="trick-note">{notes}</p>{/if}
 {/snippet}
 
 {#snippet action()}
@@ -326,11 +411,11 @@
 				? t('trick-games.keep', { name: powerBy(now.power)?.name ?? '' })
 				: t('trick-games.keepNone')}</Button
 		>
-	{:else if passing}
+	{:else if task}
 		<Button
 			variant="accent"
 			disabled={now.cards.length !== toPass}
-			onclick={() => onpass([...now.cards])}>{t('trick-games.pass', { count: toPass })}</Button
+			onclick={() => onpass([...now.cards])}>{taskButton}</Button
 		>
 	{:else if using && table.phase === 'trick'}
 		<Button variant="accent" disabled={!picked} onclick={() => picked && onpower({ card: picked })}
@@ -345,7 +430,16 @@
 				: t('trick-games.playCard')}</Button
 		>
 	{:else if table.phase === 'trick'}
-		<Button disabled={!mayGoOn} onclick={onnext}>{t('trick-games.nextTrick')}</Button>
+		{#if trading && covered}
+			<Button onclick={() => (shownFor = mine)}>{t('trick-games.swapOne')}</Button>
+		{/if}
+		{#if trading && !covered && picked}
+			<Button variant="accent" onclick={() => (swapping = moment)}
+				>{t('trick-games.swapThe', { rank: cardRank(rules, picked) })}</Button
+			>
+		{:else}
+			<Button disabled={!mayNext} onclick={onnext}>{t('trick-games.nextTrick')}</Button>
+		{/if}
 	{:else if table.phase === 'round'}
 		<Button variant="accent" disabled={!mayGoOn} onclick={onnext}
 			>{t('trick-games.nextRound')}</Button
@@ -373,9 +467,9 @@
 
 {#snippet hand(wide: boolean)}
 	<!-- A wide table has these beside it. -->
-	{#if !wide && (rules.twists.length || rules.powers.cards.length)}
+	{#if !wide && (hasRoundText || rules.powers.cards.length)}
 		<div class="chips">
-			{#if rules.twists.length}
+			{#if hasRoundText}
 				<Button variant="quiet" icon="script" onclick={() => (reading = 'round')}
 					>{twist?.name ?? t('trick-games.roundCard')}</Button
 				>
@@ -394,12 +488,12 @@
 	{/if}
 	<TrickHand
 		{rules}
-		cards={covered || !me ? [] : me.hand}
+		cards={covered || !me ? [] : lent ? task!.cards : me.hand}
 		{size}
 		{may}
 		{chosen}
 		onchoose={press}
-		tag={table.phase === 'pass' && sends.length > 1
+		tag={sends.length > 1
 			? (card) => {
 					const to = goesTo(given.indexOf(card));
 					return given.includes(card) && to !== undefined
@@ -440,6 +534,10 @@
 		<p class="lead">
 			{intl.list(table.sends.map(({ count, to }) => t(`trick-games.sends.${to}`, { count })))}
 		</p>
+	{:else if table.phase === 'aside' || table.phase === 'show' || table.phase === 'pot'}
+		<p class="lead">{t(`trick-games.centre.${table.phase}`)}</p>
+	{:else if table.phase === 'power'}
+		<p class="lead" data-testid="trick-using">{used}</p>
 	{:else if table.phase === 'done'}
 		<p class="who" data-testid="trick-winner">
 			{t('word-games.wins', { names: names(table.winners) })}
@@ -452,6 +550,9 @@
 {#snippet roundText()}
 	{#if twist}
 		<PowerText kind={t('trick-games.roundCard')} name={twist.name} about={twist.about} />
+	{/if}
+	{#if showing}
+		<TrickShown {rules} players={table.players} shown={table.shown} />
 	{/if}
 {/snippet}
 {#snippet powerText()}
@@ -557,14 +658,24 @@
 
 <Dialog
 	bind:open={() => !!asker, (open) => !open && (asking = undefined)}
-	title={asker?.card.does.kind === 'name-leader'
+	title={askedOf === 'name-leader'
 		? t('trick-games.whoLeads')
-		: t('trick-games.whichSuit', { name: name(table.leader) })}
+		: askedOf === 'take'
+			? t('trick-games.takeFrom')
+			: askedOf === 'force'
+				? t('trick-games.forceWhom')
+				: t('trick-games.whichSuit', { name: name(table.leader) })}
 >
 	<div class="asked">
-		{#if asker?.card.does.kind === 'name-leader'}
+		{#if askedOf !== 'name-suit'}
 			{#each table.players as player, seat (seat)}
-				<Button onclick={() => answer({ seat })}>{player}</Button>
+				{#if askedOf === 'name-leader'}
+					<Button onclick={() => answer({ seat })}>{player}</Button>
+				{:else if seat !== asker?.seat}
+					<Button disabled={!table.reach.includes(seat)} onclick={() => answer({ seat })}
+						>{player}</Button
+					>
+				{/if}
 			{/each}
 		{:else}
 			{#each rules.deck.suits as { id } (id)}
@@ -575,6 +686,14 @@
 		{/if}
 	</div>
 </Dialog>
+
+<TrickSwap
+	{rules}
+	card={swapFor}
+	wanted={me?.trades ?? []}
+	onswap={ontrade}
+	onclose={() => (swapping = undefined)}
+/>
 
 <style>
 	p {
