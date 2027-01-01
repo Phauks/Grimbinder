@@ -4,10 +4,15 @@
  * it shows in (F6). Only the room's own Storyteller reads or changes them; friends and
  * groups see only `RoomFriendsView`.
  */
+import { NEED_PLAYERS_MS } from '../src/lib/core/protocol/friends/friends-protocol.ts';
 import { hostedAccounts, presentAccounts } from './room-accounts.ts';
 
-/** One change from the Storyteller: friends joining on or off, or one group shown or not. */
-export type RoomFriendsChange = { friendsJoin: boolean } | { group: string; show: boolean };
+/**
+ * One change from the Storyteller: friends joining on or off, one group shown or not, or asking
+ * for more players at `asked` (plan M242).
+ */
+export type RoomFriendsChange =
+	{ friendsJoin: boolean } | { group: string; show: boolean } | { asked: number };
 
 export interface RoomFriends {
 	/** Every account in the room, the Storyteller's included. */
@@ -16,6 +21,8 @@ export interface RoomFriends {
 	present: string[];
 	friendsJoin: boolean;
 	groups: string[];
+	/** The room asked for players too recently to ask again. */
+	soon?: true;
 }
 
 export interface RoomFriendsView {
@@ -25,6 +32,7 @@ export interface RoomFriendsView {
 
 const FRIENDS_JOIN = 'friendsJoin';
 const GROUPS = 'groups';
+const ASKED = 'asked';
 
 export async function roomFriendsView(ctx: DurableObjectState): Promise<RoomFriendsView> {
 	return {
@@ -48,5 +56,16 @@ export async function roomFriends(
 		else shown.delete(change.group);
 		await ctx.storage.put(GROUPS, [...shown]);
 	}
-	return { accounts, present: presentAccounts(ctx), ...(await roomFriendsView(ctx)) };
+	let soon = false;
+	if (change && 'asked' in change) {
+		const before = await ctx.storage.get<number>(ASKED);
+		soon = before !== undefined && change.asked - before < NEED_PLAYERS_MS;
+		if (!soon) await ctx.storage.put(ASKED, change.asked);
+	}
+	return {
+		accounts,
+		present: presentAccounts(ctx),
+		...(await roomFriendsView(ctx)),
+		...(soon ? { soon: true as const } : {})
+	};
 }
