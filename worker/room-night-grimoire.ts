@@ -1,7 +1,7 @@
 /**
  * The Grimoire a player looks at for their night step (the Spy, the Widow; room-night-info.ts):
  * a copy as it was when the Storyteller gave it, kept apart from the room as it is large, sent to
- * that player's own device alone, and deleted once they close it, it is taken back or it is day.
+ * that player's own device and whoever follows them (room-follow.ts), and deleted once they close it, it is taken back or it is day.
  */
 import {
 	isSharedGrimoire,
@@ -10,6 +10,7 @@ import {
 	type NightGrimoireView,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
+import { followedBy, followersOf } from '../src/lib/core/sync/room-follow.ts';
 import { memberSockets, send } from './room-sockets.ts';
 
 const PREFIX = 'night-grimoire:';
@@ -38,17 +39,19 @@ export async function giveNightInfo(
 		grimoire: message.grimoire
 	};
 	await ctx.storage.put(`${PREFIX}${to.id}`, view);
-	for (const socket of memberSockets(ctx, to.memberId)) send(socket, view);
+	for (const who of [to.memberId, ...followersOf(room, to.memberId)])
+		for (const socket of memberSockets(ctx, who)) send(socket, view);
 }
 
-/** The Grimoire `memberId` is looking at, for a device of theirs that has just joined. */
+/** The Grimoire `memberId` is looking at, or the player they follow, for a device of theirs that has just joined. */
 export async function sendNightGrimoire(
 	ctx: DurableObjectState,
 	room: RoomState,
 	memberId: string,
 	ws: WebSocket
 ): Promise<void> {
-	const open = openNightGrimoires(room).find((item) => item.memberId === memberId);
+	const player = followedBy(room, memberId)?.memberId ?? memberId;
+	const open = openNightGrimoires(room).find((item) => item.memberId === player);
 	const view = open && (await ctx.storage.get<NightGrimoireView>(`${PREFIX}${open.id}`));
 	if (view) send(ws, view);
 }

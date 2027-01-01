@@ -105,7 +105,6 @@
 	h3,
 	h4 {
 		margin: var(--space-2) 0 0;
-		color: var(--heading);
 		font-size: 0.95rem;
 	}
 	h4 {

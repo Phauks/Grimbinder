@@ -211,7 +211,6 @@
 		gap: var(--space-2);
 		margin: 0 0 var(--space-2);
 		font-size: 1em;
-		color: var(--heading);
 	}
 	.count {
 		color: var(--on-surface-muted);

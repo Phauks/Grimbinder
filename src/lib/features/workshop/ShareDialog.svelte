@@ -194,7 +194,6 @@
 	h3 {
 		margin: var(--space-2) 0 0;
 		font-size: 1.05em;
-		color: var(--heading);
 	}
 	.add {
 		display: grid;

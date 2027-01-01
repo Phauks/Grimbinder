@@ -111,7 +111,6 @@
 		align-items: center;
 		gap: 0.4em;
 		margin: 0;
-		color: var(--heading);
 		font-size: 0.95rem;
 	}
 	p {

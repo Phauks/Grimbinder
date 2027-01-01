@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 import ChatThreadTest from './ChatThread.test-support.svelte';
 import { Typists } from './typists.svelte.ts';
@@ -117,6 +118,23 @@ describe('one chat', () => {
 		connected = true;
 		await screen.getByRole('button', { name: 'Send' }).click();
 		await expect.element(field).toHaveValue('');
+	});
+
+	it("offers saved replies in the Storyteller's private chats alone", async () => {
+		const host = { ...call, you: STORYTELLER } as unknown as VoiceCall;
+		const chat: Conversation = { ...chatWith('ben'), kind: 'private' };
+		const screen = await render(ChatThreadTest, { call: host, chat });
+		const field = screen.getByRole('textbox');
+		await field.fill('Hi Ben.');
+		await screen.getByRole('button', { name: 'Good night' }).click();
+		await expect.element(field).toHaveValue('Hi Ben. Good night');
+
+		await screen.rerender({ call: host, chat: { ...chat, canSend: false } });
+		await expect.element(screen.getByRole('button', { name: 'Good night' })).toBeDisabled();
+		await screen.rerender({ call: host, chat: chatWith('room') });
+		await expect.element(screen.getByTestId('saved-replies')).not.toBeInTheDocument();
+		await screen.rerender({ call, chat });
+		await expect.element(screen.getByTestId('saved-replies')).not.toBeInTheDocument();
 	});
 
 	it('starts another chat with an empty field', async () => {

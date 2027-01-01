@@ -364,17 +364,29 @@
 			when you take it back or leave.
 		</p>
 		<p>
-			Room chat goes through the room to the same people who would hear you speak at that moment.
-			Our server passes each message on. Of these it keeps only the last 200 written to everyone in
-			Town, with who wrote each, when, its reactions and who it was for, so people who lose their
-			connection or close the app get the ones they missed. They are deleted when the game ends or a
-			new one starts, when the Storyteller turns Chat off or closes the room, and after a day with
-			nobody in it, and leave Cloudflare's own history of our storage within 30 days. Except in a
-			slow game (below), our server keeps no other room chat, and your device keeps the messages
-			only while you stay where they were said, and forgets them when you move to another room, join
-			or leave the Storyteller's call, or close the app. While you write, the people who would get
-			your message see that you are typing, not what. We don't keep that. The same goes for a quick
-			emoji you send in a call: it shows for a few seconds and we don't keep it.
+			Room chat goes through the room to the same people who would hear you speak at that moment,
+			and, in Town, to a spectator who follows one of them (below). Our server passes each message
+			on. Of these it keeps only the last 200 written to everyone in Town, with who wrote each,
+			when, its reactions and who it was for, so people who lose their connection or close the app
+			get the ones they missed. They are deleted when the game ends or a new one starts, when the
+			Storyteller turns Chat off or closes the room, and after a day with nobody in it, and leave
+			Cloudflare's own history of our storage within 30 days. Except in a slow game (below), our
+			server keeps no other room chat, and your device keeps the messages only while you stay where
+			they were said, and forgets them when you move to another room, join or leave the
+			Storyteller's call, or close the app. While you write, the people who would get your message
+			see that you are typing, not what. We don't keep that. The same goes for a quick emoji you
+			send in a call: it shows for a few seconds and we don't keep it.
+		</p>
+		<p>
+			If the Storyteller allows it, a player can let spectators follow them for one game. A follower
+			is sent what that player's device is: their character, what the Storyteller shows them, their
+			votes, and the messages they send and get, private ones too, from when the follow starts. So
+			if you write to a followed player, the follower reads it. An eye by the player's name, and a
+			line where you write, tell you before you send. Followers can't write as the player, and don't
+			get their notes or guesses, or hear their private talks, or read what is typed in one, in a
+			place away from Town or in the Storyteller's call. The player can stop it at any time, but
+			what was already read can't be taken back. The room keeps who said yes and who follows whom,
+			with the time, until the next game or until the room is deleted.
 		</p>
 		<ul>
 			<li>

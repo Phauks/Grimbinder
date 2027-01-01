@@ -530,7 +530,6 @@
 	h2 {
 		margin: var(--space-4) 0 var(--space-2);
 		scroll-margin-top: var(--space-6);
-		color: var(--heading);
 		font-size: 1.1rem;
 	}
 	ol {

@@ -3,6 +3,8 @@
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import RoleFace from '#lib/features/room/RoleFace.svelte';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import { followedName } from '#lib/features/room/followed-view.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BoardCard from './BoardCard.svelte';
 
@@ -20,10 +22,16 @@
 	let { player, points, board, characterOf, onClose, box = $bindable() }: Props = $props();
 
 	const role = $derived(player.view?.role);
+	/** Someone following the player sees it as theirs. */
+	const name = $derived(followedName(player.view));
+	const title = $derived(name ? t('room.role.theirs') : t('room.role.open'));
 </script>
 
-<BoardCard label={t('room.role.open')} testid="character-card" {points} {board} {onClose} bind:box>
-	{#snippet head()}<span class="title">{t('room.role.open')}</span>{/snippet}
+<BoardCard label={title} testid="character-card" {points} {board} {onClose} bind:box>
+	{#snippet head()}<span class="title"
+			>{#if name}<PlayerBadge {name} />{/if}
+			{title}</span
+		>{/snippet}
 	<RoleFace
 		{role}
 		character={characterOf(role?.characterId)}

@@ -15,10 +15,11 @@ export interface ChatEvent {
 	/**
 	 * `line.from` started the chat, asked others in, joined, left, or named the chat (its name is
 	 * the line's text, empty when they took it away). `history` comes from nobody: people added
-	 * later may see earlier messages.
+	 * later may see earlier messages. In a game, `line.from` (its name is the line's text) follows a
+	 * player there or stopped, which each device adds itself (room-follow.ts).
 	 */
-	kind: 'started' | 'asked' | 'joined' | 'left' | 'named' | 'history';
-	/** Who was asked. */
+	kind: 'started' | 'asked' | 'joined' | 'left' | 'named' | 'history' | 'follows' | 'unfollows';
+	/** Who was asked, or is followed. */
 	who?: string[];
 	/** They were asked in with the messages from before. */
 	history?: true;

@@ -15,6 +15,7 @@
 	import CharacterCard from './CharacterCard.svelte';
 	import NightInfo from './NightInfo.svelte';
 	import type { NightPick } from './night-pick.svelte.ts';
+	import { shownSeat } from '#lib/features/room/followed-view.ts';
 	import { characterShowing } from './character-showing.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 	import type { StatsRoom } from '#lib/ui/seating/stats-room.ts';
@@ -67,8 +68,8 @@
 	const block = $derived(town ? town.block : player?.view?.public?.block);
 	/** Loaded before a vote opens, so its clock is there at once. */
 	const look = $derived(roomClock.of(clock.room, clock.hash));
-	/** This phone's own seat. */
-	const mine = $derived(player?.view?.me.seatId);
+	/** This phone's own seat, or the one it follows. */
+	const mine = $derived(shownSeat(player?.view));
 
 	/** A hand up spends their ghost vote. */
 	const ghost = (seatId: SeatId) => spendsGhostVote(ring.seats, seatId, { get: characterOf });
@@ -117,6 +118,7 @@
 					{vote}
 					{mine}
 					ghost={ghost(mine)}
+					readOnly={!!player.view?.following}
 					onHand={(up) => player.raiseHand(up)}
 				/>{/if}
 		{/snippet}

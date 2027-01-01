@@ -7,6 +7,7 @@
 		chatIcon,
 		chatTime,
 		CONDUCT,
+		followWords,
 		lineWords,
 		speakerName,
 		type Conversation
@@ -31,7 +32,11 @@
 	function preview(chat: Conversation): string {
 		const last = chat.lines.at(-1);
 		if (!last) return '';
+		if (last.event?.kind === 'follows' || last.event?.kind === 'unfollows')
+			return followWords(chat.call ?? { names, you }, last);
 		const words = lineWords(last);
+		if (chat.readAs && last.from === chat.readAs)
+			return `${speakerName({ names }, last.from)}: ${words}`;
 		if (last.from === (chat.call?.you ?? you)) return `${t('voice.chat.you')}: ${words}`;
 		return chat.kind === 'private'
 			? words

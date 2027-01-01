@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { firstNight } from './first-night.ts';
 import { checklistRow, nightChecklist } from './night-step.ts';
 import { openPane } from './players.ts';
@@ -8,6 +8,18 @@ import { openPane } from './players.ts';
 // always with its night text).
 
 const button = (page: Page) => page.getByTestId('night-list');
+
+/**
+ * A row out of the night in full colour, with its badge saying why (Trevor, 2026-12-31: "don't
+ * dim character and text, keep at full color").
+ */
+async function expectFullColour(row: Locator) {
+	await expect(row.getByTestId('out-of-night')).toHaveText('Not in play');
+	const faint = await row.evaluate((el) =>
+		[el, ...el.querySelectorAll('*')].some((part) => getComputedStyle(part).opacity !== '1')
+	);
+	expect(faint).toBe(false);
+}
 
 /** On to the day, with the pane's Night tab open: both nights, to read. */
 async function endNight(page: Page) {
@@ -34,7 +46,7 @@ test('the icon swaps tonight for the whole script with its night text, and back'
 	await icon.tap();
 	await expect(icon).toHaveAccessibleName('Showing the whole script');
 	const spy = checklistRow(page, 'Peeping Tom');
-	await expect(spy).toContainText('Not in play');
+	await expectFullColour(spy);
 	await expect(spy.getByRole('checkbox')).toHaveCount(0);
 	// The night's own steps, ticks and count are as they were, and the icon hasn't moved.
 	await expect(list.getByRole('checkbox', { name: 'Apothecary done' })).toBeChecked();
@@ -110,7 +122,7 @@ test('between nights the icon lists the whole script too', async ({ page }) => {
 	await expect(deputy).toContainText('pick a player');
 	await expect(spy).toHaveCount(0);
 	await button(page).tap();
-	await expect(spy).toContainText('Not in play');
+	await expectFullColour(spy);
 	await expect(deputy).toContainText('pick a player');
 	await expect(deputy).not.toContainText('Not in play');
 	await button(page).tap();

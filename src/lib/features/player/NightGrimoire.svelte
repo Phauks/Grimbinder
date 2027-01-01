@@ -46,6 +46,7 @@
 			icon="close"
 			label={t('common.close')}
 			outlined
+			disabled={!!player.view?.following}
 			onclick={() => player.send({ type: 'night-close', id: given.id })}
 		/>
 	</div>
@@ -76,7 +77,6 @@
 	}
 	h2 {
 		margin: 0;
-		color: var(--heading);
 		font-family: var(--font-heading);
 		font-size: 1.25rem;
 	}
