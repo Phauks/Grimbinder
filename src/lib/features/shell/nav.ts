@@ -184,6 +184,8 @@ export const USE_CODE_ITEM: NavItem = place('use-code', '/use-a-code', 'gift');
 
 /** The codes admins hand out (plan M216); in the Admin group, for admins only. */
 export const CODES_ITEM: NavItem = place('codes', '/codes', 'gift');
+/** The surveys admins build (plan M222); after Codes. */
+export const SURVEYS_ITEM: NavItem = place('surveys', '/surveys', 'feedback');
 
 /**
  * The other services the app works with, after Groups, where the Discord bot's own row was going
@@ -306,7 +308,7 @@ export function menuGroups(
 					...APP_ITEMS
 				]
 			},
-			{ id: 'legal', label: 'shell.navSectionLegal', icon: 'lock', items: LEGAL_ITEMS }
+			{ id: 'legal', label: 'shell.navSectionLegal', icon: 'legal', items: LEGAL_ITEMS }
 		],
 		...(role === 'moderator'
 			? [
@@ -333,6 +335,7 @@ export function menuGroups(
 								GAME_HISTORY_ITEM,
 								ACCOUNTS_ITEM,
 								CODES_ITEM,
+								SURVEYS_ITEM,
 								SERVER_ITEM,
 								TEAM_ITEM,
 								ADMIN_LOG_ITEM

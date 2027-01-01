@@ -1,10 +1,10 @@
 /**
  * What carries this device's call: our servers, or someone's own computer (plan M197). There,
  * that computer sees each device's internet address, so a device connects to another person's
- * only once its own person said yes to it in that room (CallOnHost). They can hide the address
- * or show it again at any time (Servers).
+ * only once its own person said yes to it in that room (CallOnHost). Our servers show nobody an
+ * address, so there is nothing to choose about it (Trevor, 2026-12-31: "If through our servers,
+ * on, if not, off").
  */
-import { hasRelay } from '#lib/core/sync/call-host.ts';
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 import type { CallComputer, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -14,11 +14,9 @@ interface Choice {
 	code: string | undefined;
 	/** The computers they agreed to there (`#asked`): each other person's asks for itself. */
 	computers: string[];
-	/** Their call goes through our relay, so that computer sees only the relay's address. */
-	hide: boolean;
 }
 
-const KEY = 'grim-games:call-on-host:v3';
+const KEY = 'grim-games:call-on-host:v4';
 
 /** The last room this person chose it in: another room asks for itself. */
 let chosen = $state.raw(readStored<Choice>(KEY));
@@ -51,15 +49,8 @@ export class CallRoute {
 		return this.#servers.length > 0;
 	}
 
-	/** There is a relay of ours to hide the address behind. */
-	get canHide(): boolean {
-		return hasRelay(this.#servers);
-	}
-
 	get #here(): Choice {
-		return chosen?.code === this.#code && chosen
-			? chosen
-			: { code: this.#code, computers: [], hide: false };
+		return chosen?.code === this.#code && chosen ? chosen : { code: this.#code, computers: [] };
 	}
 
 	/**
@@ -77,52 +68,26 @@ export class CallRoute {
 		return [this.#asked, this.computer?.id].some((one) => !!one && computers.includes(one));
 	}
 
-	/** They chose to hide their address in this room, whoever's computer it is. */
-	get hides(): boolean {
-		return this.#here.hide;
-	}
-
-	/** This person hasn't agreed yet, or can't have their address hidden as they wanted. */
+	/** This person hasn't agreed yet. */
 	get asks(): boolean {
-		if (!this.onHost || this.computer?.mine) return false;
-		return !this.#agreed || (this.hides && !this.canHide);
-	}
-
-	#choose(choice: Partial<Choice>): void {
-		chosen = { ...this.#here, ...choice };
-		writeStored(KEY, chosen);
+		return this.onHost && !this.computer?.mine && !this.#agreed;
 	}
 
 	/** Yes to the computer that carries the call now. */
-	agree(hide: boolean): void {
-		const { computers } = this.#here;
+	agree(): void {
 		const id = this.#asked;
-		this.#choose({ hide, computers: id && !this.#agreed ? [...computers, id] : computers });
-	}
-
-	/** Hides the address or shows it; whether this device has to connect again for it. */
-	hide(hide: boolean): boolean {
-		const before = this.#hidden;
-		this.#choose({ hide });
-		return before !== this.#hidden;
-	}
-
-	/** It goes through our relay now, as this person wanted. */
-	get #hidden(): boolean {
-		return this.onHost && this.hides && !this.computer?.mine;
+		if (!id || this.#agreed) return;
+		chosen = { ...this.#here, computers: [...this.#here.computers, id] };
+		writeStored(KEY, chosen);
 	}
 
 	/** What the room hears of it as this device joins (`voice-join`). */
-	get joins(): { locked?: true; hidden?: true } {
-		return { ...(this.lock && { locked: true }), ...(this.#hidden && { hidden: true }) };
+	get joins(): { locked?: true } {
+		return this.lock ? { locked: true } : {};
 	}
 
 	/** How this device connects. */
 	get connection(): RTCConfiguration {
-		return {
-			iceServers: this.#servers,
-			bundlePolicy: 'max-bundle',
-			...(this.#hidden && { iceTransportPolicy: 'relay' })
-		};
+		return { iceServers: this.#servers, bundlePolicy: 'max-bundle' };
 	}
 }

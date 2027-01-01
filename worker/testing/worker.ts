@@ -31,6 +31,7 @@ export {
 	FriendGroup,
 	GameLedger,
 	PromoBook,
+	SurveyBook,
 	ReportBox,
 	RulingDesk,
 	RulingPool,

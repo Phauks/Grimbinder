@@ -71,7 +71,7 @@ export interface SyncFor {
 
 /**
  * What this month's data allows `speaker`: all of it where someone's own computer sends
- * them the call, unless they hide from it, as then it comes through Cloudflare's relay.
+ * them the call, unless they are a stream's page, as then it comes through Cloudflare's relay.
  */
 export const levelFor = (state: SfuState, speaker: string, month: BudgetLevel): BudgetLevel =>
 	state.onHost && !state.pubs[speaker]?.hidden ? 'ok' : month;

@@ -684,8 +684,6 @@
 		grid-template-columns: calc(16 * var(--u)) minmax(0, 1fr);
 		grid-template-rows: auto 1fr;
 		gap: 0;
-		background: var(--card-background);
-		--pin-background: var(--card-background);
 		overflow: clip;
 	}
 	.manager.sided.picking {

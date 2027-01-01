@@ -6,6 +6,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CloseRoom from '#lib/features/room/CloseRoom.svelte';
+	import { noteRoomClosed } from '#lib/features/surveys/moments.ts';
 	import { leaveRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomBefore } from './room-before.svelte.ts';
 
@@ -39,7 +40,7 @@
 			disabled={room.place === 'person'}
 			onclick={onVote}>{t('room.scriptVote.button')}</Button
 		>{/if}
-	<CloseRoom text={t('room.lobby.closeText')} />
+	<CloseRoom text={t('room.lobby.closeText')} onClosed={noteRoomClosed} />
 {:else}
 	<Button disabled={!room.code} onclick={() => (leaving = true)}>{t('room.lobby.leave')}</Button>
 {/if}
