@@ -351,4 +351,32 @@ describe('a game scheduled in a group', () => {
 		await expect.poll(() => heard(ann)).toBeDefined();
 		expect(await heard(bob)).toBeUndefined();
 	});
+
+	it('is not told between two who blocked each other, and only once a group', async () => {
+		const [poster, ann, bob] = await Promise.all([person(), person(), person()]);
+		await groups(poster, 'create', { name: 'Neighbours' });
+		const list = (await (await poster.get('/api/friends/groups')).json()) as GroupsResponse;
+		const { code } = list.groups[0];
+		for (const who of [ann, bob]) {
+			await device(who);
+			await groups(who, 'join', { code });
+			await groups(poster, 'approve', { code, id: who.id });
+			await groups(who, 'notify', { code, notify: true });
+		}
+		const { username } = (await poster.session()).user!;
+		const blocked = await ann.post('/api/friends/block', { username });
+		expect(blocked.status).toBe(200);
+		expect(await friendBook(testEnv, poster.id).apart()).toEqual([ann.id]);
+		const id = await schedule(poster, { visibility: [code] });
+		await expect.poll(() => heard(bob)).toBeDefined();
+		expect(await heard(ann)).toBeUndefined();
+
+		// Taken off the group and shown again, it isn't news.
+		const first = await heard(bob);
+		const view = { ...(await see(poster, id)), host: 'me' };
+		await act(poster, id, 'edit', { draft: { ...view, visibility: [] } });
+		await act(poster, id, 'edit', { draft: { ...view, visibility: [code] } });
+		await new Promise((done) => setTimeout(done, 200));
+		expect(await heard(bob)).toBe(first);
+	});
 });

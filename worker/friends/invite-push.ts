@@ -83,21 +83,25 @@ export async function pushGroupGame(
 ): Promise<void> {
 	if (!members.length) return;
 	try {
+		// Blocked either way, one doesn't hear of the other's game.
+		const apart = new Set(await friendBook(env, from).apart());
 		const sender = await userStub(env, from).profile();
 		const message = groupGamePushMessage(sender?.username ?? null, group, title);
 		await Promise.all(
-			members.map(async (member) => {
-				try {
-					const book = friendBook(env, member);
-					const to = await devicesToPush(env, member, 'groups');
-					if (!to.length) return;
-					const targets = to.map((address): PushTarget => [address.endpoint, address, member]);
-					const gone = await pushToPhones(env, targets, message, INVITE_PUSH_TTL_SECONDS);
-					if (gone.length) await book.dropPushDevices(gone, 'groups');
-				} catch {
-					// That member only misses the notification; the game still shows in the group.
-				}
-			})
+			members
+				.filter((member) => !apart.has(member))
+				.map(async (member) => {
+					try {
+						const book = friendBook(env, member);
+						const to = await devicesToPush(env, member, 'groups');
+						if (!to.length) return;
+						const targets = to.map((address): PushTarget => [address.endpoint, address, member]);
+						const gone = await pushToPhones(env, targets, message, INVITE_PUSH_TTL_SECONDS);
+						if (gone.length) await book.dropPushDevices(gone, 'groups');
+					} catch {
+						// That member only misses the notification; the game still shows in the group.
+					}
+				})
 		);
 	} catch {
 		// Nobody is told; the game still shows in the group.
