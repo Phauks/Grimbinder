@@ -1,16 +1,23 @@
 <script lang="ts">
 	import type { Component, ComponentProps } from 'svelte';
-	import { layersFallback, layersMove, type Layer } from '#lib/core/backgrounds/layers.ts';
+	import {
+		layersFallback,
+		layersMove,
+		layersPlain,
+		type Layer
+	} from '#lib/core/backgrounds/layers.ts';
 	import type { SkyAsks } from '#lib/core/backgrounds/sky.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 	import type MovingCanvasType from './MovingCanvas.svelte';
+	import PlainCanvas from './PlainCanvas.svelte';
 	import { shaderGuard } from './shader-guard.svelte.ts';
 	import { movingMotion } from './motion.svelte.ts';
 	import { overlayOpen, watchOverlays } from '#lib/ui/overlay-open.svelte.ts';
 
 	/**
 	 * A background made of layers (M201), on the board or in a preview.
+	 * One of still colours, glows and pictures is drawn once on a plain canvas; for the others,
 	 * three.js is only loaded once one is shown. Until it is, and on a device without WebGL, a still blend of the scene's
 	 * own colours stands in. It holds still while animations are off on this device, and stops
 	 * while the app is hidden or, behind the board, while a dialog covers it or others' cameras
@@ -45,6 +52,7 @@
 	const layers = $derived(
 		given.filter(({ shader }) => !shader || shaderGuard.draws(shader.code, own))
 	);
+	const plain = $derived(layersPlain(layers));
 	const still = $derived(held || !animationsOn() || !layersMove(layers));
 	/** A still stand-in: its first two colours, top to bottom. */
 	const fallback = $derived(`linear-gradient(${layersFallback(given).join(', ')})`);
@@ -63,7 +71,7 @@
 	let MovingCanvas = $state.raw<Component<ComponentProps<typeof MovingCanvasType>>>();
 	let failed = $state(false);
 	$effect(() => {
-		if (MovingCanvas || failed) return;
+		if (plain || MovingCanvas || failed) return;
 		if (!hasWebGL()) {
 			failed = true;
 			return;
@@ -93,7 +101,9 @@
 	style:background={fallback}
 	aria-hidden="true"
 >
-	{#if MovingCanvas && layers.length}
+	{#if plain}
+		<PlainCanvas {layers} {onshot} />
+	{:else if MovingCanvas && layers.length}
 		<MovingCanvas {layers} fps={movingMotion.current.fps} {still} {paused} {onshot} {asked} />
 	{/if}
 </div>

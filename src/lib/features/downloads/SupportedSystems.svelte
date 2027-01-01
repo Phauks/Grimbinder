@@ -1,27 +1,35 @@
 <script lang="ts">
-	import type { ComputerSystem } from '#lib/core/protocol/app-files.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { OLDEST } from './oldest.ts';
-	import SystemIcon from './SystemIcon.svelte';
+	import SystemIcon, { type Platform } from './SystemIcon.svelte';
 
 	/**
 	 * The oldest browser for the web app and the oldest system for the desktop app, apart, as an
 	 * older system with a new enough browser can run the web app (Trevor, 2026-12-27).
 	 */
 	const orNewer = (version: string | number) => t('downloads.orNewer', { version });
-	const browsers = [
-		{
-			name: t('downloads.chromeEdge'),
-			from: orNewer(OLDEST.chrome),
-			calls: t('downloads.forCalls', { version: OLDEST.chromeCalls })
-		},
-		{ name: t('downloads.firefox'), from: orNewer(OLDEST.firefox) },
-		{ name: t('downloads.safari'), from: orNewer(OLDEST.safari) },
-		{ name: t('downloads.ios'), from: orNewer(`iOS ${OLDEST.safari}`) },
-		{ name: t('downloads.android'), from: orNewer(OLDEST.android) }
+	interface Row {
+		system: Platform;
+		name: string;
+		from: string;
+		calls?: string;
+	}
+	/** Edge is built on Chromium and numbered with it, so the three need the same version. */
+	const chromium = {
+		from: orNewer(OLDEST.chrome),
+		calls: t('downloads.forCalls', { version: OLDEST.chromeCalls })
+	};
+	const browsers: Row[] = [
+		{ system: 'chrome', name: t('downloads.chrome'), ...chromium },
+		{ system: 'edge', name: t('downloads.edge'), ...chromium },
+		{ system: 'chromium', name: t('downloads.chromium'), ...chromium },
+		{ system: 'firefox', name: t('downloads.firefox'), from: orNewer(OLDEST.firefox) },
+		{ system: 'safari', name: t('downloads.safari'), from: orNewer(OLDEST.safari) },
+		{ system: 'ios', name: t('downloads.ios'), from: orNewer(`iOS ${OLDEST.safari}`) },
+		{ system: 'android', name: t('downloads.android'), from: orNewer(OLDEST.android) }
 	];
-	const systems: { system: ComputerSystem; name: string; from: string }[] = [
+	const systems: Row[] = [
 		{ system: 'windows', name: t('downloads.windows'), from: orNewer(OLDEST.windows) },
 		{ system: 'mac', name: t('downloads.macName'), from: orNewer(`macOS ${OLDEST.mac}`) },
 		{
@@ -32,32 +40,29 @@
 	];
 </script>
 
+{#snippet list(rows: Row[])}
+	<dl>
+		{#each rows as { system, name, from, calls } (system)}
+			<div class="row">
+				<dt><SystemIcon {system} />{name}</dt>
+				<dd>
+					{from}
+					{#if calls}<span class="note">{calls}</span>{/if}
+				</dd>
+			</div>
+		{/each}
+	</dl>
+{/snippet}
+
 <PageSection title={t('downloads.systems')}>
 	<div class="sides" data-testid="downloads-systems">
 		<div>
 			<h3>{t('downloads.web')}</h3>
-			<dl>
-				{#each browsers as { name, from, calls } (name)}
-					<div class="row">
-						<dt>{name}</dt>
-						<dd>
-							{from}
-							{#if calls}<span class="note">{calls}</span>{/if}
-						</dd>
-					</div>
-				{/each}
-			</dl>
+			{@render list(browsers)}
 		</div>
 		<div>
 			<h3>{t('downloads.desktop')}</h3>
-			<dl>
-				{#each systems as { system, name, from } (system)}
-					<div class="row">
-						<dt><SystemIcon {system} />{name}</dt>
-						<dd>{from}</dd>
-					</div>
-				{/each}
-			</dl>
+			{@render list(systems)}
 		</div>
 	</div>
 </PageSection>

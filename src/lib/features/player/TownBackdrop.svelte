@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ScriptMeta } from '#lib/core/data/index.ts';
+	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
 	import { roomBackground } from '#lib/features/board/room-background.svelte.ts';
@@ -14,7 +15,8 @@
 	 */
 	interface Props {
 		look: DrawnLook;
-		town?: PlayerGrimTown;
+		/** The town as this device knows it; its own picture or layers only on the Storyteller's. */
+		town?: Pick<PlayerGrimTown, 'picture' | 'layers' | 'now'>;
 		/** The room its picture or layers come from. */
 		room?: string;
 		/** The script's: its own image is drawn only as a web link. */
@@ -36,4 +38,5 @@
 		(look.image && room ? roomImagePath(room, look.image) : look.script ? scriptImage : undefined)}
 	layers={town?.layers ?? roomBackground.of(room, look.layers)}
 	vignette={look.vignette}
+	night={parsePlayersPhase(town?.now)?.kind === 'night'}
 />

@@ -15,9 +15,11 @@
 		layers: readonly Layer[];
 		/** Its layers are being made on the builder (MovingBackdrop's `own`). */
 		own?: boolean;
+		/** As it looks at night. */
+		night?: boolean;
 	}
 
-	let { layers, own = false }: Props = $props();
+	let { layers, own = false, night }: Props = $props();
 
 	const has = (kind: Layer['kind']) =>
 		layers.some((l) => l.kind === kind && Number(l.params.perMinute) > 0);
@@ -28,7 +30,7 @@
 	const ask = (kind: keyof SkyAsks) => (asked = { ...asked, [kind]: asked[kind] + 1 });
 </script>
 
-<BoardBackdrop contained {own} {layers} {asked} />
+<BoardBackdrop contained {own} {layers} {night} {asked} />
 {#if lightning || meteors}
 	<PreviewCorner>
 		{#if lightning}<IconButton

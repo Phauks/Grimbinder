@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Layer } from '#lib/core/backgrounds/layers.ts';
+	import { layersAt, type Layer } from '#lib/core/backgrounds/layers.ts';
 	import { keepLayerThumb, layerThumb } from './layer-thumbs.svelte.ts';
 	import MovingBackdrop from './MovingBackdrop.svelte';
 
@@ -30,7 +30,12 @@
 
 {#if next}
 	<div class="stage" aria-hidden="true">
-		<MovingBackdrop layers={next} contained held onshot={(url) => took(next, url)} />
+		<MovingBackdrop
+			layers={layersAt(next, false)}
+			contained
+			held
+			onshot={(url) => took(next, url)}
+		/>
 	</div>
 {/if}
 

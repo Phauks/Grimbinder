@@ -2388,12 +2388,11 @@ test("every button in the pane's Session has an edge, and End game is red with t
 				return (hi + 0.05) / (lo + 0.05);
 			};
 			const style = getComputedStyle(el);
-			// The panel behind the button.
-			let panel = el.parentElement;
-			while (panel && getComputedStyle(panel).backgroundColor === 'rgba(0, 0, 0, 0)')
-				panel = panel.parentElement;
-			const surface = panel ? getComputedStyle(panel).backgroundColor : 'rgb(0, 0, 0)';
-			const edge = style.boxShadow.match(/rgba?\([^)]*\)/)?.[0] ?? style.backgroundColor;
+			// The page behind the button, drawn behind the pane's views (ui/layout/book.css).
+			const surface = getComputedStyle(el.closest('.subject-pane')!, '::after').backgroundColor;
+			// The line round it, past the light along a raised button's top.
+			const line = style.boxShadow.match(/rgba?\([^)]*\)(?= 0px 0px 0px 1px)/)?.[0];
+			const edge = line ?? style.backgroundColor;
 			return {
 				fill: style.backgroundColor,
 				text: style.color,
@@ -2534,7 +2533,7 @@ test('the board background can be an image from the device, kept after a reload'
 	// Background is set in the pane's Theme, the one way in (Trevor, 2026-10-18, 2026-11-18).
 	await expect(page.getByRole('button', { name: 'Background', exact: true })).toHaveCount(0);
 	let dialog = await openBoardTheme(page, 'Background');
-	await expect(dialog.getByTestId('background-now')).toHaveText('None (plain board)');
+	await expect(dialog.getByTestId('background-now')).toHaveText('Saloon wallpaper, from the game');
 	await expect(dialog.getByRole('button', { name: 'No script background' })).toBeDisabled();
 	// A 2×2 PNG, as if picked from the photo library.
 	const png = Buffer.from(

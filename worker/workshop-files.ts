@@ -3,7 +3,8 @@
  * (src/lib/core/workshop/workshop-pictures.ts), each picture once per item by the SHA-256 of its
  * bytes. A file no longer used is kept 30 days for the nightly copies (worker/copies/workshop.ts).
  */
-import { KEPT_FILES } from '../src/lib/core/workshop/workshop.ts';
+import type { ItemLanguages } from '../src/lib/core/workshop/languages/item-languages.ts';
+import { KEPT_FILES, type WorkshopDownload } from '../src/lib/core/workshop/workshop.ts';
 import {
 	type ItemPictures,
 	pictureBytes,
@@ -12,9 +13,11 @@ import {
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { putBackItems, retireFiles, type RetiredFile } from './copies/workshop.ts';
 import type { PictureOwner } from './pictures/tell-owner.ts';
+import { creditsAt } from './workshop-credits.ts';
 import type { ItemRow } from './workshop-item.ts';
 import { detailOf } from './workshop-share.ts';
 import { fileKey, openTables, pictureKey } from './workshop-tables.ts';
+import type { keptVersion } from './workshop-versions.ts';
 
 /** Where the object keeps its rows and its files. */
 export interface Stores {
@@ -271,6 +274,31 @@ export interface ServedPicture {
 	theirs: boolean;
 	/** The account whose item it is, and the item's name. */
 	owner: PictureOwner;
+}
+
+/** A version's file with what goes with it; undefined when it is gone. */
+export async function readVersion(
+	{ storage: { sql }, files }: Stores,
+	row: ItemRow,
+	{ version, checksum, limited }: NonNullable<ReturnType<typeof keptVersion>>
+): Promise<WorkshopDownload | undefined> {
+	const stored = await files.get(fileKey(row.id, version));
+	if (!stored) return undefined;
+	const { file, tests, languages } = (await stored.json()) as {
+		file: unknown;
+		tests?: unknown;
+		languages?: ItemLanguages;
+	};
+	return {
+		id: row.id,
+		version,
+		file,
+		...(tests === undefined ? {} : { tests }),
+		...(languages ? { languages } : {}),
+		...creditsAt(sql, row, version),
+		...(limited ? { limited: true as const } : {}),
+		checksum
+	};
 }
 
 export async function readPicture(

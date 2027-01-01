@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import {
 		FORUM_BOARDS,
 		MAX_POST_TEXT,
@@ -19,12 +19,13 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { askOptions, boardOptions, gameOptions } from './forum-text.ts';
+	import { keepPost, keptPost } from './forum-words.ts';
 	import { RequestDraft, type SentRequest } from './request-draft.svelte.ts';
 	import RequestParts from './RequestParts.svelte';
 
 	/**
-	 * Writes a post, or changes one's own (`start`). Its words stay if sending fails. On the App
-	 * requests board it is a request (RequestDraft), which can be kept from the forum.
+	 * Writes a post, or changes one's own (`start`). A new post's words are kept until it is sent
+	 * (forum-words.ts), and its button shows what is still missing. On the App requests board it is a request (RequestDraft), which can be kept from the forum.
 	 */
 	interface Props {
 		open: boolean;
@@ -61,7 +62,13 @@
 	const draft = new RequestDraft();
 	const asks = $derived(board === 'requests');
 
-	// Filled each time it opens; what was typed goes only once it is sent or closed.
+	/** Kept until it is sent: a new post, unless something else wrote its start. */
+	const keeps = $derived(!editing && !start.title);
+	/** Its button was pressed with a field still empty, which is marked then. */
+	let pressed = $state(false);
+	let fields = $state<HTMLElement>();
+
+	// Filled each time it opens.
 	$effect.pre(() => {
 		if (!open) return;
 		board = start.board ?? 'general';
@@ -69,8 +76,23 @@
 		const { ask, title, text } = start;
 		untrack(() => {
 			draft.begin({ ...(ask && { kind: KIND_OF[ask] }), title, body: text });
+			pressed = false;
+			const kept = keeps ? keptPost() : undefined;
+			if (kept) {
+				board = kept.board;
+				game = kept.game ?? ANY;
+				draft.ask = kept.ask;
+				draft.title = kept.title;
+				draft.text = kept.text;
+			}
 			if (!editing) void problemDetails().then((details) => (draft.details = details));
 		});
+	});
+
+	$effect(() => {
+		if (!open || !keeps) return;
+		const { ask, title, text } = draft;
+		keepPost({ board, game: game === ANY ? undefined : game, ask, title, text });
 	});
 
 	// A post stays on App requests, or off it: a request keeps more than a post.
@@ -83,10 +105,17 @@
 			)
 		)
 	);
-	const ok = $derived(draft.ready && !busy && (asks || Boolean(account.user?.username)));
+	/** Nothing but words may be missing for its button to work. */
+	const may = $derived(!busy && ((asks && draft.private) || Boolean(account.user?.username)));
 
 	async function send() {
-		if (!ok) return;
+		if (!may) return;
+		if (!draft.ready) {
+			pressed = true;
+			await tick();
+			fields?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+			return;
+		}
 		busy = true;
 		try {
 			if (asks && !editing) {
@@ -102,6 +131,7 @@
 				});
 				if (sent === false) return;
 			}
+			if (keeps) keepPost(undefined);
 			open = false;
 		} catch (e) {
 			toast(t('forum.failed'), errorMessage(e));
@@ -112,7 +142,7 @@
 </script>
 
 <Dialog bind:open title={editing ? t('forum.editPost') : t('forum.new')}>
-	<div class="form">
+	<div class="form" bind:this={fields}>
 		{#if !asks}
 			<NeedsUsername signedOut={t('forum.signedOut')} unnamed={t('forum.needsUsername')} />
 		{/if}
@@ -143,13 +173,21 @@
 				/>
 			{/if}
 		</div>
-		<TextField label={t('forum.postTitle')} bind:value={draft.title} maxlength={MAX_POST_TITLE} />
+		<TextField
+			label={t('forum.postTitle')}
+			bind:value={draft.title}
+			maxlength={MAX_POST_TITLE}
+			required
+			invalid={pressed && !draft.title.trim()}
+		/>
 		<TextField
 			label={t('forum.postText')}
 			bind:value={draft.text}
 			multiline
 			rows={asks ? 4 : 6}
 			maxlength={MAX_POST_TEXT}
+			required
+			invalid={pressed && !draft.text.trim()}
 		/>
 		{#if asks && !editing}
 			<RequestParts {draft} onLeave={() => (open = false)} />
@@ -161,7 +199,7 @@
 		<ModalActions
 			onCancel={() => (open = false)}
 			onConfirm={() => void send()}
-			disabled={!ok}
+			disabled={!may}
 			confirmLabel={editing ? undefined : asks && draft.private ? t('forum.send') : t('forum.post')}
 		/>
 	{/snippet}

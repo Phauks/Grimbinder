@@ -92,6 +92,7 @@ import ph_pause_circle from '~icons/ph/pause-circle';
 import ph_pencil_simple_line from '~icons/ph/pencil-simple-line';
 import ph_phone from '~icons/ph/phone';
 import ph_plant from '~icons/ph/plant';
+import ph_plug from '~icons/ph/plug';
 import ph_plus_circle from '~icons/ph/plus-circle';
 import ph_prohibit_inset from '~icons/ph/prohibit-inset';
 import ph_qr_code from '~icons/ph/qr-code';
@@ -230,6 +231,7 @@ const icons: IconMap = {
 	'ph:pencil-simple-line': ph_pencil_simple_line,
 	'ph:phone': ph_phone,
 	'ph:plant': ph_plant,
+	'ph:plug': ph_plug,
 	'ph:plus-circle': ph_plus_circle,
 	'ph:prohibit-inset': ph_prohibit_inset,
 	'ph:qr-code': ph_qr_code,

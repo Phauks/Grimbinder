@@ -456,7 +456,7 @@
 			bind:this={townEl}
 			{@attach fitAboveBar}
 		>
-			<TownBackdrop {look} {town} room={pictureRoom} meta={script.meta} {wholeScreen} />
+			<TownBackdrop {look} town={table} room={pictureRoom} meta={script.meta} {wholeScreen} />
 			{#if look.logo !== undefined}
 				<BoardLogo
 					src={logo}
