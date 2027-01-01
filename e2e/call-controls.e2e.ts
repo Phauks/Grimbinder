@@ -305,8 +305,8 @@ test('on a laptop, the top bar runs to the pane over the faces beside the board'
 }, testInfo) => {
 	// Its own screen size, so once is enough.
 	test.skip(testInfo.project.name !== 'phone');
-	// In a call the words need this much beside the open sidebar, whose Close button is in the row
-	// too (M248); at 1280 they are icons until it is closed.
+	// The words need this much beside the open sidebar, whose Close button is in the row too (M248);
+	// at 1280 they are icons until it is closed.
 	await page.setViewportSize({ width: 1366, height: 768 });
 	await withCallService(page);
 	await page.goto('/new-game');

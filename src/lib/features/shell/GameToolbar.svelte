@@ -166,20 +166,8 @@
 	/* Beside the pane there is one more button, which moves the panels (PanelMoveButton): the
 	   words wait for its 52px too, and in a call what the pane also opens gives way and the gaps
 	   close that much sooner. */
-	@container beside (max-width: 823.98px) {
-		.toolbar:not(.seating):has(> :global([data-move-panels])) {
-			& :global(.button:has(.tool-label)) {
-				min-width: var(--tap-target);
-				padding: 0;
-				gap: 0;
-			}
-			& :global(.tool-label) {
-				display: none;
-			}
-		}
-	}
 	@container beside (max-width: 883.98px) {
-		.toolbar:not(.seating):has(> :global([data-move-panels])):has(> :global([data-pane-window])) {
+		.toolbar:not(.seating):has(> :global([data-move-panels])) {
 			& :global(.button:has(.tool-label)) {
 				min-width: var(--tap-target);
 				padding: 0;
@@ -219,8 +207,8 @@
 		}
 	}
 	/* With the words back, their buttons are a little tighter, which makes up for the button in a
-	   call and leaves the whole logo its room on a 1280px screen. */
-	@container beside (min-width: 824px) and (max-width: 1071.98px) {
+	   call. A 1280px screen has its room for the whole logo instead of the words. */
+	@container beside (min-width: 884px) and (max-width: 1071.98px) {
 		.toolbar:not(.seating):has(> :global([data-move-panels])) :global(.button:has(.tool-label)) {
 			padding-inline: var(--space-2);
 		}
