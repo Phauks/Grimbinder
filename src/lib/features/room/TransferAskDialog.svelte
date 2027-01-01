@@ -16,6 +16,8 @@
 	const host = roomHost();
 	const transfer = roomTransfer();
 	const asking = $derived(host.transfer?.asking);
+	/** They run the game with this device, not after it (plan M237). */
+	const together = $derived(host.transfer?.together);
 
 	let open = $state(false);
 	let answered = false;
@@ -36,16 +38,16 @@
 
 <ConfirmDialog
 	bind:open
-	title={t('room.transfer.title')}
+	title={t(together ? 'co-storytellers.add' : 'room.transfer.title')}
 	onConfirm={() => answer(true)}
 	onCancel={() => answer(false)}
 >
 	<p class="ask" data-testid="transfer-ask">
 		{#if asking?.name}
 			<PlayerBadge name={asking.name as PlayerName} />
-			{t('room.transfer.asking')}
+			{t(together ? 'co-storytellers.asking' : 'room.transfer.asking')}
 		{:else}
-			{t('room.transfer.askingDevice')}
+			{t(together ? 'co-storytellers.askingDevice' : 'room.transfer.askingDevice')}
 		{/if}
 	</p>
 	<!-- The asker's match check (Trevor, 2026-10-31): a Profile name can be anyone's, so the

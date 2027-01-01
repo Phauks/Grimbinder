@@ -7,6 +7,7 @@
  * link (`SharedGrimoire`) or players' own characters (`RoomRoles`). Phones ask (a name, a seat); the Storyteller approves, and only
  * then does the grimoire change, through its own commands.
  */
+import { isShared, type StorytellersRoom } from './room-storytellers.ts';
 import { isAlignmentId, type Alignment } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
@@ -139,10 +140,10 @@ export interface RoomMember {
 	channel?: ChannelStanding;
 }
 
-export interface RoomState extends SlowRoomState, StandInRoom {
+export interface RoomState extends SlowRoomState, StandInRoom, StorytellersRoom {
 	/** The stored shape's version (room-state.ts). */
 	schemaVersion?: number;
-	/** SHA-256 (hex) of the Storyteller's host key. */
+	/** SHA-256 (hex) of the Storyteller's host key; the first one's, with several (room-storytellers.ts). */
 	hostKeyHash: string;
 	/** The one before it, when the room changed hands: that device is told so as it comes back. */
 	formerHost?: string;
@@ -297,9 +298,10 @@ export function newRoom(hostKeyHash: string): RoomState {
 
 /**
  * What the Storyteller's device sees. `present` holds the members whose phone is connected
- * now; counts leave out the others, unless they have already voted.
+ * now; counts leave out the others, unless they have already voted. One who joined the others
+ * later (`since`) isn't shown what players wrote before that, to a Storyteller they knew of.
  */
-export function hostView(room: RoomState, present?: ReadonlySet<string>): HostView {
+export function hostView(room: RoomState, present?: ReadonlySet<string>, since = 0): HostView {
 	// The Storyteller's own place among the people of the Room is not a player of their game.
 	const members = withNumberedNames(room, present).filter(
 		(m) => m.seatId || !isStorytellersOwn(room, m.memberId)
@@ -325,7 +327,7 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	if (room.roles) view.rolesSeen = seatsSeen(room);
 	const reports = pictureReports(room);
 	if (reports.length) view.pictureReports = reports;
-	const chats = deskChats(room);
+	const chats = deskChats(room).filter((m) => m.at >= since);
 	if (chats.length) view.messages = chats;
 	if (room.spectatorsMuted) view.spectatorsMuted = true;
 	if (room.noSpectators) view.noSpectators = true;
@@ -349,8 +351,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	const nightInfo = nightInfoHostView(room);
 	if (nightInfo.length) view.nightInfo = nightInfo;
 	if (room.transfer) {
-		const { endsAt, tries, asking, offeredTo } = room.transfer;
-		view.transfer = { endsAt, tries };
+		const { endsAt, tries, asking, offeredTo, together } = room.transfer;
+		view.transfer = { endsAt, tries, ...(together && { together }) };
 		if (offeredTo) view.transfer.offered = offeredTo;
 		if (asking) {
 			const check = transferCheck(asking.keyHash);
@@ -402,6 +404,8 @@ export function playerView(
 		const mine = room.feedback?.find((f) => f.memberId === memberId);
 		if (mine) view.feedback = mine.feedback;
 	}
+	if (isShared(room))
+		view.joinedStorytellers = room.coStorytellers!.map(({ name, since: at }) => ({ at, name }));
 	if (room.choosing) view.choosing = true;
 	if (room.seatingOpen) view.seatingOpen = true;
 	if (room.art) view.art = room.art;
@@ -690,6 +694,9 @@ export const MAX_HOST_MESSAGE_BYTES = 256 * 1024;
 /** The Storyteller's messages that may carry a whole grimoire, or a table's large decks. */
 const GRIMOIRE_MESSAGES = ['grim-view', 'reveal', 'night-info', 'table-script-change'];
 
+/** Those that carry a whole game, its history too. */
+const WHOLE_GAME_MESSAGES = ['grimoire', 'stand-in-grimoire', 'share-game'];
+
 /**
  * Whether the room takes a message of `length` from this device: a phone's are small but for
  * its answer in a call (`FULL_OFFER`), and only the Storyteller's script and grimoire may be
@@ -699,7 +706,7 @@ export function messageFits(length: number, type: string, host: boolean): boolea
 	if (type === 'voice-answer') return length <= MAX_HOST_MESSAGE_BYTES;
 	if (!host) return length <= MAX_MESSAGE_BYTES;
 	if (type === 'script') return length <= MAX_SCRIPT_BYTES;
-	if (type === 'grimoire' || type === 'stand-in-grimoire') return length <= MAX_WHOLE_GAME_BYTES;
+	if (WHOLE_GAME_MESSAGES.includes(type)) return length <= MAX_WHOLE_GAME_BYTES;
 	return length <= (GRIMOIRE_MESSAGES.includes(type) ? MAX_GRIMOIRE_BYTES : MAX_HOST_MESSAGE_BYTES);
 }
 

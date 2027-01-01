@@ -3,6 +3,7 @@
  * of the log is a stored value of its own, so a move writes and sends only the piece that moved.
  * A device is sent the side of a piece that is up, never what is under it, and its own hand alone.
  */
+import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import {
 	changedTable,
 	readTableAct,
@@ -410,7 +411,7 @@ export class RoomTable {
 		if (!body) return refuse(413, 'Too large');
 		const upload = splitUpload(body);
 		if (!upload) return refuse(400, 'Bad request');
-		if ((await sha256Hex(upload.key)) !== room.hostKeyHash)
+		if (!runsRoom(room, await sha256Hex(upload.key)))
 			return refuse(403, 'Not the device that runs the room');
 		if (upload.image.length > most) return refuse(413, 'Too large');
 		await touch();

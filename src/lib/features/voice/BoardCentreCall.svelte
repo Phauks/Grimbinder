@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
-	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+	import { isCo, isStoryteller, STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
-	import { facesFor, ownFace } from './call-faces.ts';
+	import { callFaces, facesFor, ownFace } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 	import { facesOf } from './faces-of.ts';
 	import CallFaceView from './CallFaceView.svelte';
@@ -33,8 +33,14 @@
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const shown = $derived(facesOnBoard(call));
-	const runs = $derived(call?.you === STORYTELLER);
-	const storyteller = $derived(storytellerToPress(call));
+	const runs = $derived(isStoryteller(call?.you));
+	const storyteller = $derived(runs ? undefined : storytellerToPress(call));
+	/** The others who run the game, here only to be seen and heard. */
+	const running = $derived(
+		call && shown
+			? callFaces(facesOf(call), false).filter((f) => (runs ? isStoryteller : isCo)(f.id))
+			: []
+	);
 	let asking = $state(false);
 	const talk = $derived(gameCall?.privateTalk);
 	const place = $derived(talk ? undefined : gameCall?.place);
@@ -57,7 +63,11 @@
 {#if call && own && gameCall?.screenInMiddle}
 	<div class="centre screen" style:inline-size="{clear}px">
 		{#await import('./ScreenMiddle.svelte') then { default: ScreenMiddle }}
-			<ScreenMiddle {call} faces={shown && storyteller ? [storyteller] : []} bind:bar />
+			<ScreenMiddle
+				{call}
+				faces={shown && storyteller ? [storyteller, ...running] : running}
+				bind:bar
+			/>
 		{/await}
 	</div>
 {:else if call && own && talk && callSettings.current.talkLook === 'big'}
@@ -72,7 +82,7 @@
 	{#await import('./places/PlaceCentre.svelte') then { default: PlaceCentre }}
 		<PlaceCentre {call} {place} {others} faces={around} />
 	{/await}
-{:else if call && own && shown && (storyteller || !own.seatId)}
+{:else if call && own && shown && (storyteller || running.length || !own.seatId)}
 	<div class="centre" data-testid="board-centre-call">
 		{#if storyteller}
 			<button
@@ -88,6 +98,15 @@
 				/></button
 			>
 		{/if}
+		{#each running as face (face.id)}
+			<span class="tile"
+				><CallFaceView
+					{face}
+					speaking={call.speaking.includes(face.id)}
+					{...heldOf(call.moderation, face.id)}
+				/></span
+			>
+		{/each}
 		{#if !own.seatId}<span class="tile"><OwnFace {call} face={own} /></span>{/if}
 	</div>
 {/if}

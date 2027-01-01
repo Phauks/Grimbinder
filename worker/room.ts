@@ -96,6 +96,12 @@ import { talkByText } from './room-slow-talk.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerSays } from './room-player.ts';
 import { storytellerSays } from './room-storyteller.ts';
+import {
+	followShared,
+	isStorytellersMessage,
+	storytellersMessage,
+	tellStorytellers
+} from './room-storytellers.ts';
 import { isTableMessage, RoomTable } from './room-table.ts';
 import { tellHost, tellPlayers, tellViewsOf, tellWatchers } from './room-views.ts';
 
@@ -264,8 +270,8 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	/** The room's name on Public games, and the account a report of it is about (report-about.ts). */
-	async reported(requester?: string, person?: string) {
-		return reportedRoom(this.ctx, await this.load(), requester, person);
+	async reported(requester?: string, person?: string, line?: string) {
+		return reportedRoom(this.ctx, await this.load(), requester, person, line);
 	}
 
 	/** A picture on its open table and whose room it is, for an admin with the picture's link. */
@@ -417,6 +423,8 @@ export class Room extends DurableObject<RoomEnv> {
 			return this.save(signMessage(desk, id, writer));
 		}
 
+		if (who.role === 'host' && isStorytellersMessage(message))
+			return storytellersMessage(live, ws, who, message, room);
 		if (who.role === 'player') return playerSays(live, ws, who.memberId, message, room);
 		return storytellerSays(live, ws, message, room);
 	}
@@ -438,6 +446,7 @@ export class Room extends DurableObject<RoomEnv> {
 		if (who?.role === 'waiting' || who?.role === 'host') {
 			const room = await this.load();
 			if (room) waitingSocketGone(this.parts, ws, room);
+			if (room && who.role === 'host') tellStorytellers(this.ctx, room, ws);
 			if (room && who.role === 'host' && !hostConnected(this.ctx, ws)) {
 				const left = storytellerLeft(room, Date.now());
 				if (left !== room) await this.save(left);
@@ -467,6 +476,7 @@ export class Room extends DurableObject<RoomEnv> {
 		const before = room.public?.slow && (await this.load());
 		await this.ctx.storage.put('room', room);
 		await this.table.follow(room);
+		await followShared(this.ctx, room);
 		// A slow game came to the table or ended, so the room is kept for longer or less, or the
 		// game's next moment is another one.
 		if (roomIdleMs(room) !== this.keptMs || nextRoomMoment(room) !== this.nextAt)

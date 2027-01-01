@@ -4,7 +4,7 @@ import type { PlayerName } from '#lib/core/data/index.ts';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import {
 	conversationsOf,
-	followWords,
+	happenedWords,
 	latestFirst,
 	lineWords,
 	unreadCount,
@@ -165,7 +165,7 @@ describe('someone follows a player (plan M235)', () => {
 		conversationsOf({ ...source, privateChats: chats, ...more });
 	const chat = (id: string, more: Partial<ChatSource>) => list(more).find((c) => c.id === id)!;
 	const says = (id: string, more: Partial<ChatSource>) =>
-		chat(id, more).lines.map((l) => (l.event ? followWords({ ...source, ...more }, l) : l.id));
+		chat(id, more).lines.map((l) => (l.event ? happenedWords({ ...source, ...more }, l) : l.id));
 
 	it('says so in every private chat with that player, where it started and ended', () => {
 		const followLog = [follow];
@@ -186,6 +186,11 @@ describe('someone follows a player (plan M235)', () => {
 		expect(says('ben', { followLog: kept })).toEqual(['ann5', 'ben9']);
 		// It isn't a message to read.
 		expect(chat('ben', { followLog }).unread).toBe(1);
+	});
+
+	it('leaves the words of a Storyteller who came as they are', () => {
+		const came = { ...line('came', 'storyteller', 9), event: { kind: 'joined' as const } };
+		expect(happenedWords(source, came)).toBe('came');
 	});
 
 	it('says so to that player in all of theirs', () => {

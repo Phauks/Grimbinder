@@ -9,10 +9,19 @@ import {
 	settleTalks,
 	type TalkClientMessage
 } from '../src/lib/core/sync/room-voice-talks.ts';
-import { STORYTELLER, type VoiceMember, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
+import {
+	isCo,
+	isStoryteller,
+	outOfPlaces,
+	type VoiceMember,
+	type VoiceState
+} from '../src/lib/core/sync/room-voice.ts';
 import { blockedEither, type Asked } from './room-follow.ts';
+import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { settledScreen } from './room-screens.ts';
 import { loadModeration } from './room-voice-moderation.ts';
+import { serial } from './room-voice-queue.ts';
+import { speakersOf } from './room-voice-roster.ts';
 
 const VOICE_KEY = 'voice';
 
@@ -39,7 +48,7 @@ async function keptApart(
 				...talk.asking
 			])
 		)
-	].filter((id) => id !== STORYTELLER);
+	].filter((id) => !isStoryteller(id));
 	const apart: [string, string[]][] = await Promise.all(
 		followers.map(async ({ memberId }) => {
 			const blocked = await Promise.all(people.map((id) => blockedEither(live, memberId, id)));
@@ -73,6 +82,34 @@ export async function talkMessage(
 	);
 	await ctx.storage.put(VOICE_KEY, next);
 	return next;
+}
+
+async function savedOutOfPlaces(
+	ctx: DurableObjectState,
+	voice: VoiceState,
+	gone: (who: string) => boolean
+): Promise<VoiceState> {
+	const next = outOfPlaces(voice, gone);
+	if (next !== voice) await ctx.storage.put(VOICE_KEY, next);
+	return next;
+}
+
+/** `voice` without the Storytellers who no longer run the room with others. */
+export const withoutGoneStorytellers = (
+	ctx: DurableObjectState,
+	room: RoomState,
+	voice: VoiceState
+): Promise<VoiceState> => {
+	const here = speakersOf(room);
+	return savedOutOfPlaces(ctx, voice, (who) => isCo(who) && !here.includes(who));
+};
+
+/** These Storytellers are in Town: one leaves, and the next speaks as the first now. */
+export function storytellersToTown(ctx: DurableObjectState, who: string[]): Promise<void> {
+	return serial(ctx, async () => {
+		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
+		if (voice) await savedOutOfPlaces(ctx, voice, (one) => who.includes(one));
+	});
 }
 
 /**

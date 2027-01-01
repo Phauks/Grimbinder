@@ -57,9 +57,11 @@
 
 	const problem = $derived(claim?.problem);
 	const details = $derived(claim?.details);
+	/** They would run the game with its Storyteller, not after them (plan M237). */
+	const together = $derived(!!details?.together);
 </script>
 
-<Dialog bind:open title={t('room.transfer.title')}>
+<Dialog bind:open title={t(together ? 'co-storytellers.joinTitle' : 'room.transfer.title')}>
 	<form
 		class="claim"
 		data-testid="transfer-claim"
@@ -68,8 +70,12 @@
 			void take();
 		}}
 	>
+		{#if together}
+			<p class="offered" data-testid="join-storytellers">{t('co-storytellers.joinText')}</p>
+		{/if}
 		{#if offered}
-			<p class="offered">{t('room.transfer.offeredTo')}</p>
+			<!-- Its words come with the answer: taking over, or running it together. -->
+			{#if !together}<p class="offered">{details ? t('room.transfer.offeredTo') : ''}</p>{/if}
 		{:else}
 			<label for="transfer-code">{t('room.transfer.code')}</label>
 			<CodeField
@@ -87,10 +93,17 @@
 				{t('room.transfer.waiting')}
 			{:else if problem?.kind === 'denied'}
 				{t('room.transfer.denied')}
+			{:else if problem?.kind === 'adults'}
+				{t('co-storytellers.adults')}
 			{:else if details}
-				{#if details.storyteller}{t('room.transfer.from')}
-					<PlayerBadge name={details.storyteller as PlayerName} />:
-				{/if}{what(details)}
+				{#if details.storyteller && together}
+					<PlayerBadge name={details.storyteller as PlayerName} />
+					{t('co-storytellers.runs')}
+				{:else if !together}
+					{#if details.storyteller}{t('room.transfer.from')}
+						<PlayerBadge name={details.storyteller as PlayerName} />:{/if}
+					{what(details)}
+				{/if}
 			{:else if problem?.kind === 'wrong'}
 				{t('room.transfer.wrong', { count: problem.triesLeft })}
 			{:else if problem}
@@ -109,7 +122,7 @@
 			onCancel={() => (open = false)}
 			submit
 			disabled={!details || claim?.taking}
-			confirmLabel={t('room.transfer.take')}
+			confirmLabel={t(together ? 'co-storytellers.join' : 'room.transfer.take')}
 		/>
 	</form>
 </Dialog>

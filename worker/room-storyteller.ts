@@ -38,11 +38,11 @@ import { cryptoRandom } from './random.ts';
 import { restartStorytellers, roomPlayers } from './room-accounts.ts';
 import { roomScriptView } from './room-files.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
-import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { followSlowGame, moveSlowEnd } from '../src/lib/core/sync/slow-room.ts';
 import { noteGameOver, notePublished, sendFinished } from './room-ledger.ts';
 import type { LiveRoom } from './room-live.ts';
 import { setSlowNewsAddress } from './room-slow-news.ts';
+import { speakerOf } from './room-voice-sockets.ts';
 import { dropNightGrimoires } from './room-night-grimoire.ts';
 import { offeredMessage } from './room-pack-store.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
@@ -54,6 +54,7 @@ import {
 	sendToRoles,
 	type Attachment
 } from './room-sockets.ts';
+import { sendSharedGame } from './room-storytellers.ts';
 import { callTown, callTownSound, playTownSound } from './room-town.ts';
 import { hostTownMessage } from './room-towns.ts';
 import { hostTransfer, keepsStandInGame, keepsTransferGame } from './room-transfer.ts';
@@ -63,6 +64,8 @@ import { keepStandInOff } from '../src/lib/core/sync/room-stand-in.ts';
 type Message<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
 
 /** When each room's last Back to town call went out; forgotten if the room sleeps, which is fine. */
+type Host = Extract<Attachment, { role: 'host' }>;
+
 const lastCalls = new WeakMap<DurableObjectState, number>();
 
 /** The Storyteller's message. */
@@ -78,10 +81,12 @@ export async function storytellerSays(
 		case 'publish':
 			return publish(live, message, room);
 		case 'push':
-			return message.slow ? setSlowNewsAddress(ctx, STORYTELLER, message.address) : undefined;
+			return message.slow
+				? setSlowNewsAddress(ctx, speakerOf(ws.deserializeAttachment() as Host), message.address)
+				: undefined;
 		case 'showing': {
 			// Read afresh: `voice` may have been set since the message arrived.
-			const now = ws.deserializeAttachment() as Extract<Attachment, { role: 'host' }>;
+			const now = ws.deserializeAttachment() as Host;
 			return ws.serializeAttachment({ ...now, showing: message.on === true } satisfies Attachment);
 		}
 		case 'game-over':
@@ -89,7 +94,9 @@ export async function storytellerSays(
 		case 'reopen-game': {
 			const next = reopenGame(room, message.gameId);
 			await dropReveal(ctx, next);
-			return save(next);
+			await save(next);
+			// Shared again by this device: the room's copy went when it was over.
+			return next === room ? undefined : sendSharedGame(ctx, ws, next);
 		}
 		case 'reveal':
 		case 'unreveal':

@@ -3,6 +3,8 @@
  * device (core/sync/room-voice.ts). A place is one of the call's rooms.
  */
 import {
+	isCo,
+	isStoryteller,
 	placesSeen,
 	STORYTELLER,
 	TOWN,
@@ -24,14 +26,15 @@ export function placeOf(
 		: view?.rooms.find((room) => view.people[room.id]?.includes(who));
 }
 
-/** Who is in the place `id`, or in Town: the Storyteller first, then the players by name. */
+/** Who is in the place `id`, or in Town: whoever runs the game first, then the players by name. */
 export function peopleAt(call: Told, id: string): string[] {
 	const { view } = call;
 	const mine = view?.talks?.mine;
 	const inTalk = (who: string) =>
 		!!talkOfOther(view, who) || (mine?.since !== undefined && mine.people.includes(who));
 	const seated = Object.keys(call.seats).filter((who) => call.names[who]);
-	const everyone = call.noStoryteller ? seated : [STORYTELLER, ...seated];
+	const others = Object.keys(call.names).filter(isCo);
+	const everyone = call.noStoryteller ? seated : [STORYTELLER, ...others, ...seated];
 	const here =
 		id === TOWN ? everyone.filter((who) => !placeOf(view, who)) : (view?.people[id] ?? []);
 	const name = (who: string) => call.names[who] ?? '';
@@ -39,7 +42,7 @@ export function peopleAt(call: Told, id: string): string[] {
 		.filter((who) => !inTalk(who))
 		.sort(
 			(a, b) =>
-				Number(b === STORYTELLER) - Number(a === STORYTELLER) || name(a).localeCompare(name(b))
+				Number(isStoryteller(b)) - Number(isStoryteller(a)) || name(a).localeCompare(name(b))
 		);
 }
 
@@ -58,7 +61,7 @@ export function closedTo(view: VoiceView, room: VoiceRoom): 'locked' | 'full' | 
 	if (room.locked) return 'locked';
 	if (view.unseen) return view.unseen.full.includes(room.id) ? 'full' : undefined;
 	// The Storyteller takes nobody's place.
-	const players = (view.people[room.id] ?? []).filter((who) => who !== STORYTELLER);
+	const players = (view.people[room.id] ?? []).filter((who) => !isStoryteller(who));
 	return room.cap !== undefined && players.length >= room.cap ? 'full' : undefined;
 }
 

@@ -31,19 +31,19 @@
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
 			and settings stay on your device unless you sign in. Our server stores a custom script only when
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
-			its view-only link is on, an admin watches, or someone else may have to run the game), a short record
-			of each game played in a live room with no names in it (below), a report only when you send one,
-			and your account only if you sign in, with the messages you write to friends and groups, the questions
-			you ask about rulings and what you write in the forum. Voice and video in online play are passed
-			on, and not stored, unless you agree to be recorded (below). Room chat is passed on too, and only
-			what is written to everyone in Town is kept, until the game ends, for people who lost their connection
-			(below). A slow game, played by text over days, keeps its chat until a week after the game (below).
-			Your voice or camera goes on a live stream of a game only if you turn that on yourself (below).
-			If you turn on Caption my voice, the devices of people who hear you can write what you say as text,
-			and neither the sound nor the text goes to our server for it (below). If you turn on Record my voice
-			or Record my camera in a game, what is recorded of you is kept for 30 days (below). The app also
-			counts games, errors and how often a survey was shown, without saying who or which device they came
-			from (below).
+			its view-only link is on, an admin watches, someone else may have to run the game, or other Storytellers
+			run the game too), a short record of each game played in a live room with no names in it (below),
+			a report only when you send one, and your account only if you sign in, with the messages you write
+			to friends and groups, the questions you ask about rulings and what you write in the forum. Voice
+			and video in online play are passed on, and not stored, unless you agree to be recorded (below).
+			Room chat is passed on too, and only what is written to everyone in Town is kept, until the game
+			ends, for people who lost their connection (below). A slow game, played by text over days, keeps
+			its chat until a week after the game (below). Your voice or camera goes on a live stream of a game
+			only if you turn that on yourself (below). If you turn on Caption my voice, the devices of people
+			who hear you can write what you say as text, and neither the sound nor the text goes to our server
+			for it (below). If you turn on Record my voice or Record my camera in a game, what is recorded of
+			you is kept for 30 days (below). The app also counts games, errors and how often a survey was shown,
+			without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -134,12 +134,12 @@
 		<p>
 			None of this is sent to us, apart from the counts of games and errors (below), a script you
 			share, a game recap you share, a live room's public table (and the grimoire, while its
-			view-only link is on or while someone else may have to run the game), a report you send, what
-			you answer in a survey (below), and your scripts, characters, games, history, notes and
-			Profile if you sign in (below). When the app opens it asks your browser to keep this data
-			rather than clear it to free up space; Settings, Data shows the answer. Clearing this site's
-			data in your browser deletes it all. Settings, Data lets you clear parts of it, and Reset
-			settings resets your settings.
+			view-only link is on, while someone else may have to run the game, or while other Storytellers
+			run the game too), a report you send, what you answer in a survey (below), and your scripts,
+			characters, games, history, notes and Profile if you sign in (below). When the app opens it
+			asks your browser to keep this data rather than clear it to free up space; Settings, Data
+			shows the answer. Clearing this site's data in your browser deletes it all. Settings, Data
+			lets you clear parts of it, and Reset settings resets your settings.
 		</p>
 	</PageSection>
 	<PageSection title="Shared scripts">
@@ -215,8 +215,8 @@
 			The room holds what everyone at the table can already see: each seat's number and player name,
 			who looks dead, today's nominations and executions, and the script. It never holds characters,
 			reminders, notes or anything else in the grimoire, unless the Storyteller turns on its
-			view-only grimoire link, someone else may have to run the game, or one of the site's admins
-			watches (below).
+			view-only grimoire link, someone else may have to run the game, other Storytellers run the
+			game too, or one of the site's admins watches (below).
 		</p>
 		<p>
 			The room also holds the board's background, so every device and table display shows the same
@@ -280,6 +280,17 @@
 			private messages. The copy is replaced as the game goes on, and deleted when the game ends,
 			when voice, video and chat are all off, or with the room. The Storyteller can turn this off in
 			Game settings, or for every game in Settings, Hosting.
+		</p>
+		<p>
+			A Storyteller can ask up to three people to run the game with them. All of them then see and
+			change the whole grimoire, each other's notes included, and all read what players write to the
+			Storyteller from when they joined. A line in each player's chat says who joined. While there
+			are two or more, the room keeps the game's whole history, with who made each change, so that
+			all of them have the same one. It is sent to nobody else, and deleted when the game ends, when
+			only one of them is left, or with the room. The room keeps each Storyteller's name and avatar
+			until they leave or the room is deleted. When the game ends, each of them keeps it with all
+			its notes, like any game they ran. If one leaves or is taken off before that, the others'
+			notes go from their device.
 		</p>
 		<p>
 			The view-only link lets spectators watch the whole grimoire live: the game and its history,

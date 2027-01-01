@@ -10,7 +10,7 @@ import { talkOf } from './room-voice-talk-state.ts';
 import {
 	hasMedia,
 	roomOf,
-	STORYTELLER,
+	isStoryteller,
 	unseenHere,
 	type VoiceMember,
 	type VoiceState
@@ -63,7 +63,7 @@ export function startScreen(
  * people the Storyteller talks with if they are one, and where the game itself has them.
  */
 function placeOf(voice: VoiceState, members: readonly VoiceMember[], who: string): string {
-	const called = who === STORYTELLER || voice.call?.includes(who) ? voice.call : undefined;
+	const called = isStoryteller(who) || voice.call?.includes(who) ? voice.call : undefined;
 	const place = members.find((member) => member.memberId === who)?.place;
 	return JSON.stringify([
 		voice.phase,

@@ -4,7 +4,7 @@
  * The grimoire itself, every seat's character and reminders, always goes.
  */
 import type { GameEvent } from './events.ts';
-import type { LogEntry } from './log.ts';
+import type { GameLog, LogEntry } from './log.ts';
 import type { SavedGame } from './persistence.ts';
 
 export interface ShareChoices {
@@ -57,4 +57,22 @@ export function sharedSave(saved: SavedGame, choices: ShareChoices): SavedGame {
 		? [first, ...rest.filter((entry) => entry.events.length > 0)]
 		: [{ ...first, events: [...first.events, ...rest.flatMap((entry) => entry.events)] }];
 	return { ...saved, log: { entries, cursor: entries.length } };
+}
+
+/** A Storyteller's own notes: about the game, and about each seat and reminder. */
+const isNote = ({ type }: GameEvent) => SEAT_NOTE_EVENTS.has(type) || GAME_NOTE_EVENTS.has(type);
+
+/**
+ * The log without the other Storytellers' notes, for the one `me` names, who runs the game with them
+ * no longer. An entry with nobody on it was made on this device alone.
+ */
+export function withoutOthersNotes(log: GameLog, me: string): GameLog {
+	const mine = ({ byId }: LogEntry) => byId === undefined || byId === me;
+	const entries = log.entries
+		.slice(0, log.cursor)
+		.map((entry) =>
+			mine(entry) ? entry : { ...entry, events: entry.events.filter((e) => !isNote(e)) }
+		)
+		.filter((entry) => entry.events.length > 0);
+	return { entries, cursor: entries.length };
 }

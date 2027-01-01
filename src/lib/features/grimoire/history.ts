@@ -49,6 +49,8 @@ export interface HistoryItem {
 	parts: HistoryPart[];
 	/** Undone: after the cursor, kept until a new change replaces it. */
 	undone: boolean;
+	/** The Storyteller who did it, in a game several of them run. */
+	by?: string;
 	/** The days begun once it was made (`pastDays`), for its stage (historyStage). */
 	days: number;
 }
@@ -694,11 +696,22 @@ export function historyItems(
 			at: entry.at,
 			parts: joined ?? describeEntry(entry, before, game, characters),
 			undone: i + 1 > cursor,
-			days: game.pastDays.length
+			days: game.pastDays.length,
+			...(entry.by && { by: entry.by })
 		});
 		last = step;
 	});
 	return items.reverse();
+}
+
+/** What a change to the game `before` did, in History's words. */
+export function changeParts(
+	entry: LogEntry,
+	before: Game | undefined,
+	characters: CharacterLookup
+): HistoryPart[] {
+	const after = applyEvents(before, entry.events);
+	return after ? describeEntry(entry, before, after, characters) : [];
 }
 
 /** One change to who a seat is during the game, for the seat sheet (Trevor, 2026-10-16). */

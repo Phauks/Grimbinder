@@ -10,19 +10,26 @@ import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { feedbackView } from '../src/lib/core/sync/room-feedback.ts';
 import type { GameLedgerEnv } from './game-ledger.ts';
 import { rateScript } from './script-ratings.ts';
-import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
+import { storytellerId, storytellersOf } from '../src/lib/core/sync/room-storytellers.ts';
+import { coStoryteller, isStoryteller, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { rateStorytellers } from './storyteller-ratings.ts';
 import { gamePlayers, type GamePlayer } from '../src/lib/core/protocol/friends/friend-rules.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
 import { getUser } from './account/routes.ts';
 import { friendBook, type FriendsEnv } from './friends/routes.ts';
+import { writerOf } from './room-chat.ts';
 
 const TAG_PREFIX = 'account:';
-/** Where a room keeps its accounts: the Storyteller's under `host`, players' by member id. */
+/**
+ * Where a room keeps its accounts: the Storyteller's under `host`, players' by member id, and any
+ * other Storyteller's (room-storytellers.ts) by the id they speak under.
+ */
 const STORAGE_KEY = 'accounts';
 const HOST = 'host';
 
 type Accounts = Record<string, string>;
+
+const keyOf = (speaker: string): string => (speaker === STORYTELLER ? HOST : speaker);
 
 /** The socket's tags for its account, if the person opening it is signed in. */
 export function accountTags(accountId: string | undefined): string[] {
@@ -99,31 +106,63 @@ export function peopleHere(ctx: DurableObjectState): number {
 	return new Set(people).size;
 }
 
-/** Remembers the socket's account (if any) for the Storyteller, or a player by member id. */
+/** Remembers the socket's account (if any) as `speaker`'s: a Storyteller's, or a player's. */
 export async function linkAccount(
 	ctx: DurableObjectState,
 	ws: WebSocket,
-	who: { host: true } | { memberId: string }
+	speaker: string
 ): Promise<void> {
 	const tag = ctx.getTags(ws).find((t) => t.startsWith(TAG_PREFIX));
 	if (!tag) return;
-	const key = 'host' in who ? HOST : who.memberId;
+	const key = keyOf(speaker);
 	const accounts = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
 	const accountId = tag.slice(TAG_PREFIX.length);
-	if ('host' in who) await noteStoryteller(ctx, accountId);
+	if (isStoryteller(speaker)) await noteStoryteller(ctx, accountId);
 	if (accounts[key] === accountId) return;
 	await ctx.storage.put(STORAGE_KEY, { ...accounts, [key]: accountId });
 }
 
 /**
  * Every account that has told this room's game, co-Storytellers too (Trevor, 2026-11-16:
- * feedback is kept on "an account or accounts"). `host` above holds only the latest.
+ * feedback is kept on "an account or accounts"). `host` above holds only the first one's.
  */
 const STORYTELLERS_KEY = 'storytellers';
 
 async function noteStoryteller(ctx: DurableObjectState, accountId: string): Promise<void> {
 	const known = (await ctx.storage.get<string[]>(STORYTELLERS_KEY)) ?? [];
 	if (!known.includes(accountId)) await ctx.storage.put(STORYTELLERS_KEY, [...known, accountId]);
+}
+
+/**
+ * The Storyteller `id` left `before`, or was taken off, and the others run `after`: players'
+ * feedback goes to that account no more. When it was the first one, the next is now. What each
+ * wrote under an id of their own stays theirs, for a report of it.
+ */
+export async function storytellerGone(
+	{ storage }: DurableObjectState,
+	id: string,
+	before: RoomState,
+	after: RoomState
+): Promise<void> {
+	const accounts = { ...((await storage.get<Accounts>(STORAGE_KEY)) ?? {}) };
+	const first = storytellerId(after.hostKeyHash);
+	const wasFirst = id === storytellerId(before.hostKeyHash);
+	const gone = accounts[wasFirst ? HOST : coStoryteller(id)];
+	if (wasFirst) {
+		const next = accounts[coStoryteller(first)];
+		delete accounts[HOST];
+		if (gone) accounts[coStoryteller(id)] = gone;
+		if (next) accounts[HOST] = next;
+		await storage.put(STORAGE_KEY, accounts);
+	}
+	const others = storytellersOf(after).map((one) => accounts[coStoryteller(one.id)]);
+	// Their account may still run it, on another device of theirs.
+	if (!gone || accounts[HOST] === gone || others.includes(gone)) return;
+	const known = (await storage.get<string[]>(STORYTELLERS_KEY)) ?? [];
+	await storage.put(
+		STORYTELLERS_KEY,
+		known.filter((account) => account !== gone)
+	);
 }
 
 /**
@@ -176,14 +215,17 @@ export async function roomPlayers(ctx: DurableObjectState, room: RoomState): Pro
 
 /**
  * The accounts in a room, for inviting friends to it (plan F4): only for its Storyteller's
- * own account, so no one else can learn who is there.
+ * own account, or another Storyteller's here now, so no one else can learn who is there.
  */
 export async function hostedAccounts(
 	ctx: DurableObjectState,
 	requester: string
 ): Promise<string[] | undefined> {
 	const accounts = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
-	if (accounts[HOST] !== requester) return undefined;
+	const runs = accountSockets(ctx, requester).some(
+		(socket) => (socket.deserializeAttachment() as { role?: string } | null)?.role === 'host'
+	);
+	if (accounts[HOST] !== requester && !runs) return undefined;
 	return [...new Set(Object.values(accounts))];
 }
 
@@ -225,7 +267,7 @@ export async function accountOfSpeaker(
 	speaker: string
 ): Promise<string | undefined> {
 	const accounts = (await storage.get<Accounts>(STORAGE_KEY)) ?? {};
-	return accounts[speaker === STORYTELLER ? HOST : speaker];
+	return accounts[keyOf(speaker)];
 }
 
 /** The account of the room's Storyteller, if they had one. */
@@ -273,18 +315,23 @@ export async function seatAccount(
 
 /**
  * The account a report about this room is about (report-about.ts): its Storyteller's, or that
- * of `person` in it (a seat, a member id or `STORYTELLER`), whom only someone in the room may name.
+ * of `person` in it (a seat or a speaker id), whom only someone in the room may name. With `line`,
+ * of who wrote that message, which several Storytellers may have as one.
  */
 export async function reportedAccount(
 	ctx: DurableObjectState,
 	room: RoomState,
 	requester: string | undefined,
-	person: string | undefined
+	person: string | undefined,
+	line?: string
 ): Promise<string | undefined> {
 	const accounts = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
 	if (person === undefined) return accounts[HOST];
 	if (!requester || !Object.values(accounts).includes(requester)) return undefined;
-	if (person === STORYTELLER) return accounts[HOST];
+	// Whoever is the Storyteller now need not be who wrote it.
+	if (person === STORYTELLER && line !== undefined && room.severalRan)
+		return writerOf(ctx, room, line);
+	if (isStoryteller(person)) return accounts[keyOf(person)];
 	const member = room.members.find((m) => m.memberId === person || m.seatId === person);
 	return member && accounts[member.memberId];
 }

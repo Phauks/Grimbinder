@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { replay } from './log.ts';
 import { toSavedGame } from './persistence.ts';
-import { sharedSave } from './shared-save.ts';
+import { sharedSave, withoutOthersNotes } from './shared-save.ts';
 
 // Share grim's choices (Trevor, 2026-11-15: "we don't always want to share everything").
 describe('sharedSave', () => {
@@ -61,4 +61,21 @@ describe('sharedSave', () => {
 		expect(sent.log.cursor).toBe(1);
 		expect(replay(sent.log)).toEqual(replay(saved.log));
 	});
+});
+
+// Privacy of several Storytellers' notes (plan M237): who wrote one is told by id, never by name.
+it('leaves a Storyteller who goes only their own notes, and everything else', () => {
+	const { log } = scenario(['outlaw', 'barkeep'])
+		.do({ type: 'SetGameNote', title: 'Mine', text: 'Kept', hidden: false })
+		.do({ type: 'SetGameNote', title: 'Theirs', text: 'Gone', hidden: false })
+		.dies('outlaw').session;
+	const [theirs, mine] = [log.entries.length - 2, log.entries.length - 3];
+	const entries = log.entries.map((entry, i) => ({
+		...entry,
+		by: 'Alex',
+		...(i !== mine && { byId: i >= theirs ? 'other' : 'me' })
+	}));
+	const left = replay(withoutOthersNotes({ ...log, entries }, 'me'));
+	expect(left.notes?.map(({ title }) => title)).toEqual(['Mine']);
+	expect(Object.values(left.seats).filter((seat) => seat.dead)).toHaveLength(1);
 });

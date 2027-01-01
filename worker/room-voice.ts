@@ -11,7 +11,7 @@ import {
 	communicationOf,
 	hasCall,
 	hasMedia,
-	STORYTELLER,
+	isStoryteller,
 	callOnDiscord,
 	switchCall,
 	type VoiceState
@@ -36,7 +36,7 @@ import {
 	screenStarted,
 	tellModeration
 } from './room-voice-moderation.ts';
-import { settledTalks, talkMessage } from './room-voice-talks.ts';
+import { settledTalks, talkMessage, withoutGoneStorytellers } from './room-voice-talks.ts';
 import { forgetChat, settleChat, type ChatHost } from './room-kept-chat.ts';
 import { chatMessage, isChatMessage, sendKeptChat } from './room-voice-chat.ts';
 import { callHostId, callSfu, type CallRoom } from './call-host.ts';
@@ -338,7 +338,7 @@ export function voiceMessage(
 		});
 	}
 	const message = parseVoiceMessage(raw);
-	if (!message || (storytellerOnly(message) && speaker !== STORYTELLER)) return Promise.resolve();
+	if (!message || (storytellerOnly(message) && !isStoryteller(speaker))) return Promise.resolve();
 	// Room chat needs no SFU and doesn't wait behind its calls.
 	if (isChatMessage(message))
 		return chatMessage(host, ws, room, voiceSockets(host.ctx), speaker, message);
@@ -432,7 +432,8 @@ async function changeVoice(
 	if (moves.length) {
 		const history = withMoves((await ctx.storage.get<VoiceMove[]>(MOVES_KEY)) ?? [], moves);
 		await ctx.storage.put(MOVES_KEY, history);
-		toSpeaker(ctx, STORYTELLER, { type: 'voice-history', moves: history });
+		for (const { ws, speaker } of voiceSockets(ctx))
+			if (isStoryteller(speaker)) send(ws, { type: 'voice-history', moves: history });
 	}
 	const sfu = callSfu(host);
 	if (sfu && hasMedia(next)) await syncAll(host, sfu, room);
@@ -494,7 +495,7 @@ async function voiceStep(
 			// call service, and while only chat is on (its night rule needs the night too).
 			const change = voice && changed(voice, rosterOf(room), speaker, message);
 			if (change) {
-				const by = speaker === STORYTELLER ? 'storyteller' : 'self';
+				const by = isStoryteller(speaker) ? 'storyteller' : 'self';
 				return await changeVoice(host, voice, change, room, by);
 			}
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
@@ -518,7 +519,7 @@ async function voiceStep(
 				// Seats and the Storyteller always get in; spectators have a limit of their own.
 				const roster = rosterOf(room);
 				const watching = (who: string) =>
-					who !== STORYTELLER && !roster.find((m) => m.memberId === who)?.seated;
+					!isStoryteller(who) && !roster.find((m) => m.memberId === who)?.seated;
 				if (watching(speaker)) {
 					const watchers = Object.keys((await loadSfu(ctx)).pubs).filter(
 						(s) => s !== speaker && watching(s)
@@ -707,7 +708,8 @@ export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<vo
 	return serial(host.ctx, async () => {
 		await followStream(host, room);
 		const saved = await loadVoice(host.ctx);
-		const voice = saved && (await settledTalks(host, rosterOf(room), saved));
+		const here = saved && (await withoutGoneStorytellers(host.ctx, room, saved));
+		const voice = here && (await settledTalks(host, rosterOf(room), here));
 		await tellViews(host.ctx, voice, room);
 		const sfu = callSfu(host);
 		const regame = await followRecordGame(host.ctx, host.env, room);

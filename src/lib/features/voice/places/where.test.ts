@@ -28,6 +28,15 @@ describe('who is where by day', () => {
 		expect(placeOf(call('ana').view, 'dev')).toBeUndefined();
 	});
 
+	it('lists every Storyteller, and counts none of them as a player', () => {
+		const riley = 'storyteller:riley';
+		const names = { ...call('ana').names, [riley]: 'Riley' };
+		expect(peopleAt({ ...call('ana'), names }, TOWN)).toEqual([STORYTELLER, riley, 'ana', 'dev']);
+		const view = voiceView({ ...voice, at: { ben: 'porch', [riley]: 'porch' } }, members, 'ana');
+		expect(peopleAt({ ...call('ana', view), names }, 'porch')).toEqual([riley, 'ben']);
+		expect(closedTo(view, porch)).toBeUndefined();
+	});
+
 	it('leaves out people in a private talk this device was told of', () => {
 		const others = [{ id: 'talk-1', people: ['ben', 'dev'], since: 1 }];
 		const view: VoiceView = { ...call('ana').view, talks: { others } };

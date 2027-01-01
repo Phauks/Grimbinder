@@ -1,11 +1,12 @@
 <script lang="ts">
-	import type { Game } from '#lib/core/model/index.ts';
+	import type { Game, SeatId } from '#lib/core/model/index.ts';
 	import { nominationLog, onTheBlock } from '#lib/core/rules/day/nomination-log.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import type { NominationCount } from '#lib/features/nomination-vote/nomination-count.svelte.ts';
 	import OnTheBlock from '#lib/features/nomination-vote/OnTheBlock.svelte';
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
+	import OpenedSeats from '#lib/features/room/storytellers/OpenedSeats.svelte';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
 	import { boardFirst } from '#lib/features/voice/board-first.svelte.ts';
 	import type { BoardSizing } from './board-sizing.svelte.ts';
@@ -21,10 +22,12 @@
 		game: Game;
 		votes: NominationCount;
 		points: readonly SeatPoint[];
+		/** The seat whose sheet is open, which the other Storytellers see ringed. */
+		opened: SeatId | undefined;
 		sizing: Pick<BoardSizing, 'size' | 'board' | 'stats'>;
 	}
 
-	let { game, votes, points, sizing }: Props = $props();
+	let { game, votes, points, opened, sizing }: Props = $props();
 	const { size, board, stats } = $derived(sizing);
 	/** Read before a vote opens, so its clock is there at once. */
 	const clock = $derived(nominationClocks.active);
@@ -51,6 +54,8 @@
 	{stats}
 	width={board.width}
 />
+
+<OpenedSeats {game} {points} {size} {opened} />
 
 {#if votes.vote}<VoteOnBoard
 		vote={votes.vote}

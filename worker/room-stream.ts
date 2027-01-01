@@ -175,7 +175,10 @@ function tellStatus(
 			...(link && {
 				live: { by: link.by, name: names[link.by] ?? '', at: link.at, layout: link.layout }
 			}),
-			me: { voice: state.optedIn.includes(speaker), camera: state.cameras.includes(speaker) },
+			me:
+				who.role === 'host' && who.co
+					? { voice: false, camera: false }
+					: { voice: state.optedIn.includes(speaker), camera: state.cameras.includes(speaker) },
 			...(state.over && { over: room.ended?.winner ? { winner: room.ended.winner } : {} })
 		};
 		sendText(ws, JSON.stringify(status));

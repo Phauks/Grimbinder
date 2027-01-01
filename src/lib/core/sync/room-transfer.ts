@@ -9,6 +9,7 @@
  */
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import type { RoomState } from './room.ts';
+import { canAddStoryteller, isShared } from './room-storytellers.ts';
 import { withoutFollowing } from './room-follow.ts';
 import { keepsPrivateChat } from './slow-chat.ts';
 
@@ -32,6 +33,8 @@ export interface RoomTransfer {
 	tries: number;
 	/** The game on the table goes to the new Storyteller's device with the room. */
 	bringGame: boolean;
+	/** Whoever takes it runs the room beside its Storytellers, not in their place (room-storytellers.ts). */
+	together?: true;
 	/** A device with the right code asking to take over, until the Storyteller answers. */
 	asking?: TransferAsk;
 	/**
@@ -60,6 +63,8 @@ export interface TransferStatus {
 	asking?: { name?: string; check?: string };
 	/** The account of the friend it was handed to (plan F14), so their row says so. */
 	offered?: string;
+	/** Whoever takes it runs the room with its Storytellers, not in their place. */
+	together?: true;
 }
 
 /** Digits in a transfer's match check. */
@@ -82,6 +87,8 @@ export interface TransferDetails {
 	storyteller?: string;
 	/** Players with a seat. */
 	players: number;
+	/** It runs the room with the Storytellers there, who stay. */
+	together?: true;
 	/** Where the game is up to, when it comes with the room; absent for a new game. */
 	game?: { phase?: PlayersPhase };
 }
@@ -104,7 +111,8 @@ export function openTransfer(
 	room: RoomState,
 	codeHash: unknown,
 	bringGame: unknown,
-	now: number
+	now: number,
+	together?: unknown
 ): RoomState {
 	if (typeof codeHash !== 'string' || !HASH.test(codeHash)) return room;
 	const same = room.transfer?.codeHash === codeHash;
@@ -114,6 +122,11 @@ export function openTransfer(
 		tries: same ? room.transfer!.tries : 0,
 		bringGame: bringGame === true
 	};
+	// A room with several Storytellers is no one's to give away: another can only join them.
+	if (together === true || isShared(room)) {
+		if (!canAddStoryteller(room)) return room;
+		transfer.together = true;
+	}
 	if (same && room.transfer!.asking) transfer.asking = room.transfer!.asking;
 	if (same && room.transfer!.offeredTo) transfer.offeredTo = room.transfer!.offeredTo;
 	return { ...room, transfer };
@@ -222,7 +235,9 @@ export function transferDetails(room: RoomState, standIn = false): TransferDetai
 	};
 	const storyteller = room.public?.storytellerName?.trim();
 	if (storyteller) details.storyteller = storyteller;
-	if (standIn || room.transfer?.bringGame)
+	if (!standIn && room.transfer?.together) details.together = true;
+	const shared = details.together && !!room.public && !room.ended;
+	if (standIn || shared || (!details.together && room.transfer?.bringGame))
 		details.game = room.public?.now ? { phase: room.public.now } : {};
 	return details;
 }
@@ -246,9 +261,11 @@ export function completeTransfer(
 		grimViewers: _viewers,
 		messages,
 		lobby,
+		coStorytellers: _others,
+		storytellerName: _name,
 		...rest
 	} = same ? room : withoutFollowing(room);
-	void _viewers;
+	void [_viewers, _others, _name];
 	const next: RoomState = { ...rest, hostKeyHash: keyHash, formerHost: room.hostKeyHash };
 	if (messages && keepsPrivateChat(room))
 		next.messages = same ? messages : messages.map((m) => ({ ...m, past: true }));

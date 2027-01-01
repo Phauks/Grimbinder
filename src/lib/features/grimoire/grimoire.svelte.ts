@@ -309,6 +309,9 @@ export class Grimoire {
 		return this.beginDay();
 	}
 
+	/** Goes up as this game's ending changes, which the board then reads again (`endedGames`). */
+	endings = $state(0);
+
 	/** When the game and each night began, for History's stages: as sent, or as kept here. */
 	get starts(): StageStarts {
 		return this.sentStarts ?? stageStarts.read(this.game.gameId);

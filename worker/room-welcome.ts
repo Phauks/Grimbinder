@@ -29,7 +29,7 @@ export async function welcomePlayers(
 	let next = room;
 	for (const { ws, memberId } of arrivals) {
 		ws.serializeAttachment({ role: 'player', memberId } satisfies Attachment);
-		await linkAccount(ctx, ws, { memberId });
+		await linkAccount(ctx, ws, memberId);
 		ctx.waitUntil(notePresence(ctx, env, ws, true).catch(() => {}));
 		next = markHere(next, memberId);
 	}

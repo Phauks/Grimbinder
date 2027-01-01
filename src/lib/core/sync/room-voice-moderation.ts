@@ -23,7 +23,13 @@ import {
 	type TalkPart
 } from './nomination-talk.ts';
 import type { NominationVote } from './room-nomination-vote.ts';
-import { avoids, STORYTELLER, type MediaKind, type VoiceMember } from './room-voice.ts';
+import {
+	avoids,
+	isStoryteller,
+	STORYTELLER,
+	type MediaKind,
+	type VoiceMember
+} from './room-voice.ts';
 import type { Publication, WantedTrack } from './room-voice-pulls.ts';
 
 /** The room keeps at most this many camera reports waiting. */
@@ -107,7 +113,7 @@ const isMember = (members: readonly VoiceMember[], who: string) =>
 
 /** Whether `who` moderates the call: the Storyteller, or a group's owner in its voice channel. */
 export const runsCall = (members: readonly VoiceMember[], who: string) =>
-	who === STORYTELLER || members.some((m) => m.memberId === who && m.runs === true);
+	isStoryteller(who) || members.some((m) => m.memberId === who && m.runs === true);
 
 function listOf(mod: VoiceModeration, action: ModerationAction): string[] {
 	if (action === 'mute') return mod.muted;
@@ -157,7 +163,7 @@ export function reportCamera(
 	at: number,
 	screen?: boolean
 ): VoiceModeration {
-	if (typeof who !== 'string' || who === reporter || who === STORYTELLER) return mod;
+	if (typeof who !== 'string' || who === reporter || isStoryteller(who)) return mod;
 	if (!isMember(members, reporter) || !isMember(members, who)) return mod;
 	const key = reportedAs(who, screen);
 	if (mod.cameraOff.includes(who) || mod.removed.includes(who) || mod.allowed.includes(key))

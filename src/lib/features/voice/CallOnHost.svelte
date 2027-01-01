@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+	import { isStoryteller } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -23,7 +23,7 @@
 	}
 	let { route, name, code, onJoin, open = $bindable(false) }: Props = $props();
 	/** Whoever runs the room knows who talks in private anyway. */
-	const runsRoom = $derived(route.computer?.by === STORYTELLER);
+	const runsRoom = $derived(isStoryteller(route.computer?.by));
 	const who = $derived({ name: name ?? t('voice.servers.someone') });
 
 	function stayOut(): void {

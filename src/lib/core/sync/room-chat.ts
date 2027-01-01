@@ -17,6 +17,7 @@ import {
 	spectatorsMay,
 	reaches,
 	silenced,
+	isStoryteller,
 	STORYTELLER,
 	type VoiceMember,
 	type VoiceState
@@ -82,7 +83,7 @@ export function cleanChatText(raw: unknown): string | null {
 }
 
 function inCall(voice: VoiceState, who: string): boolean {
-	return (voice.call?.length ?? 0) > 0 && (who === STORYTELLER || voice.call!.includes(who));
+	return (voice.call?.length ?? 0) > 0 && (isStoryteller(who) || voice.call!.includes(who));
 }
 
 /** Where `who`'s words go now: the Storyteller's call, their private talk, their room, or Town. */
@@ -125,7 +126,7 @@ export function maySendOn(
 ): boolean {
 	const mode = modeOf(voice, channel);
 	if (mode === 'off') return false;
-	if (who === STORYTELLER) return mode === 'open' || inCall(voice, who) || !!talkOf(voice, who);
+	if (isStoryteller(who)) return mode === 'open' || inCall(voice, who) || !!talkOf(voice, who);
 	const member = members.find((m) => m.memberId === who);
 	if (!member) return false;
 	if (inCall(voice, who)) return true;
@@ -166,9 +167,12 @@ export function canMessage(
 	to: string
 ): boolean {
 	if (from === to || !chatOn(voice)) return false;
-	const known = (who: string) => who === STORYTELLER || members.some((m) => m.memberId === who);
-	if (!known(from) || !known(to)) return false;
-	if (from === STORYTELLER || to === STORYTELLER) return voice.storytellerPrivate === true;
+	const isMember = (who: string) => members.some((m) => m.memberId === who);
+	// All the Storytellers share the chat with each player, as STORYTELLER.
+	if (!isStoryteller(from) && !isMember(from)) return false;
+	if (to !== STORYTELLER && !isMember(to)) return false;
+	if (isStoryteller(from) && isStoryteller(to)) return false;
+	if (isStoryteller(from) || to === STORYTELLER) return voice.storytellerPrivate === true;
 	const seated = (who: string) => members.some((m) => m.memberId === who && m.seated);
 	if (!seated(from) || !seated(to)) return false;
 	const rule = communicationOf(voice)[voice.phase].private;
@@ -200,7 +204,7 @@ export function canSpectatorChat(
 	who: string
 ): boolean {
 	if (!communicationOf(voice).spectatorChat || !chatOn(voice)) return false;
-	return who === STORYTELLER || isSpectator(members, who);
+	return isStoryteller(who) || isSpectator(members, who);
 }
 
 /** Who receives the spectators' chat among `everyone`: the Storyteller and every spectator. */

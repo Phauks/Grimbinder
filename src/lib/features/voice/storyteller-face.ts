@@ -1,5 +1,5 @@
 import { hasTalks } from '#lib/core/sync/room-voice-talks.ts';
-import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import { isStoryteller, STORYTELLER } from '#lib/core/sync/room-voice.ts';
 import { callFaces, facesFor, ownFace, type CallFace } from './call-faces.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { facesOf } from './faces-of.ts';
@@ -24,7 +24,7 @@ export function storytellerFace(call: VoiceCall | undefined): CallFace | undefin
 export function storytellerToPress(call: VoiceCall | undefined): CallFace | undefined {
 	return call &&
 		facesOnBoard(call) &&
-		call.you !== STORYTELLER &&
+		!isStoryteller(call.you) &&
 		!call.noStoryteller &&
 		hasTalks(call.view?.communication)
 		? facesFor(facesOf(call), [STORYTELLER])[0]
@@ -36,7 +36,7 @@ export function storytellerToPress(call: VoiceCall | undefined): CallFace | unde
  * "Storyteller video should not disappear during nomination").
  */
 export function clockFace(call: VoiceCall | undefined): CallFace | undefined {
-	return call && facesOnBoard(call) && call.you === STORYTELLER
+	return call && facesOnBoard(call) && isStoryteller(call.you)
 		? ownFace(facesOf(call))
 		: storytellerFace(call);
 }

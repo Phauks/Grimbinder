@@ -48,7 +48,7 @@ async function game(env: AboutEnv, target: ReportTarget, sender: string | undefi
 	const code = normaliseRoomCode(target.id);
 	if (!code) return undefined;
 	const room = env.ROOMS.get(env.ROOMS.idFromName(code));
-	const found = await room.reported(sender, target.person);
+	const found = await room.reported(sender, target.person, target.line);
 	if (!found) return undefined;
 	if (target.person === undefined) return { kind: 'game', id: code, ...found };
 	// About someone in it: them, or the game alone, never its Storyteller in their place.

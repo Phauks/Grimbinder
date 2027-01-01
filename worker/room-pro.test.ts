@@ -10,7 +10,7 @@ interface Phone {
 	who: Attachment;
 	account?: string;
 }
-const host = (account?: string): Phone => ({ who: { role: 'host' }, account });
+const host = (account?: string): Phone => ({ who: { role: 'host', id: 'host' }, account });
 const player = (memberId: string, account?: string): Phone => ({
 	who: { role: 'player', memberId },
 	account

@@ -20,7 +20,7 @@ import type { SeenOutside } from '#lib/core/data/ruleset/parts/communication.ts'
 import {
 	hasMedia,
 	silenced,
-	STORYTELLER,
+	isStoryteller,
 	talkRule,
 	type Communication,
 	type VoiceMember,
@@ -200,8 +200,8 @@ function change(
 }
 
 /** The Storyteller goes into talk `id`, out of a word they were having with someone (`voice-call`). */
-function storytellerEnters(voice: VoiceState, id: string, now: number): VoiceState {
-	return { ...enter(voice, id, STORYTELLER, now), call: undefined };
+function storytellerEnters(voice: VoiceState, id: string, who: string, now: number): VoiceState {
+	return { ...enter(voice, id, who, now), call: undefined };
 }
 
 /** The talk `who` is in, or has invited others to and waits for them in. */
@@ -216,13 +216,13 @@ function invite(
 	at: { id: string; now: number }
 ): VoiceState {
 	const own = ownTalk(voice, who);
-	const st = who === STORYTELLER;
+	const st = isStoryteller(who);
 	// The Storyteller invites only into a talk they joined: their own is `voice-call`.
 	if (st ? !own : !mayTalk(voice, members, who)) return voice;
 	const asked = [...new Set(ids)].filter(
 		(id) =>
 			id !== who &&
-			(id === STORYTELLER || mayTalk(voice, members, id)) &&
+			(isStoryteller(id) || mayTalk(voice, members, id)) &&
 			!own?.people.includes(id) &&
 			!own?.invited.some((other) => other.who === id)
 	);
@@ -252,7 +252,7 @@ export function applyTalk(
 	action: TalkAction,
 	at: { id: string; now: number }
 ): VoiceState {
-	const st = sender === STORYTELLER;
+	const st = isStoryteller(sender);
 	const find = (id: string) => voice.talks?.find((talk) => talk.id === id);
 	switch (action.do) {
 		case 'invite':
@@ -272,7 +272,7 @@ export function applyTalk(
 		}
 		case 'join':
 			if (!find(action.talk)?.invited.some((one) => one.who === sender)) return voice;
-			if (st) return storytellerEnters(voice, action.talk, at.now);
+			if (st) return storytellerEnters(voice, action.talk, sender, at.now);
 			return mayTalk(voice, members, sender) ? enter(voice, action.talk, sender, at.now) : voice;
 		case 'decline':
 			if (!find(action.talk)?.invited.some((one) => one.who === sender)) return voice;
@@ -318,7 +318,7 @@ export function applyTalk(
 		}
 		case 'enter':
 			return st && find(action.talk)?.since !== undefined
-				? storytellerEnters(voice, action.talk, at.now)
+				? storytellerEnters(voice, action.talk, sender, at.now)
 				: voice;
 		case 'end':
 			return st && find(action.talk) ? change(voice, action.talk, () => undefined) : voice;
@@ -333,7 +333,7 @@ export function applyTalk(
 export function settleTalks(voice: VoiceState, members: readonly VoiceMember[]): VoiceState {
 	if (!voice.talks) return voice;
 	if (talkRule(voice) === 'off' || !hasMedia(voice)) return endTalks(voice);
-	const may = (who: string) => who === STORYTELLER || mayTalk(voice, members, who);
+	const may = (who: string) => isStoryteller(who) || mayTalk(voice, members, who);
 	const next = withTalks(
 		voice,
 		voice.talks.map((talk) => ({
@@ -454,7 +454,7 @@ export function talksView(
 	if (invites.length) view.invites = invites;
 	const asked = talks.filter((talk) => talk.asking.includes(viewer)).map((talk) => talk.id);
 	if (asked.length) view.asked = asked;
-	const all = viewer === STORYTELLER || watches;
+	const all = isStoryteller(viewer) || watches;
 	if (all || seenByAll(voice)) {
 		const others = talks.flatMap((talk) => {
 			const { id, people, since } = talk;

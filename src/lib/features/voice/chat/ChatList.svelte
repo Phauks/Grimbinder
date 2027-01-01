@@ -7,7 +7,7 @@
 		chatIcon,
 		chatTime,
 		CONDUCT,
-		followWords,
+		happenedWords,
 		lineWords,
 		speakerName,
 		type Conversation
@@ -33,7 +33,7 @@
 		const last = chat.lines.at(-1);
 		if (!last) return '';
 		if (last.event?.kind === 'follows' || last.event?.kind === 'unfollows')
-			return followWords(chat.call ?? { names, you }, last);
+			return happenedWords(chat.call ?? { names, you }, last);
 		const words = lineWords(last);
 		if (chat.readAs && last.from === chat.readAs)
 			return `${speakerName({ names }, last.from)}: ${words}`;

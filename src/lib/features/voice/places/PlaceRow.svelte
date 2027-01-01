@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { STORYTELLER, TOWN, type VoiceRoom } from '#lib/core/sync/room-voice.ts';
+	import { isStoryteller, TOWN, type VoiceRoom } from '#lib/core/sync/room-voice.ts';
 	import SceneThumb from '#lib/features/board/SceneThumb.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -34,7 +34,7 @@
 	const layers = $derived(placeLayers(call.code, room?.look));
 	const name = $derived(room?.name ?? t('voice.call.town'));
 	const people = $derived(peopleAt(call, id));
-	const players = $derived(people.filter((who) => who !== STORYTELLER).length);
+	const players = $derived(people.filter((who) => !isStoryteller(who)).length);
 	const day = $derived(view?.phase === 'day');
 	const here = $derived((placeOf(view, call.you)?.id ?? TOWN) === id);
 	/** Who is here is kept from this player: they know only who is in a place with them. */
@@ -115,7 +115,7 @@
 	<div class="people">
 		{#if unseen}<span class="unseen">{t('voice.talk.hidden')}</span
 			>{:else}{#each people as who (who)}
-				{#if runs && who !== STORYTELLER && view?.rooms.length}
+				{#if runs && !isStoryteller(who) && view?.rooms.length}
 					<span class="movable"
 						><Menu
 							label={t('voice.place.move', { name: talkName(call, who) })}

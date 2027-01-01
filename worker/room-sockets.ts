@@ -20,8 +20,15 @@ export type Attachment =
 	/** `waiting`: it is in the waiting room's call (room-waiting.ts), or the Storyteller is in it. */
 	/** `scripts`: it runs the open table's scripts (room-table.ts), so it is sent every hidden card. */
 	/** `move`: it opened the other side of a browser and our app with a link (room-move.ts). */
+	/**
+	 * `id`: which of the room's Storytellers it is; `co`: not the first one, so they have a speaker id
+	 * of their own in the call; `at`: what they have open (room-storytellers.ts).
+	 */
 	| {
 			role: 'host';
+			id: string;
+			co?: true;
+			at?: string;
 			showing?: boolean;
 			voice?: true;
 			waiting?: { voice?: true; inside?: true };

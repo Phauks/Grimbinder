@@ -99,6 +99,8 @@ function cleared(room: RoomState, present?: ReadonlySet<string>): RoomState {
 	return {
 		...(schemaVersion === undefined ? {} : { schemaVersion }),
 		hostKeyHash,
+		...(room.storytellerName ? { storytellerName: room.storytellerName } : {}),
+		...(room.coStorytellers ? { coStorytellers: room.coStorytellers } : {}),
 		...(lobby ? { lobby } : {}),
 		...(storytellerBuiltAt ? { storytellerBuiltAt } : {}),
 		...(newestBuiltAt ? { newestBuiltAt } : {}),

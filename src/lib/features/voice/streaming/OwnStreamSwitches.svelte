@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isCo } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
@@ -13,7 +14,8 @@
 		call: VoiceCall | undefined;
 	}
 	let { call }: Props = $props();
-	const live = $derived(!!call?.stream?.live);
+	// Another Storyteller isn't on it, as the page has one place for them.
+	const live = $derived(!!call?.stream?.live && !isCo(call.you));
 	/** Bumped when a switch was refused, so it shows off again (the room was told nothing). */
 	let refused = $state(0);
 	async function choose(change: OwnStreamChange): Promise<void> {

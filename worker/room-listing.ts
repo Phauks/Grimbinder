@@ -18,12 +18,14 @@ import {
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
 import { agreesToSlow, slowTerms } from '../src/lib/core/sync/slow-game.ts';
+import type { ListingRefusal } from '../src/lib/core/sync/room-protocol.ts';
+import { isShared, storytellersOf } from '../src/lib/core/sync/room-storytellers.ts';
 import { refusesSpectator } from '../src/lib/core/sync/room-spectators.ts';
 import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';
 import { isSuspended, publicPlayRefusal, userStub, type AccountEnv } from './account/objects.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import { socketAccount } from './room-accounts.ts';
-import { closeSocket, send } from './room-sockets.ts';
+import { closeSocket, send, type Attachment } from './room-sockets.ts';
 
 export const LISTING_KEY = 'listing';
 /** The listing host's username, looked up when they list, for their profile link. */
@@ -149,6 +151,23 @@ export async function joinTerms(
 	};
 }
 
+/** Whether someone who runs the game too, or may come back to run it, isn't an adult signed in. */
+async function othersRefused(ctx: DurableObjectState, env: AccountEnv): Promise<boolean> {
+	const room = await ctx.storage.get<RoomState>('room');
+	if (!room || !isShared(room)) return false;
+	const accounts = new Map(
+		ctx.getWebSockets().flatMap((ws) => {
+			const who = ws.deserializeAttachment() as Attachment | null;
+			return who?.role === 'host' ? [[who.id, socketAccount(ctx, ws)] as const] : [];
+		})
+	);
+	for (const { id } of storytellersOf(room)) {
+		const account = accounts.get(id);
+		if (!account || (await publicPlayRefusal(env, account))) return true;
+	}
+	return false;
+}
+
 /**
  * The Storyteller's `listing` message: lists the game, changes its listing, or takes it off.
  * Whether the game is listed now; undefined when nothing changed.
@@ -159,10 +178,7 @@ export async function listingMessage(
 	listing: unknown
 ): Promise<boolean | undefined> {
 	const code = await ctx.storage.get<string>('code');
-	const refuse = (
-		listing: PublicListing | null,
-		refused: 'sign-in' | 'age' | 'suspended' | 'invalid'
-	) => {
+	const refuse = (listing: PublicListing | null, refused: ListingRefusal) => {
 		send(ws, { type: 'listing', listing, refused });
 		return undefined;
 	};
@@ -178,6 +194,7 @@ export async function listingMessage(
 	const now = Date.now();
 	const refusal = await publicPlayRefusal(env, account);
 	if (refusal) return refuse(current, refusal);
+	if (await othersRefused(ctx, env)) return refuse(current, 'storytellers');
 	const checked = parseListing(listing, now);
 	if (!checked) return refuse(current, 'invalid');
 	// The same rules keep their time, so nobody accepts them again; changed ones are stamped now.

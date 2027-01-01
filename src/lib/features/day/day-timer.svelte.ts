@@ -5,7 +5,7 @@ import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { unlockSound, vibrate } from '#lib/features/sound/sound.ts';
-import { keepTimer, keptTimer } from './timer-store.ts';
+import { keepTimer, keptTimer, type KeptTimer } from './timer-store.ts';
 import { keepScreenAwake } from './timer-wake-lock.ts';
 
 const { adjust, dayTimer, elapsed, isFresh, isOver, isRunning, pause, remaining, shown, start } =
@@ -45,6 +45,11 @@ class LiveDayTimer {
 	usedSinceTown = $state(false);
 	/** Which game and day the timer is for (`newDay`). */
 	#day: string | undefined;
+	/**
+	 * Goes up as somebody uses the timer, not as a new day or a death sets it: with several
+	 * Storytellers each device does that itself (features/room/storytellers).
+	 */
+	uses = $state(0);
 	/** What reaching 0:00 counting down does (`onTimeUp`). */
 	#timeUp: (() => void) | undefined;
 
@@ -107,34 +112,58 @@ class LiveDayTimer {
 	 * Each new day starts the timer again, stopped, at the time per living player (Trevor,
 	 * 2026-10-19: "on new day, reset timer to new calculated amount"); a change by hand lasts
 	 * only for its day. `day` names the game and day; another game counts as a new day too.
-	 * The first day after the app opens takes up its timer where it was, if it had been used.
+	 * A day whose timer was already used, before the app closed or by another Storyteller, takes
+	 * it up where it was.
 	 */
 	newDay(day: string, alive: number): void {
 		if (day === this.#day) return;
 		const first = this.#day === undefined;
 		this.#day = day;
-		if (first) this.#takeUp(day);
-		else this.reset(alive);
+		if (!this.#takeUp(day) && !first) this.#startAfresh(alive);
 	}
 
 	/**
 	 * The timer kept for `day`. One that was running goes on; time that ran out while the app was
-	 * closed shows as up and calls nobody, however late the app is opened again.
+	 * closed shows as up and calls nobody, however late the app is opened again. False for none.
 	 */
-	#takeUp(day: string): void {
+	#takeUp(day: string): boolean {
 		this.now = Date.now();
 		const kept = keptTimer(day, this.now);
-		if (!kept) return;
+		if (!kept) return false;
+		this.#stop();
 		const { durationMs, elapsedMs, startedAt } = kept.timer;
 		this.#timer = { durationMs, elapsedMs, ...(startedAt === undefined ? {} : { startedAt }) };
 		this.#adjusted = kept.adjusted;
 		this.#signalled = this.done;
-		if (!this.running) return;
+		if (!this.running) return true;
 		if (this.mode === 'down' && this.done) this.#timer = pause(this.#timer, this.now);
 		else {
 			this.usedSinceTown = true;
 			this.#run();
 		}
+		return true;
+	}
+
+	/** The timer as it stands, for another Storyteller's device to go on with (`goOn`). */
+	get standing(): Omit<KeptTimer, 'at'> | undefined {
+		if (this.#day === undefined) return undefined;
+		return { day: this.#day, timer: this.shared, adjusted: this.#adjusted };
+	}
+
+	/** Goes on with the timer as another Storyteller left it, once it is that day here too. */
+	goOn({ day, timer, adjusted }: Omit<KeptTimer, 'at'>): void {
+		if (day !== this.#day) return keepTimer({ day, timer, adjusted, at: Date.now() });
+		this.#stop();
+		this.now = Date.now();
+		const { durationMs, elapsedMs, startedAt } = timer;
+		this.#timer = { durationMs, elapsedMs, ...(startedAt === undefined ? {} : { startedAt }) };
+		this.#adjusted = adjusted;
+		this.#signalled = this.done;
+		if (this.running) {
+			this.usedSinceTown = true;
+			this.#run();
+		}
+		this.#keep();
 	}
 
 	/** Keeps the timer as it stands; a day it was never used on needs nothing kept. */
@@ -153,6 +182,7 @@ class LiveDayTimer {
 	}
 
 	toggle(): void {
+		this.uses++;
 		this.now = Date.now();
 		if (this.running) {
 			this.#timer = pause(this.#timer, this.now);
@@ -171,6 +201,11 @@ class LiveDayTimer {
 
 	/** Stopped, at the time per living player again. */
 	reset(alive: number): void {
+		this.uses++;
+		this.#startAfresh(alive);
+	}
+
+	#startAfresh(alive: number): void {
 		this.#stop();
 		this.#adjusted = false;
 		this.usedSinceTown = true;
@@ -182,6 +217,7 @@ class LiveDayTimer {
 
 	/** Takes up the game's length, chosen on the timer, at once, even while it runs. */
 	relength(alive: number): void {
+		this.uses++;
 		this.now = Date.now();
 		this.#adjusted = false;
 		this.usedSinceTown = true;
@@ -191,6 +227,7 @@ class LiveDayTimer {
 	}
 
 	adjust(steps: number): void {
+		this.uses++;
 		this.now = Date.now();
 		this.#adjusted = true;
 		this.usedSinceTown = true;

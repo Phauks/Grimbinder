@@ -5,7 +5,7 @@
  * one per stretch of talk, and sends each when it ends. Only someone who turned Record my camera
  * on is filmed, only while recording is on (record-rules.ts recordedCameras).
  */
-import { STORYTELLER, TOWN, type VoiceView } from '../sync/room-voice.ts';
+import { isStoryteller, TOWN, type VoiceView } from '../sync/room-voice.ts';
 
 /** A clip's bit rate, the call's large picture's (call-pictures.ts): about 112 MB an hour of talk. */
 export const CLIP_BITS_PER_SECOND = 250_000;
@@ -30,7 +30,7 @@ export type ClipType = (typeof CLIP_TYPES)[number];
  */
 export function inTheOpen(view: VoiceView | undefined, you: string | undefined): boolean {
 	if (!view || view.phase !== 'day' || view.here !== TOWN || view.called) return false;
-	return you !== STORYTELLER || !view.call?.length;
+	return !isStoryteller(you) || !view.call?.length;
 }
 
 /** What the device knows each moment it decides whether to film. */

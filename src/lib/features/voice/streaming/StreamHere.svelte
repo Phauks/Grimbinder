@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isCo } from '#lib/core/sync/room-voice.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 
@@ -20,7 +21,7 @@
 
 	$effect(() => {
 		// The waiting room's call has none: back from it is no reason to ask again.
-		if (!call.stream) return;
+		if (!call.stream || isCo(call.you)) return;
 		const by = live?.by;
 		if (by === asked) return;
 		asked = by;

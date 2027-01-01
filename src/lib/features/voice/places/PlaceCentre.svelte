@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { STORYTELLER, TOWN, type VoiceRoom } from '#lib/core/sync/room-voice.ts';
+	import { isStoryteller, TOWN, type VoiceRoom } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -24,7 +24,7 @@
 	{#snippet controls()}
 		<Button
 			icon="signOut"
-			disabled={!!call.view?.movementLocked && call.you !== STORYTELLER}
+			disabled={!!call.view?.movementLocked && !isStoryteller(call.you)}
 			onclick={() => call.control({ type: 'voice-move', room: TOWN })}
 			>{t('voice.place.goNamed', { name: t('voice.call.town') })}</Button
 		>

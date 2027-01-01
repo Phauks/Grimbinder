@@ -13,7 +13,11 @@ import type {
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { SCREEN, type Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
-import { STORYTELLER, type VoiceMember, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
+import {
+	isStoryteller,
+	type VoiceMember,
+	type VoiceState
+} from '../src/lib/core/sync/room-voice.ts';
 
 type ScreenMessage = Extract<VoiceClientMessage, { type: 'voice-screen' | 'voice-screens' }>;
 
@@ -86,7 +90,7 @@ function changed(
 	if (message.type === 'voice-screens') return allowScreens(voice, message.on);
 	const who = message.member ?? speaker;
 	// Only whoever runs the room acts on someone else's, and only to stop it.
-	if (who !== speaker && (speaker !== STORYTELLER || message.on)) return undefined;
+	if (who !== speaker && (!isStoryteller(speaker) || message.on)) return undefined;
 	if (!message.on) return stopScreen(voice, who);
 	const sends = pubs[who]?.tracks.some((track) => track.name === SCREEN);
 	if (!sends || heldBack(mod, who)) return undefined;

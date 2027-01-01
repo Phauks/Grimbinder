@@ -3,7 +3,7 @@
  * told of each other: whose picture to show mirrored, and whose connection is slow.
  */
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { avoids, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
+import { avoids, coStoryteller, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
 import { rosterOf } from './room-voice-roster.ts';
@@ -11,7 +11,8 @@ import type { SfuState } from './room-voice-sync.ts';
 
 export type Speaking = Extract<Attachment, { role: 'host' } | { role: 'player' }>;
 
-export const speakerOf = (who: Speaking) => (who.role === 'host' ? STORYTELLER : who.memberId);
+export const speakerOf = (who: Speaking): string =>
+	who.role !== 'host' ? who.memberId : who.co ? coStoryteller(who.id) : STORYTELLER;
 
 export function send(ws: WebSocket, message: VoiceServerMessage): void {
 	sendText(ws, JSON.stringify(message));

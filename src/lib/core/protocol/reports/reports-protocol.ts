@@ -155,8 +155,10 @@ export type ReportTargetKind = (typeof REPORT_TARGETS)[number];
 export interface ReportTarget {
 	kind: ReportTargetKind;
 	id: string;
-	/** Someone in that game rather than the game: their seat, their member id or STORYTELLER. */
+	/** Someone in that game rather than the game: their seat, or the id they speak under. */
 	person?: string;
+	/** What they wrote there, as several Storytellers may have written as one. */
+	line?: string;
 	/** The item's unpublished draft (core/drafts/), from someone who works on it. */
 	draft?: true;
 }
@@ -368,15 +370,17 @@ export function parseReportDraft(raw: unknown): ReportDraft | { error: string } 
 }
 
 function parseTarget(value: unknown): ReportTarget | undefined {
-	const { kind, id, person, draft } = value as Record<string, unknown>;
+	const { kind, id, person, line, draft } = value as Record<string, unknown>;
 	const short = (text: unknown): text is string =>
 		typeof text === 'string' && text !== '' && text.length <= 80;
 	if (!(REPORT_TARGETS as readonly unknown[]).includes(kind) || !short(id)) return undefined;
 	if (person !== undefined && !short(person)) return undefined;
+	if (line !== undefined && !short(line)) return undefined;
 	return {
 		kind: kind as ReportTargetKind,
 		id,
 		...(person === undefined ? {} : { person }),
+		...(line === undefined ? {} : { line }),
 		...(kind === 'item' && draft === true ? { draft } : {})
 	};
 }

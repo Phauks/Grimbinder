@@ -6,6 +6,7 @@
  * (`callOf`): their sockets only, and storage keys of its own. Neither call can reach the other,
  * so nobody waiting hears or reads the room, nor the room them.
  */
+import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import { parseVoiceMessage, storytellerOnly } from '../src/lib/core/sync/room-voice-protocol.ts';
 import {
@@ -75,7 +76,7 @@ const storytellerInside = (ctx: DurableObjectState, going?: WebSocket): boolean 
 
 /** Whether this hello came from the device that runs the room, by its host key. */
 export async function holdsHostKey(room: RoomState, key: unknown): Promise<boolean> {
-	return typeof key === 'string' && (await sha256(key)) === room.hostKeyHash;
+	return typeof key === 'string' && runsRoom(room, await sha256(key));
 }
 
 /** Someone who must wait says hello: they wait, or are turned away for having no place to. */
@@ -359,6 +360,12 @@ class CallSockets {
 function asCaller(who: Attachment | null): Attachment | null {
 	if (who?.role === 'waiting')
 		return { role: 'player', memberId: who.memberId, ...(who.voice ? { voice: true } : {}) };
-	if (who?.role === 'host') return { role: 'host', ...(who.waiting?.voice ? { voice: true } : {}) };
+	if (who?.role === 'host')
+		return {
+			role: 'host',
+			id: who.id,
+			...(who.co && { co: true }),
+			...(who.waiting?.voice ? { voice: true } : {})
+		};
 	return null;
 }

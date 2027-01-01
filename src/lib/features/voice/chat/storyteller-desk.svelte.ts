@@ -9,6 +9,7 @@ import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { PRIVATE, type Reaction } from '#lib/core/sync/room-chat.ts';
 import type { PlayerMessage } from '#lib/core/sync/room-messages.ts';
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import type { RoomInbox } from '#lib/features/room/inbox.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
@@ -29,6 +30,8 @@ export interface StorytellerDesk {
 	remove(id: string): boolean;
 	/** This device read the chat with `to` up to `at`. */
 	markRead(to: string, at: number): void;
+	/** More than one Storyteller writes in it, all under the one name. */
+	readonly several?: boolean;
 	/** A reported picture's address, by its hash (the Storyteller's). */
 	pictureUrl?(hash: string): string | undefined;
 	/** Lets a reported picture stand, or takes it away for this game (the Storyteller's). */
@@ -55,15 +58,29 @@ export function chatLineOf(message: PlayerMessage): ChatLine {
 	};
 }
 
+/** Another Storyteller reads the chat from here on (plan M237), said in it where they came. */
+function joinedLine({ name, at }: { name?: string; at: number }): ChatLine {
+	const text = name
+		? t('co-storytellers.joinedChat', { name })
+		: t('co-storytellers.joinedChatUnnamed');
+	const event = { kind: 'joined' as const };
+	return { id: `joined:${at}`, from: STORYTELLER, to: '', text, at, scope: PRIVATE, event };
+}
+
 /** A player's phone: its own chat with the Storyteller. */
 export class PlayerDesk implements StorytellerDesk {
 	#player: RoomPlayer;
 	constructor(player: RoomPlayer) {
 		this.#player = player;
 	}
+	get several(): boolean {
+		return !!this.#player.view?.joinedStorytellers?.length;
+	}
 	/** Always listed, even empty or closed to it, so the chat list never shifts. */
 	get chats(): Record<string, ChatLine[]> {
-		return { [STORYTELLER]: (this.#player.view?.messages ?? []).map(chatLineOf) };
+		const { messages = [], joinedStorytellers: joined = [] } = this.#player.view ?? {};
+		const lines = [...messages.map(chatLineOf), ...joined.map(joinedLine)];
+		return { [STORYTELLER]: joined.length ? lines.sort((a, b) => a.at - b.at) : lines };
 	}
 	get writeTo(): string[] {
 		return this.#player.view?.inbox ? [STORYTELLER] : [];

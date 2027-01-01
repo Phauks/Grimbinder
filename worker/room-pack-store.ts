@@ -4,6 +4,7 @@
  * the nomination clock and layered background its board shows (core/sync/room-clock.ts,
  * core/sync/room-background.ts).
  */
+import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import { readArtPack } from '../src/lib/core/art/art-pack.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import { readClockFile } from '../src/lib/core/nomination-clock/clock-file.ts';
@@ -117,7 +118,7 @@ async function roomPack(
 	if (!body) return new Response('Too large', { status: 413 });
 	const upload = splitUpload(body);
 	if (!upload) return new Response('Bad request', { status: 400 });
-	if ((await sha256(upload.key)) !== room.hostKeyHash)
+	if (!runsRoom(room, await sha256(upload.key)))
 		return new Response('Not the Storyteller', { status: 403 });
 	if (upload.image.length > max) return new Response('Too large', { status: 413 });
 	if ((await sha256(upload.image)) !== hash) return new Response('Wrong hash', { status: 400 });

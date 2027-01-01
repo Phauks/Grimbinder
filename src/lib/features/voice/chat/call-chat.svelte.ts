@@ -16,7 +16,7 @@ import {
 	type ChatLine
 } from '#lib/core/sync/chat-lines.ts';
 import { CALL, PRIVATE, SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
-import { STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
+import { isStoryteller, STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 import { keepReadMarks, readMarks } from './read-marks.ts';
@@ -167,7 +167,7 @@ export abstract class CallChat {
 
 	/** Whether the private chat with `to` is the Storyteller chat, kept by the room. */
 	#atDesk(to: string): boolean {
-		return !!this.desk && (to === STORYTELLER || this.you === STORYTELLER);
+		return !!this.desk && (to === STORYTELLER || isStoryteller(this.you));
 	}
 
 	/** Whether line `id` is in the Storyteller chat. */

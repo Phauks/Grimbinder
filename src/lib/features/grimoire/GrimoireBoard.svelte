@@ -347,6 +347,7 @@
 	// ── Seat sheet ──
 	let sheetOpen = $state(false);
 	let selected = $state<SeatId | undefined>();
+	const opened = $derived(sheetOpen ? selected : undefined);
 	function openSeat(seatId: SeatId) {
 		selected = seatId;
 		sheetOpen = true;
@@ -464,8 +465,7 @@
 	});
 
 	/** This game's ending, if it has ended (End game below). */
-	let endedRead = $state(0);
-	const ended = $derived(over ?? (void endedRead, endedGames.read()[game.gameId]));
+	const ended = $derived(over ?? (void grimoire.endings, endedGames.read()[game.gameId]));
 	/**
 	 * Tokens are still to be handed out (Trevor, 2026-10-19: "if there are tokens still in the
 	 * bag ... it should be Set Up"): no character chosen yet, or a bag not fully drawn. The
@@ -550,7 +550,7 @@
 	});
 	// Phones in the room get the game's name-free result page to share (plan R4).
 	$effect(() => {
-		if (watching || !ended || !roomHost().code) return;
+		if (watching || !ended || !roomHost().code || !roomHost().storytellers.publishes) return;
 		const gameId = game.gameId;
 		void untrack(exportGame)
 			.then(gameResult)
@@ -721,8 +721,8 @@
 	// profile name"), kept in step while the game is in play, so a rename in the Profile reaches
 	// the corner, the room and History. A finished game keeps the name it ended with.
 	$effect(() => {
-		const name = storytellerName.current;
-		if (watching || watchedHistory || ended) return;
+		const name = roomHost().storytellers.called(storytellerName.current);
+		if (watching || watchedHistory || ended || name === undefined) return;
 		if (name === (game.storytellerName ?? '')) return;
 		untrack(() => grimoire.run({ type: 'SetStorytellerName', name }));
 	});
@@ -848,7 +848,7 @@
 				height={sizing.sizingHeight > 0 ? `${Math.round(0.42 * sizing.sizingHeight)}px` : undefined}
 			/>
 		{/if}
-		{#if !watching}<BoardMiddle {game} {votes} points={shown} {sizing} />{/if}
+		{#if !watching}<BoardMiddle {game} {votes} points={shown} {sizing} {opened} />{/if}
 		<BoardSeats
 			{grimoire}
 			{shown}
@@ -1002,7 +1002,7 @@
 	{phase}
 	bind:endOpen
 	bind:reopenOpen
-	onChange={() => (endedRead += 1)}
+	onChange={() => (grimoire.endings += 1)}
 />
 
 <LazyDialog

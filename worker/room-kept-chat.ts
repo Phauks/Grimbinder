@@ -15,6 +15,7 @@ import { PRIVATE } from '../src/lib/core/sync/room-chat.ts';
 import { TOWN, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { withoutHistory, type ChatLine } from '../src/lib/core/sync/chat-lines.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { speakersOf } from './room-voice-roster.ts';
 
 /**
  * `readers` is every speaker id a line is for, its writer too, as `,a,b,`. `past`: an earlier
@@ -90,21 +91,28 @@ export function keepLine(
 	return true;
 }
 
-type Row = { readers: string; past: number; line: string };
+type Row = { readers: string; past: number; line: string; account: string | null };
 
 function find(host: ChatHost, id: string): Row | undefined {
 	if (host.townChat === false) return undefined;
 	return tables(host.ctx.storage)
-		.exec<Row>('SELECT readers, past, line FROM kept_chat WHERE id = ?', id)
+		.exec<Row>('SELECT readers, past, line, account FROM kept_chat WHERE id = ?', id)
 		.toArray()[0];
 }
 
-/** Who may change line `id`, if anyone, and whom it was for, when it is kept. */
-export function keptLine(host: ChatHost, id: string): { from?: string; to: string[] } | undefined {
+/** Who may change line `id`, if anyone, whom it was for, and its writer's account, when it is kept. */
+export function keptLine(
+	host: ChatHost,
+	id: string
+): { from?: string; to: string[]; account?: string } | undefined {
 	const row = find(host, id);
 	if (!row) return undefined;
 	const { from } = parse(row);
-	return { ...(!row.past && { from }), to: row.readers.split(',').filter(Boolean) };
+	return {
+		...(!row.past && { from }),
+		to: row.readers.split(',').filter(Boolean),
+		...(row.account && { account: row.account })
+	};
 }
 
 /** Someone else is the Storyteller now: what the last one wrote isn't theirs to change. */
@@ -170,7 +178,7 @@ export function settleChat(host: ChatHost, room: RoomState, now = Date.now()): v
 		now - CHAT_MAX_MS,
 		room.gameId ?? null
 	);
-	const here = new Set([STORYTELLER, ...room.members.map((m) => m.memberId)]);
+	const here = new Set(speakersOf(room));
 	for (const { who } of sql.exec<{ who: string }>('SELECT who FROM kept_chat_reader').toArray()) {
 		if (!here.has(who)) forgetReader(host, who);
 	}

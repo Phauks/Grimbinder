@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { STREAM_CHAT } from '#lib/core/protocol/reports/reports-protocol.ts';
+	import { isCo } from '#lib/core/sync/room-voice.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -33,7 +34,7 @@
 <Button
 	variant="quiet"
 	icon="stream"
-	disabled={!call?.stream?.on || (!!live && !mine)}
+	disabled={!call?.stream?.on || (!!live && !mine) || isCo(call.you)}
 	onclick={() => (open = true)}
 	data-testid="stream-this">{t('stream.this')}</Button
 >

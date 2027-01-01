@@ -197,7 +197,7 @@ export class HostGrimoire {
 	}
 
 	send(): void {
-		if (!this.#made) return;
+		if (!this.#made || !this.#host.storytellers.publishes) return;
 		const fits = (m: unknown, most: number) => JSON.stringify(m).length <= most;
 		const { standIn } = this.#made;
 		if (standIn) {

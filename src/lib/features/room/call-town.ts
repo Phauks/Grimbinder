@@ -20,6 +20,8 @@ export function callTown(): boolean {
 // The day timer reaching 0:00 calls the town itself, with no confirm and, without a room,
 // nothing said (Trevor, 2026-11-15: "If timer goes down to 0, should activate back to town").
 liveDayTimer.onTimeUp(() => {
+	// With several Storytellers it runs out on each of their devices, and one says so.
+	if (!roomHost().storytellers.publishes) return;
 	// The room's devices ring by themselves (room-sounds.svelte.ts); a pack being tried rings here.
 	const sound = soundPacks.trial && momentSound('timeUp');
 	if (sound) soundboard.play(sound, 'timeUp');

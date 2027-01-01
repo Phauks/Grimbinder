@@ -9,7 +9,7 @@ import { coverBlocked, privatePartner, type ChatLine } from '#lib/core/sync/chat
 import { PRIVATE } from '#lib/core/sync/room-chat.ts';
 import type { PlayerName } from '#lib/core/data/index.ts';
 import type { FollowSeen } from '#lib/core/sync/room.ts';
-import { STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
+import { isStoryteller, STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
@@ -173,7 +173,7 @@ function unreadIn(lines: readonly ChatLine[], you: string | undefined, since = 0
 /** Whether this device's room chat is the Storyteller's call, not a place. */
 function inCall(source: ChatSource): boolean {
 	const view = source.view;
-	return !!view?.called || (source.you === STORYTELLER && (view?.call?.length ?? 0) > 0);
+	return !!view?.called || (isStoryteller(source.you) && (view?.call?.length ?? 0) > 0);
 }
 
 /** The room chat's title and who reads it, from where this device's words go. */
@@ -284,8 +284,12 @@ function withFollows(
 	return [...lines, ...events].sort((a, b) => a.at - b.at);
 }
 
-/** What a line says happened in a game's chat: someone follows a player, or stopped. */
-export function followWords(source: Pick<ChatSource, 'names' | 'you'>, line: ChatLine): string {
+/**
+ * What a line says happened in a game's chat: someone follows a player, or stopped, or another
+ * Storyteller came, whose line has its own words (storyteller-desk.svelte.ts).
+ */
+export function happenedWords(source: Pick<ChatSource, 'names' | 'you'>, line: ChatLine): string {
+	if (line.event?.kind === 'joined') return line.text;
 	const player = line.event?.who?.[0] ?? '';
 	const yours = player === source.you;
 	const words = { follower: line.text, name: yours ? '' : speakerName(source, player) };
@@ -405,7 +409,8 @@ function ownConversations(source: ChatSource, read: ReadMarks): Conversation[] {
 			subtitle: privateSubtitle(source, id),
 			lines: withFollows(source, id, lines),
 			canSend: source.privateTo.includes(id),
-			unread: unreadIn(lines, you, read[id]),
+			// Each player's chat is with all the Storytellers together.
+			unread: unreadIn(lines, isStoryteller(you) ? STORYTELLER : you, read[id]),
 			people: [id],
 			with: id,
 			colour: source.colours?.[id]

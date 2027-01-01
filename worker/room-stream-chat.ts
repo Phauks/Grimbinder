@@ -49,7 +49,7 @@ export function tellStreamer(ctx: DurableObjectState, streamer: string, game: St
 		const who = ws.deserializeAttachment() as Attachment | null;
 		const theirs =
 			streamer === STORYTELLER
-				? who?.role === 'host'
+				? who?.role === 'host' && !who.co
 				: who?.role === 'player' && who.memberId === streamer;
 		if (!theirs || told.get(ws) === text) continue;
 		told.set(ws, text);
