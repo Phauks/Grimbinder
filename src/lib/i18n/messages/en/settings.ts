@@ -157,6 +157,12 @@ export const settings = {
 	// The game pane's More > Theme, one band each (Trevor, 2026-11-18).
 	'settings.theme.title': 'Theme',
 	'settings.theme.background': 'Background',
+	'settings.theme.book': 'Book',
+	'settings.theme.bookOxblood': 'Oxblood',
+	'settings.theme.bookSaddle': 'Saddle',
+	'settings.theme.bookGreen': 'Bottle green',
+	'settings.theme.bookMidnight': 'Midnight',
+	'settings.theme.bookBlack': 'Black book',
 	'settings.theme.board': 'Board',
 	'settings.theme.characterTokens': 'Character tokens',
 	'settings.theme.reminderTokens': 'Reminder tokens',

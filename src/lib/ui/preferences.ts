@@ -28,6 +28,7 @@ import {
 import { parseSavedReplies } from '#lib/ui/saved-replies.ts';
 import type { Theme } from '#lib/ui/themes/types.ts';
 import { DEFAULT_STYLES, knownStyles, type ThemeStyles } from '#lib/core/themes/styles.ts';
+import { BOOK_LOOKS, type BookLook } from '#lib/ui/themes/ledger/look-ids.ts';
 import { parseColors, type CustomColors } from '#lib/ui/themes/colors.ts';
 import {
 	DAY_SECONDS_PER_ALIVE,
@@ -56,6 +57,8 @@ export interface Preferences {
 	colors: CustomColors;
 	/** Button, tab and heading styles the user picked in place of the theme's. */
 	styles: Partial<ThemeStyles>;
+	/** The look picked for the book and the leather round a game's screen (M241); null, none. */
+	bookLook: BookLook | null;
 	/**
 	 * The user's font for each role; a missing role uses the theme's font. A font picked on
 	 * purpose is kept even when it is the theme's own, so nothing else can replace it.
@@ -426,6 +429,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	themeId: DEFAULT_THEME_ID,
 	colors: {},
 	styles: {},
+	bookLook: null,
 	fonts: {},
 	creatorFonts: true,
 	textScale: 1,
@@ -509,6 +513,7 @@ export function parsePreferences(raw: unknown): Preferences {
 		themeId: isThemeId(input.themeId) ? input.themeId : DEFAULT_PREFERENCES.themeId,
 		colors: parseColors(input.colors),
 		styles: knownStyles(input.styles),
+		bookLook: BOOK_LOOKS.find((look) => look === input.bookLook) ?? null,
 		fonts: parseFonts(input),
 		creatorFonts: input.creatorFonts !== false,
 		tapToSee: input.tapToSee === true,

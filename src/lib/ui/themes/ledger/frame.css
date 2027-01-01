@@ -157,5 +157,5 @@
 		0 calc(0.3 * var(--u)) 0 var(--book-leaf-line),
 		0 calc(0.5 * var(--u)) calc(0.9 * var(--u)) var(--book-shade);
 	color: var(--on-surface);
-	color-scheme: light;
+	color-scheme: var(--book-scheme);
 }

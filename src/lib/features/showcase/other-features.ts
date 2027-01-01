@@ -499,6 +499,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'theme' }
 			},
 			{
+				// The sidebar's book and the leather round the screen (M241).
+				id: 'book-look',
+				icon: 'appearance',
+				title: 'showcase.bookLook',
+				line: 'showcase.bookLookLine',
+				target: { demo: 'day', view: 'theme' },
+				spot: '.collapsible:has([data-testid="book-looks"]) > .head'
+			},
+			{
 				// One font and how text is spaced, for players and Storytellers (2026-12-22).
 				id: 'reading',
 				icon: 'fonts',

@@ -52,6 +52,13 @@ describe('precached', () => {
 		expect(precached('/ocr/eng.traineddata.gz')).toBe(false);
 	});
 
+	it('leaves the coverings of the book’s other looks until one is seen', () => {
+		expect(precached('/_app/immutable/assets/leather.CEZja-vj.webp')).toBe(true);
+		const other = '/_app/immutable/assets/leather-midnight.CEZja-vj.webp';
+		expect(precached(other)).toBe(false);
+		expect(cachedOnUse(other)).toBe(true);
+	});
+
 	it('leaves the code libraries’ licences until one is read', () => {
 		const path = '/_app/immutable/assets/texts.CEZja-vj.json';
 		expect(precached(path)).toBe(false);

@@ -24,7 +24,7 @@
 	box-sizing: border-box;
 	padding: calc(1.1 * var(--u)) 0 calc(1.1 * var(--u)) var(--cover);
 	color: var(--on-surface);
-	color-scheme: light;
+	color-scheme: var(--book-scheme);
 }
 /* The cover, tooled with a line set in from its edge. */
 .subject-pane[data-look='book']::before {

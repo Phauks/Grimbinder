@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { ICON_SETS, ICON_SLOTS, isIconChoice, type IconSlot } from '#lib/ui/icons/catalogue.ts';
 import { readFileSync } from 'node:fs';
-import { contrastRatio, parseHex, resolveToken } from '#lib/core/themes/contrast.ts';
+import {
+	contrastRatio,
+	parseHex,
+	relativeLuminance,
+	resolveToken
+} from '#lib/core/themes/contrast.ts';
 import { daylight } from './daylight/theme.ts';
-import { ledgerFrame, ledgerLeather, ledgerMaterials, ledgerPage } from './ledger/theme.ts';
+import { grimoire } from './grimoire/theme.ts';
+import { BOOK_LOOKS } from './ledger/look-ids.ts';
+import { lookOf } from './ledger/theme.ts';
 import { THEMES } from './registry.ts';
 import type { Theme } from './types.ts';
 import { FIXED_COLORS } from '#lib/core/themes/team-colors.ts';
@@ -12,47 +19,50 @@ import { SEMANTIC_TOKENS, TEXT_PAIRS } from '#lib/core/themes/tokens.ts';
 
 const components = readFileSync('src/lib/ui/tokens/components.css', 'utf8');
 
-describe("the ledger's ribbon tabs", () => {
-	it.each(['--book-tab-1', '--book-tab-2', '--book-tab-3', '--book-tab-on-cover'] as const)(
-		'can be read on %s',
-		(tab) => {
-			const ink = ledgerMaterials['--book-tab-ink'];
-			expect(contrastRatio(ink, ledgerMaterials[tab])).toBeGreaterThanOrEqual(4.5);
-		}
-	);
-});
+const at = (look: Record<string, string>, name: string) => look[name];
 
-describe("the ledger's ribbon tabs' rim", () => {
-	it.each(['--book-tab-on-cover', '--book-tab-2', '--book-tab-3'] as const)(
-		'stands out from the cover on %s',
+describe.each(BOOK_LOOKS)("the book's look %s", (id) => {
+	const { scheme, page, book, tray, frame } = lookOf(id);
+
+	it("is its page's own ink on its own paper", () => {
+		const [ink, paper] = ['--on-surface', '--surface'].map((name) =>
+			relativeLuminance(parseHex(at(page, name)))
+		);
+		expect(ink > paper ? 'dark' : 'light').toBe(scheme);
+	});
+
+	it.each(['--book-tab-1', '--book-tab-2', '--book-tab-3', '--book-tab-on-cover'])(
+		"its ribbons' words can be read on %s",
+		(tab) =>
+			expect(contrastRatio(at(book, '--book-tab-ink'), at(book, tab))).toBeGreaterThanOrEqual(4.5)
+	);
+
+	it.each(['--book-tab-on-cover', '--book-tab-2', '--book-tab-3'])(
+		"a ribbon's rim stands out from the cover on %s",
 		(tab) => {
-			const [red, green, blue, share] = ledgerMaterials['--book-rim'].match(/[\d.]+/g)!.map(Number);
-			const rim = parseHex(ledgerMaterials[tab]).map((part, i) =>
+			const [red, green, blue, share] = at(book, '--book-rim')
+				.match(/[\d.]+/g)!
+				.map(Number);
+			const rim = parseHex(at(book, tab)).map((part, i) =>
 				Math.round(part * (1 - share) + [red, green, blue][i] * share)
 			);
 			const hex = `#${rim.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
-			expect(contrastRatio(hex, ledgerMaterials['--book-cover'])).toBeGreaterThanOrEqual(3);
+			expect(contrastRatio(hex, at(book, '--book-cover'))).toBeGreaterThanOrEqual(3);
 		}
 	);
-});
 
-describe("the reminder tray's leather", () => {
-	it('reads on its paper labels, its dark fields and buttons, and the leather itself', () => {
-		const at = (name: keyof typeof ledgerLeather) => ledgerLeather[name];
-		for (const [ink, behind] of [
-			['--label-ink', '--label-paper'],
-			['--on-surface', '--surface'],
-			['--on-surface-muted', '--surface'],
-			['--on-button', '--button'],
-			['--on-surface-muted', '--leather-colour'],
-			['--on-surface', '--leather-strap'],
-			['--on-leather-brass', '--leather-brass-low']
-		] as const)
-			expect(contrastRatio(at(ink), at(behind)), `${ink} on ${behind}`).toBeGreaterThanOrEqual(4.5);
+	it.each([
+		['--label-ink', '--label-paper'],
+		['--on-surface', '--surface'],
+		['--on-surface-muted', '--surface'],
+		['--on-button', '--button'],
+		['--on-surface-muted', '--leather-colour'],
+		['--on-surface', '--leather-strap'],
+		['--on-leather-brass', '--leather-brass-low']
+	])("the reminder tray's %s can be read on %s", (ink, behind) => {
+		expect(contrastRatio(at(tray, ink), at(tray, behind))).toBeGreaterThanOrEqual(4.5);
 	});
-});
 
-describe("the leather round a game's screen", () => {
 	it.each([
 		['--frame-ink', '--frame-key'],
 		['--frame-ink-muted', '--frame-key'],
@@ -61,15 +71,14 @@ describe("the leather round a game's screen", () => {
 		['--frame-foot-ink', '--frame-foot'],
 		['--frame-page-ink', '--frame-page'],
 		['--frame-ink', '--frame-leather']
-	] as const)('%s can be read on %s', (ink, behind) => {
-		expect(contrastRatio(ledgerFrame[ink], ledgerFrame[behind])).toBeGreaterThanOrEqual(4.5);
+	])("the screen's %s can be read on %s", (ink, behind) => {
+		expect(contrastRatio(at(frame, ink), at(frame, behind))).toBeGreaterThanOrEqual(4.5);
 	});
-	it.each(['--frame-key', '--frame-leather', '--frame-foot'] as const)(
-		'its gold line stands out from %s',
+
+	it.each(['--frame-key', '--frame-leather', '--frame-foot'])(
+		'its tooled line stands out from %s',
 		(behind) =>
-			expect(
-				contrastRatio(ledgerFrame['--frame-line'], ledgerFrame[behind])
-			).toBeGreaterThanOrEqual(3)
+			expect(contrastRatio(at(frame, '--frame-line'), at(frame, behind))).toBeGreaterThanOrEqual(3)
 	);
 });
 
@@ -80,14 +89,18 @@ describe('contrast helpers', () => {
 	});
 });
 
-// The game's sidebar is a page of its own colours in every theme.
-const LEDGER: Theme = {
-	...daylight,
-	id: 'ledger',
-	tokens: { ...daylight.tokens, ...ledgerPage },
-	components: { ...daylight.components, ...ledgerMaterials }
-};
-const LOOKS = [...THEMES, LEDGER];
+// The game's sidebar is a page of its own colours in every theme, one for each look of the book.
+const BOOKS = BOOK_LOOKS.map((id): Theme => {
+	const { scheme, page, book } = lookOf(id);
+	const under = scheme === 'dark' ? grimoire : daylight;
+	return {
+		...under,
+		id: `book ${id}`,
+		tokens: { ...under.tokens, ...page },
+		components: { ...under.components, ...book }
+	};
+});
+const LOOKS = [...THEMES, ...BOOKS];
 
 describe.each(LOOKS.map((theme) => [theme.id, theme] as const))('theme %s', (_, theme) => {
 	const table = { ...theme.palette, ...theme.tokens };
@@ -111,7 +124,9 @@ describe.each(LOOKS.map((theme) => [theme.id, theme] as const))('theme %s', (_, 
 		expect(ratio).toBeGreaterThanOrEqual(4.5);
 	});
 
-	it.each(EDGE_PAIRS)('%s against %s reaches 3:1 (non-text contrast)', (edge, background) => {
+	// Nothing of the book's is drawn on a sheet, which is the app's theme's.
+	const edges = EDGE_PAIRS.filter(([, on]) => on !== '--sheet' || THEMES.includes(theme));
+	it.each(edges)('%s against %s reaches 3:1 (non-text contrast)', (edge, background) => {
 		const ratio = contrastRatio(resolveToken(edge, table), resolveToken(background, table));
 		expect(ratio).toBeGreaterThanOrEqual(3);
 	});

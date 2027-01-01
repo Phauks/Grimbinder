@@ -289,7 +289,7 @@
 						<div class="turn">{@render turn(true)}</div>
 					{:else if view === 'theme'}
 						{#await import('#lib/features/settings/ThemePanel.svelte') then { default: ThemePanel }}
-							<ThemePanel bands={['text', 'icons', 'colours']} />
+							<ThemePanel bands={['text', 'book', 'icons', 'colours']} />
 						{/await}
 					{:else if view === 'session'}
 						<div class="actions">
