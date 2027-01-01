@@ -258,9 +258,9 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'the room this computer was offered to for its call, and its key there'
 	},
-	'grim-games:call-on-host:v3': {
+	'grim-games:call-on-host:v4': {
 		home: 'device',
-		why: "whose computers may carry this device's call in a room, and whether its address is hidden"
+		why: "whose computers may carry this device's call in a room"
 	},
 	'grim-games:moved-from': {
 		home: 'device',
@@ -360,6 +360,11 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:counts-off:v1': {
 		home: 'device',
 		why: 'the anonymous counts turned off here'
+	},
+	'grim-games:surveys-off:v1': { home: 'device', why: 'the surveys turned off here' },
+	'grim-games:surveys:v1': {
+		home: 'device',
+		why: 'the surveys this device showed, and when it did what one can follow'
 	},
 	'grim-games:games-changed:v1': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:games-sync:v1': { home: 'device', why: "sync's bookkeeping" },

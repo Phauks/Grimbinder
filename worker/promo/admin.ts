@@ -51,22 +51,34 @@ async function checked(
 }
 
 /**
- * The settings with today's names, or why not. A reward the code gave before stays as it was, so
- * another admin can change a code that gives a place in someone else's group.
+ * Rewards with today's names, or why not, also a survey's (surveys/admin.ts). One given `before`
+ * stays as it was, so another admin can change a code that gives a place in someone else's group.
  */
+export async function checkedGives(
+	env: GiveEnv,
+	admin: string,
+	gives: readonly Reward[],
+	before: readonly Reward[] = []
+): Promise<Reward[] | PromoMakeRefusal> {
+	const kept = new Set(before.map((reward) => JSON.stringify(reward)));
+	const ready: Reward[] = [];
+	for (const reward of gives) {
+		const next = kept.has(JSON.stringify(reward)) ? reward : await checked(env, admin, reward);
+		if (typeof next === 'string') return next;
+		ready.push(next);
+	}
+	return ready;
+}
+
+/** The settings with today's names, or why not. */
 async function checkedSettings(
 	env: GiveEnv,
 	admin: string,
 	settings: PromoSettings,
-	before: readonly Reward[] = []
+	before?: readonly Reward[]
 ): Promise<PromoSettings | PromoMakeRefusal> {
-	const kept = new Set(before.map((reward) => JSON.stringify(reward)));
-	const gives: Reward[] = [];
-	for (const reward of settings.gives) {
-		const next = kept.has(JSON.stringify(reward)) ? reward : await checked(env, admin, reward);
-		if (typeof next === 'string') return next;
-		gives.push(next);
-	}
+	const gives = await checkedGives(env, admin, settings.gives, before);
+	if (typeof gives === 'string') return gives;
 	const { group } = settings;
 	if (!group) return { ...settings, gives };
 	const info = await friendGroup(env, group.code).info();

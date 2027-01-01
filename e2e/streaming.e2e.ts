@@ -90,7 +90,7 @@ test('a player streams the game: agreement, link, the question and the mark for 
 test('the FAQ leads to setting up OBS before a game', async ({ page }) => {
 	await page.goto('/faq');
 	await page.getByRole('link', { name: 'Set up OBS' }).tap();
-	await expect(page).toHaveURL(/\/set-up-obs$/);
+	await expect(page).toHaveURL(/\/extensions\/obs-studio$/);
 	const steps = page.getByTestId('obs-steps');
 	await expect(steps.getByRole('listitem')).toHaveCount(6);
 	// The link to copy comes with a game; OBS's own site is always there.

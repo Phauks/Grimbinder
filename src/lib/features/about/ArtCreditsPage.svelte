@@ -33,6 +33,18 @@
 				name: t('shell.tuxCredit'),
 				line: t('shell.tuxCredit.by'),
 				href: 'https://github.com/garrett/Tux'
+			},
+			{
+				icon: 'photo',
+				name: t('shell.androidCredit'),
+				line: t('shell.androidCredit.by'),
+				href: 'https://developer.android.com/distribute/marketing-tools/brand-guidelines'
+			},
+			{
+				icon: 'openBrowser',
+				name: t('shell.browserCredit'),
+				line: t('shell.browserCredit.by'),
+				href: 'https://github.com/alrra/browser-logos'
 			}
 		]}
 	/>

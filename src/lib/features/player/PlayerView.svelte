@@ -81,6 +81,7 @@
 	import { roomHref } from '#lib/features/room/party-route.ts';
 	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import LeaveGuard from '#lib/features/setup/LeaveGuard.svelte';
+	import { noteMoment } from '#lib/features/surveys/moments.ts';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
@@ -724,6 +725,10 @@
 		url.pathname.startsWith(resolve('/join-game')) ||
 		url.pathname.startsWith('/join/')}
 	unload={false}
+	onLeft={() => {
+		const view = held.player?.view;
+		if (view?.gameId && !view.ended) noteMoment('left-early');
+	}}
 />
 <ConfirmDialog
 	bind:open={newGameOpen}

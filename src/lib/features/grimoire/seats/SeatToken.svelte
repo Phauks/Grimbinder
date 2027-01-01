@@ -208,7 +208,7 @@
 
 	// Taps come from Pointer Events, not `click`: browsers drop the click of a tap that lands
 	// just after a swipe, such as one closing a sheet. `click` with detail 0 still covers keyboards.
-	let down: { x: number; y: number } | null = null;
+	let down: { x: number; y: number; at: number } | null = null;
 	const TAP_SLOP = 10;
 
 	/** How long a press lasts before it is a hold. */
@@ -216,7 +216,7 @@
 	let holdTimer: ReturnType<typeof setTimeout> | undefined;
 	let held = false;
 	function pointerdown(event: PointerEvent) {
-		down = { x: event.clientX, y: event.clientY };
+		down = { x: event.clientX, y: event.clientY, at: event.timeStamp };
 		clearTimeout(holdTimer);
 		const token = event.currentTarget as HTMLElement;
 		if (onHold)
@@ -244,7 +244,9 @@
 		return true;
 	}
 	function pointerup(event: PointerEvent) {
-		if (letGo()) {
+		// Told by the presses' own times too: a device busy drawing, such as the board's background as
+		// it opens, runs the timer late, and a hold is never a tap.
+		if (letGo() || (onHold && down && event.timeStamp - down.at >= HOLD_MS)) {
 			swallowNextClick(event.currentTarget);
 			down = null;
 			return;

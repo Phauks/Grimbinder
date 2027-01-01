@@ -7,7 +7,9 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { REPOSITORY_URL } from '#lib/features/about/report-issue.ts';
-	import { changeHistory } from '#lib/features/about/changelog.ts';
+	import { onMount } from 'svelte';
+	import type { Change } from '#lib/features/about/changelog.ts';
+	import { fetchHistory } from '#lib/features/about/change-history.ts';
 	import { ROADMAP, type RoadmapArea } from '#lib/features/about/roadmap.ts';
 	import { roadmapByArea, roadmapStatus } from '#lib/features/about/roadmap-status.ts';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
@@ -25,7 +27,12 @@
 		history: 'shell.roadmapAreaHistory',
 		app: 'shell.roadmapAreaApp'
 	} as const satisfies Record<RoadmapArea, MessageKey>;
-	const areas = roadmapByArea(roadmapStatus(ROADMAP, changeHistory.changes));
+	/** What has merged, which says how far along each entry is; not asked for while there are none. */
+	let changes = $state.raw<readonly Change[]>([]);
+	onMount(async () => {
+		if (ROADMAP.length > 0) changes = (await fetchHistory())?.changes ?? [];
+	});
+	const areas = $derived(roadmapByArea(roadmapStatus(ROADMAP, changes)));
 	const link = (commit: BuildCommit) =>
 		commit.pr ? `${REPOSITORY_URL}/pull/${commit.pr}` : `${REPOSITORY_URL}/commit/${commit.sha}`;
 </script>

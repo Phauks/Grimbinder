@@ -26,8 +26,7 @@
 	 * the room's voice and video go (Trevor, 2026-12-26, picked as pictured): our servers, or a
 	 * computer someone in the room offered. External, it says so and shows the link.
 	 * Everyone sees it; whoever runs the room picks, and a computer's person has to agree.
-	 * Under it is what each person decides for themselves, at any time: offering their computer,
-	 * and hiding their internet address from whoever's computer it is.
+	 * Under it is what each person decides for themselves, at any time: offering their computer.
 	 */
 	interface Props {
 		/** None until the game has a room: everything keeps its place, off. */
@@ -108,14 +107,6 @@
 		if (await servers?.offer()) return;
 		if (!appCarries()) programHere.lost();
 		toast(programHere.asks ? t('voice.servers.noAnswer', app) : t('voice.servers.cantOpen'));
-	}
-
-	const route = $derived(call?.route);
-	function hide(on: boolean): void {
-		if (!call || !route) return;
-		const seen = on && call.status === 'in' && route.onHost && !route.computer?.mine;
-		if (route.hide(on) && call.wanted) call.rejoin();
-		if (seen) toast(t('voice.servers.seen'));
 	}
 </script>
 
@@ -211,7 +202,7 @@
 			</div>
 		{/if}
 	</div>
-	<!-- One place for both, so the list and the switch under it stay where they are. -->
+	<!-- One place for both, so what is around them stays where it is. -->
 	<div class="own">
 		{#if canOffer}
 			<Toggle
@@ -231,15 +222,6 @@
 		{/if}
 	</div>
 	{#if old}{@render get(t('voice.servers.newApp', app))}{/if}
-	<Toggle
-		label={t('voice.host.hide')}
-		description={t(
-			route?.onHost && !route.canHide ? 'voice.host.cantHide' : 'voice.servers.hideWhat'
-		)}
-		checked={!!route?.hides}
-		disabled={!route || (route.onHost && !route.canHide)}
-		onChange={hide}
-	/>
 </div>
 
 {#if telling}

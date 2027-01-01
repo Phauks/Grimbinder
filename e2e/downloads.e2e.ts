@@ -45,6 +45,21 @@ test.describe('on an iPhone', () => {
 
 		const works = main.getByTestId('downloads-systems');
 		await expect(works.getByRole('heading')).toHaveText(['Web app', 'Desktop app']);
+		await expect(works.getByRole('term')).toHaveText([
+			'Chrome',
+			'Edge',
+			'Chromium',
+			'Firefox',
+			'Safari on a Mac',
+			'iPhone and iPad',
+			'Android',
+			'Windows',
+			'Mac',
+			'Linux'
+		]);
+		// Apple's two are drawn in the page's own colour, the rest are pictures.
+		await expect(works.locator('dt img')).toHaveCount(8);
+		await expect(works.locator('dt svg')).toHaveCount(2);
 		await expect(works).toContainText('iOS 18 or newer');
 		await expect(works).toContainText('10 or newer');
 

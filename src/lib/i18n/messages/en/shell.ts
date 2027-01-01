@@ -91,6 +91,13 @@ export const shell = {
 	'shell.flagCredit.by': 'flag-icons by Panayiotis Lipiridis · MIT License',
 	'shell.tuxCredit': 'Linux’s penguin',
 	'shell.tuxCredit.by': 'Larry Ewing, redrawn by Garrett LeSage and IFo Hancroft',
+	'shell.androidCredit': 'Android’s robot',
+	// Google's own words, which it asks for (developer.android.com, Brand guidelines).
+	'shell.androidCredit.by':
+		'The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.',
+	'shell.browserCredit': 'Browser logos',
+	'shell.browserCredit.by':
+		'Drawn by browser-logos · Trademarks of Google, Microsoft, the Mozilla Foundation and Apple',
 	'shell.voiceCredit': 'Narrator',
 	'shell.voiceCredit.by': 'Bella of Kokoro-82M by hexgrad · Apache License 2.0',
 	'shell.noiseCredit': 'Strong noise removal',
@@ -114,6 +121,8 @@ export const shell = {
 	'shell.libraryFailed': "Couldn't load the licence. Check your connection.",
 	'shell.checkUpdates': 'Check for updates',
 	'shell.appUpdates': 'Updates',
+	'shell.changelogLoading': 'Loading the changes',
+	'shell.changelogFailed': "Couldn't load the changes. Check your connection.",
 	'shell.updateCheckedAt': 'Checked {time}',
 	'shell.updateChecking': 'Checking…',
 	'shell.updateDownloading': 'Downloading update…',
