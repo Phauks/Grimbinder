@@ -12,6 +12,9 @@ test('someone buys Pro for a friend, who is told, then has it refunded', async (
 	browser,
 	request
 }, testInfo) => {
+	// Two sign-ins, a friendship, the payment and its refund: close to the 30 s default on a busy
+	// runner, and a second try can't pass, as the admin has already said they're an adult.
+	test.slow();
 	const gifter = unique('gifter');
 	const bob = await signedIn(browser, 'bob');
 	await signIn(page, listedAdmin(testInfo, 19), gifter);

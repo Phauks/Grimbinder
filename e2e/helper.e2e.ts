@@ -240,7 +240,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 });
 
 test('what the Helper drafted says AI helped when it is published', async ({ page }, testInfo) => {
-	await signIn(page, listedAdmin(testInfo, 35));
+	await signIn(page, listedAdmin(testInfo, 37 + testInfo.retry));
 	const name = `Guardian ${Date.now()}`;
 	await fakeHelper(page, [
 		{ reply: 'Here it is.', draft: { ...GUARDIAN, name }, missing: [], byHand: [] }
