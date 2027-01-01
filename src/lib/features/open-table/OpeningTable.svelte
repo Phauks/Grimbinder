@@ -52,8 +52,8 @@
 			layout.leftOut ? t('open-table.leftOut', { count: layout.leftOut }) : ''
 		];
 		const json = await importedJson();
-		const { size, origin } = layout;
-		onopened(json && hasScripts(json) ? { json, size, origin } : undefined);
+		const { size, origin, far } = layout;
+		onopened(json && hasScripts(json) ? { json, size, origin, far } : undefined);
 		toast(t('open-table.opened'), lines.filter(Boolean).join(' '));
 	}
 </script>

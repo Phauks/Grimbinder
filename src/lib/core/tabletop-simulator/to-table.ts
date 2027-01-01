@@ -4,9 +4,10 @@
  * piece for each 3D one. Its zones, scenery and scripts stay behind.
  *
  * Its places are in its own units, from the middle, with the far side of the table up the z axis,
- * and a turn of 180 degrees faces the maker's own seat
- * (https://api.tabletopsimulator.com/object/#getposition). How big a piece is there isn't written
- * down anywhere, so the sizes here are worked out from how far apart makers put their pieces.
+ * and a turn of 180 degrees faces the near side
+ * (https://api.tabletopsimulator.com/object/#getposition). A table whose players sit at the far side
+ * is shown from there (`seenFromFar`). How big a piece is there isn't written down anywhere, so the
+ * sizes here are worked out from how far apart makers put their pieces.
  */
 import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import {
@@ -23,6 +24,7 @@ import {
 	type PieceSides,
 	type Size
 } from '../open-table/pieces.ts';
+import { headingOf, liesDown, placeIn, quarterOf, seenFromFar } from './lying.ts';
 import {
 	CARDS,
 	DECKS,
@@ -47,6 +49,8 @@ export interface TableLayout {
 	leftOut: number;
 	/** Where the middle of its own table is on ours. */
 	origin: { x: number; y: number };
+	/** Its far side is at the bottom of ours (`seenFromFar`). */
+	far: boolean;
 }
 
 /** A picture once it is in the room. */
@@ -140,11 +144,11 @@ type Item =
 
 function itemOf(piece: Json, depth = 0): Item | undefined {
 	const kind = String(piece.Name ?? '');
-	const { scaleX, scaleZ, rotZ } = isObject(piece.Transform) ? piece.Transform : {};
+	const from = isObject(piece.Transform) ? piece.Transform : {};
+	const { scaleX, scaleZ } = from;
 	const wide = Math.abs(number(scaleX, 1)) || 1;
 	const deep = Math.abs(number(scaleZ, 1)) || 1;
-	// Over on its face when it is turned nearer to half way round.
-	const over = Math.cos((number(rotZ) * Math.PI) / 180) < 0;
+	const over = liesDown(placeIn(from, 'rot', 0));
 	const down = over ? { down: true as const } : {};
 	const own = guidOf(piece);
 	const sized = (width: number, height?: number): { size: LaidSize } => ({
@@ -249,15 +253,25 @@ const pictured = ({ pile, shape }: Item) => shape === 'bag' || !!pile[0].front.p
 export function layTable(json: Json, name: string): TableLayout {
 	const half = { x: MAX_TABLE_SIZE.width / 2 / UNIT, z: MAX_TABLE_SIZE.height / 2 / UNIT };
 	const all = objects(json.ObjectStates);
+	const far = seenFromFar(json);
 	const found = all.flatMap((piece) => {
 		const at = isObject(piece.Transform) ? piece.Transform : {};
-		const [x, z] = [number(at.posX), number(at.posZ)];
+		const [x, z] = [number(at.posX), number(at.posZ)].map((value) => (far ? -value : value));
 		// Out past the edge is where makers keep what nobody needs to see.
 		if (Math.abs(x) > half.x || Math.abs(z) > half.z) return [];
 		const item = itemOf(piece);
 		// A plain piece that can't be picked up is part of the furniture.
 		if (!item || (piece.Locked === true && !pictured(item))) return [];
-		return [{ piece, item, x, z, height: number(at.posY), turned: number(at.rotY, 180) }];
+		return [
+			{
+				piece,
+				item,
+				x,
+				z,
+				height: number(at.posY),
+				heading: headingOf({ x: number(at.rotX), y: number(at.rotY, 180) })
+			}
+		];
 	});
 	const kept = [
 		...found.filter(({ item }) => pictured(item)),
@@ -286,18 +300,18 @@ export function layTable(json: Json, name: string): TableLayout {
 	const pieces = kept
 		// The lowest first, so what lies on something is drawn over it.
 		.toSorted((a, b) => a.height - b.height)
-		.map(({ piece, item, x, z, turned }, at) => ({
+		.map(({ piece, item, x, z, heading }, at) => ({
 			...item,
 			id: `m${at}`,
 			x: place(origin.x + x * UNIT, size.width),
 			y: place(origin.y - z * UNIT, size.height),
 			z: at + 1,
 			// A bag looks the same from every side, so its count and name stay the right way up.
-			turn: item.shape === 'bag' ? 0 : ((Math.round((turned - 180) / 90) % 4) + 4) % 4,
+			turn: item.shape === 'bag' ? 0 : quarterOf(heading, far),
 			...(piece.Locked === true ? { locked: true as const } : {})
 		}));
 	const pieceCount = all.filter((piece) => !NOT_PIECES.test(String(piece.Name ?? ''))).length;
-	return { name, size, pieces, leftOut: Math.max(0, pieceCount - pieces.length), origin };
+	return { name, size, pieces, leftOut: Math.max(0, pieceCount - pieces.length), origin, far };
 }
 
 const sidesOf = ({ pieces }: TableLayout): PieceSides[] =>

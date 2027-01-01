@@ -110,8 +110,9 @@ test('an admin hides a picture by its link, and decides about it as a report', a
 	const username = newUsername();
 	await page.goto('/account');
 	await signInQuietly(page, `table-reported-${Date.now()}@example.com`, username);
-	// A picture of its own, as a removed one stays removed for everybody.
-	const bytes = Buffer.concat([await page.screenshot(), Buffer.from(username)]);
+	// A picture of its own, as a removed one stays removed for everybody; a whole page is too large.
+	const corner = await page.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } });
+	const bytes = Buffer.concat([corner, Buffer.from(username)]);
 	const hash = createHash('sha256').update(bytes).digest('hex');
 	const put = await page.request.put(`/api/account/table-pictures/${hash}`, {
 		data: bytes,
