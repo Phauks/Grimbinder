@@ -83,6 +83,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-pane-window]'
 			},
 			{
+				id: 'close-sidebar',
+				icon: 'sidebarShut',
+				title: 'showcase.closeSidebar',
+				line: 'showcase.closeSidebarLine',
+				target: { demo: 'day', view: 'board' },
+				spot: '[data-pane-shut]'
+			},
+			{
 				id: 'character-full-screen',
 				icon: 'showToPlayer',
 				title: 'showcase.characterFullScreen',
