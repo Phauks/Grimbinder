@@ -281,6 +281,8 @@ export const showcase = {
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
 		'Play a table you saved there, with its own buttons, or turn its cards into a game.',
+	'showcase.tableGet': 'Get a game from Steam',
+	'showcase.tableGetLine': 'Paste its Workshop link, or choose from the games on your computer.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'Everything you’ve saved, made or added from the Workshop.',
 	'showcase.skipSounds': 'Sounds to skip',
