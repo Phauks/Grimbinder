@@ -71,6 +71,13 @@
 				{#snippet onOff(kind)}<CallControls {call} only={kind} />{/snippet}
 				{#snippet talk()}<TalkChoice talk={gameCall.talk} />{/snippet}
 				{#snippet camera()}
+					<!-- First, so a signer finds it on a phone without scrolling. -->
+					<Toggle
+						label={t('voice.setup.signs')}
+						description={t('voice.setup.signsHint')}
+						checked={callSettings.current.signs}
+						onChange={(signs) => callSettings.update({ signs })}
+					/>
 					<Toggle
 						label={t('voice.setup.blur')}
 						description={t('voice.setup.blurHint')}
@@ -88,12 +95,6 @@
 							callSettings.update({ centre });
 							void call.keeper.pictureChanged();
 						}}
-					/>
-					<Toggle
-						label={t('voice.setup.signs')}
-						description={t('voice.setup.signsHint')}
-						checked={callSettings.current.signs}
-						onChange={(signs) => callSettings.update({ signs })}
 					/>
 				{/snippet}
 			</CallHealth>
