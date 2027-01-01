@@ -59,6 +59,11 @@ export const daylight: Theme = {
 	},
 	components: {
 		...grimoire.components,
+		// Pale paper has hardly a colour of its own for the lights behind a page (PageGlow).
+		'--ember-red': '#fbebe3',
+		'--ember-amber': '#fbf1da',
+		'--ember-plum': '#e8e6f0',
+		'--ember-rust': '#f9ebdc',
 		// The board's edges dim to a soft grey-green, not to black, so the dark ink over them reads.
 		'--vignette-rgb': '188 198 184',
 		// Over a background picture, which is dark: Grimoire's light ink.

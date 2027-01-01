@@ -41,7 +41,8 @@
 			If you turn on Caption my voice, the devices of people who hear you can write what you say as text,
 			and neither the sound nor the text goes to our server for it (below). If you turn on Record my voice
 			or Record my camera in a game, what is recorded of you is kept for 30 days (below). The app also
-			counts games and errors without saying who or which device they came from (below).
+			counts games, errors and how often a survey was shown, without saying who or which device they came
+			from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -120,17 +121,24 @@
 				For a game recap you shared, or a game result your room shared, its link and the key to
 				delete it (localStorage).
 			</li>
+			<li>
+				For our short surveys: which ones you saw and what you answered, when you last opened the
+				app, and when you last did each of nine things and how often, such as finishing a game,
+				leaving one early or publishing an item. Your device uses it to work out which survey to
+				show (localStorage).
+			</li>
 			<li>Copies of script lists you have browsed.</li>
 			<li>A copy of the app itself, so it works offline, plus images from homebrew scripts.</li>
 		</ul>
 		<p>
 			None of this is sent to us, apart from the counts of games and errors (below), a script you
 			share, a game recap you share, a live room's public table (and the grimoire, while its
-			view-only link is on or while someone else may have to run the game), a report you send, and
-			your scripts, characters, games, history, notes and Profile if you sign in (below). When the
-			app opens it asks your browser to keep this data rather than clear it to free up space;
-			Settings, Data shows the answer. Clearing this site's data in your browser deletes it all.
-			Settings, Data lets you clear parts of it, and Reset settings resets your settings.
+			view-only link is on or while someone else may have to run the game), a report you send, what
+			you answer in a survey (below), and your scripts, characters, games, history, notes and
+			Profile if you sign in (below). When the app opens it asks your browser to keep this data
+			rather than clear it to free up space; Settings, Data shows the answer. Clearing this site's
+			data in your browser deletes it all. Settings, Data lets you clear parts of it, and Reset
+			settings resets your settings.
 		</p>
 	</PageSection>
 	<PageSection title="Shared scripts">
@@ -684,6 +692,46 @@
 				Only the site's admins see the numbers. Which error it was and which version of the app it
 				happened in is deleted after 90 days. How many games were started, devices joined, errors
 				met and sign-in codes refused each day is kept for good, with nothing about who.
+			</li>
+		</ul>
+	</PageSection>
+	<PageSection title="Surveys">
+		<p>
+			Now and then the app may ask you a short question about itself, never during a game. Your
+			device works out whether a survey is for you, and doesn't tell us what you did.
+		</p>
+		<ul>
+			<li>
+				Each answer is sent as you choose it, even if you don't finish. We keep your answers, the
+				day, whether you finished, whether you got its gift, whether you used a computer, tablet or
+				phone, and the app's version.
+			</li>
+			<li>
+				Your account isn't kept with your answers unless you turn on "You can write back to me".
+				Then admins see your username with all your answers to that survey.
+			</li>
+			<li>Please don't write names or anything private in your answers.</li>
+			<li>
+				If a survey has a gift, you sign in to get it. We keep that your account got it, the day and
+				what it was, apart from your answers. A scrambled form of your email address and account
+				stays until the survey is deleted, so each person gets one gift.
+			</li>
+			<li>Only the site's admins see the answers. They can download them without usernames.</li>
+			<li>
+				Answers, and which account got a gift, are deleted after a year. Deleting your account
+				deletes its gift records and the answers that have your username.
+			</li>
+			<li>
+				We count how often each survey was shown, with nothing about who. You can turn that off with
+				the other counts in Settings, Data.
+			</li>
+			<li>
+				We use your IP address only to limit how many answers it can send each minute, and don't
+				store it with them.
+			</li>
+			<li>
+				You can turn surveys off in Settings, Data. Your device then stops noting what you do for
+				them.
 			</li>
 		</ul>
 	</PageSection>

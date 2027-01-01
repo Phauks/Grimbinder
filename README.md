@@ -152,7 +152,7 @@ A new provider is one adapter, one entry in `worker/payments/providers.ts` and o
 
 ## Discord bot
 
-The bot posts a group's open and scheduled games in one channel of a Discord server its owner chose, and changes each post until the game is over. It runs in the `grim-games` Worker (`worker/discord/`): there is no program to keep connected to Discord. It is off, and groups show nothing about Discord, until its first three secrets are set. Its page and menu row are for admins only until `DISCORD_BOT_OPEN` (`src/lib/core/discord/open.ts`) is true.
+The bot posts a group's open and scheduled games in one channel of a Discord server its owner chose, and changes each post until the game is over. It runs in the `grim-games` Worker (`worker/discord/`): there is no program to keep connected to Discord. It is off, and groups show nothing about Discord, until its first three secrets are set. On Extensions, it is listed for admins only until `DISCORD_BOT_OPEN` (`src/lib/core/discord/open.ts`) is true.
 
 To turn it on:
 

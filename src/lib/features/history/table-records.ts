@@ -8,6 +8,7 @@
 import type { GameRecord } from '#lib/core/stats/record.ts';
 import { tableRecord, type TableResult } from '#lib/core/stats/table-record.ts';
 import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
+import { noteMoment } from '#lib/features/surveys/moments.ts';
 import { tableRecordList } from './table-record-list.ts';
 
 /** The most kept; the oldest go first. */
@@ -23,6 +24,7 @@ export function keepTableRecord(result: TableResult, now: number = Date.now()): 
 	const record = tableRecord(result, { gameId: crypto.randomUUID(), createdAt: now, endedAt: now });
 	tableRecordList.write([...tableRecords(), record].slice(-TABLE_RECORDS_KEPT));
 	unlocks.gameEnded(record.gameId);
+	noteMoment('finished');
 }
 
 /** Forgets records, by game id. */

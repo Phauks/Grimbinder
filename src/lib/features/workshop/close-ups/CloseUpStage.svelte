@@ -10,17 +10,20 @@
 		/** Given how many px a 430th of its width is, for pieces sized in px. */
 		children: Snippet<[unit: number]>;
 		behind?: Snippet;
-		/** Fills the card's width too, cutting off what is above and below, on a wider card. */
-		fill?: boolean;
+		/**
+		 * Fills a wider card's width too, cutting off what is above and below, but never this much
+		 * of the height, from its middle: 0 to 1.
+		 */
+		inView?: number;
 	}
-	let { children, behind, fill = false }: Props = $props();
+	let { children, behind, inView = 1 }: Props = $props();
 
 	let boxWidth = $state(0);
 	let boxHeight = $state(0);
 	let width = $state(0);
 	let height = $state(0);
 	const scale = $derived(
-		width && height ? Math[fill ? 'max' : 'min'](boxWidth / width, boxHeight / height) : 0
+		width && height ? Math.min(boxWidth / width, boxHeight / (height * inView)) : 0
 	);
 </script>
 

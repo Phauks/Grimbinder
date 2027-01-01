@@ -47,7 +47,7 @@
 <Dialog bind:open title={`Customise ${draft?.name ?? ''}`} size="full">
 	{#snippet aside()}
 		<div class="preview" data-testid="background-preview">
-			{#if draft}<LayeredPreview layers={draft.list.shown} />{/if}
+			{#if draft}<LayeredPreview layers={draft.list.shown} night={draft.list.night} />{/if}
 		</div>
 	{/snippet}
 	{#if draft}

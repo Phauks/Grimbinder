@@ -1,5 +1,5 @@
 /**
- * The changelog, filled from the repository's history at build time (build-info.ts) instead
+ * The changelog, made from the repository's history at build time (build-info.ts) instead
  * of by hand: every merged PR, newest first, by the day it merged. Releases come from git tags
  * (`v0.5.0`), so until the first one everything is unreleased: under the running version's name
  * while that is a release candidate. This replaces the Keep a Changelog page that was to stay
@@ -83,5 +83,22 @@ export function changesAfter(changes: readonly Change[], previous: string | unde
 	return at > 0 ? changes.slice(0, at) : [];
 }
 
-/** Filled in by Vite at build time (`define` in vite.config.ts, from build-info.ts). */
-export const changeHistory: ChangeHistory = __CHANGE_HISTORY__;
+/** Where each build publishes its history (`changeHistory` in vite.config.ts). */
+export const CHANGE_HISTORY_PATH = '/change-history.json';
+
+/**
+ * The history as the build running here has it. The server's can be newer, while an update waits:
+ * the changes above this build's own are left out. All of it when it doesn't name this build.
+ */
+export function historyOf(history: ChangeHistory, commit: string): ChangeHistory {
+	const at = history.changes.findIndex((change) => change.sha === commit);
+	return at > 0 ? { ...history, changes: history.changes.slice(at) } : history;
+}
+
+/** The history file as read; null when it isn't one, such as the app's page in its place. */
+export function parseHistory(raw: unknown): ChangeHistory | null {
+	const history = raw as Partial<ChangeHistory> | null | undefined;
+	return Array.isArray(history?.changes) && typeof history.complete === 'boolean'
+		? (history as ChangeHistory)
+		: null;
+}

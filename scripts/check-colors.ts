@@ -30,6 +30,7 @@ const allowed = [
 	'src/lib/assets/',
 	'src/app.html',
 	'src/lib/core/backgrounds/',
+	'src/lib/features/board/moving/plain-layers.ts',
 	'src/lib/core/themes/',
 	'src/lib/core/nomination-clock/',
 	'src/lib/core/avatars/ready-made.ts',
