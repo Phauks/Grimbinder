@@ -25,6 +25,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SortPicture from './SortPicture.svelte';
+	import { needsSignIn } from './sheet.ts';
 	import { copiedPictures } from './table-images.ts';
 	import { tableImport } from './table-import.svelte.ts';
 	import Picture from './TablePicture.svelte';
@@ -100,9 +101,9 @@
 			tableImport.made();
 			const missing = wanted.length - images.size;
 			await goto(resolve('/game-designer'));
-			const next = missing
-				? t('table-import.noPictures', { count: missing })
-				: t('table-import.madeLine');
+			const gone = missing && t('table-import.noPictures', { count: missing });
+			const more = needsSignIn(wanted.map(({ url }) => url)) ? t('table-import.signIn') : '';
+			const next = [gone, more].filter(Boolean).join(' ') || t('table-import.madeLine');
 			// Publishing the game would share the copies its characters now carry.
 			toast(t('table-import.made'), images.size ? `${next} ${t('table-import.rights')}` : next);
 		} finally {

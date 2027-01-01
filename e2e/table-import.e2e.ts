@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from '@playwrigh
 import { expectAccessible } from './accessible.ts';
 import { openImport } from './library-actions.ts';
 import { expectWayBack } from './shell.ts';
+import { signInQuietly } from './sign-in.ts';
 import { openTableSession, openTableView } from './table-rooms.ts';
 
 // A Tabletop Simulator table's cards sorted into a game (Trevor, 2026-12-26, picked "A: Cards
@@ -279,6 +280,50 @@ test('any card is read up close, and the host can close the list of them all', a
 	await shows.tap();
 	await expect(list.getByRole('button', { name: 'Cook' })).toBeVisible();
 	await bob.context().close();
+});
+
+test('our server gets the pictures a browser may not read, once someone is signed in @data-check', async ({
+	page
+}) => {
+	const [deck] = table.ObjectStates;
+	const link = 'https://files.timwi.de/roles.png';
+	const listed = {
+		...table,
+		ObjectStates: [
+			{ ...deck, CustomDeck: { 1: { ...deck.CustomDeck![1], FaceURL: link, BackURL: link } } }
+		]
+	};
+	await importTable(page, listed);
+	const picture = await page.screenshot();
+	const asked: unknown[] = [];
+	await page.route('**/api/table-picture-fetch', (route) => {
+		asked.push(route.request().postDataJSON());
+		return route.fulfill({ body: picture, contentType: 'image/png' });
+	});
+	const images = () =>
+		page.evaluate(
+			() =>
+				(
+					JSON.parse(localStorage.getItem('grim-games:mode-builder:v1')!).file.characters as {
+						image?: string;
+					}[]
+				).filter(({ image }) => image?.startsWith('data:image/')).length
+		);
+
+	await page.getByRole('button', { name: 'Make draft' }).tap();
+	await expect(page.getByText('Sign in first to copy more of them.')).toBeVisible();
+	await page.waitForURL('**/game-designer');
+	expect(await images()).toBe(0);
+	expect(asked).toEqual([]);
+
+	await signInQuietly(page, `table-${crypto.randomUUID()}@example.com`);
+	await importTable(page, listed);
+	await page.getByRole('button', { name: 'Make draft' }).tap();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await page.waitForURL('**/game-designer');
+	await expect.poll(images).toBe(3);
+	// One sheet is asked for once, and its link is in no address.
+	expect(asked).toEqual([{ link }]);
 });
 
 test("a table's own scripts run once the host says so, and people press their buttons", async ({
