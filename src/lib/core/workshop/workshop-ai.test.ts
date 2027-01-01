@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiUse, answeredParts, readAiChange, readAiParts } from './workshop-ai.ts';
+import { aiUse, answeredParts, helperParts, readAiChange, readAiParts } from './workshop-ai.ts';
 
 describe('what an item says about AI', () => {
 	it('tells no AI, AI that only added it, AI that made parts and nothing said apart', () => {
@@ -18,6 +18,20 @@ describe('what an item says about AI', () => {
 		}
 		expect(readAiChange({ parts: ['sounds'] })).toEqual(['sounds']);
 		expect(readAiChange(['sounds'])).toBeUndefined();
+	});
+
+	it('finds what the Helper wrote wherever a file holds it', () => {
+		const lamp = { id: 'lamp', ability: 'Each night, choose a player.' };
+		const game = { kind: 'game', id: 'docks', game: {}, characters: [lamp] };
+		expect(helperParts(game)).toEqual([]);
+		expect(helperParts({ ...game, ai: true })).toEqual(['words', 'rules']);
+		expect(helperParts({ ...game, characters: [lamp, { ...lamp, ai: true }] })).toEqual(['words']);
+		expect(helperParts([{ id: '_meta' }, 'lamp', { ...lamp, rules: {}, ai: true }])).toEqual([
+			'words',
+			'rules'
+		]);
+		expect(helperParts({ ...lamp, ai: 'yes' })).toEqual([]);
+		expect(helperParts(undefined)).toEqual([]);
 	});
 
 	it('is an answer once chosen, with a part when AI helped create it', () => {

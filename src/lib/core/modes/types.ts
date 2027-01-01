@@ -261,6 +261,8 @@ interface GameFileHeader {
 	aliases?: string[];
 	sources: SourceLink[];
 	authors?: SourceLink[];
+	/** The Helper, an AI, wrote some of it, which Publish says. */
+	ai?: boolean;
 	about?: string;
 	/** Goes up with every change to the game; a mode names the version it was written for. */
 	version: number;
