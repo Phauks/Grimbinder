@@ -109,6 +109,8 @@ export type Env = AccountEnv &
 		OTHER_SITES?: string;
 		/** Call recordings (room-record.ts): an account's own go when it is deleted. */
 		RECORDINGS?: R2Bucket;
+		/** Where the events people suggest wait (worker/events/store.ts). */
+		BUILD_FILES?: R2Bucket;
 		/** Where each account's game alert is (game-alerts.ts), for its export and deletion. */
 		LIVE_GAMES: DurableObjectNamespace<LiveGameIndex>;
 	};

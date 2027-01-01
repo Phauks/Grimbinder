@@ -143,7 +143,7 @@ export const surveys = {
 	'surveys.then.day': 'The next day',
 	'surveys.page': 'Which page',
 	'surveys.seconds': 'Seconds there first',
-	'surveys.rules': 'Never during a game. Each person sees one survey every {days} days at most.',
+	'surveys.rules': 'Never during a game. If they close it, it can return after {days} days.',
 	'surveys.line.first': 'The first time: {did}',
 	'surveys.line.did': 'After: {did}',
 	'surveys.line.times': 'After {count} times: {did}',

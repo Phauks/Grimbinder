@@ -62,6 +62,7 @@ export const none = {
 	'none.pins': 'No pinned messages',
 	'none.players': 'No players',
 	'none.polls': 'No polls',
+	'none.events': 'No events',
 	'none.news': 'No news yet',
 	'none.posts': 'No posts',
 	'none.preview': 'No preview',

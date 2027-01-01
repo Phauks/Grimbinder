@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { CharacterLookup } from '#lib/core/model/index.ts';
-	import { endReasonCharacter } from '#lib/core/rules/game-end/end-reason.ts';
+	import { endReasonCharacter } from '#lib/core/rules/game-end/saved-end-reason.ts';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
-	import type { EndedGame } from '#lib/features/board/device-notes.ts';
+	import type { EndedGame } from '#lib/features/board/game-progress.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
 	import { winnerText } from '#lib/features/reference/game-words.svelte.ts';

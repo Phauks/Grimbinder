@@ -60,7 +60,7 @@ test('one star is a whole answer, and the other questions are there for whoever 
 	await expect(card(page)).toBeHidden({ timeout: 10_000 });
 });
 
-test('one press closes it, it waits in Feedback, and it never comes back by itself', async ({
+test('one press closes it, it waits in Feedback, and it doesn’t come straight back', async ({
 	page
 }) => {
 	const sent = await given(page);

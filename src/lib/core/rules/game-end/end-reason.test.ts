@@ -15,14 +15,8 @@ import {
 	plainGame,
 	testCharacters as characters
 } from '#lib/core/model/fixtures.test-support.ts';
-import {
-	detectedEndReason,
-	endCharacters,
-	endReasonCharacter,
-	isAlternateEnd,
-	killsDemon,
-	parseEndReason
-} from './end-reason.ts';
+import { detectedEndReason, endCharacters, killsDemon } from './end-reason.ts';
+import { endReasonCharacter, isAlternateEnd, parseEndReason } from './saved-end-reason.ts';
 
 const execute =
 	(i: number) =>

@@ -11,6 +11,7 @@ import { partyHostView, partySeats } from '../sync/room-party.ts';
 import type { PublicGameState, PublicSeat } from '../sync/public-projection.ts';
 import { hasMedia, STORYTELLER, type VoiceState } from '../sync/room-voice.ts';
 import type { RoomMember, RoomState } from '../sync/room.ts';
+import type { ShownChat } from './stream-chat.ts';
 import { canStream, namedOnStream, type StreamLayout, type StreamState } from './stream-rules.ts';
 
 /** Someone who said yes, as the page may show them. */
@@ -73,6 +74,8 @@ export interface ShownStream {
 	/** The game with no Storyteller being played, with its file when it has its own. */
 	party?: { kind: string; file?: PartyFile };
 	election?: StreamedElection;
+	/** Chat's guesses, while the streamer has them on. */
+	chat?: ShownChat;
 }
 
 function picked<T extends object, K extends keyof T>(from: T, keys: readonly K[]): Pick<T, K> {

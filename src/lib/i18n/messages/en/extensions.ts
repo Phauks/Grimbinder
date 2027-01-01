@@ -3,6 +3,8 @@ export const extensions = {
 	'extensions.title': 'Extensions',
 	'extensions.discord': 'Discord',
 	'extensions.discord.line': 'Posts your group’s games',
+	'extensions.twitch': 'Twitch',
+	'extensions.twitch.line': 'Your chat plays along',
 	'extensions.obs': 'OBS Studio',
 	'extensions.obs.line': 'Stream your game',
 	'extensions.tabletop': 'Tabletop Simulator',

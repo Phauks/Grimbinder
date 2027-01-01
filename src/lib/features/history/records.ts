@@ -1,7 +1,7 @@
 import type { GameRecord } from '#lib/core/stats/record.ts';
 import { gameStore } from '#lib/features/game/game-store.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';
-import { endedGames } from '#lib/features/board/device-notes.ts';
+import { endedGames } from '#lib/features/board/game-progress.ts';
 import { tableRecords } from './table-records.ts';
 
 /**

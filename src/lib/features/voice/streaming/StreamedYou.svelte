@@ -1,30 +1,22 @@
 <script lang="ts">
-	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 
 	/**
-	 * When someone starts to stream the game, everyone else is asked once, with both switches off,
-	 * whether their voice and camera go on it; closing it leaves them off. A late joiner is asked
-	 * as they arrive. The streamer has the same switches beside their link (StreamThis).
+	 * What a stream of this game asks of this device (StreamHere), downloaded once there is one. It
+	 * stays from then on: it remembers whose stream it asked about, and what the stream's end asks of
+	 * it comes after the stream.
 	 */
 	interface Props {
 		call: VoiceCall;
 	}
 	let { call }: Props = $props();
 
-	const live = $derived(call.stream?.live);
-	/** Whose stream this device last asked about, so a new link doesn't ask again (not shown). */
-	let asked: string | undefined;
-	let open = $state(false);
-
+	let streamed = $state(false);
 	$effect(() => {
-		// The waiting room's call has none: back from it is no reason to ask again.
-		if (!call.stream) return;
-		const by = live?.by;
-		if (by === asked) return;
-		asked = by;
-		open = by !== undefined && by !== call.you;
+		if (call.stream?.live) streamed = true;
 	});
 </script>
 
-<LazyDialog load={() => import('./StreamedYouDialog.svelte')} bind:open {call} />
+{#if streamed}{#await import('./StreamHere.svelte') then { default: StreamHere }}<StreamHere
+			{call}
+		/>{/await}{/if}

@@ -9,6 +9,7 @@
  * used to get in.
  */
 import { contents, describe, friendBook } from '../friends/routes.ts';
+import { suggestedEvents } from '../events/routes.ts';
 import { accountGroups } from '../friends/groups.ts';
 import { exportPolls } from '../friends/poll-routes.ts';
 import { reportBox } from '../report-box.ts';
@@ -47,6 +48,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	const [
 		groups,
 		scheduledGames,
+		suggested,
 		gameAlert,
 		published,
 		written,
@@ -68,6 +70,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
+		suggestedEvents(env, userId),
 		liveGameIndex(env).alertOf(userId),
 		workshop(env)?.mine(userId, null),
 		workshop(env)?.written(userId),
@@ -120,6 +123,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		groups,
 		polls,
 		scheduledGames,
+		suggestedEvents: suggested,
 		gameAlert,
 		workshop: {
 			...(published ?? { published: [], favourites: [] }),

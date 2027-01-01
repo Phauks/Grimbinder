@@ -52,6 +52,7 @@ import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { oneNight } from '#lib/i18n/messages/en/one-night.ts';
 import { nominationVote } from '#lib/i18n/messages/en/nomination-vote.ts';
+import { events } from '#lib/i18n/messages/en/events.ts';
 import { news } from '#lib/i18n/messages/en/news.ts';
 import { none } from '#lib/i18n/messages/en/none.ts';
 import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
@@ -76,6 +77,7 @@ import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { callHost } from '#lib/i18n/messages/en/call-host.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { extensions } from '#lib/i18n/messages/en/extensions.ts';
+import { twitch } from '#lib/i18n/messages/en/twitch.ts';
 import { notifications } from '#lib/i18n/messages/en/notifications.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
@@ -146,6 +148,7 @@ export const en = {
 	...callHost,
 	...rulings,
 	...extensions,
+	...twitch,
 	...notifications,
 	...discord,
 	...forum,
@@ -184,6 +187,7 @@ export const en = {
 	...elections,
 	...openTable,
 	...nominationVote,
+	...events,
 	...news,
 	...none,
 	...narrator,

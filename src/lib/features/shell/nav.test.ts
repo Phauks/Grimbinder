@@ -144,6 +144,7 @@ describe('navigation', () => {
 			'messages',
 			'friends',
 			'groups',
+			'events',
 			'extensions',
 			'rulings'
 		]);
@@ -152,6 +153,7 @@ describe('navigation', () => {
 			'messages',
 			'friends',
 			'groups',
+			'events',
 			'extensions',
 			'rulings',
 			'forum'
