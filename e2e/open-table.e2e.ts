@@ -52,7 +52,8 @@ async function add(
 ): Promise<void> {
 	await page.getByTestId('open-table-add').tap();
 	const sheet = page.getByRole('dialog', { name: 'Add a piece' });
-	await sheet.getByText(shape, { exact: true }).tap();
+	await sheet.getByTestId('open-table-shape').tap();
+	await page.getByRole('option', { name: shape, exact: true }).tap();
 	await sheet.getByRole('textbox', { name: 'Words on it' }).fill(words);
 	if (count > 1) {
 		await sheet.getByTestId('open-table-count').tap();
@@ -60,7 +61,7 @@ async function add(
 	}
 	await sheet.getByRole('button', { name: 'Add', exact: true }).tap();
 	await expect(sheet).toBeHidden();
-	await expect(piece(page, words)).toBeVisible();
+	await expect(piece(page, words).first()).toBeVisible();
 }
 
 /** Drags a piece by hand to this share of the table's room, past the slip a press allows. */
@@ -208,7 +209,8 @@ test('cards are dealt into hands only their owners see, and played from them', a
 	await expect(bob).toHaveURL(new RegExp(`/open-table#${code}$`));
 	await page.getByTestId('open-table-add').tap();
 	const sheet = page.getByRole('dialog', { name: 'Add a piece' });
-	await sheet.getByText('Deck', { exact: true }).tap();
+	await sheet.getByTestId('open-table-shape').tap();
+	await page.getByRole('option', { name: 'Deck', exact: true }).tap();
 	await sheet.getByRole('button', { name: 'Add', exact: true }).tap();
 
 	const actions = await choose(page, '52 cards');
@@ -241,4 +243,71 @@ test('cards are dealt into hands only their owners see, and played from them', a
 	await openTableSession(page);
 	await page.getByRole('button', { name: 'Collect every hand' }).tap();
 	await expect(held(page)).toHaveCount(0);
+});
+
+test('dice are rolled, a counter counts and a clock runs for everyone', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openTable(page, 'Ann');
+	const bob = await comes(browser, testInfo, code, 'Bob');
+	await expect(bob).toHaveURL(new RegExp(`/open-table#${code}$`));
+
+	// A new counter says its number, and everyone sees each press.
+	await add(page, 'Gold', { shape: 'Counter' });
+	let actions = await choose(page, 'Gold, 0');
+	await actions.getByRole('button', { name: '+10', exact: true }).tap();
+	await actions.getByRole('button', { name: '-1', exact: true }).tap();
+	await expect(piece(bob, 'Gold, 9')).toBeVisible();
+	await actions.getByTestId('open-table-set').tap();
+	await page.getByRole('option', { name: '1,500', exact: true }).tap();
+	await expect(piece(bob, 'Gold, 1,500')).toContainText('1,500');
+	await expectAccessible(page);
+	await actions.getByRole('button', { name: 'Remove' }).tap();
+	await expect(piece(bob, 'Gold')).toHaveCount(0);
+	await closeSheet(page);
+
+	// A clock counts down on every device from when it was started.
+	await add(page, 'Bomb', { shape: 'Clock' });
+	actions = await choose(page, 'Bomb');
+	await expect(actions.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
+	await actions.getByTestId('open-table-clock-shows').tap();
+	await page.getByRole('option', { name: 'Countdown', exact: true }).tap();
+	await expect(piece(bob, 'Bomb')).toContainText('1:00');
+	await actions.getByRole('button', { name: 'Start', exact: true }).tap();
+	await expect(piece(bob, 'Bomb')).toContainText(/0:5\d/);
+	await actions.getByRole('button', { name: 'Pause', exact: true }).tap();
+	await actions.getByRole('button', { name: 'Reset', exact: true }).tap();
+	await expect(piece(bob, 'Bomb')).toContainText('1:00');
+	await expectAccessible(page);
+	await actions.getByRole('button', { name: 'Remove' }).tap();
+	await expect(piece(bob, 'Bomb')).toHaveCount(0);
+	await closeSheet(page);
+
+	// Dice lie in a row, and a locked one keeps its side while the others roll.
+	await add(page, 'Raid', { shape: 'Die', count: 2 });
+	await expect(piece(bob, 'Raid, 6')).toHaveCount(2);
+	await piece(page, 'Raid, 6').first().tap();
+	actions = page.getByTestId('piece-actions');
+	await actions.getByTestId('open-table-side').tap();
+	await page.getByRole('option', { name: '3', exact: true }).tap();
+	await expect(piece(bob, 'Raid, 3')).toHaveCount(1);
+	await actions.getByRole('button', { name: 'Lock' }).tap();
+	await expect(actions.getByRole('button', { name: 'Roll', exact: true })).toBeDisabled();
+	await expectAccessible(page);
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await actions.getByRole('button', { name: 'Roll all dice' }).tap();
+	// On a phone the sheet is out of the way, so the roll is seen.
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.locator('[data-rolling]')).toHaveCount(1);
+	await expect(page.locator('[data-rolling]')).toHaveCount(0);
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await expect(piece(bob, /^Raid, \d$/)).toHaveCount(2);
+	await bob
+		.getByRole('tab', { name: 'Log' })
+		.or(bob.getByRole('button', { name: 'Log' }))
+		.first()
+		.tap();
+	await expect(bob.getByTestId('open-table-log')).toContainText(/rolled \d/);
 });

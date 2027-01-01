@@ -153,8 +153,8 @@
 	}
 	function act(what: TableAct) {
 		table?.act(what);
-		// What is inside opens in a sheet of its own.
-		if (what.do === 'look') sheet = false;
+		// What is inside opens in a sheet of its own, and a roll is seen on the table.
+		if (what.do === 'look' || what.do === 'roll' || what.do === 'roll-all') sheet = false;
 	}
 	/** New pieces go in the middle of what this person is looking at. */
 	const middle = (down = 1 / 2) => {

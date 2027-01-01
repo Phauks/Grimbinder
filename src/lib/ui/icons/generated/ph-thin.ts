@@ -96,6 +96,7 @@ import ph_device_mobile_thin from '~icons/ph/device-mobile-thin';
 import ph_device_tablet_thin from '~icons/ph/device-tablet-thin';
 import ph_diamond_thin from '~icons/ph/diamond-thin';
 import ph_dice_five_thin from '~icons/ph/dice-five-thin';
+import ph_dice_three_thin from '~icons/ph/dice-three-thin';
 import ph_discord_logo_thin from '~icons/ph/discord-logo-thin';
 import ph_door_thin from '~icons/ph/door-thin';
 import ph_door_open_thin from '~icons/ph/door-open-thin';
@@ -434,6 +435,7 @@ const icons: IconMap = {
 	'ph:device-tablet-thin': ph_device_tablet_thin,
 	'ph:diamond-thin': ph_diamond_thin,
 	'ph:dice-five-thin': ph_dice_five_thin,
+	'ph:dice-three-thin': ph_dice_three_thin,
 	'ph:discord-logo-thin': ph_discord_logo_thin,
 	'ph:door-thin': ph_door_thin,
 	'ph:door-open-thin': ph_door_open_thin,

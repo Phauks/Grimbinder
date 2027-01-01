@@ -3,6 +3,13 @@
  * each act to the table it holds (play.ts), and tells the devices only what changed.
  */
 import {
+	DIE_SIDES,
+	MAX_CLOCK_SECONDS,
+	MAX_COUNT,
+	type ClockStep,
+	type DieSides
+} from './live-parts.ts';
+import {
 	MAX_COPIES,
 	MAX_WORDS,
 	onTable,
@@ -23,6 +30,8 @@ export type TableAct =
 			words: string;
 			colour: string;
 			count: number;
+			/** Of a die. */
+			sides?: DieSides;
 			x: number;
 			y: number;
 	  }
@@ -47,13 +56,22 @@ export type TableAct =
 	| { do: 'deal'; id: string }
 	/** Every hand back on the table, face down, a pile for the cards and one for the tokens. */
 	| { do: 'collect'; x: number; y: number }
+	| { do: 'roll'; id: string }
+	/** Every die on the table that isn't locked. */
+	| { do: 'roll-all' }
+	/** Turns a die to this side, counted from 0. */
+	| { do: 'side'; id: string; up: number }
+	/** Adds this to a counter, so two people who press it at once both count. */
+	| { do: 'count'; id: string; by: number }
+	| { do: 'clock'; id: string; step: ClockStep }
 	| { do: 'lock'; id: string; on: boolean }
 	| { do: 'remove'; id: string }
 	/** Takes back the last thing anyone did. */
 	| { do: 'undo' };
 
 export type TableDeed =
-	| Exclude<TableAct['do'], 'undo' | 'pick' | 'add-deck'>
+	| Exclude<TableAct['do'], 'undo' | 'pick' | 'add-deck' | 'roll-all' | 'clock'>
+	| ('clock-set' | 'clock-go' | 'clock-pause')
 	| ('stack' | 'put-in' | 'draw' | 'unlock')
 	/** Nobody's act: an imported table's scripts were let run, which see every hand, or stopped. */
 	| ('scripts-on' | 'scripts-off');
@@ -71,6 +89,8 @@ export interface TableLine {
 	words?: string;
 	/** How many it was of, when more than one. */
 	count?: number;
+	/** What it reads now: the sides dice came up, or a counter's number. */
+	reads?: string;
 	/** The table's scripts have changed its pieces since, so it can't be undone. */
 	final?: true;
 }
@@ -100,7 +120,7 @@ export interface TableChange {
 	/** The pieces as they are now, on the table or in a hand. */
 	set: Piece[];
 	gone: string[];
-	/** The line it wrote, or the one an undo took out. */
+	/** The line it wrote, and the one an undo took out or that its own takes the place of. */
 	line?: TableDone;
 	undone?: string;
 	/** Lines that can't be undone any more. */
@@ -112,12 +132,22 @@ const isId = (value: unknown): value is string =>
 const isNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
 
+/** The step in this JSON; none when it isn't one. */
+function readClockStep(raw: unknown): ClockStep | undefined {
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const { to, seconds } = raw as Record<string, unknown>;
+	if (to === 'time' || to === 'up' || to === 'go' || to === 'pause') return { to };
+	if (to !== 'down' || !Number.isInteger(seconds)) return undefined;
+	const length = seconds as number;
+	return length >= 0 && length <= MAX_CLOCK_SECONDS ? { to, seconds: length } : undefined;
+}
+
 /** An act as a device sent it, checked for its shape; none when it isn't one. */
 export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | undefined {
 	if (typeof raw !== 'object' || raw === null) return undefined;
 	const act = raw as Record<string, unknown>;
 	const place = isNumber(act.x) && isNumber(act.y) ? onTable(act.x, act.y, size) : undefined;
-	if (act.do === 'undo') return { do: 'undo' };
+	if (act.do === 'undo' || act.do === 'roll-all') return { do: act.do };
 	if (act.do === 'add') {
 		const { words, colour, count } = act;
 		const shape = PIECE_SHAPES.find((s) => s === act.shape);
@@ -125,7 +155,10 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 		if (typeof colour !== 'string' || !/^#[0-9a-f]{6}$/.test(colour)) return undefined;
 		if (!isNumber(count) || !Number.isInteger(count) || count < 1 || count > MAX_COPIES)
 			return undefined;
-		return place && { do: 'add', shape, words: words.trim(), colour, count, ...place };
+		const sides = DIE_SIDES.find((n) => n === act.sides);
+		if (shape === 'die' && !sides) return undefined;
+		const piece = { shape, words: words.trim(), colour, count, ...(sides ? { sides } : {}) };
+		return place && { do: 'add', ...piece, ...place };
 	}
 	if (act.do === 'add-deck' || act.do === 'collect') return place && { do: act.do, ...place };
 	if (!isId(act.id)) return undefined;
@@ -152,6 +185,18 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 			return { do: 'pick', id, at: act.at as number, rev: act.rev as number, to };
 		case 'lock':
 			return typeof act.on === 'boolean' ? { do: 'lock', id, on: act.on } : undefined;
+		case 'side':
+			return Number.isInteger(act.up) ? { do: 'side', id, up: act.up as number } : undefined;
+		case 'count': {
+			const by = act.by as number;
+			if (!Number.isInteger(by) || !by || Math.abs(by) > 2 * MAX_COUNT) return undefined;
+			return { do: 'count', id, by };
+		}
+		case 'clock': {
+			const step = readClockStep(act.step);
+			return step && { do: 'clock', id, step };
+		}
+		case 'roll':
 		case 'turn-over':
 		case 'rotate':
 		case 'look':
@@ -181,7 +226,7 @@ export function changedTable(table: OpenTable, change: TableChange): OpenTable {
 
 /** The line without what undoes it, which holds the hidden sides of its pieces. */
 export function shownLine(line: TableDone): TableLine {
-	const { id, by, at, did, shape, words, count, final } = line;
+	const { id, by, at, did, shape, words, count, reads, final } = line;
 	return {
 		id,
 		by,
@@ -190,6 +235,7 @@ export function shownLine(line: TableDone): TableLine {
 		...(shape ? { shape } : {}),
 		...(words ? { words } : {}),
 		...(count ? { count } : {}),
+		...(reads ? { reads } : {}),
 		...(final ? { final } : {})
 	};
 }

@@ -96,6 +96,7 @@ import ph_device_mobile_fill from '~icons/ph/device-mobile-fill';
 import ph_device_tablet_fill from '~icons/ph/device-tablet-fill';
 import ph_diamond_fill from '~icons/ph/diamond-fill';
 import ph_dice_five_fill from '~icons/ph/dice-five-fill';
+import ph_dice_three_fill from '~icons/ph/dice-three-fill';
 import ph_discord_logo_fill from '~icons/ph/discord-logo-fill';
 import ph_door_fill from '~icons/ph/door-fill';
 import ph_door_open_fill from '~icons/ph/door-open-fill';
@@ -434,6 +435,7 @@ const icons: IconMap = {
 	'ph:device-tablet-fill': ph_device_tablet_fill,
 	'ph:diamond-fill': ph_diamond_fill,
 	'ph:dice-five-fill': ph_dice_five_fill,
+	'ph:dice-three-fill': ph_dice_three_fill,
 	'ph:discord-logo-fill': ph_discord_logo_fill,
 	'ph:door-fill': ph_door_fill,
 	'ph:door-open-fill': ph_door_open_fill,

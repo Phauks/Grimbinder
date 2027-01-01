@@ -1,9 +1,10 @@
 <script lang="ts">
 	import type { TableAct } from '#lib/core/open-table/acts.ts';
-	import { canHold, type ShownPiece } from '#lib/core/open-table/pieces.ts';
+	import { canHold, hasBack, turnsRound, type ShownPiece } from '#lib/core/open-table/pieces.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
+	import LiveActions from './LiveActions.svelte';
 	import PieceTop from './PieceTop.svelte';
 
 	/**
@@ -20,6 +21,7 @@
 	let { piece, titled = false, disabled, onact }: Props = $props();
 
 	const id = $derived(piece.id);
+	const live = $derived(!!piece.die || piece.counter !== undefined || !!piece.clock);
 	const bag = $derived(piece.shape === 'bag');
 	const many = $derived.by(() => {
 		if (bag)
@@ -37,7 +39,7 @@
 	);
 	/** A pile of more than one, or a bag with something in it. */
 	const holdsMore = $derived(bag ? piece.count > 0 : piece.count > 1);
-	const hidden = $derived(holdsMore || (!!piece.down && piece.shape !== 'board'));
+	const hidden = $derived(holdsMore || (!!piece.down && canHold(piece.shape)));
 </script>
 
 <div class="piece" data-testid="piece-actions">
@@ -49,32 +51,11 @@
 			/>{/snippet}
 	</PieceTop>
 	<div class="actions">
+		{#if live}<LiveActions {piece} {disabled} {onact} />{:else}{@render pile()}{/if}
 		<Button
-			icon="add"
-			disabled={disabled || !holdsMore}
-			onclick={() => onact({ do: 'take', id, to: 'table' })}>{t('open-table.takeOne')}</Button
-		>
-		<Button
-			icon="takeInHand"
-			disabled={disabled || !(bag ? holdsMore : canHold(piece.shape) && !piece.locked)}
-			onclick={() => onact({ do: 'take', id, to: 'hand' })}>{t('open-table.toHand')}</Button
-		>
-		<Button
-			icon="random"
-			disabled={disabled || bag || !holdsMore}
-			onclick={() => onact({ do: 'shuffle', id })}>{t('open-table.shuffle')}</Button
-		>
-		<Button icon="deal" disabled={disabled || !holdsMore} onclick={() => onact({ do: 'deal', id })}
-			>{t('open-table.deal')}</Button
-		>
-		<Button icon="show" disabled={disabled || !hidden} onclick={() => onact({ do: 'look', id })}
-			>{t('open-table.look')}</Button
-		>
-		<Button icon="swap" disabled={disabled || bag} onclick={() => onact({ do: 'turn-over', id })}
-			>{t('open-table.turnOver')}</Button
-		>
-		<Button icon="rotateClockwise" {disabled} onclick={() => onact({ do: 'rotate', id })}
-			>{t('open-table.rotate')}</Button
+			icon="rotateClockwise"
+			disabled={disabled || !turnsRound(piece.shape)}
+			onclick={() => onact({ do: 'rotate', id })}>{t('open-table.rotate')}</Button
 		>
 		<Button
 			icon={piece.locked ? 'unlock' : 'lock'}
@@ -84,6 +65,35 @@
 		>
 	</div>
 </div>
+
+{#snippet pile()}
+	<Button
+		icon="add"
+		disabled={disabled || !holdsMore}
+		onclick={() => onact({ do: 'take', id, to: 'table' })}>{t('open-table.takeOne')}</Button
+	>
+	<Button
+		icon="takeInHand"
+		disabled={disabled || !(bag ? holdsMore : canHold(piece.shape) && !piece.locked)}
+		onclick={() => onact({ do: 'take', id, to: 'hand' })}>{t('open-table.toHand')}</Button
+	>
+	<Button
+		icon="random"
+		disabled={disabled || bag || !holdsMore}
+		onclick={() => onact({ do: 'shuffle', id })}>{t('open-table.shuffle')}</Button
+	>
+	<Button icon="deal" disabled={disabled || !holdsMore} onclick={() => onact({ do: 'deal', id })}
+		>{t('open-table.deal')}</Button
+	>
+	<Button icon="show" disabled={disabled || !hidden} onclick={() => onact({ do: 'look', id })}
+		>{t('open-table.look')}</Button
+	>
+	<Button
+		icon="swap"
+		disabled={disabled || !hasBack(piece.shape)}
+		onclick={() => onact({ do: 'turn-over', id })}>{t('open-table.turnOver')}</Button
+	>
+{/snippet}
 
 <style>
 	.piece {
