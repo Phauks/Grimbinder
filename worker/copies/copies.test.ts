@@ -25,6 +25,7 @@ import { FIRST_VERSION } from '../../src/lib/core/workshop/workshop-version.ts';
 import { localAccounts } from '../account/objects.ts';
 import { localReports } from '../report-box.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from '../testing/client.ts';
+import { pngUrl } from '../testing/png.ts';
 import { published } from '../testing/publish.ts';
 import { listCopies, newestCopies, nightlyCopy, takeCopy } from './copies.ts';
 import { accountFolder, partFile, readFile, writeFile } from './files.ts';
@@ -202,7 +203,7 @@ describe('the Workshop, reports and history', () => {
 	it('an item taken down comes back with its files, versions and what people wrote', async () => {
 		const author = await signedIn('author@example.com', 'Author');
 		const fan = await signedIn('fan@example.com', 'Fan');
-		const picture = `data:image/png;base64,${btoa('\x89PNG\r\n\x1a\n')}`;
+		const picture = pngUrl('logo');
 		const { id } = await published(author, { pictures: { logo: picture, pictures: [] } });
 		await published(author, { id, notes: 'Second' });
 		await fan.post(itemPath(id, 'favourite'), { on: true });

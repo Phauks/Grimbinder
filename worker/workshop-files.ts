@@ -4,6 +4,7 @@
  * bytes. A file no longer used is kept 30 days for the nightly copies (worker/copies/workshop.ts).
  */
 import type { ItemLanguages } from '../src/lib/core/workshop/languages/item-languages.ts';
+import { withoutPhotoDetails } from '../src/lib/core/workshop/photo-details.ts';
 import { KEPT_FILES, type WorkshopDownload } from '../src/lib/core/workshop/workshop.ts';
 import {
 	type ItemPictures,
@@ -166,8 +167,10 @@ export async function readSent(sent: ItemPictures | undefined): Promise<SentPict
 	if (!sent) return { added };
 	const nameOf = async (picture: string): Promise<string | undefined> => {
 		if (!picture.startsWith('data:')) return picture;
-		const read = pictureBytes(picture);
-		if (!read) return undefined;
+		const sentAs = pictureBytes(picture);
+		const bytes = sentAs && withoutPhotoDetails(sentAs.type, sentAs.bytes);
+		if (!bytes) return undefined;
+		const read = { type: sentAs.type, bytes };
 		const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', read.bytes));
 		const hash = [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 		added.set(hash, read);
