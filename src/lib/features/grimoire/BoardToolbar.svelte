@@ -128,7 +128,7 @@
 		>
 		<!-- The two rotations as one box split down the middle, beside Done, so the tools with
 		     words sit together (Trevor, 2026-11-01), with the same edge as the buttons beside it. -->
-		<RotateSeats {grimoire} />
+		<RotateSeats {grimoire} onBar />
 		<Button
 			variant="accent"
 			icon="check"

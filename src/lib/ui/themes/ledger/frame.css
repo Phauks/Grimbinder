@@ -57,6 +57,7 @@
 	--border: var(--frame-line);
 	--button-edge: var(--frame-line);
 	--button-ring: inset 0 0 0 1px var(--frame-line);
+	--control-border: 1px solid var(--frame-line);
 	--board-bar-background: var(--frame-key);
 	--card-background: var(--frame-key);
 	--focus: var(--frame-ink);
