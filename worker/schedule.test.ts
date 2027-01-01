@@ -7,6 +7,8 @@ import {
 	type ScheduleList,
 	type ScheduleView
 } from '../src/lib/core/schedule/schedule.ts';
+import type { GroupsResponse } from '../src/lib/core/protocol/groups/groups-protocol.ts';
+import { friendBook } from './friends/routes.ts';
 import { accountSchedule, forgetSchedule } from './schedule-routes.ts';
 import { signedIn, testEnv, type Device } from './testing/client.ts';
 
@@ -311,5 +313,42 @@ describe('a scheduled game’s co-hosts', () => {
 		expect(ids((await see(host, id)).cohosts)).toEqual([ann.id]);
 		expect(await cohost(host, id, ann, false)).toMatchObject({ ok: true });
 		expect((await see(ann, id)).cohost).toBe(false);
+	});
+});
+
+describe('a game scheduled in a group', () => {
+	const endpoint = (who: Person) => `https://fcm.googleapis.com/fcm/send/${who.id}`;
+	const heard = async (who: Person) =>
+		(await friendBook(testEnv, who.id).pushDevice(endpoint(who), 'groups')).pushedAt;
+	const groups = (who: Person, action: string, body: object) =>
+		who.post(`/api/friends/groups/${action}`, body);
+
+	/** A device that hears of the games in the account's groups. */
+	async function device(who: Person) {
+		const keys = {
+			p256dh: btoa(String.fromCharCode(4, ...Array.from({ length: 64 }, (_, i) => i)))
+				.replaceAll('+', '-')
+				.replaceAll('/', '_')
+				.replace(/=+$/, ''),
+			auth: 'AAECAwQFBgcICQoLDA0ODw'
+		};
+		const address = { endpoint: endpoint(who), keys };
+		await who.put('/api/friends/push', { on: true, kind: 'groups', address });
+	}
+
+	it('is told to the members who asked to hear of its games', async () => {
+		const [poster, ann, bob] = await Promise.all([person(), person(), person()]);
+		await groups(poster, 'create', { name: 'Regulars' });
+		const list = (await (await poster.get('/api/friends/groups')).json()) as GroupsResponse;
+		const { code } = list.groups[0];
+		for (const who of [ann, bob]) {
+			await device(who);
+			await groups(who, 'join', { code });
+			await groups(poster, 'approve', { code, id: who.id });
+		}
+		await groups(ann, 'notify', { code, notify: true });
+		await schedule(poster, { visibility: [code] });
+		await expect.poll(() => heard(ann)).toBeDefined();
+		expect(await heard(bob)).toBeUndefined();
 	});
 });

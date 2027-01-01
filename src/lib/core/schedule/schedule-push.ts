@@ -24,13 +24,14 @@ export function scheduleOpenMessage(id: string, name: string): ScheduleOpenPushM
 export const SCHEDULE_OPEN_PUSH_TTL_SECONDS = 60 * 60;
 
 /** What else a person going, or waiting, is told of a game (plan M171). */
-export const SCHEDULE_NOTICES = ['soon', 'cancelled', 'seat', 'cohost'] as const;
+export const SCHEDULE_NOTICES = ['soon', 'cancelled', 'seat', 'cohost', 'new'] as const;
 export type ScheduleNotice = (typeof SCHEDULE_NOTICES)[number];
 
 /**
  * The reminder they asked for (`soon`), the game's cancelling, a seat that came free for
- * someone waiting (`seat`), or being made a co-host (`cohost`, plan M240). Sent only to devices turned on for scheduled games, so to app
- * versions that know it. The device writes the start in its own time zone.
+ * someone waiting (`seat`), or being made a co-host (`cohost`, plan M240): sent to devices
+ * turned on for scheduled games. A game newly showing in one of their groups (`new`) goes to
+ * those who asked to hear of its games. The device writes the start in its own time zone.
  */
 export interface ScheduleNoticePushMessage {
 	type: 'scheduled-notice';
@@ -39,19 +40,23 @@ export interface ScheduleNoticePushMessage {
 	name: string;
 	/** When it starts (ms since the epoch). */
 	at: number;
+	/** The group's name, with `new`. */
+	group?: string;
 }
 
 export const scheduleNoticeMessage = (
 	notice: ScheduleNotice,
 	id: string,
 	name: string,
-	at: number
+	at: number,
+	group?: string
 ): ScheduleNoticePushMessage => ({
 	type: 'scheduled-notice',
 	notice,
 	id,
 	name: name.trim().slice(0, MAX_PUSH_NAME),
-	at
+	at,
+	...(group ? { group: group.trim().slice(0, MAX_PUSH_NAME) } : {})
 });
 
 /** News of a seat or a cancelling is worth hearing for a day; a reminder only until the start. */
@@ -74,8 +79,13 @@ export function scheduleOpenNotification(
 	words: { title: string; body: string },
 	when = ''
 ): { title: string; body: string } {
+	const parts: Record<string, string> = {
+		name: message.name,
+		when,
+		group: 'group' in message ? (message.group ?? '') : ''
+	};
 	// One pass, so a name that holds "{name}" or "$&" is shown as it is.
 	const fill = (text: string) =>
-		text.replace(/\{(name|when)\}/g, (_, part) => (part === 'name' ? message.name : when));
+		text.replace(/\{(name|when|group)\}/g, (_, part: string) => parts[part]);
 	return { title: fill(words.title), body: fill(words.body) };
 }

@@ -104,6 +104,8 @@ export const schedule = {
 	'schedule.push.seat.body': 'Starts {when}',
 	'schedule.push.cohost.title': 'You’re a co-host of {name}',
 	'schedule.push.cohost.body': 'It starts {when}',
+	'schedule.push.new.title': 'New game in {group}',
+	'schedule.push.new.body': '{name}, {when}',
 	// Maybe and Can't go, and co-hosts (plan M240).
 	'schedule.answer': 'Your answer',
 	'schedule.answerShort': 'Answer',
