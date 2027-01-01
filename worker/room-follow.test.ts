@@ -173,6 +173,46 @@ describe('a follower', () => {
 		expect(view(dana)?.following).toBeUndefined();
 	}, 20_000);
 
+	it('comes along into a room, unless someone there has a block with them', async () => {
+		const danaId = await memberId(dana.key);
+		interface Told {
+			view: { here: string; rooms: { id: string }[]; along?: Record<string, string[]> };
+		}
+		const told = (phone: RoomPhone) => (phone.last('voice-view') as unknown as Told).view;
+		const goes = (phone: RoomPhone, room: string) => say(phone, { type: 'voice-move', room });
+		say(host, { type: 'voice-open-room', name: 'Porch' });
+		await ana.until(() => told(ana).rooms.length, 'the room');
+		const porch = told(ana).rooms[0].id;
+		await follows();
+		goes(ana, porch);
+		await ana.until(() => told(ana).here === porch, 'going');
+		expect(told(ana).along).toBeUndefined();
+		await types(ana, 'Before the choice');
+
+		// The choice holds at once, and everyone is told who came.
+		ana.send({ type: 'follower-share', what: 'rooms', on: true });
+		await ben.until(() => told(ben).along?.[porch]?.includes(danaId), 'the follower there');
+		await dana.until(() => told(dana).here === porch, 'coming along');
+		goes(ben, porch);
+		await ben.until(() => told(ben).here === porch, 'going in');
+		await dana.until(() => told(dana).here === porch, 'staying');
+		await types(ben, 'For those here');
+		await dana.until(() => JSON.stringify(dana.messages).includes('For those here'), 'the line');
+
+		// A block sends them back to Town, and so does someone coming in who blocked them.
+		say(ben, { type: 'voice-chat-blocks', people: [danaId] });
+		await dana.until(() => told(dana).here === 'town', 'going back');
+		await types(ben, 'Not for Dana');
+		goes(ben, 'town');
+		await dana.until(() => told(dana).here === porch, 'coming back');
+		goes(ben, porch);
+		await dana.until(() => told(dana).here === 'town', 'going back again');
+		await types(ben, 'Nor this');
+		await types(dana, 'Done', { channel: 'spectators' });
+		for (const text of ['Before the choice', 'Not for Dana', 'Nor this'])
+			expect(JSON.stringify(dana.messages)).not.toContain(text);
+	}, 20_000);
+
 	it('sees the Grimoire the player is shown, one they already look at too', async () => {
 		const grimoire = { saved: { secret: 'the whole grimoire' } };
 		const give = (id: string) =>

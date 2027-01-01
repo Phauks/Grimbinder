@@ -9,7 +9,7 @@
 	import { clearMiddle } from './clear-middle.ts';
 	import OwnFace from './OwnFace.svelte';
 	import type { BoardSize, SeatPoint } from '#lib/ui/seating/seat-layout.ts';
-	import { peopleAt } from './places/where.ts';
+	import { alongAt, peopleAt } from './places/where.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import { facesOnBoard, storytellerToPress } from './storyteller-face.ts';
 
@@ -50,10 +50,14 @@
 	/** Who here has no seat to be on: the Storyteller. */
 	const seatless = $derived(others.filter((id) => !call?.seats[id]));
 	const own = $derived(call && ownFace(facesOf(call)));
+	/** This device only hears where it is: it watches a talk, or was taken along into a place. */
+	const listens = $derived(
+		talk?.watches || (!!call?.you && !!place && alongAt(call.view, place.id).includes(call.you))
+	);
 	/** The faces in the middle beside a talk or a place: those with no seat, you too. */
 	const around = $derived(
 		call && own && shown
-			? [...facesFor(facesOf(call), seatless), ...(talk?.watches || own.seatId ? [] : [own])]
+			? [...facesFor(facesOf(call), seatless), ...(listens || own.seatId ? [] : [own])]
 			: []
 	);
 	let bar = $state(0);

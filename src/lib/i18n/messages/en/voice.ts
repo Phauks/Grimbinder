@@ -255,6 +255,7 @@ export const voice = {
 	'voice.place.go': 'Go',
 	'voice.place.goNamed': 'Go to {name}',
 	'voice.place.here': 'Here',
+	'voice.place.hidden': 'Hidden. Followers may be there.',
 	'voice.place.full': 'Full',
 	'voice.place.fullNamed': '{name} is full',
 	'voice.place.locked': 'Locked',

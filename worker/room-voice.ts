@@ -36,7 +36,12 @@ import {
 	screenStarted,
 	tellModeration
 } from './room-voice-moderation.ts';
-import { settledTalks, talkMessage, withoutGoneStorytellers } from './room-voice-talks.ts';
+import {
+	anyoneAlong,
+	settledTalks,
+	talkMessage,
+	withoutGoneStorytellers
+} from './room-voice-talks.ts';
 import { forgetChat, settleChat, type ChatHost } from './room-kept-chat.ts';
 import { chatMessage, isChatMessage, sendKeptChat } from './room-voice-chat.ts';
 import { callHostId, callSfu, type CallRoom } from './call-host.ts';
@@ -320,8 +325,9 @@ export function voiceMessage(
 				drop: (member) => drop(host, sfu, room, member),
 				resync: async () => {
 					const voice = await loadVoice(host.ctx);
-					if (voice?.talks || voice?.screens)
-						await tellViews(host.ctx, await settledTalks(host, rosterOf(room), voice), room);
+					const roster = rosterOf(room);
+					if (voice && (voice.talks || voice.screens || anyoneAlong(roster)))
+						await tellViews(host.ctx, await settledTalks(host, roster, voice), room);
 					if (sfu) await syncAll(host, sfu, room);
 				}
 			});
@@ -340,8 +346,12 @@ export function voiceMessage(
 	const message = parseVoiceMessage(raw);
 	if (!message || (storytellerOnly(message) && !isStoryteller(speaker))) return Promise.resolve();
 	// Room chat needs no SFU and doesn't wait behind its calls.
-	if (isChatMessage(message))
-		return chatMessage(host, ws, room, voiceSockets(host.ctx), speaker, message);
+	if (isChatMessage(message)) {
+		const passed = chatMessage(host, ws, room, voiceSockets(host.ctx), speaker, message);
+		// A block between someone taken along and someone there sends them back.
+		const settles = message.type === 'voice-chat-blocks' && anyoneAlong(rosterOf(room));
+		return settles ? passed.then(() => voiceRosterChanged(host, room)) : passed;
+	}
 	if (isListenSwitch(message)) {
 		const step = (m: ListenSwitch) =>
 			transcribeStep(host, room, () => transcribeMessage(host.ctx, host.env, speaker, m));
@@ -425,8 +435,8 @@ async function changeVoice(
 ): Promise<void> {
 	if (change === voice) return;
 	const { ctx } = host;
-	await ctx.storage.put(VOICE_KEY, change);
 	const next = await settledTalks(host, rosterOf(room), change);
+	await ctx.storage.put(VOICE_KEY, next);
 	await tellViews(ctx, next, room);
 	const moves = movesBetween(voice, next, Date.now(), by);
 	if (moves.length) {

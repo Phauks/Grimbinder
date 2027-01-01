@@ -19,6 +19,7 @@ import {
 	silenced,
 	isStoryteller,
 	STORYTELLER,
+	TOWN,
 	type VoiceMember,
 	type VoiceState
 } from './room-voice.ts';
@@ -135,8 +136,10 @@ export function maySendOn(
 	if (talkOf(voice, who)) return true;
 	if (mode === 'call') return false;
 	if (member.seated) return true;
-	// Watching a private talk, they only hear it, whatever the game allows in Town.
-	return spectatorsMay(communicationOf(voice), channel) && !talkSeenBy(voice, who);
+	// Watching a private talk, or taken along into a room, they only hear it, whatever the game
+	// allows in Town.
+	if (talkSeenBy(voice, who) || atOf(voice, members, who) !== TOWN) return false;
+	return spectatorsMay(communicationOf(voice), channel);
 }
 
 /**

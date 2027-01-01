@@ -23,16 +23,17 @@ import { ownChat } from './storyteller-chat.ts';
 
 /**
  * What a player may keep from their followers: their private messages, the notes and guesses on
- * their device (follow-notes.ts), and being taken along into their private talks.
+ * their device (follow-notes.ts), and being taken along into their private talks and into Rooms.
  */
-export const FOLLOW_SHARES = ['messages', 'notes', 'talks'] as const;
+export const FOLLOW_SHARES = ['messages', 'notes', 'talks', 'rooms'] as const;
 export type FollowShare = (typeof FOLLOW_SHARES)[number];
 
 /** As they are until the player chooses: only the messages are in what they say yes to. */
 const AT_FIRST: Readonly<Record<FollowShare, boolean>> = {
 	messages: true,
 	notes: false,
-	talks: false
+	talks: false,
+	rooms: false
 };
 
 /** Following in the game on the table; people are named by member id. */
@@ -277,10 +278,14 @@ export function followersOf(room: RoomState, memberId: string, what?: FollowShar
 		.map((f) => f.follower);
 }
 
-/** The player whose private talks this member is taken along into, if any. */
-export function goesAlongWith(room: RoomState, memberId: string): string | undefined {
+/** The player whose private talks, or the Rooms they go to, this member is taken along into. */
+export function goesAlongWith(
+	room: RoomState,
+	memberId: string,
+	into: 'talks' | 'rooms'
+): string | undefined {
 	const player = followedBy(room, memberId)?.memberId;
-	return player !== undefined && shares(room, player, 'talks') ? player : undefined;
+	return player !== undefined && shares(room, player, into) ? player : undefined;
 }
 
 /** Who followed whom in this game and who does now, as everyone is told. */

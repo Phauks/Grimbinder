@@ -36,14 +36,16 @@ export function rosterOf(room: RoomState): VoiceMember[] {
 	const order = new Map(seats.map((seat, i) => [seat.seatId, i]));
 	return room.members.map((m) => {
 		const seat = m.seatId === undefined ? undefined : order.get(m.seatId);
-		const along = goesAlongWith(room, m.memberId);
+		const along = goesAlongWith(room, m.memberId, 'talks');
+		const alongRooms = goesAlongWith(room, m.memberId, 'rooms');
 		const dead = seat !== undefined && seats[seat].dead;
 		return {
 			memberId: m.memberId,
 			seated: m.seatId !== undefined,
 			...(seat !== undefined && { seat, seatId: m.seatId }),
 			...(dead && { dead: true as const }),
-			...(along !== undefined && { along })
+			...(along !== undefined && { along }),
+			...(alongRooms !== undefined && { alongRooms })
 		};
 	});
 }

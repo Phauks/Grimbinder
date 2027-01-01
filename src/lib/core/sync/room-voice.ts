@@ -9,7 +9,8 @@
  * talk privately; those in a room hear and see only each other. By night nobody hears anyone
  * except the Storyteller and the players the Storyteller has called; the Storyteller sees the
  * whole table, as at a real table. The Storyteller can call players by day too, for a private
- * word. Spectators (members with no seat) hear and see Town, or a private talk they watch.
+ * word. Spectators (members with no seat) hear and see Town, a private talk they watch, or the
+ * room the player they follow went to, if that player takes them along.
  */
 
 import { COMMUNICATION, type SeenOutside } from '#lib/core/data/ruleset/parts/communication.ts';
@@ -104,6 +105,11 @@ export interface VoiceState {
 	talks?: VoiceTalk[];
 	/** Who isn't taken along to whom, by follower: one of the two blocked the other. */
 	apart?: Record<string, string[]>;
+	/**
+	 * Who may go along into the room the player they follow is in: by follower, the people in it, none
+	 * of whom blocked them or is blocked by them. Someone who isn't listed yet keeps them out of it.
+	 */
+	cleared?: Record<string, string[]>;
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
 	communication?: Communication;
 	/**
@@ -153,6 +159,8 @@ export interface VoiceMember extends ChannelStanding {
 	place?: number;
 	/** Follows this player, who takes them along into private talks (room-follow.ts). */
 	along?: string;
+	/** The same, into the rooms the player goes to. */
+	alongRooms?: string;
 }
 
 /** Whether a game lets people talk aloud or see each other at any time: if not, it has no call. */
@@ -229,9 +237,34 @@ function isFull(voice: VoiceState, members: readonly VoiceMember[], room: VoiceR
 	return room.cap !== undefined && here.length >= room.cap;
 }
 
-/** The place `who` hears: spectators stay in Town, and the Storyteller goes where they like. */
+/**
+ * The room that `who`, a follower, would be taken along into now, and the players in it: where the
+ * player is who takes them along, by day, while that player talks with the room. None in Town.
+ */
+export function roomAlong(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	who: string
+): { id: string; people: string[] } | undefined {
+	const player = memberOf(members, who)?.alongRooms;
+	if (player === undefined || voice.phase !== 'day' || seatedOf(members, who)) return undefined;
+	if (talkSeenBy(voice, who) || talkOf(voice, player) || inCall(voice, player)) return undefined;
+	const id = roomOf(voice, player);
+	const people = members
+		.filter((member) => member.seated && roomOf(voice, member.memberId) === id)
+		.map((member) => member.memberId);
+	return id !== TOWN && people.includes(player) ? { id, people } : undefined;
+}
+
+/**
+ * The place `who` hears: spectators stay in Town, unless the player they follow took them along,
+ * and the Storyteller goes where they like.
+ */
 export function atOf(voice: VoiceState, members: readonly VoiceMember[], who: string): string {
-	return isStoryteller(who) || seatedOf(members, who) ? roomOf(voice, who) : TOWN;
+	if (isStoryteller(who) || seatedOf(members, who)) return roomOf(voice, who);
+	const along = roomAlong(voice, members, who);
+	const cleared = voice.cleared?.[who];
+	return along?.people.every((id) => cleared?.includes(id)) ? along.id : TOWN;
 }
 
 function inCall(voice: VoiceState, who: string): boolean {
@@ -375,11 +408,13 @@ export function reaches(
 	if (mode === 'call') return !heard && st(listener) && st(speaker);
 	if (fromOutside && channel === 'video' && seenOutside(voice, speaker)) return true;
 	if (heard) return false;
-	// Open. A spectator is in Town, heard there only when the game allows.
-	const spectating = !st(speaker) && !seatedOf(members, speaker);
-	if (spectating && !spectatorsMay(communicationOf(voice), channel)) return false;
+	// Open. A spectator is heard in Town only, when the game allows; one taken along into a room is
+	// heard by nobody.
 	const listenerAt = atOf(voice, members, listener);
 	const speakerAt = atOf(voice, members, speaker);
+	const spectating = !st(speaker) && !seatedOf(members, speaker);
+	if (spectating && (speakerAt !== TOWN || !spectatorsMay(communicationOf(voice), channel)))
+		return false;
 	if (listenerAt === speakerAt) return true;
 	// The Storyteller may listen in to the rooms, unheard there (a room setting).
 	return st(listener) && voice.storytellerListens === true;
@@ -617,8 +652,13 @@ export interface VoiceView {
 	call?: string[];
 	/** This member is talking with the Storyteller. */
 	called?: true;
-	/** Who is in the other places is kept from this member, who knows only which are `full`. */
-	unseen?: { full: string[] };
+	/** The spectators taken along into each room, who hear it, by room id. */
+	along?: Record<string, string[]>;
+	/**
+	 * Who is in the other places is kept from this member, who knows only which are `full`, and that
+	 * there may be `followers` in them.
+	 */
+	unseen?: { full: string[]; followers?: true };
 	/** Players can't move themselves now; the Storyteller moves them. */
 	movementLocked?: true;
 	/** How people may talk in this game. */
@@ -644,17 +684,29 @@ export function voiceView(
 		const at = roomOf(voice, who);
 		if (at !== TOWN) (people[at] ??= []).push(who);
 	}
+	const along: Record<string, string[]> = {};
+	for (const { memberId } of members.filter((member) => member.alongRooms !== undefined)) {
+		const at = atOf(voice, members, memberId);
+		if (at !== TOWN) (along[at] ??= []).push(memberId);
+	}
 	const unseen =
 		placesSeen(communicationOf(voice)) === 'hidden' && seated.includes(viewer)
-			? { full: voice.rooms.filter((room) => isFull(voice, members, room)).map(({ id }) => id) }
+			? {
+					full: voice.rooms.filter((room) => isFull(voice, members, room)).map(({ id }) => id),
+					...(members.some((m) => m.alongRooms !== undefined) && { followers: true as const })
+				}
 			: undefined;
-	const own = roomOf(voice, viewer);
+	const own = atOf(voice, members, viewer);
+	const told = <T>(all: Record<string, T>): Record<string, T> =>
+		!unseen ? all : all[own] ? { [own]: all[own] } : {};
+	const heard = told(along);
 	const view: VoiceView = {
 		phase: voice.phase,
 		rooms: voice.rooms,
-		people: unseen ? (people[own] ? { [own]: people[own] } : {}) : people,
+		people: told(people),
+		...(Object.keys(heard).length && { along: heard }),
 		...(unseen && { unseen }),
-		here: talkSeenBy(voice, viewer)?.id ?? roomOf(voice, viewer),
+		here: talkSeenBy(voice, viewer)?.id ?? own,
 		communication: communicationOf(voice)
 	};
 	if (voice.call && (isStoryteller(viewer) || voice.phase === 'day')) view.call = voice.call;

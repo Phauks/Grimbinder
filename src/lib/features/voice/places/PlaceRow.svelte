@@ -8,16 +8,16 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { talkName } from '../talks/talk-names.ts';
+	import { talkName, talkNames } from '../talks/talk-names.ts';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import CallPerson from './CallPerson.svelte';
 	import { placeLayers } from './place-looks.svelte.ts';
-	import { closedTo, peopleAt, placeOf } from './where.ts';
+	import { alongAt, closedTo, peopleAt, placeOf } from './where.ts';
 
 	/**
 	 * One place in the list, or Town (Trevor's pick, 2026-12-31: "A: List"): its name, how full it
-	 * is, who is in it and Go. The Storyteller's has Join, Lock and Edit instead, and pressing a
-	 * person moves them, into a full or locked place too.
+	 * is, who is in it, who follows one of them there, and Go. The Storyteller's has Join, Lock and
+	 * Edit instead, and pressing a person moves them, into a full or locked place too.
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -34,6 +34,7 @@
 	const layers = $derived(placeLayers(call.code, room?.look));
 	const name = $derived(room?.name ?? t('voice.call.town'));
 	const people = $derived(peopleAt(call, id));
+	const along = $derived(alongAt(view, id));
 	const players = $derived(people.filter((who) => !isStoryteller(who)).length);
 	const day = $derived(view?.phase === 'day');
 	const here = $derived((placeOf(view, call.you)?.id ?? TOWN) === id);
@@ -113,7 +114,8 @@
 			>{/if}
 	</span>
 	<div class="people">
-		{#if unseen}<span class="unseen">{t('voice.talk.hidden')}</span
+		{#if unseen}<span class="unseen"
+				>{t(view?.unseen?.followers && room ? 'voice.place.hidden' : 'voice.talk.hidden')}</span
 			>{:else}{#each people as who (who)}
 				{#if runs && !isStoryteller(who) && view?.rooms.length}
 					<span class="movable"
@@ -124,7 +126,14 @@
 						></span
 					>
 				{:else}<CallPerson {call} {who} />{/if}
-			{:else}<NoneState inline />{/each}{/if}
+			{:else}<NoneState inline />{/each}{#if along.length}<span
+					class="along"
+					data-testid="place-along"
+					><Icon name="watchers" />{t('voice.talk.comes', {
+						count: along.length,
+						names: talkNames(call, along)
+					})}</span
+				>{/if}{/if}
 	</div>
 </li>
 
@@ -180,6 +189,11 @@
 	}
 	.unseen {
 		color: var(--on-surface-muted);
+	}
+	.along {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3em;
 	}
 	.people {
 		grid-column: 2 / -1;
