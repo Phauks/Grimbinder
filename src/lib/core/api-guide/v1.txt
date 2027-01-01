@@ -335,6 +335,19 @@ POST /api/v1/friends/requests/answer needs friends.requests:write
 POST /api/v1/friends/requests/answer · What to send · username: username, required
 POST /api/v1/friends/requests/answer · What to send · answer: text, required
 POST /api/v1/friends/requests/answer · The answer · ok: true, required
+GET /api/v1/profiles/<username> needs friends.profiles:read
+GET /api/v1/profiles/<username> · The answer · username: username, required
+GET /api/v1/profiles/<username> · The answer · icon: text or null, required
+GET /api/v1/profiles/<username> · The answer · scripts: list of scripts, required
+GET /api/v1/profiles/<username> · The answer · games: number
+GET /api/v1/profiles/<username> · The answer · rating: rating
+GET /api/v1/profiles/<username> · Each script · name: text, required
+GET /api/v1/profiles/<username> · Each script · hash: text, required
+GET /api/v1/profiles/<username> · Each script · at: time, required
+GET /api/v1/profiles/<username> · A rating · rating: number, required
+GET /api/v1/profiles/<username> · A rating · players: number, required
+GET /api/v1/profiles/<username> · A rating · games: number, required
+GET /api/v1/profiles/<username> · A rating · accolades: list of objects, required
 GET /api/v1/account/history needs history.games:read
 GET /api/v1/account/history · The answer · games: list of games, required
 GET /api/v1/account/history · Each game · game: game ID, required

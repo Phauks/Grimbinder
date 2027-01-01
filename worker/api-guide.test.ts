@@ -390,6 +390,7 @@ describe('a key reading its own Workshop items', () => {
 const AMONG_FRIENDS = [
 	'friends',
 	'remove-friend',
+	'profile',
 	'friend-requests',
 	'ask-friend',
 	'answer-request'
@@ -400,7 +401,7 @@ const RIVER = 'RiverM';
 async function meet(owner: Device, ownName: string, id: string): Promise<string> {
 	const username = `River-${id}`.slice(0, 20);
 	const river = await signedIn(`river-${id}@example.com`, username);
-	if (id === 'ask-friend') return username;
+	if (id === 'ask-friend' || id === 'profile') return username;
 	await river.post('/api/friends/requests', { username: ownName.slice(0, 20) });
 	if (id === 'friends' || id === 'remove-friend') {
 		await owner.post('/api/friends/accept', { id: river.id });

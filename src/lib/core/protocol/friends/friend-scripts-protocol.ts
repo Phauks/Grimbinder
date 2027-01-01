@@ -69,6 +69,27 @@ export interface ProfileResponse {
 	rating?: StorytellerRating;
 }
 
+/**
+ * What a key gets of a profile (Trevor, 2027-01-01): named field by field, so a new one on the page
+ * never reaches scripts by itself. The look stays on the page even when that is open to everyone:
+ * people said yes to a page, and its flags can say something about health, sexuality or origin.
+ */
+export interface KeyedProfile {
+	username: string;
+	icon: string | null;
+	scripts: PublishedScript[];
+	games?: number;
+	rating?: StorytellerRating;
+}
+
+export const keyedProfile = (shown: ProfileResponse): KeyedProfile => ({
+	username: shown.username,
+	icon: shown.icon,
+	scripts: shown.scripts,
+	...(shown.games === undefined ? {} : { games: shown.games }),
+	...(shown.rating ? { rating: shown.rating } : {})
+});
+
 export const FRIEND_SCRIPTS_API = '/api/friends/scripts';
 export const SEND_SCRIPT_API = `${FRIEND_SCRIPTS_API}/send`;
 /** `POST { id }`: removes a received script. */
