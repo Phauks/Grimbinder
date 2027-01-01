@@ -9,42 +9,20 @@ function onHost(code: string): CallRoute {
 	return route;
 }
 
-describe('hiding your internet address from someone’s computer', () => {
-	it('is off until this person turns it on, and stays so in that room', () => {
+describe('a yes to a call on someone’s computer', () => {
+	it('is asked for first, and lasts in that room', () => {
 		const route = onHost('ROOM');
 		expect(route.asks).toBe(true);
-		expect(route.hides).toBe(false);
-		route.agree(false);
+		route.agree();
 		expect(route.asks).toBe(false);
-		expect(route.connection.iceTransportPolicy).toBeUndefined();
-		expect(route.joins).not.toHaveProperty('hidden');
-		route.agree(true);
-		const again = onHost('ROOM');
-		expect(again.asks).toBe(false);
-		expect(again.connection.iceTransportPolicy).toBe('relay');
-		expect(again.joins).toMatchObject({ hidden: true });
-	});
-
-	it('changes at any time, and says when this device has to connect again for it', () => {
-		const route = onHost('ROOM7');
-		route.agree(false);
-		expect(route.hide(true)).toBe(true);
-		expect(route.connection.iceTransportPolicy).toBe('relay');
-		expect(route.hide(true)).toBe(false);
-		expect(route.asks).toBe(false);
-		expect(route.hide(false)).toBe(true);
-		expect(route.connection.iceTransportPolicy).toBeUndefined();
-		// On our servers it is kept for the next computer.
-		route.take({ type: 'voice-ice', iceServers: [] });
-		expect(route.hide(true)).toBe(false);
-		expect(route.hides).toBe(true);
+		expect(onHost('ROOM').asks).toBe(false);
+		expect(onHost('ROOM2').asks).toBe(true);
 	});
 
 	it('is nothing to our own servers', () => {
-		const route = onHost('ROOM2');
-		route.agree(true);
+		const route = onHost('ROOM3');
 		route.take({ type: 'voice-ice', iceServers: [] });
-		expect(route.connection.iceTransportPolicy).toBeUndefined();
+		expect(route.asks).toBe(false);
 		expect(route.joins).toEqual({});
 	});
 });
@@ -60,21 +38,18 @@ describe('whose computer it is', () => {
 		});
 
 	it('asks nothing of the person it belongs to', () => {
-		const route = new CallRoute('ROOM3');
+		const route = new CallRoute('ROOM5');
 		moves(route, 'own', true);
 		expect(route.asks).toBe(false);
-		route.hide(true);
-		expect(route.connection.iceTransportPolicy).toBeUndefined();
 	});
 
-	it('asks once for each person’s, with the same choice about the address', () => {
+	it('asks once for each person’s', () => {
 		const route = new CallRoute('ROOM6');
 		moves(route, 'first');
-		route.agree(true);
+		route.agree();
 		moves(route, 'second');
 		expect(route.asks).toBe(true);
-		expect(route.hides).toBe(true);
-		route.agree(false);
+		route.agree();
 		expect(route.asks).toBe(false);
 		moves(route, 'first');
 		expect(route.asks).toBe(false);
@@ -85,11 +60,11 @@ describe('whose computer it is', () => {
 		const by = (who: string) =>
 			route.take({ type: 'voice-ice', iceServers, locked: true, computer: { id: 'pc', by: who } });
 		by('storyteller');
-		route.agree(false);
+		route.agree();
 		expect(route.asks).toBe(false);
 		by('ann');
 		expect(route.asks).toBe(true);
-		route.agree(false);
+		route.agree();
 		by('storyteller');
 		expect(route.asks).toBe(false);
 	});
