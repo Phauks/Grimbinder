@@ -82,8 +82,10 @@ export interface CallSettings {
 	captionMe: boolean;
 	/** Its owner signs, so their picture never slows while their microphone is quiet. */
 	signs: boolean;
-	/** What's behind its owner is blurred before their camera is sent (blur/blurred-camera.ts). */
+	/** What's behind its owner is blurred before their camera is sent (blur/blur-step.ts). */
 	blur: boolean;
+	/** Their camera zooms in on their face and follows it (centre/centre-step.ts). */
+	centre: boolean;
 	/** The browser's own unless picked otherwise: Strong takes more of the battery. */
 	noise: NoiseRemoval;
 	/**
@@ -112,6 +114,7 @@ const DEFAULTS: CallSettings = {
 	captionMe: false,
 	signs: false,
 	blur: false,
+	centre: false,
 	noise: 'standard',
 	sensitivity: { level: 0, auto: false },
 	talk: 'open',
@@ -148,6 +151,7 @@ function parse(raw: unknown): CallSettings {
 		captionMe: stored.captionMe === true,
 		signs: stored.signs === true,
 		blur: stored.blur === true,
+		centre: stored.centre === true,
 		noise: NOISE_REMOVALS.find((noise) => noise === stored.noise) ?? DEFAULTS.noise,
 		sensitivity: parseSensitivity(stored.sensitivity),
 		talk: stored.talk === 'push' ? 'push' : 'open',

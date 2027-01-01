@@ -13,7 +13,7 @@
 	import PlayerFeedbackSection from './PlayerFeedbackSection.svelte';
 	import PlayersPanel from './PlayersPanel.svelte';
 	import RoomPanel from './RoomPanel.svelte';
-	import { endedGames } from '#lib/features/board/device-notes.ts';
+	import { endedGames } from '#lib/features/board/game-progress.ts';
 
 	interface Props {
 		gameId: GameId;

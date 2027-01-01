@@ -10,7 +10,7 @@
 	interface Option {
 		value: T;
 		label: string;
-		/** Over the label, in `tiles`. */
+		/** Drawn before its label, or over it in `tiles`. */
 		icon?: IconSlot;
 		/** Shown but not choosable, unlike the others. */
 		disabled?: boolean;
@@ -118,10 +118,9 @@
 			>
 				<RadioGroup.ItemControl />
 				<RadioGroup.ItemText>
-					{#if item}{@render item(option)}{:else}
-						{#if layout === 'tiles' && option.icon}<Icon name={option.icon} />{/if}
-						{option.label}
-					{/if}
+					{#if item}{@render item(option)}{:else if option.icon}<span class="with-icon"
+							><Icon name={option.icon} />{option.label}</span
+						>{:else}{option.label}{/if}
 				</RadioGroup.ItemText>
 				{#if layout === 'list'}<span class="tick" class:shown={option.value === value}
 						><Icon name="check" /></span
@@ -213,6 +212,11 @@
 		font-family: var(--font-control);
 		width: 100%;
 	}
+	.with-icon {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
 	/* One pill: the options share their edges, only the outer ends are rounded. */
 	:global([data-scope='radio-group'][data-layout='joined']) .options {
 		display: flex;
@@ -239,6 +243,9 @@
 		border-start-end-radius: var(--radius-full);
 		border-end-end-radius: var(--radius-full);
 	}
+	:global([data-scope='radio-group'][data-layout='joined']) .with-icon {
+		justify-content: center;
+	}
 	/* The chosen option's whole edge shows over its neighbours'. */
 	:global(
 		[data-scope='radio-group'][data-layout='joined'] [data-part='item'][data-state='checked']
@@ -252,12 +259,13 @@
 		padding-inline: var(--space-1);
 	}
 	:global([data-scope='radio-group'][data-layout='tiles'] [data-part='item-text']) {
-		display: grid;
-		justify-items: center;
-		gap: var(--space-1);
 		font-size: 0.85rem;
 		text-align: center;
 		overflow-wrap: anywhere;
+	}
+	:global([data-scope='radio-group'][data-layout='tiles']) .with-icon {
+		flex-direction: column;
+		gap: var(--space-1);
 	}
 	:global([data-scope='radio-group'][data-layout='tiles'] [data-part='item-text'] svg) {
 		font-size: 1.5rem;

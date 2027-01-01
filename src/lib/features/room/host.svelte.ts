@@ -88,6 +88,8 @@ export class RoomHost {
 	countOff = $state.raw<CountOffView>(); // The count off, while one is open (plan J40).
 	nominationVote = $state.raw<NominationVoteHostView>(); // The open vote on a nomination.
 	#news: SlowNewsLink | undefined; // A slow game's notifications on this device (plan M198).
+	/** Voice, video or chat is on, so the game is played online; undefined until the call says. */
+	online = $state<boolean>();
 	slowVotes = $state.raw<SlowVotes>(); // A slow game's votes, open all day (plan M198).
 	party = $state.raw<PartyHostView>(); // A party game's lobby or table (core/party).
 	lobby = $state.raw<LobbyView>(); // The room before a game (room-lobby.ts).
@@ -433,6 +435,7 @@ export class RoomHost {
 		this.present = undefined;
 		this.away = this.sameName = this.removed = [];
 		this.seatingOpen = false;
+		this.online = undefined;
 		this.countOff = this.travellerPick = this.party = this.lobby = undefined;
 		this.vote = this.scriptVote = this.nominationVote = this.transfer = undefined;
 		this.phase.stage = this.slowVotes = undefined;

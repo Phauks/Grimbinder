@@ -48,10 +48,10 @@
 			of a group's poll with its question and answers, so an admin can check it and delete it.
 		</li>
 		<li>
-			When you report a message, a forum post, a poll, a profile, a player, a group, a public game
-			or a Workshop item, which one it is, what you say is wrong, and the account behind it, found
-			by our server, so an admin can open it. You don't see that account, and the report stops
-			naming it when the account is deleted.
+			When you report a message, a forum post, a poll, a profile, a player, a group, a public game,
+			a Workshop item or an event, which one it is, what you say is wrong, and the account behind
+			it, found by our server, so an admin can open it. You don't see that account, and the report
+			stops naming it when the account is deleted.
 		</li>
 		<li>
 			When you report someone's profile, the names of the flags and a copy of the links to other
@@ -107,16 +107,16 @@
 		<li>
 			While an account is suspended it can't send messages to other accounts, ask for or answer
 			rulings, join calls, list or join public games, write in a public game's chat, post in the
-			forum or the Workshop, or put pictures online for Tabletop Simulator. You can still download
-			your data and delete the account.
+			forum or the Workshop, suggest events, or put pictures online for Tabletop Simulator. You can
+			still download your data and delete the account.
 		</li>
 		<li>
 			We keep a log of what admins and moderators did, and of what the app hid by itself: the id of
-			the account, the room's code, or the number of the report, Workshop item or forum post, the
-			action, the rule, the reason, the date and who did it. It holds no email address and no
-			messages. Only admins see it, and each line is deleted after a year, also when the account is
-			deleted sooner, so that we can answer a complaint and see when something keeps happening.
-			Download my data has the lines about you.
+			the account, the room's code, the number of the report, Workshop item or forum post, or the
+			name of the event, the action, the rule, the reason, the date and who did it. It holds no
+			email address and no messages. Only admins see it, and each line is deleted after a year, also
+			when the account is deleted sooner, so that we can answer a complaint and see when something
+			keeps happening. Download my data has the lines about you.
 		</li>
 		<li>
 			We keep a list of who is an admin or a moderator: the account, the role, who gave it and when,

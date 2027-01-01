@@ -18,6 +18,8 @@
  * has to run at that minute.
  */
 
+import { isSlug, slugOf } from '#lib/core/text/slug.ts';
+
 export const NEWS_API = '/api/news';
 export const ADMIN_NEWS_API = '/api/admin/news';
 export const ADMIN_NEWS_REMOVE_API = `${ADMIN_NEWS_API}/remove`;
@@ -108,26 +110,10 @@ export const newsFilePath = (file: string) => `${NEWS_API}/file/${file}`;
 export const isNewsFileType = (value: unknown): value is NewsFileType =>
 	typeof value === 'string' && Object.hasOwn(NEWS_FILE_TYPES, value);
 
-/** Where a post's page is; also its id's shape. */
-const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const MAX_ID = 60;
-export const isNewsId = (value: unknown): value is string =>
-	typeof value === 'string' && value.length <= MAX_ID + 8 && ID.test(value);
-
-/** An id made from the title, so its link says what it is; numbered where one has it already. */
-export function newsId(title: string, taken: readonly string[]): string {
-	const words = title
-		.normalize('NFKD')
-		.replace(/[\u0300-\u036f'’]/g, '')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.slice(0, MAX_ID)
-		.replace(/^-+|-+$/g, '');
-	const base = words || 'post';
-	let id = base;
-	for (let n = 2; taken.includes(id); n++) id = `${base}-${n}`;
-	return id;
-}
+/** Where a post's page is, made from its title. */
+export const isNewsId = isSlug;
+export const newsId = (title: string, taken: readonly string[]): string =>
+	slugOf(title, taken, 'post');
 
 const words = (value: unknown, most: number): string | undefined => {
 	const text = typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim() : '';

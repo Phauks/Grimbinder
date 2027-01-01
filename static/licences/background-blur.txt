@@ -1,7 +1,10 @@
-Background blur in calls uses these, each under the Apache License 2.0
+Background blur and Keep my face in the middle in calls use these, each under the Apache License 2.0
 (https://www.apache.org/licenses/LICENSE-2.0).
 
 MediaPipe Tasks Vision 0.10.21 (github.com/google-ai-edge/mediapipe), Copyright Google LLC
 
 MediaPipe Selfie Segmentation models, general and landscape
 (storage.googleapis.com/mediapipe-models/image_segmenter/), Copyright Google LLC
+
+MediaPipe BlazeFace model, short range
+(storage.googleapis.com/mediapipe-models/face_detector/), Copyright Google LLC

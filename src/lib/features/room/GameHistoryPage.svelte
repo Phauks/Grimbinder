@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
-	import { parseEndReason } from '#lib/core/rules/game-end/end-reason.ts';
+	import { parseEndReason } from '#lib/core/rules/game-end/saved-end-reason.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import {
 		historyStats,

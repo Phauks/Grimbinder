@@ -87,8 +87,9 @@ export class SentCamera {
 	/** The lines of its large picture now; undefined while it sends none. */
 	get lines(): Lines | undefined {
 		if (!this.#large) return undefined;
-		// Blurring a picture that size is more work than sending it.
-		const most = this.#easy && !callSettings.current.blur ? this.#limit : 720;
+		// Blurring a picture that size is more work than sending it, and part of one is seldom as sharp.
+		const { blur, centre } = callSettings.current;
+		const most = this.#easy && !blur && !centre ? this.#limit : 720;
 		return Math.min(this.#large, this.#limit, most) as Lines;
 	}
 

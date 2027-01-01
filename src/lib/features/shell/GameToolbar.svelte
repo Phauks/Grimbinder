@@ -27,6 +27,7 @@
 	class="toolbar game-toolbar"
 	class:seating
 	class:held
+	data-frame="top"
 	role="toolbar"
 	aria-label={label}
 	data-screenshot="skip"
@@ -49,14 +50,10 @@
 		gap: var(--menu-gap);
 		padding: var(--menu-inset) var(--menu-inset) 0;
 	}
-	/* Filled as a pinned heading is (Collapsible): with the backdrop itself, held still, so the
-	   bar shows no edge and nothing shows through it; in a dialog, with the dialog's colour. */
 	.held {
 		position: sticky;
 		top: 0;
 		z-index: var(--z-raised);
-		background: var(--pin-background);
-		background-attachment: fixed;
 	}
 	/* Over a background, the toolbar's buttons get the reminder bank's backing, so they read
 	   on any image (Trevor, 2026-10-18). Only the toolbar's own: the grim cover is a <dialog>

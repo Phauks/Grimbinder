@@ -8,8 +8,6 @@
  * - each saved game's `schemaVersion` covers the game data, and is checked by core on
  *   load (`readSavedGame`), which refuses any other format rather than converting it.
  */
-// The Library's games, which what is read here may name.
-import '#lib/features/modes/custom-games.svelte.ts';
 import { inPlace } from '#lib/ui/storage-slot.ts';
 import {
 	listSavedGames,
@@ -23,6 +21,12 @@ import { DB_NAME } from './db-name.ts';
 
 const DB_VERSION = 1;
 const GAMES = 'games';
+
+/**
+ * The Library's games, which a saved game may name. Loaded with the first saved game read, as every
+ * screen looks for them and most devices opening Home for the first time have none.
+ */
+const libraryGames = () => import('#lib/features/modes/custom-games.svelte.ts');
 
 function done<T>(request: IDBRequest<T>): Promise<T> {
 	return new Promise((resolve, reject) => {
@@ -85,12 +89,16 @@ export class IdbGameStore implements GameStore {
 	async load(gameId: string): Promise<SavedGame | undefined> {
 		const tx = (await this.#open()).transaction(GAMES, 'readonly');
 		const raw: unknown = await done(tx.objectStore(GAMES).get(gameId));
-		return raw === undefined ? undefined : readSavedGame(raw);
+		if (raw === undefined) return undefined;
+		await libraryGames();
+		return readSavedGame(raw);
 	}
 
 	async list(): Promise<{ games: SavedGameSummary[]; unreadable: UnreadableGame[] }> {
 		const tx = (await this.#open()).transaction(GAMES, 'readonly');
-		return listSavedGames(await done(tx.objectStore(GAMES).getAll()));
+		const all = await done(tx.objectStore(GAMES).getAll());
+		if (all.length) await libraryGames();
+		return listSavedGames(all);
 	}
 
 	async ids(): Promise<string[]> {

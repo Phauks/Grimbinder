@@ -1,13 +1,14 @@
 /**
  * Which survey this device shows, worked out here from what it knows, so no server learns what a
- * person did. The rules every survey keeps to: never during a game (the caller's part), one every
- * two weeks at most, and never the same one again once it was shown.
+ * person did. The rules every survey keeps to: never during a game (the caller's part), never the
+ * same one twice in two weeks, and never again once it was answered. Different ones may all show in
+ * that time (Trevor, 2027-01-01), only not straight after each other.
  */
-import { DAY_MS, lastShown, type SurveyRecord } from './record.ts';
+import { DAY_MS, lastShown, SURVEY_AGAIN_MS, type SurveyRecord } from './record.ts';
 import type { LiveSurvey } from './survey.ts';
 
-/** Nobody is asked more often than this. */
-export const SURVEY_GAP_MS = 14 * DAY_MS;
+/** From one survey to a different one, so closing a card doesn't bring up the next. */
+export const SURVEY_REST_MS = 60 * 60 * 1000;
 /** What someone did longer ago than this is no longer fresh to ask about. */
 export const FRESH_MOMENT_MS = 7 * DAY_MS;
 
@@ -63,22 +64,29 @@ function isTheMoment(
 	return when.then === 'next' || moment.at < new Date(now).setHours(0, 0, 0, 0);
 }
 
-/** The survey to show now, or undefined. */
+/** Not shown lately, and never answered: one star is a whole answer. */
+function mayShow({ id }: LiveSurvey, { mine }: SurveyRecord, now: number): boolean {
+	const before = mine[id];
+	return !before || (!before.token && !before.done && now - before.shown >= SURVEY_AGAIN_MS);
+}
+
+/** The survey to show now, or undefined: a new one before one they closed. */
 export function dueSurvey(
 	surveys: readonly LiveSurvey[],
 	record: SurveyRecord,
 	facts: SurveyFacts,
 	now: number
 ): LiveSurvey | undefined {
-	const rested = now - lastShown(record) >= SURVEY_GAP_MS;
-	return surveys.find((survey) => {
-		if (record.mine[survey.id] || now < survey.from) return false;
+	const rested = now - lastShown(record) >= SURVEY_REST_MS;
+	const due = surveys.filter((survey) => {
+		if (!mayShow(survey, record, now) || now < survey.from) return false;
 		if (survey.until !== null && now >= survey.until) return false;
 		// Admins trying one out don't wait their turn.
 		const trying = survey.who === 'admins';
 		if (!trying && (!rested || lot(record.seed, survey.id) >= survey.share)) return false;
 		return isFor(survey, record, facts) && isTheMoment(survey, record, facts, now);
 	});
+	return due.find(({ id }) => !record.mine[id]) ?? due[0];
 }
 
 /** The newest shown one with questions left, or a gift to collect, for the Feedback window. */

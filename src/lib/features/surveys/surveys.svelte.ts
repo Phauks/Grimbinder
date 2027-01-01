@@ -82,7 +82,7 @@ class Surveys {
 		try {
 			const live = await fetchSurveys(account.admin);
 			if (!surveySwitch.on) return;
-			this.#record = changeRecord((record) => withoutOld(record, live));
+			this.#record = changeRecord((record) => withoutOld(record, live, Date.now()));
 			this.#live = live;
 		} catch {
 			// Offline, say: asked again the next time.
@@ -100,10 +100,9 @@ class Surveys {
 	open(survey: LiveSurvey): void {
 		const before = this.mine(survey.id);
 		this.gift = { state: 'none' };
-		if (!before) {
-			this.#keep(survey.id, { shown: Date.now(), answers: {}, done: false, gift: false });
-			countSeen(survey.id);
-		}
+		this.#keep(survey.id, { shown: Date.now() });
+		// People, not times.
+		if (!before) countSeen(survey.id);
 		this.showing = survey;
 		if (before?.gift) void this.claim();
 	}

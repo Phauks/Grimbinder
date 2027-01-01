@@ -232,14 +232,14 @@ export function transferDetails(room: RoomState, standIn = false): TransferDetai
  * the old key stops working. What belonged to the old Storyteller goes: Grim view (theirs to
  * give), following a player (theirs to allow) and players' messages (written to them); in a slow game, which keeps them, each player
  * still has their own chat, and the Storyteller too when it is the `same` person's other device.
- * The Room (room-lobby.ts) knows its new Storyteller when it
- * was handed to one of its people, and otherwise that it isn't the old one, unless it is the
- * `same` person's.
+ * The Room (room-lobby.ts) knows its new Storyteller when it was handed to one of its people, or
+ * they chose one (`chosen`), and otherwise that it isn't the old one, unless it is the `same`
+ * person's.
  */
 export function completeTransfer(
 	room: RoomState,
 	keyHash: string,
-	{ same }: { same?: boolean } = {}
+	{ same, chosen }: { same?: boolean; chosen?: string } = {}
 ): RoomState {
 	const {
 		transfer,
@@ -249,11 +249,12 @@ export function completeTransfer(
 		...rest
 	} = same ? room : withoutFollowing(room);
 	void _viewers;
-	const next: RoomState = { ...rest, hostKeyHash: keyHash };
+	const next: RoomState = { ...rest, hostKeyHash: keyHash, formerHost: room.hostKeyHash };
 	if (messages && keepsPrivateChat(room))
 		next.messages = same ? messages : messages.map((m) => ({ ...m, past: true }));
 	if (!lobby) return next;
-	const taker = transfer?.offeredMember;
+	const taker =
+		room.members.find((m) => m.memberId === chosen)?.memberId ?? transfer?.offeredMember;
 	if (same && !taker) return { ...next, lobby };
 	const { storyteller: _old, runner: _ran, ...kept } = lobby;
 	void [_old, _ran];

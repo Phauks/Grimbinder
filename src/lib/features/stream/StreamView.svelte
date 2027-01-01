@@ -67,6 +67,11 @@
 	{#if view.layout === 'rows'}<StreamRows {view} {seats} {storyteller} {speaking} />
 	{:else}<StreamRing {view} {seats} {storyteller} {speaking} />{/if}
 	{#if phase}<div class="corner day"><PlayersDayStatus {phase} {timer} /></div>{/if}
+	{#if view.chat}<div class="corner chat" data-testid="stream-chat">
+			<strong>{view.chat.title}</strong>
+			<span>{t('twitch.page.how')}</span>
+			<span class="sub">{t('twitch.page.voters', { count: view.chat.voters })}</span>
+		</div>{/if}
 	<div class="corner app"><AppName /></div>
 	<div class="corner game">
 		{#if title}<span class="title" data-testid="stream-title">{title}</span>{/if}
@@ -112,6 +117,15 @@
 		inset: calc(2.2 * var(--v)) auto auto calc(2.4 * var(--v));
 		font-size: calc(1.9 * var(--v));
 	}
+	/* Under the day, clear of the seats. */
+	.chat {
+		inset: calc(8 * var(--v)) auto auto calc(2.4 * var(--v));
+		max-inline-size: calc(17 * var(--v));
+	}
+	.chat strong {
+		color: var(--heading);
+		font-size: calc(1.7 * var(--v));
+	}
 	.app {
 		inset: calc(2.2 * var(--v)) calc(2.4 * var(--v)) auto auto;
 		--logo-height: calc(5 * var(--v));
@@ -123,6 +137,14 @@
 	/* In rows, everything about the game is one line over the faces. */
 	[data-layout='rows'] > .day {
 		inset-block-start: calc(1.6 * var(--v));
+	}
+	[data-layout='rows'] > .chat {
+		inset: calc(2.4 * var(--v)) auto auto calc(15 * var(--v));
+		max-inline-size: none;
+		font-size: calc(1.2 * var(--v));
+	}
+	[data-layout='rows'] > .chat > :is(strong, .sub) {
+		display: none;
 	}
 	[data-layout='rows'] > .app {
 		inset-block-start: calc(1 * var(--v));

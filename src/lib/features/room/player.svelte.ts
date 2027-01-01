@@ -290,6 +290,8 @@ export class RoomPlayer {
 				} else if (m.type === 'town-sound') {
 					const command = parseTownSound(m);
 					if (command) this.sounds.hear(command);
+				} else if (m.type === 'stand-in-refused') {
+					toast(t('room.standIn.adults'));
 				} else if (m.type === 'follow-refused') {
 					toast(t('room.follow.refused'));
 				} else if (m.type === 'transfer-offer') {

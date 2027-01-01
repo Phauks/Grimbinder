@@ -54,7 +54,7 @@
 	]);
 </script>
 
-<div class="in-hand" role="status" data-testid="reminder-in-hand">
+<div class="in-hand" data-leather role="status" data-testid="reminder-in-hand">
 	{#if onAbout}<button
 			type="button"
 			class="token"
@@ -91,10 +91,8 @@
 		gap: var(--space-1);
 		padding: var(--space-1);
 		padding-inline-start: var(--space-2);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-full);
-		background: var(--surface-raised);
-		box-shadow: var(--shadow);
+		--leather-colour: var(--leather-strap);
+		border-radius: calc(0.6 * var(--u));
 		white-space: nowrap;
 	}
 	/* Room for the label band under the token, which is wider than it. */

@@ -20,11 +20,24 @@ export async function slowRoom(
 	devices: (Device | undefined)[] = [],
 	storyteller?: Device
 ) {
+	const slow = { days: 2, nights: 1, standIn: true };
+	return seatedRoom(
+		{ slow, ...(now ? { now } : {}) } as Partial<PublicGameState>,
+		devices,
+		storyteller
+	);
+}
+
+/** Any game's room, with the same people in it. */
+export async function seatedRoom(
+	about: Partial<PublicGameState>,
+	devices: (Device | undefined)[] = [],
+	storyteller?: Device
+) {
 	const { code, host } = await openRoom(storyteller);
 	const state = {
 		seats: SEATS.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false })),
-		slow: { days: 2, nights: 1, standIn: true },
-		...(now ? { now } : {})
+		...about
 	} as unknown as PublicGameState;
 	host.send({ type: 'publish', gameId: GAME, state });
 	const phones: RoomPhone[] = [];
@@ -37,7 +50,7 @@ export async function slowRoom(
 		host.send({ type: 'seat', memberId: await memberId(phone.key), seatId: SEATS[i] });
 		await phone.until(() => view(phone)?.me.seatId === SEATS[i], 'a seat');
 	}
-	host.send({ type: 'grimoire', grimoire: { saved: { secret: SECRET } } });
+	host.send({ type: 'stand-in-grimoire', grimoire: { saved: { secret: SECRET } } });
 	return { code, host, phones };
 }
 

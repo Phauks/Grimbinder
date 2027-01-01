@@ -3,7 +3,7 @@ import { ICON_SETS, ICON_SLOTS, isIconChoice, type IconSlot } from '#lib/ui/icon
 import { readFileSync } from 'node:fs';
 import { contrastRatio, parseHex, resolveToken } from '#lib/core/themes/contrast.ts';
 import { daylight } from './daylight/theme.ts';
-import { ledgerMaterials, ledgerPage } from './ledger/theme.ts';
+import { ledgerFrame, ledgerLeather, ledgerMaterials, ledgerPage } from './ledger/theme.ts';
 import { THEMES } from './registry.ts';
 import type { Theme } from './types.ts';
 import { FIXED_COLORS } from '#lib/core/themes/team-colors.ts';
@@ -33,6 +33,43 @@ describe("the ledger's ribbon tabs' rim", () => {
 			const hex = `#${rim.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
 			expect(contrastRatio(hex, ledgerMaterials['--book-cover'])).toBeGreaterThanOrEqual(3);
 		}
+	);
+});
+
+describe("the reminder tray's leather", () => {
+	it('reads on its paper labels, its dark fields and buttons, and the leather itself', () => {
+		const at = (name: keyof typeof ledgerLeather) => ledgerLeather[name];
+		for (const [ink, behind] of [
+			['--label-ink', '--label-paper'],
+			['--on-surface', '--surface'],
+			['--on-surface-muted', '--surface'],
+			['--on-button', '--button'],
+			['--on-surface-muted', '--leather-colour'],
+			['--on-surface', '--leather-strap'],
+			['--on-leather-brass', '--leather-brass-low']
+		] as const)
+			expect(contrastRatio(at(ink), at(behind)), `${ink} on ${behind}`).toBeGreaterThanOrEqual(4.5);
+	});
+});
+
+describe("the leather round a game's screen", () => {
+	it.each([
+		['--frame-ink', '--frame-key'],
+		['--frame-ink-muted', '--frame-key'],
+		['--frame-gold', '--frame-key'],
+		['--frame-gold', '--frame-key-on'],
+		['--frame-foot-ink', '--frame-foot'],
+		['--frame-page-ink', '--frame-page'],
+		['--frame-ink', '--frame-leather']
+	] as const)('%s can be read on %s', (ink, behind) => {
+		expect(contrastRatio(ledgerFrame[ink], ledgerFrame[behind])).toBeGreaterThanOrEqual(4.5);
+	});
+	it.each(['--frame-key', '--frame-leather', '--frame-foot'] as const)(
+		'its gold line stands out from %s',
+		(behind) =>
+			expect(
+				contrastRatio(ledgerFrame['--frame-line'], ledgerFrame[behind])
+			).toBeGreaterThanOrEqual(3)
 	);
 });
 

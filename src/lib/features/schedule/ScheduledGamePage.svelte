@@ -42,7 +42,7 @@
 
 	/**
 	 * A scheduled game's own page (plan M117), shaped like a public game's: I'm going, the facts
-	 * and who is going. Full, it has a waiting list, and anyone going or waiting may be reminded
+	 * and who is going, for those the server tells (`peopleHidden`, `placeHidden`). Full, it has a waiting list, and anyone going or waiting may be reminded
 	 * before it starts (plan M171). Near the time it says who has the page open (Here now); its host opens
 	 * the game from New game, and everyone going can then join. With its host still needed,
 	 * anyone signed in can take it.
@@ -203,6 +203,18 @@
 	{:else if nearly && p.here}<span class="muted">{t('schedule.hereNow')}</span>{/if}
 {/snippet}
 
+<!-- Where the poster picks who sees the place, each other person going has the switch. -->
+{#snippet placeSwitch(p: SchedulePerson)}
+	{#if game?.mine && game.picksPlace && game.place && p.id !== game.postedBy.id}
+		<Toggle
+			label={t('schedule.seesPlace')}
+			checked={!!p.seesPlace}
+			disabled={busy}
+			onChange={(on) => change(() => scheduleApi.place(id, p.id, on))}
+		/>
+	{/if}
+{/snippet}
+
 {#snippet waiter(p: ScheduleAccount)}
 	<span class="name">{nameOf(p)}</span>
 {/snippet}
@@ -312,6 +324,9 @@
 					<dt>{t('schedule.location')}</dt>
 					<dd>
 						{[t(`schedule.location.${game.location}`), game.place].filter(Boolean).join(', ')}
+						{#if game.placeHidden}<span class="muted hidden-place"
+								>{t(game.picksPlace ? 'schedule.placePicked' : 'schedule.placeGoing')}</span
+							>{/if}
 					</dd>
 					<dt>{t('schedule.visibility')}</dt>
 					<dd>{visibilityText(game)}</dd>
@@ -338,8 +353,12 @@
 					none={{ icon: 'players', text: t('none.players') }}
 					person={(p) => p}
 					label={person}
+					actions={game.mine && game.picksPlace && game.place ? placeSwitch : undefined}
 				/>
-			{:else}<NoneState icon="players" text={t('none.players')} />{/if}
+			{:else}<NoneState
+					icon="players"
+					text={t(game.peopleHidden ? 'schedule.peopleGoing' : 'none.players')}
+				/>{/if}
 		</PageSection>
 		{#if game.waiting.length}
 			<PageSection title={t('schedule.waiting')} count={game.waiting.length}>
@@ -385,6 +404,9 @@
 		color: var(--on-surface-muted);
 	}
 	.name {
+		display: block;
+	}
+	.hidden-place {
 		display: block;
 	}
 	.side {

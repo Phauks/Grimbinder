@@ -3,19 +3,20 @@
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import Select from '#lib/ui/primitives/Select.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import type { RoomBefore } from './room-before.svelte.ts';
-	import { LOCATIONS, roomSetup } from '#lib/features/room/room-setup.svelte.ts';
+	import { roomSetup } from '#lib/features/room/room-setup.svelte.ts';
 
 	/**
 	 * What the Room is getting ready for (Trevor, 2026-12-22): its game, who the Storyteller is,
-	 * whether people talk in the app or on Discord, and on the device that runs it where its people are and whether they sit at random. Beside
-	 * the table on a wide screen, under it on a phone.
+	 * whether people talk in the app or on Discord, and on the device that runs it whether they sit
+	 * at random. That device's Location comes first, as it decides what the rest can do (Trevor,
+	 * 2027-01-01). Beside the table on a wide screen, under it on a phone.
 	 */
 	interface Props {
 		room: RoomBefore;
@@ -35,12 +36,34 @@
 	/** Someone else is choosing, so there is nothing to press here (Trevor, 2026-12-23). */
 	const waitingOn = $derived(game || room.runs ? undefined : room.runner);
 	const online = $derived(room.place === 'online');
-	const places = $derived(
-		LOCATIONS.map((value) => ({ value, label: t(`room.lobby.place.${value}`) }))
-	);
+	const inPerson = $derived(roomSetup.current.ownDevices ? 'phones' : 'person');
 </script>
 
 <div class="rows">
+	{#if room.runs}
+		<div class="location" data-testid="room-place">
+			<!-- eslint-disable-next-line grim/dropdown-choice -- Trevor picked this pill, 2027-01-01 (option C) -->
+			<ChoiceGroup
+				label={t('room.lobby.place')}
+				layout="joined"
+				value={online ? 'online' : 'person'}
+				options={[
+					{ value: 'person', label: t('room.lobby.place.person'), icon: 'players' },
+					{ value: 'online', label: t('room.lobby.place.online'), icon: 'online' }
+				]}
+				disabled={room.playing}
+				fromRoom
+				onChange={(place) => room.setPlace(place === 'online' ? 'online' : inPerson)}
+			/>
+			<Toggle
+				label={t('room.lobby.ownDevices')}
+				checked={room.place !== 'person'}
+				disabled={online || room.playing}
+				fromRoom
+				onChange={(own) => room.setPlace(own ? 'phones' : 'person')}
+			/>
+		</div>
+	{/if}
 	<div class="row" class:alone={!!waitingOn}>
 		<span class="what">{t('room.lobby.game')}</span>
 		<span class="value" data-testid="room-game"
@@ -101,14 +124,6 @@
 				data-testid="room-open-table">{t('open-table.go')}</Button
 			>
 		</div>
-		<Select
-			label={t('room.lobby.place')}
-			value={room.place}
-			options={places}
-			disabled={room.playing}
-			onChange={(place) => room.setPlace(place)}
-			testid="room-place"
-		/>
 		<Toggle
 			label={t('room.lobby.random')}
 			checked={online && roomSetup.current.random}
@@ -148,6 +163,10 @@
 		display: grid;
 		gap: var(--space-3);
 	}
+	.location {
+		display: grid;
+		gap: var(--space-2);
+	}
 	.row {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -158,10 +177,10 @@
 	.row:not(.alone) > :global(:last-child) {
 		grid-column: 2;
 		grid-row: 1 / span 2;
-		min-inline-size: calc(13 * var(--u));
+		min-inline-size: calc(12 * var(--u));
 	}
 	/* A narrow pane (an upright tablet): the button under its line, across the pane. */
-	@container (max-width: 18rem) {
+	@container (max-width: 17rem) {
 		.row {
 			row-gap: var(--space-1);
 		}

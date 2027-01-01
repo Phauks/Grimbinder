@@ -1,5 +1,6 @@
 /** The payments API shared by the app and the Worker (worker/payments/routes.ts). */
 import type { PlanMark } from '../profile/plan-mark.ts';
+import type { GiftWay } from './open-gifts.ts';
 import type { PlanOffer, SubscriptionState } from './payment-provider.ts';
 import type { RefundQuote } from './refunds.ts';
 import type { TrialOffer } from './trials.ts';
@@ -26,8 +27,8 @@ export const REFUND_API = `${PAYMENTS_API}/refund`;
 /** `POST`: the provider's page for the card and receipts; answers `PaymentsPage`. */
 export const MANAGE_API = `${PAYMENTS_API}/manage`;
 /**
- * Pro for a friend (gifts.ts). `GET`: what can be bought and what the account bought, as
- * `GiftsStatus`. `POST` `{ to, plan, coversFees? }`: starts the payment; answers `PaymentsPage`.
+ * Pro for someone else (gifts.ts). `GET`: what can be bought and what the account bought, as
+ * `GiftsStatus`. `POST` `GiveAsk`: starts the payment; answers `PaymentsPage`.
  */
 export const GIFTS_API = `${PAYMENTS_API}/gifts`;
 /**
@@ -52,6 +53,15 @@ export const CREDITS_NAME_API = `${CREDITS_API}/name`;
 export const CREDITS_PICTURE_API = `${CREDITS_API}/picture`;
 /** `POST` `{ id }`: gives all of a gift's payment back and ends it; 409 once it is too late. */
 export const GIFT_REFUND_API = `${GIFTS_API}/refund`;
+/** `POST` `{ id }`: emails a gift nobody has used yet again; answers `GiftsStatus`. */
+export const GIFT_SEND_API = `${GIFTS_API}/send`;
+/**
+ * A gift behind a link (open-gifts.ts). `POST` `{ gift }`, the secret in its link: what it is, as
+ * `OpenGiftLook`, for anyone who has the link.
+ */
+export const OPEN_GIFT_API = `${PAYMENTS_API}/open-gift`;
+/** `POST` `{ gift }`: the signed-in account uses it; answers `OpenGiftLook`. */
+export const OPEN_GIFT_USE_API = `${OPEN_GIFT_API}/use`;
 /**
  * `POST` `{ id, on }`: puts a friend on the plan the account shares (shared-plan.ts), or takes
  * them off it; answers `PaymentsStatus`.
@@ -66,6 +76,8 @@ export const NOTICES_API = `${PAYMENTS_API}/notices/`;
 export const PAID_HASH = '#paid';
 /** The same after paying for a gift. */
 export const GAVE_HASH = '#gave';
+/** The same after paying for one as a link, before our own id for it. */
+export const GAVE_LINK_HASH = `${GAVE_HASH}-link/`;
 /** The same after supporting the app once. */
 export const THANKS_HASH = '#thanks';
 /** Ends the address in an email that opens "Cancel" on the Account page. */
@@ -122,8 +134,52 @@ export interface GiftsStatus {
 		refunded: boolean;
 		/** What comes back if they ask now; missing once it is the friend's to keep. */
 		back?: number;
+		/** Missing on a gift to a friend in the app. With it, `to` is who used it. */
+		open?: ShownOpenGift;
 	}[];
 }
+
+export interface ShownOpenGift {
+	way: Exclude<GiftWay, 'friend'>;
+	/** Our own id for it, as `GAVE_LINK_HASH` has it. */
+	order: string;
+	/** The address it goes to, until we delete that, or the buyer's note of who a link is for. */
+	for: string;
+	used: boolean;
+	/** What opens it, until it is used or paid back. */
+	secret?: string;
+	/** Its email couldn't be sent. */
+	unsent?: true;
+	/** Its email can go out again. */
+	canSend?: true;
+}
+
+/** Buying Pro for someone: `to` is a friend's account id, or the address to email it to. */
+export interface GiveAsk {
+	way: GiftWay;
+	to?: string;
+	/** Who a link is for, which only the buyer sees. */
+	for?: string;
+	message?: string;
+	plan: string;
+	coversFees?: boolean;
+}
+
+export type OpenGiftLook =
+	/** No such gift, or one that was paid back. */
+	| { state: 'unknown' }
+	/** Someone else used it. */
+	| { state: 'used' }
+	/** `yours` is one they bought themselves. */
+	| {
+			state: 'open' | 'yours';
+			/** The username of who gave it; '' when they have none to show. */
+			from: string;
+			message: string;
+			months: number;
+	  }
+	/** They used it: until when, or missing while it waits for their other Pro to end. */
+	| { state: 'mine'; from: string; months: number; until?: number };
 
 export interface CreditsShown {
 	/** Supporters, from A to Z by the name each typed; `picture` is a link, when they show one. */

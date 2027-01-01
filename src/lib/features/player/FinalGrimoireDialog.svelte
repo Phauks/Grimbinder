@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { SharedGrimoire } from '#lib/core/sync/room.ts';
-	import type { EndedGame } from '#lib/features/board/device-notes.ts';
+	import type { EndedGame } from '#lib/features/board/game-progress.ts';
 	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
 	import SharedBoard from '#lib/features/room/SharedBoard.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';

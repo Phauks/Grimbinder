@@ -7,6 +7,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import DeadBadge from '#lib/ui/seating/DeadBadge.svelte';
+	import ChatShare from './ChatShare.svelte';
 	import StreamFace from './StreamFace.svelte';
 	import { officeOf, rulesOf, type Shown } from './stream-people.ts';
 	import { withNow } from './stream-rows.ts';
@@ -60,6 +61,7 @@
 		>
 			<span class="face"><StreamFace face={one} /></span>
 			<span class="name">{one.name}</span>
+			<span class="chat"><ChatShare chat={view.chat} seatId={one.key} /></span>
 			{#if one.key === 'storyteller' && one.speaker}<span class="office teller"
 					>{t('voice.call.storyteller')}</span
 				>{/if}
@@ -133,6 +135,10 @@
 		line-height: calc(1.25 * var(--line-spacing));
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.chat {
+		position: absolute;
+		inset: auto calc(0.6 * var(--v)) calc(0.6 * var(--v)) auto;
 	}
 	.badge {
 		position: absolute;

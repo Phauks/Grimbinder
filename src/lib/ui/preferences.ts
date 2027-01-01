@@ -204,6 +204,8 @@ export interface Preferences {
 	timerShowTime: boolean;
 	/** Calling the town opens the day's nominations on players' devices too (Trevor, 2026-12-24). */
 	nominationsWithTown: boolean;
+	/** Online, the players may choose someone to run the game while the Storyteller is away (M232). */
+	standIn: boolean;
 	/** The Storyteller's saved replies (plan M233); null while they are the app's own. */
 	savedReplies: string[] | null;
 	/** What players' phones show beside Setup (Trevor, 2026-10-28). */
@@ -472,6 +474,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	timerMinutes: 0,
 	timerShowTime: false,
 	nominationsWithTown: false,
+	standIn: true,
 	savedReplies: null,
 	setupForPlayers: 'candles',
 	dayForPlayers: true,
@@ -616,6 +619,7 @@ export function parsePreferences(raw: unknown): Preferences {
 		timerMinutes: timerMinutesOf(input.timerMinutes),
 		timerShowTime: input.timerShowTime === true,
 		nominationsWithTown: input.nominationsWithTown === true,
+		standIn: input.standIn !== false,
 		savedReplies: parseSavedReplies(input.savedReplies)
 	};
 }

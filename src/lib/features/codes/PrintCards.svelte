@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { cardPages, CARD_MM, cardSheet } from '#lib/core/promo/card-sheet.ts';
-	import { shownCode, type PromoDetails } from '#lib/core/promo/promo.ts';
+	import { cardPages, cardSheet } from '#lib/core/promo/card-sheet.ts';
+	import type { PromoDetails } from '#lib/core/promo/promo.ts';
 	import {
 		PAGE_SIZES,
 		PAPER_MM,
@@ -13,9 +13,10 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
-	import PrintRoot, { printPage } from '#lib/ui/print/PrintRoot.svelte';
+	import PrintRoot from '#lib/ui/print/PrintRoot.svelte';
+	import CardPage, { printCards } from './CardPage.svelte';
 	import CountField from './CountField.svelte';
-	import GiftCard from './GiftCard.svelte';
+	import PromoCard from './PromoCard.svelte';
 
 	/** Prints a code's cards, as many on a page as fit, beside how the first page looks. */
 	let open = $state(false);
@@ -55,10 +56,7 @@
 		printing = true;
 		await tick();
 		await document.fonts.ready;
-		await printPage({
-			title: settings.name,
-			page: `size: ${paper === 'a4' ? 'A4' : 'letter'}; margin: 0;`
-		});
+		await printCards(settings.name, paper);
 		printing = false;
 		open = false;
 	}
@@ -71,22 +69,14 @@
 	</span>
 {/snippet}
 
-{#snippet page(cards: readonly string[])}
-	{@const [width, height] = PAPER_MM[paper]}
-	<div
-		class="page"
-		style:--paper-width="{width}mm"
-		style:--paper-height="{height}mm"
-		style:aspect-ratio="{width} / {height}"
-		style:grid-template-columns="repeat({sheet.columns}, {(CARD_MM[size][0] / width) * 100}%)"
-		data-testid="card-page"
-	>
+{#snippet page(cards: readonly string[], printed: boolean)}
+	<CardPage {paper} {size} {printed} count={sheet.columns}>
 		{#if settings}
 			{#each cards as code, i (i)}
-				<GiftCard card={settings.card} {code} shown={shownCode(code)} until={settings.until} />
+				<PromoCard card={settings.card} {code} until={settings.until} />
 			{/each}
 		{/if}
-	</div>
+	</CardPage>
 {/snippet}
 
 <Dialog bind:open title={t('codes.print')} size="wide">
@@ -125,7 +115,7 @@
 				/>
 				<p>{t('codes.print.pages', { count: pages.length })}</p>
 			</div>
-			<div class="preview">{@render page(pages[0] ?? [])}</div>
+			<div class="preview">{@render page(pages[0] ?? [], false)}</div>
 		</div>
 	{/if}
 	{#snippet actions()}
@@ -141,9 +131,7 @@
 
 {#if printing}
 	<PrintRoot>
-		<div class="paper">
-			{#each pages as cards, i (i)}{@render page(cards)}{/each}
-		</div>
+		{#each pages as cards, i (i)}{@render page(cards, true)}{/each}
 	</PrintRoot>
 {/if}
 
@@ -162,28 +150,6 @@
 	p {
 		margin: 0;
 		color: var(--on-surface-muted);
-	}
-	.page {
-		display: grid;
-		place-content: center;
-		box-sizing: border-box;
-		width: 100%;
-		overflow: hidden;
-		background: var(--print-paper);
-	}
-	/* Where to cut, also between two dark cards. */
-	.page > :global(*) {
-		outline: 0.05em dashed var(--print-muted);
-	}
-	/* The paper itself, a hair shorter so that nothing runs on to a page of its own. */
-	.paper .page {
-		width: var(--paper-width);
-		height: calc(var(--paper-height) - 1mm);
-		break-after: page;
-		break-inside: avoid;
-	}
-	.paper .page:last-child {
-		break-after: auto;
 	}
 	.preview {
 		justify-self: center;

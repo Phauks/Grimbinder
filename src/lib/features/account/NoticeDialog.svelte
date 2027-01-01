@@ -51,6 +51,8 @@
 			);
 		}
 		if ('closedGroup' in notice) return t('account.notice.groupClosed');
+		if ('event' in notice)
+			return t(notice.added ? 'account.notice.eventAdded' : 'account.notice.eventDeclined');
 		const { action, group, from, shared, support, fromCode } = notice;
 		if (support && (action === 'give-pro' || action === 'take-pro'))
 			return t(`account.notice.${action}Support`);
@@ -123,6 +125,12 @@
 				{/if}
 			{:else if 'closedGroup' in notice}
 				<p>{t('account.notice.groupClosedText', { name: notice.closedGroup })}</p>
+			{:else if 'event' in notice}
+				<p>
+					{t(notice.added ? 'account.notice.eventAddedText' : 'account.notice.eventDeclinedText', {
+						name: notice.event
+					})}
+				</p>
 			{:else}
 				<p>
 					{#if notice.action === 'suspend'}<strong>{untilWords(notice.until ?? null)}</strong>{/if}
@@ -146,6 +154,7 @@
 						})}
 					</p>
 				{:else if notice.months}
+					{#if notice.message}<p>“{notice.message}”</p>{/if}
 					<dl>
 						<dt>{t('account.notice.howLong')}</dt>
 						<dd>
@@ -182,6 +191,15 @@
 					setOpen(false);
 					void goto(resolve('/account'));
 				}}>{t('plans.trial.seePlan')}</Button
+			>
+		{:else if notice && 'event' in notice && notice.added}
+			{@const id = notice.added}
+			<Button
+				variant="quiet"
+				onclick={() => {
+					setOpen(false);
+					void goto(resolve('/events/[id]', { id }));
+				}}>{t('account.notice.eventSee')}</Button
 			>
 		{:else}
 			<Button variant="quiet" icon="reply" href={`mailto:${BRAND.supportEmail}`}>

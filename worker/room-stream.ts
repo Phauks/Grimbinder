@@ -16,6 +16,7 @@ import {
 	type StreamLink,
 	type StreamState
 } from '../src/lib/core/stream/stream-rules.ts';
+import { shownChat, streamGame } from '../src/lib/core/stream/stream-chat.ts';
 import type { StreamServerMessage, StreamStatus } from '../src/lib/core/stream/stream-protocol.ts';
 import { streamView, townAsleep } from '../src/lib/core/stream/stream-view.ts';
 import {
@@ -37,6 +38,7 @@ import { accountOn, changedSeats, NO_ACCOUNT } from './record/seat-accounts.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
 import { stopSending, syncOne, type SfuState, type SyncFor } from './room-voice-sync.ts';
 import { namesOf } from './room-voice-roster.ts';
+import { chatOf, forgetChat, tellStreamer } from './room-stream-chat.ts';
 import { copyNotes, forgetStreamed, noteConsents, noteStreamed } from './stream-notes.ts';
 
 export interface StreamEnv {
@@ -118,7 +120,10 @@ export async function changeStream(
 	const next = change(current(saved ?? newStreamState(), room, Date.now()));
 	if (next === saved) return false;
 	await ctx.storage.put(STATE_KEY, next);
-	if (saved?.link && saved.link.hash !== next.link?.hash) closePages(ctx);
+	if (saved?.link && saved.link.hash !== next.link?.hash) {
+		closePages(ctx);
+		await forgetChat(ctx.storage);
+	}
 	tellStatus(ctx, room, next);
 	await keepConsents(host, saved, next);
 	return true;
@@ -170,7 +175,8 @@ function tellStatus(
 			...(link && {
 				live: { by: link.by, name: names[link.by] ?? '', at: link.at, layout: link.layout }
 			}),
-			me: { voice: state.optedIn.includes(speaker), camera: state.cameras.includes(speaker) }
+			me: { voice: state.optedIn.includes(speaker), camera: state.cameras.includes(speaker) },
+			...(state.over && { over: room.ended?.winner ? { winner: room.ended.winner } : {} })
 		};
 		sendText(ws, JSON.stringify(status));
 	}
@@ -273,14 +279,20 @@ export async function tellPages(
 ): Promise<void> {
 	// Its phones have left a call that is off, and a new one sends everything afresh.
 	if (!call) await ctx.storage.delete(PAGES_KEY);
-	const pages = pageSockets(ctx);
-	const state = pages.length ? await loadStream(ctx.storage, room) : undefined;
-	if (!state) return;
+	const state = await loadStream(ctx.storage, room);
+	if (!state?.link) return;
+	const chat = await chatOf(ctx.storage, state.link);
 	const script = (await ctx.storage.get<ScriptView>('script'))?.script.meta?.name;
 	const view = streamView(state, room, voice, Date.now(), script);
 	if (!view) return;
-	const text = JSON.stringify({ ...view, call });
-	for (const { ws } of pages) {
+	const game = streamGame(view);
+	tellStreamer(ctx, state.link.by, game);
+	const text = JSON.stringify({
+		...view,
+		call,
+		...(chat && { chat: shownChat(chat, game) })
+	});
+	for (const { ws } of pageSockets(ctx)) {
 		if (told.get(ws) === text) continue;
 		told.set(ws, text);
 		sendText(ws, text);

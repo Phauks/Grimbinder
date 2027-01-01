@@ -1,0 +1,41 @@
+/*
+ * What is made of the ledger's leather (Trevor, 2026-12-31: "find actual sources", and his pick of
+ * the smooth, aged one): the sidebar's cover (ui/layout/book.css) and the reminder tray under the
+ * board, `data-leather` with `leatherLook` (theme.ts). A photographed leather, credited in
+ * NOTICE.md, in greys around the middle one, so `overlay` over a colour keeps that colour and adds
+ * the grain.
+ */
+[data-leather],
+[data-frame],
+.subject-pane[data-look='book'] {
+	--leather: url('./leather.webp') 0 0 / calc(22 * var(--u));
+	/* Rounded over at its edges: light along the top, dark round the sides and the foot. */
+	--leather-edge:
+		inset 0 calc(0.07 * var(--u)) 0 var(--leather-light),
+		inset 0 0 calc(1.1 * var(--u)) var(--leather-shade);
+}
+[data-leather] {
+	--leather-drop:
+		inset 0 calc(-0.18 * var(--u)) calc(0.35 * var(--u)) var(--leather-shade),
+		0 calc(0.1 * var(--u)) calc(0.1 * var(--u)) var(--leather-shade),
+		0 calc(0.45 * var(--u)) calc(1.1 * var(--u)) var(--leather-shade);
+	border: 0;
+	color: var(--on-surface);
+	background:
+		linear-gradient(var(--leather-sheen), transparent 45%, var(--leather-dusk)),
+		var(--leather) var(--leather-colour);
+	background-blend-mode: normal, overlay;
+	box-shadow: var(--leather-edge), var(--leather-drop);
+}
+/* A double line of gold, pressed in from its edge. */
+[data-leather='tooled']::before {
+	content: '';
+	position: absolute;
+	inset: calc(0.26 * var(--u));
+	border: calc(0.2 * var(--u)) double var(--leather-gold);
+	border-radius: calc(0.4 * var(--u));
+	box-shadow:
+		0 calc(0.06 * var(--u)) 0 var(--leather-shade),
+		inset 0 calc(0.06 * var(--u)) 0 var(--leather-shade);
+	pointer-events: none;
+}

@@ -112,7 +112,7 @@ function docsAfter(sql: SqlStorage, after?: CopiedDoc): CopiedDoc[] {
 export const readAccount = (copies: R2Bucket, folder: string) =>
 	readFile<AccountCopy>(copies, accountFile(folder));
 
-export const readDocs = async (copies: R2Bucket, folder: string, part: number) =>
+const readDocs = async (copies: R2Bucket, folder: string, part: number) =>
 	(await readFile<CopiedDoc[]>(copies, docsFile(folder, part))) ?? [];
 
 /** Makes the account the copy holds, where there is none; its username is claimed apart. */
@@ -135,12 +135,29 @@ export function putBackProfile(sql: SqlStorage, { user, privacy }: AccountCopy):
 	}
 }
 
+/** Puts back the documents of every part of a copy, as `putBackDocs`; how many. */
+export async function putBackParts(
+	sql: SqlStorage,
+	copies: R2Bucket,
+	folder: string,
+	copy: AccountCopy,
+	replace: boolean
+): Promise<number> {
+	let count = 0;
+	// Broken off halfway, it is safe to run again: what is back already is left alone.
+	for (let part = 0; part < copy.parts; part++) {
+		const docs = await readDocs(copies, folder, part);
+		count += putBackDocs(sql, copy, docs, replace, Date.now());
+	}
+	return count;
+}
+
 /**
  * Puts back those of the copy's `docs` that the account no longer has, or with `replace` every one
  * that differs, each as a new change so its devices sync it. Documents made since stay.
  * Returns how many were put back.
  */
-export function putBackDocs(
+function putBackDocs(
 	sql: SqlStorage,
 	copy: AccountCopy,
 	docs: readonly CopiedDoc[],
