@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { laurelFile, laurelText, type FrameId, type LaurelFile } from '#lib/core/frames/index.ts';
 	import LaurelPreview from '#lib/features/laurels/LaurelPreview.svelte';
 	import { laurelFrame } from '#lib/features/laurels/laurel-frame.ts';
@@ -7,6 +9,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import FilePane from './FilePane.svelte';
+	import { entry } from './item-actions.ts';
 	import { laurelKey } from './library-items.ts';
 
 	/**
@@ -23,6 +26,12 @@
 
 	let { open = $bindable(false), laurel, inline }: Props = $props();
 	let picked = $state<FrameId>();
+
+	/** Edit opens it in the Laurel builder. */
+	function edit() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved; only the hash is added
+		void goto(`${resolve('/laurel-builder')}#edit=${encodeURIComponent(laurel.id)}`);
+	}
 </script>
 
 <FilePane
@@ -42,6 +51,7 @@
 			toast(t('workshop.usedAsLaurel'));
 		}
 	}}
+	edit={entry('edit', edit)}
 	publish={{ kind: 'laurel', file: laurelFile(laurel) }}
 	remove={{
 		confirm: t('laurels.deleteConfirm', { name: laurel.name }),

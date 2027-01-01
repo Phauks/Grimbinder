@@ -4,7 +4,13 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Self from './ModeValue.svelte';
-	import { CHARACTER_FIELDS, SEQUENCE_FIELDS, fieldLabel, modeLabel } from './labels.ts';
+	import {
+		CHARACTER_FIELDS,
+		SEQUENCE_FIELDS,
+		fieldLabel,
+		modeLabel,
+		valueLabel
+	} from './labels.ts';
 
 	/**
 	 * One value of a mode file, shown as it is: characters as badges, links as links, kinds
@@ -14,9 +20,11 @@
 	interface Props {
 		field: string;
 		value: unknown;
+		/** The part or field it sits in, whose own words it may have. */
+		parent?: string;
 	}
 
-	let { field, value }: Props = $props();
+	let { field, value, parent = '' }: Props = $props();
 
 	const isLink = (v: unknown): v is { title: string; url: string } =>
 		typeof v === 'object' &&
@@ -85,7 +93,7 @@
 							{#if key === 'kind' && typeof inner === 'string'}
 								{modeLabel('kind', inner)}
 							{:else}
-								<Self field={key} value={inner} />
+								<Self field={key} value={inner} parent={field} />
 							{/if}
 						</td>
 					</tr>
@@ -96,7 +104,7 @@
 {:else if typeof value === 'boolean'}
 	{value ? t('modes.yes') : t('modes.no')}
 {:else if typeof value === 'string'}
-	{modeLabel('value', value)}
+	{valueLabel(parent, field, value)}
 {:else}
 	{String(value)}
 {/if}

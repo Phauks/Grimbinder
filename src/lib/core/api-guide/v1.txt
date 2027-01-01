@@ -147,6 +147,25 @@ GET /api/v1/workshop/items/<id>/file · The answer · credits: list of objects
 GET /api/v1/workshop/items/<id>/file · The answer · limited: true
 GET /api/v1/workshop/items/<id>/file · The answer · checksum: text, required
 GET /api/v1/workshop/items/<id>/picture/<hash> needs none
+GET /api/v1/workshop/items/<id>/issues/<n> needs none
+GET /api/v1/workshop/items/<id>/issues/<n> · The answer · issue: issue, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The answer · text: text, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The answer · replies: list of replies, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The answer · mine: true or false, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The issue · n: number, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The issue · author: username, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The issue · title: text, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The issue · version: version, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The issue · at: time, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The issue · open: true or false, required
+GET /api/v1/workshop/items/<id>/issues/<n> · The issue · fixedIn: version
+GET /api/v1/workshop/items/<id>/issues/<n> · The issue · replies: number, required
+GET /api/v1/workshop/items/<id>/issues/<n> · Each reply · id: text, required
+GET /api/v1/workshop/items/<id>/issues/<n> · Each reply · author: username, required
+GET /api/v1/workshop/items/<id>/issues/<n> · Each reply · byAuthor: true or false, required
+GET /api/v1/workshop/items/<id>/issues/<n> · Each reply · text: text, required
+GET /api/v1/workshop/items/<id>/issues/<n> · Each reply · at: time, required
+GET /api/v1/workshop/items/<id>/issues/<n> · Each reply · mine: true or false, required
 GET /api/v1/news needs none
 GET /api/v1/news · The answer · posts: list of posts, required
 GET /api/v1/news · Each post · id: text, required
@@ -526,6 +545,68 @@ POST /api/v1/workshop/items/<id>/favourite needs workshop.favourites:write
 POST /api/v1/workshop/items/<id>/favourite · What to send · on: true or false, required
 POST /api/v1/workshop/items/<id>/favourite · The answer · favourite: true or false, required
 POST /api/v1/workshop/items/<id>/favourite · The answer · favourites: number, required
+POST /api/v1/workshop/items/<id>/issues needs workshop.issues:write
+POST /api/v1/workshop/items/<id>/issues · What to send · title: text, required
+POST /api/v1/workshop/items/<id>/issues · What to send · text: text, required
+POST /api/v1/workshop/items/<id>/issues · What to send · version: version, required
+POST /api/v1/workshop/items/<id>/issues · The answer · issue: issue, required
+POST /api/v1/workshop/items/<id>/issues · The answer · text: text, required
+POST /api/v1/workshop/items/<id>/issues · The answer · replies: list of replies, required
+POST /api/v1/workshop/items/<id>/issues · The answer · mine: true or false, required
+POST /api/v1/workshop/items/<id>/issues · The issue · n: number, required
+POST /api/v1/workshop/items/<id>/issues · The issue · author: username, required
+POST /api/v1/workshop/items/<id>/issues · The issue · title: text, required
+POST /api/v1/workshop/items/<id>/issues · The issue · version: version, required
+POST /api/v1/workshop/items/<id>/issues · The issue · at: time, required
+POST /api/v1/workshop/items/<id>/issues · The issue · open: true or false, required
+POST /api/v1/workshop/items/<id>/issues · The issue · fixedIn: version
+POST /api/v1/workshop/items/<id>/issues · The issue · replies: number, required
+POST /api/v1/workshop/items/<id>/issues · Each reply · id: text, required
+POST /api/v1/workshop/items/<id>/issues · Each reply · author: username, required
+POST /api/v1/workshop/items/<id>/issues · Each reply · byAuthor: true or false, required
+POST /api/v1/workshop/items/<id>/issues · Each reply · text: text, required
+POST /api/v1/workshop/items/<id>/issues · Each reply · at: time, required
+POST /api/v1/workshop/items/<id>/issues · Each reply · mine: true or false, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply needs workshop.issues:write
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · What to send · text: text, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The answer · issue: issue, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The answer · text: text, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The answer · replies: list of replies, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The answer · mine: true or false, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The issue · n: number, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The issue · author: username, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The issue · title: text, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The issue · version: version, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The issue · at: time, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The issue · open: true or false, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The issue · fixedIn: version
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · The issue · replies: number, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · Each reply · id: text, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · Each reply · author: username, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · Each reply · byAuthor: true or false, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · Each reply · text: text, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · Each reply · at: time, required
+POST /api/v1/workshop/items/<id>/issues/<n>/reply · Each reply · mine: true or false, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state needs workshop.issues:write
+POST /api/v1/workshop/items/<id>/issues/<n>/state · What to send · open: true or false, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The answer · issue: issue, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The answer · text: text, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The answer · replies: list of replies, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The answer · mine: true or false, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The issue · n: number, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The issue · author: username, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The issue · title: text, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The issue · version: version, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The issue · at: time, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The issue · open: true or false, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The issue · fixedIn: version
+POST /api/v1/workshop/items/<id>/issues/<n>/state · The issue · replies: number, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · Each reply · id: text, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · Each reply · author: username, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · Each reply · byAuthor: true or false, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · Each reply · text: text, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · Each reply · at: time, required
+POST /api/v1/workshop/items/<id>/issues/<n>/state · Each reply · mine: true or false, required
 GET /api/v1/admin/status needs admin.server:read
 GET /api/v1/admin/status · The answer · calls: call data, required
 GET /api/v1/admin/status · The answer · copies: copies

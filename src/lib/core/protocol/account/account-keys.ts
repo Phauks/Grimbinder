@@ -16,7 +16,7 @@ import type { DocKind } from './account-protocol.ts';
 
 /** Every category and its parts, in the order the New API key dialog lists them. */
 export const KEY_AREAS = {
-	workshop: ['items', 'versions', 'pages', 'favourites'],
+	workshop: ['items', 'versions', 'pages', 'favourites', 'issues'],
 	library: ['scripts', 'games', 'collections', 'labels', 'items', 'pictures'],
 	profile: ['details', 'achievements'],
 	settings: ['app', 'language', 'sounds', 'games'],
@@ -37,6 +37,8 @@ export type KeyAccess = 'read' | 'write';
  * - workshop.pages: an item's page (read); change who it is shared with and its AI statement
  *   (write);
  * - workshop.favourites: your favourites (read); add and remove them (write);
+ * - workshop.issues: issues on your items that not everyone can see (read); open, answer and close
+ *   issues on any item you can open (write, `NAMED_ONLY_SCOPES`);
  * - scheduled.posted: the scheduled games you posted (read); post, change and cancel them (write);
  * - scheduled.going: those you're going to (read); say you're going, maybe or not (write). Either
  *   one's Read opens a game and a group's games (worker/schedule-keys.ts);
@@ -256,6 +258,15 @@ export function adminKeyAllowed({ scopes, items, expiresAt }: KeyRequest, now: n
 	);
 }
 
+/**
+ * What no category brings, even one granted whole: a key that had all of Workshop before these
+ * existed never starts posting words under its account's name (2027-01-01).
+ */
+const NAMED_ONLY_SCOPES: readonly KeyScope[] = ['workshop.issues:write'];
+
+/** Whether a part's scope is granted by its own name alone, never by its category. */
+export const isNamedOnly = (scope: KeyScope): boolean => NAMED_ONLY_SCOPES.includes(scope);
+
 /** Every scope a key may be given today, in dialog order. */
 export const GRANTABLE_SCOPES: readonly KeyScope[] = SERVED_AREAS.flatMap((area) => {
 	const accesses: KeyAccess[] = READ_ONLY_AREAS.includes(area) ? ['read'] : ['read', 'write'];
@@ -268,12 +279,13 @@ export const GRANTABLE_SCOPES: readonly KeyScope[] = SERVED_AREAS.flatMap((area)
 });
 
 /**
- * Whether `scopes` allow `need` (a part's scope): it is there, or its whole category is. Write
- * includes read, so a key can always see what it changes.
+ * Whether `scopes` allow `need` (a part's scope): it is there, or its whole category is and covers
+ * it. Write includes read, so a key can always see what it changes.
  */
 export function scopesAllow(scopes: readonly KeyScope[], need: KeyScope): boolean {
 	const match = /^([a-z]+)(\.[a-z]+)?:(read|write)$/.exec(need);
 	if (!match) return false;
+	if (isNamedOnly(need)) return scopes.includes(need);
 	const [, area, part = '', access] = match;
 	const accesses = access === 'read' ? ['read', 'write'] : ['write'];
 	return accesses.some(

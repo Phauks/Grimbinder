@@ -31,6 +31,7 @@ export const PAGE_NAMES = {
 	'/character-builder': 'character-builder.heading',
 	'/game-designer': 'modes.builder.heading',
 	'/background-builder': 'background-builder.title',
+	'/laurel-builder': 'laurel-builder.title',
 	'/info-tokens': 'info-tokens.title',
 	'/spaces': 'room.rooms.title',
 	'/character-analyzer': 'reference.title',

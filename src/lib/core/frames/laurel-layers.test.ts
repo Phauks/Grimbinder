@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { LAUREL_COLOURS } from './laurel.ts';
+import { drawWreath, LAUREL_COLOURS, type Wreath } from './laurel.ts';
 import { laurelCode, laurelFile, readLaurelFile, type LaurelFile } from './laurel-file.ts';
 import {
 	drawLaurelLayers,
 	hasDrawnShape,
 	LAUREL_LAYER_KINDS,
 	LAUREL_LAYERS,
+	laurelLayer,
+	layerOfWreath,
 	layersCode,
 	layersOfCode,
 	MAX_LAUREL_CODE,
@@ -14,6 +16,7 @@ import {
 } from './laurel-layers.ts';
 import { PIECES, type PieceId } from './pieces.ts';
 import { frameById, frameOf, laurelForm, parseFrameId } from './frames.ts';
+import wreaths from './laurels.fixture.json';
 import fixtures from './layered-laurels.fixture.json';
 
 // Trevor (2027-01-01): "I think laurels should be more generalized so they can be more unique",
@@ -90,6 +93,16 @@ describe('layered laurels', () => {
 		expect(moves(layer({}))).toBe(5);
 		expect(moves(layer({ mirror: true }))).toBe(10);
 	});
+
+	it.each(wreaths.map((f) => [f.id, f.wreath as Wreath] as const))(
+		'draws %s, a wreath by itself, the same as a layer',
+		(_, wreath) => {
+			const gold = LAUREL_COLOURS.gold;
+			expect(drawLaurelLayers({ layers: [layerOfWreath(wreath)], shapes: {} }, gold)).toEqual(
+				drawWreath(wreath, gold)
+			);
+		}
+	);
 
 	it('keeps settings inside their limits and leaves out what it has no name for', () => {
 		const laurel = read({
@@ -182,10 +195,8 @@ describe('layered laurels', () => {
 			  "wreath": "shape laurel, pattern stagger, nodes 16, length 9, width 0.34, outerAngle 30, innerAngle 26, innerScale 0.8, stemRadius 43.4, stemWidth 1.3, ink 1.3, wave 0, jitter 0, thorns false, every 0, berry 1.9, berryOut 1.5, berryLight false, own false, colour #c9a24b",
 			}
 		`);
-		const plain = LAUREL_LAYER_KINDS.map((kind) => ({
-			kind,
-			...(LAUREL_LAYERS[kind].shaped ? { shape: 'star' } : {})
-		}));
-		expect(laurelCode(read({ ...fixture('moons'), layers: plain }))).toBe('l;b;rstar;pstar;w');
+		expect(layersCode({ layers: LAUREL_LAYER_KINDS.map((k) => laurelLayer(k)), shapes: {} })).toBe(
+			'l;b;rstar;pstar;w'
+		);
 	});
 });

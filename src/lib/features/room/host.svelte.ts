@@ -19,6 +19,7 @@ import {
 	type ClientMessage,
 	type CountOffView,
 	type NominationVoteHostView,
+	type SecretChoiceHostView,
 	type RemovedMember,
 	type RoomMember,
 	type ServerMessage,
@@ -88,6 +89,7 @@ export class RoomHost {
 	seatingOpen = $state(false); // Phones may move their own seat (plan J38).
 	countOff = $state.raw<CountOffView>(); // The count off, while one is open (plan J40).
 	nominationVote = $state.raw<NominationVoteHostView>(); // The open vote on a nomination.
+	secretChoice = $state.raw<SecretChoiceHostView>(); // Players choosing in secret.
 	#news: SlowNewsLink | undefined; // A slow game's notifications on this device (plan M198).
 	/** Voice, video or chat is on, so the game is played online; undefined until the call says. */
 	online = $state<boolean>();
@@ -373,6 +375,7 @@ export class RoomHost {
 			this.seatingOpen = !!message.seatingOpen;
 			this.countOff = message.countOff;
 			this.nominationVote = message.nominationVote;
+			this.secretChoice = message.secretChoice;
 			this.slowVotes = message.slowVotes;
 			this.nightInfo.receive(message.nightInfo);
 			this.party = message.party;
@@ -452,7 +455,7 @@ export class RoomHost {
 		this.online = undefined;
 		this.countOff = this.travellerPick = this.party = this.lobby = undefined;
 		this.vote = this.scriptVote = this.nominationVote = this.transfer = undefined;
-		this.phase.stage = this.slowVotes = undefined;
+		this.phase.stage = this.slowVotes = this.secretChoice = undefined;
 		this.#news?.opened();
 		this.rolesShown.stop();
 		this.rolesSeen = [];

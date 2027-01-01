@@ -52,7 +52,7 @@
 		placeholder?: string;
 		/** Custom content for one option in the list; defaults to its label and description. */
 		item?: Snippet<[Option]>;
-		/** Custom content for the closed control; defaults to the chosen option's label. */
+		/** Custom content for the closed control, for each chosen option; defaults to its label. */
 		selected?: Snippet<[Option]>;
 		/** Shown but not usable (a setting that depends on another one being on). */
 		disabled?: boolean;
@@ -259,7 +259,13 @@
 		{:else}
 			<Select.Trigger data-attention={attention || undefined} data-testid={testid}>
 				<span class="value">
-					{#if current && selected && !multiple}{@render selected(current)}{:else}{shown}{/if}
+					{#if selected && multiple && chosen.length}
+						<span class="each"
+							>{#each options.filter( (o) => chosen.includes(o.value) ) as option (option.value)}{@render selected(
+									option
+								)}{/each}</span
+						>
+					{:else if current && selected && !multiple}{@render selected(current)}{:else}{shown}{/if}
 				</span>
 				<Select.Indicator><Icon name="forward" /></Select.Indicator>
 			</Select.Trigger>
@@ -342,6 +348,11 @@
 	:global([data-scope='select'][data-part='trigger']:focus-visible) {
 		outline: 3px solid var(--focus);
 		outline-offset: 2px;
+	}
+	.each {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
 	}
 	.value {
 		flex: 1;

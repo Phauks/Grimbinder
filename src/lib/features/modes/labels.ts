@@ -38,6 +38,15 @@ export function fieldLabel(parent: string, name: string): string {
 	return key in english ? t(key as PlainMessageKey) : modeLabel('field', name);
 }
 
+/**
+ * A value's label where it sits, as `fieldLabel`: the `highest` that wins a secret choice is a
+ * number, and the one that wins a trick is a card.
+ */
+export function valueLabel(parent: string, field: string, value: string): string {
+	const key = `modes.value.${parent}.${field}.${value}`;
+	return key in english ? t(key as PlainMessageKey) : modeLabel('value', value);
+}
+
 /** Fields holding lists of character ids, shown as badges. */
 export const CHARACTER_FIELDS: ReadonlySet<string> = new Set([
 	'banned',
