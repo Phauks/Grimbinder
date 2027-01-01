@@ -8,10 +8,8 @@
 	import CallFaceView from './CallFaceView.svelte';
 	import { clearMiddle } from './clear-middle.ts';
 	import OwnFace from './OwnFace.svelte';
-	import ScreenMiddle from './ScreenMiddle.svelte';
 	import type { BoardSize, SeatPoint } from '#lib/ui/seating/seat-layout.ts';
-	import TalkCentre from './talks/TalkCentre.svelte';
-	import TalkStage from './talks/TalkStage.svelte';
+	import { peopleAt } from './places/where.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import { facesOnBoard, storytellerToPress } from './storyteller-face.ts';
 
@@ -21,8 +19,9 @@
 	 * press on the Storyteller asks for a private talk or writes to them, so where the game has
 	 * private talks they are there with nothing arriving too (Trevor, 2026-12-24). On the Storyteller's
 	 * own board, only theirs. Everyone seated is on their seat, you too (SeatCamera). Its
-	 * parent is the board's own box, positioned; it moves nothing beneath it. In a private talk, in
-	 * any view, the talk instead; or a screen someone shares, for those who have it here (ScreenMiddle). Nothing without a call (a game with no room).
+	 * parent is the board's own box, positioned; it moves nothing beneath it. In a private talk or a
+	 * place, in any view, that instead; or a screen someone shares, for those who have it here (ScreenMiddle). Nothing without a call (a game with no room).
+	 * What shows only while talking apart or sharing a screen downloads then.
 	 */
 	interface Props {
 		/** The board's seats, which a shared screen keeps clear of. */
@@ -38,25 +37,41 @@
 	const storyteller = $derived(storytellerToPress(call));
 	let asking = $state(false);
 	const talk = $derived(gameCall?.privateTalk);
-	/** Who in the talk has no seat to be on: the Storyteller. */
-	const seatless = $derived(talk?.others.filter((id) => !call?.seats[id]) ?? []);
+	const place = $derived(talk ? undefined : gameCall?.place);
+	const others = $derived(
+		talk?.others ?? (call && place ? peopleAt(call, place.id).filter((id) => id !== call.you) : [])
+	);
+	/** Who here has no seat to be on: the Storyteller. */
+	const seatless = $derived(others.filter((id) => !call?.seats[id]));
 	const own = $derived(call && ownFace(facesOf(call)));
+	/** The faces in the middle beside a talk or a place: those with no seat, you too. */
+	const around = $derived(
+		call && own && shown
+			? [...facesFor(facesOf(call), seatless), ...(talk?.watches || own.seatId ? [] : [own])]
+			: []
+	);
 	let bar = $state(0);
 	const clear = $derived(clearMiddle(points, size, board, bar));
 </script>
 
 {#if call && own && gameCall?.screenInMiddle}
 	<div class="centre screen" style:inline-size="{clear}px">
-		<ScreenMiddle {call} faces={shown && storyteller ? [storyteller] : []} bind:bar />
+		{#await import('./ScreenMiddle.svelte') then { default: ScreenMiddle }}
+			<ScreenMiddle {call} faces={shown && storyteller ? [storyteller] : []} bind:bar />
+		{/await}
 	</div>
-{:else if call && own && talk && callSettings.current.talkLook === 'big'}<TalkStage {call} {talk} />
-{:else if call && own && talk}<TalkCentre
-		{call}
-		{talk}
-		faces={shown
-			? [...facesFor(facesOf(call), seatless), ...(talk.watches || own.seatId ? [] : [own])]
-			: []}
-	/>
+{:else if call && own && talk && callSettings.current.talkLook === 'big'}
+	{#await import('./talks/TalkStage.svelte') then { default: TalkStage }}
+		<TalkStage {call} {talk} />
+	{/await}
+{:else if call && own && talk}
+	{#await import('./talks/TalkCentre.svelte') then { default: TalkCentre }}
+		<TalkCentre {call} {talk} faces={around} />
+	{/await}
+{:else if call && own && place}
+	{#await import('./places/PlaceCentre.svelte') then { default: PlaceCentre }}
+		<PlaceCentre {call} {place} {others} faces={around} />
+	{/await}
 {:else if call && own && shown && (storyteller || !own.seatId)}
 	<div class="centre" data-testid="board-centre-call">
 		{#if storyteller}

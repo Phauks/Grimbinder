@@ -5,13 +5,13 @@
 	 * it (in a room; Trevor, 2026-12-23, picked "One History tab"), a slow game's Votes and a
 	 * spectator's Guesses,
 	 * Players the player's own Notes
-	 * and, in online play, the game's Chat, Transcript and Call after them, so Players still opens on the notes;
+	 * and, in online play, the game's Places, Chat, Transcript and Call after them, so Players still opens on the notes;
 	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
 	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
 	 */
 	export const PLAYER_PANE = {
 		game: ['script', 'night', 'votes', 'history', 'guess'],
-		players: ['notes', 'chat', 'transcript', 'call'],
+		players: ['notes', 'places', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
 	} as const;
 	type Subject = keyof typeof PLAYER_PANE;
@@ -38,8 +38,6 @@
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
-	import CallView from '#lib/features/voice/CallView.svelte';
-	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import { callTrouble } from '#lib/features/voice/call-state.ts';
 	import { nightTalkSeen } from '#lib/features/voice/night-talk.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
@@ -233,6 +231,7 @@
 		votes: { label: t('nomination-vote.slow.title'), icon: 'vote' },
 		history: { label: t('room.pane.history'), icon: 'history' },
 		guess: { label: t('guesses.tab'), icon: 'watchers' },
+		places: { label: t('voice.place.title'), icon: 'places' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
 		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
@@ -241,7 +240,7 @@
 		session: { label: t('room.pane.session'), icon: 'settings' }
 	});
 	// Guesses only for someone watching, then for everyone once the game is over (plan M174).
-	// Chat, Transcript and Call only in a room with one (the Storyteller's look at a player's screen
+	// Places, Chat, Transcript and Call only in a room with one (the Storyteller's look at a player's screen
 	// has no Transcript: a player's own lines are only on their device), History only where the room
 	// tells it, Session only where
 	// there is a way out of the game, Night only in a game that has nights.
@@ -250,6 +249,7 @@
 			.filter(
 				(view) =>
 					(view !== 'guess' || guessing) &&
+					(view !== 'places' || (gameCall?.call?.on && !gameCall.call.noStoryteller)) &&
 					(view !== 'chat' || chat) &&
 					(view !== 'transcript' || (gameCall?.call && !inDialog)) &&
 					(view !== 'call' || gameCall?.call) &&
@@ -401,12 +401,20 @@
 									<SpectatorGuess player={room} {script} />
 								{/await}
 							{/if}
+						{:else if view === 'places'}
+							{#await import('#lib/features/voice/places/PlacesPanel.svelte') then { default: PlacesPanel }}
+								{#if gameCall?.call}<PlacesPanel call={gameCall.call} />{/if}
+							{/await}
 						{:else if view === 'chat'}
 							{@render chat?.()}
 						{:else if view === 'transcript'}
-							<TranscriptView />
+							{#await import('#lib/features/voice/TranscriptView.svelte') then { default: TranscriptView }}
+								<TranscriptView />
+							{/await}
 						{:else if view === 'call'}
-							<CallView nominations night={nightTalkSeen(gameCall?.call?.view?.communication)} />
+							{#await import('#lib/features/voice/CallView.svelte') then { default: CallView }}
+								<CallView nominations night={nightTalkSeen(gameCall?.call?.view?.communication)} />
+							{/await}
 						{:else}
 							<PlayerSheet
 								{view}

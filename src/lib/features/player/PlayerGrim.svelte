@@ -713,7 +713,7 @@
 	/* The board's shape (plan J13): the screen's width, seats as on the Storyteller's board. */
 	.town {
 		position: relative;
-		isolation: isolate; /* BoardBackdrop's vignette sits under the seats, in the town */
+		isolation: isolate; /* TownBackdrop's vignette sits under the seats, in the town */
 		overflow: hidden;
 		border-radius: var(--radius-md);
 		width: 100%;

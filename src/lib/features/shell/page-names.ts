@@ -32,7 +32,7 @@ export const PAGE_NAMES = {
 	'/game-designer': 'modes.builder.heading',
 	'/background-builder': 'background-builder.title',
 	'/info-tokens': 'info-tokens.title',
-	'/rooms': 'room.rooms.title',
+	'/spaces': 'room.rooms.title',
 	'/character-analyzer': 'reference.title',
 	'/messages': 'messages.title',
 	'/friends': 'friends.title',

@@ -43,7 +43,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 			'Game Designer',
 			'Background Builder',
 			'Info Tokens',
-			'Rooms',
+			'Spaces',
 			'Character Analyzer'
 		],
 		// Everything about other people (Trevor, 2026-12-25).

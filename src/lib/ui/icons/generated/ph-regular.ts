@@ -156,6 +156,7 @@ import ph_shuffle from '~icons/ph/shuffle';
 import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
 import ph_sign_out from '~icons/ph/sign-out';
+import ph_signpost from '~icons/ph/signpost';
 import ph_skull from '~icons/ph/skull';
 import ph_sliders_horizontal from '~icons/ph/sliders-horizontal';
 import ph_smiley from '~icons/ph/smiley';
@@ -355,6 +356,7 @@ const icons: IconMap = {
 	'ph:sidebar-simple': ph_sidebar_simple,
 	'ph:sign-in': ph_sign_in,
 	'ph:sign-out': ph_sign_out,
+	'ph:signpost': ph_signpost,
 	'ph:skull': ph_skull,
 	'ph:sliders-horizontal': ph_sliders_horizontal,
 	'ph:smiley': ph_smiley,

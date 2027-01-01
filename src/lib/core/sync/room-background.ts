@@ -25,6 +25,17 @@ export function roomBackgroundPath(code: string, hash: string): string {
 	return `/api/room/${code}/background/${hash}`;
 }
 
+/** Where the background of one of the room's places is (plan M231, `VoiceRoom.look`), as its own. */
+export function placeLookPath(code: string, hash: string): string {
+	return `/api/room/${code}/place/${hash}`;
+}
+
+/** The room code and background a place's path names, or undefined for any other path. */
+export function parsePlaceLookPath(pathname: string): { code: string; hash: string } | undefined {
+	const match = pathname.match(/^\/api\/room\/([^/]+)\/place\/([0-9a-f]{64})$/);
+	return match ? { code: match[1], hash: match[2] } : undefined;
+}
+
 /** The room code and background a path names, or undefined for any other path. */
 export function parseRoomBackgroundPath(
 	pathname: string

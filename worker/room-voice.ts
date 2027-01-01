@@ -48,7 +48,7 @@ import {
 	tellProgram,
 	tellServers
 } from './call-computers.ts';
-import { changed } from './room-voice-changes.ts';
+import { changed } from '../src/lib/core/sync/room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
 import { isScreenMessage, screenChange } from './room-screens.ts';
 import { settleScreen, stopScreen } from '../src/lib/core/sync/room-screens.ts';

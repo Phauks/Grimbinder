@@ -64,6 +64,13 @@ describe('room chat: who receives a message', () => {
 		expect(chatScope(voice, members, 'cat')).toBe(TOWN);
 	});
 
+	it('takes the Storyteller’s messages where they are', () => {
+		const voice = moveTo(annAndBobInLibrary(), members, STORYTELLER, 'lib', true);
+		expect(chatScope(voice, members, STORYTELLER)).toBe('lib');
+		expect(chatRecipients(voice, members, STORYTELLER, everyone)).toEqual(['ann', 'bob']);
+		expect(chatRecipients(voice, members, 'ann', everyone)).toEqual([STORYTELLER, 'bob']);
+	});
+
 	it('lets the Storyteller read the rooms only when listening in', () => {
 		const voice = { ...annAndBobInLibrary(), storytellerListens: true as const };
 		expect(chatRecipients(voice, members, 'ann', everyone)).toEqual([STORYTELLER, 'bob']);

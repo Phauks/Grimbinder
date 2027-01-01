@@ -7,6 +7,7 @@
 	const chat = new LazyView(() => import('#lib/features/voice/ChatHere.svelte'));
 	const transcript = new LazyView(() => import('#lib/features/voice/TranscriptView.svelte'));
 	const call = new LazyView(() => import('#lib/features/voice/CallView.svelte'));
+	const places = new LazyView(() => import('#lib/features/voice/places/PlacesPanel.svelte'));
 	const notes = new LazyView(() => import('#lib/features/room/StorytellerNotes.svelte'));
 </script>
 
@@ -16,7 +17,7 @@
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { gameModeOf } from '#lib/features/modes/game-mode.ts';
-	import { nightTalkOf } from '#lib/features/voice/night-talk.ts';
+	import { nightTalkOf, outsideOf } from '#lib/features/voice/night-talk.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { onMount, type Snippet } from 'svelte';
@@ -27,6 +28,7 @@
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
+	import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import {
@@ -91,7 +93,7 @@
 		only
 	}: Props = $props();
 	const live = $derived(new LiveDay(game));
-	onMount(() => soon(notes, votes, ...(watching ? [] : [players, chat, call, transcript])));
+	onMount(() => soon(notes, votes, ...(watching ? [] : [players, places, chat, call, transcript])));
 
 	/** The stage a note was written in, the same one History puts it under. */
 	function stageOf(when: { at: number; days: number }) {
@@ -112,6 +114,13 @@
 		)
 	);
 
+	/** What people outside a place or a private talk see of it: this game's own choice. */
+	const outside = $derived(
+		outsideOf(rulesetOf(game.game.script), gameSettings.of(gameSettings.gameId), (choices) =>
+			gameSettings.set(gameSettings.gameId, choices)
+		)
+	);
+
 	const faces = $derived<Record<PaneView, { label: string; icon: IconSlot }>>({
 		day: { label: phaseTab('day'), icon: 'day' },
 		night: { label: phaseTab('night'), icon: 'night' },
@@ -119,6 +128,7 @@
 		bluffs: { label: t('room.pane.bluffs'), icon: 'yourCharacter' },
 		script: { label: t('player.tab.script'), icon: 'script' },
 		players: { label: t('room.players.title'), icon: 'players' },
+		places: { label: t('voice.place.title'), icon: 'places' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
 		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
@@ -133,12 +143,16 @@
 	/** Where what waits from the players is seen to: the chat in a call, else the inbox. */
 	const waitingView = $derived<PaneView>(gameCall?.call ? 'chat' : 'players');
 	const subjects = $derived(paneSubjects(watching ? 0 : rulingsWaiting.answers, watching, waiting));
-	/** What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. */
+	/**
+	 * What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. Places
+	 * needs a call, which the Features page's demo starts as it opens.
+	 */
 	const given = $derived<Partial<Record<PaneView, unknown>>>({
 		bluffs,
 		night,
 		seats,
 		sounds,
+		places: gameCall?.call?.on || inSampleFrame(),
 		rulings: !watching
 	});
 	function views(subject: PaneSubject) {
@@ -199,6 +213,12 @@
 		{:else if view === 'players'}
 			<div class="players">
 				{#if players.current}<players.current {game} {run} />{/if}
+			</div>
+		{:else if view === 'places'}
+			<div class="notes" {@attach moreGlow} data-testid="pane-places">
+				{#if places.current && gameCall?.call}
+					<places.current call={gameCall.call} runs {outside} />
+				{/if}
 			</div>
 		{:else if view === 'chat'}
 			<div class="players">

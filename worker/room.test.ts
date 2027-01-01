@@ -2,7 +2,8 @@ import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'c
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import moon from '../src/lib/core/nomination-clock/full-moon.fixture.json' with { type: 'json' };
-import { roomBackgroundPath } from '../src/lib/core/sync/room-background.ts';
+import type { VoiceView } from '../src/lib/core/sync/room-voice.ts';
+import { placeLookPath, roomBackgroundPath } from '../src/lib/core/sync/room-background.ts';
 import { roomClockPath } from '../src/lib/core/sync/room-clock.ts';
 import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts';
 import type { SeatId } from '../src/lib/core/model/index.ts';
@@ -277,6 +278,31 @@ describe("the board's layered background", () => {
 		expect(await put(host.key, text)).toBe(204);
 		const loaded = await roomObject(code).fetch(await path(code, text));
 		expect(await loaded.text()).toBe(text);
+	});
+
+	it("keeps each place's own while a place names it (M231)", async () => {
+		const { code, host } = await openRoom();
+		const say = (message: unknown) => host.sendRaw(JSON.stringify(message));
+		const file = async (top: string) => {
+			const text = JSON.stringify({ layers: [{ kind: 'colour', name: 'Sky', params: { top } }] });
+			const hash = await sha256Hex(new TextEncoder().encode(text));
+			return { text, hash, url: `http://localhost${placeLookPath(code, hash)}` };
+		};
+		const put = async ({ text, url }: Awaited<ReturnType<typeof file>>) =>
+			(await roomObject(code).fetch(url, { method: 'PUT', body: `${host.key}\n${text}` })).status;
+		const got = async ({ url }: { url: string }) => (await roomObject(code).fetch(url)).status;
+		const [porch, cellar, attic] = await Promise.all(['#402040', '#204040', '#404020'].map(file));
+
+		expect(await put(porch)).toBe(204);
+		say({ type: 'voice-ready' });
+		say({ type: 'voice-on', on: true, kind: 'audio' });
+		say({ type: 'voice-open-room', name: 'Porch', look: porch.hash });
+		const shown = () => host.last('voice-view') as unknown as { view?: VoiceView } | undefined;
+		await host.until(() => shown()?.view?.rooms.length, 'the Porch');
+		expect(await put(cellar)).toBe(204);
+		// The Cellar's was never named, so the next one takes its place; the Porch's stays.
+		expect(await put(attic)).toBe(204);
+		expect(await Promise.all([porch, cellar, attic].map(got))).toEqual([200, 404, 200]);
 	});
 });
 

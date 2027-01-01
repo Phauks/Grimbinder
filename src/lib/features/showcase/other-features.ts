@@ -434,7 +434,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'roomMap',
 				title: 'showcase.roomMap',
 				line: 'showcase.roomMapLine',
-				target: { page: '/rooms' }
+				target: { page: '/spaces' }
 			},
 			{
 				id: 'analyzer',

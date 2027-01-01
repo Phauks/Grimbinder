@@ -350,12 +350,14 @@ export const ICON_SLOTS = {
 	rotateClockwise: { label: 'Rotate clockwise', choices: ['ph:arrow-arc-right'] },
 	spread: { label: 'Distribute', choices: ['ph:circle-dashed', 'ph:dots-three-circle'] },
 	/** The room map (plan M105): seat spots and blockers. */
-	roomMap: { label: 'Room map', choices: ['ph:map-trifold', 'ph:armchair'] },
+	roomMap: { label: 'Space map', choices: ['ph:map-trifold', 'ph:armchair'] },
 	seatSpot: { label: 'Seat spot', choices: ['ph:map-pin', 'ph:user-circle-plus'] },
 	blocker: { label: 'Blocker', choices: ['ph:square', 'ph:rectangle'] },
 	drawOutline: { label: 'Draw a blocker', choices: ['ph:polygon', 'ph:pencil-simple-line'] },
 	/** The room before a game, where people gather (Trevor, 2026-12-22). */
 	room: { label: 'Room', choices: ['ph:door-open', 'ph:armchair'] },
+	/** Places to talk apart by day (plan M231). */
+	places: { label: 'Rooms by day', choices: ['ph:signpost', 'ph:map-pin'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
 	/** Sites a profile's links lead to (Trevor, 2026-12-23), each by its own mark. */

@@ -85,7 +85,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/workshop/file-guide/[kind]': 'one kind in the File guide, which is shown',
 	'/workshop/categories/[game]': 'one game in Categories, which is shown',
 	'/workshop/categories/[game]/[kind]': 'one kind in Categories, which is shown',
-	'/rooms/[id]': "one room's page, opened from its card; Rooms is shown",
+	'/spaces/[id]': "one space's page, opened from its card; Spaces is shown",
 	'/play': "a player's own screen, in a room; Your own screen shows how to get there",
 	'/open-table': "a room's open table; its row shows where the Room opens it",
 	'/room-vote': "a room's vote; Room vote shows where it starts",

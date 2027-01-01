@@ -12,9 +12,10 @@ import {
 	mayChangeNight,
 	nightHas,
 	withPrivateWith,
+	type SeenChoices,
 	type TalkChoices
 } from '#lib/core/sync/night-talk.ts';
-import type { Communication } from '#lib/core/sync/room-voice.ts';
+import { placesSeen, type Communication } from '#lib/core/sync/room-voice.ts';
 import type { SlowGame } from '#lib/core/sync/slow-game.ts';
 
 export interface NightTalk {
@@ -27,6 +28,27 @@ export interface NightTalk {
 	privateWith: PrivateWith;
 	/** None where it is only seen. */
 	changePrivateWith?: (who: PrivateWith) => void;
+}
+
+/** What people outside a place or a private talk see of it, and the Storyteller's change to it (Places). */
+export interface Outside {
+	/** None for private talks where the game has none by day. */
+	seen: SeenChoices;
+	change: (seen: SeenChoices) => void;
+}
+
+/** The Storyteller's: the game's rules, with what they chose for this game over them. */
+export function outsideOf(
+	ruleset: Ruleset,
+	choices: TalkChoices,
+	save: (choices: TalkChoices) => void
+): Outside {
+	const rules = chosenRules(ruleset.communication, choices);
+	const talks = rules.talksDay ?? 'off';
+	return {
+		seen: { places: placesSeen(rules), ...(talks !== 'off' && { talks }) },
+		change: (seen) => save({ seen: { ...choices.seen, ...seen } })
+	};
 }
 
 /**

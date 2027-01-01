@@ -13,8 +13,10 @@
 import {
 	NIGHT_WAYS,
 	PRIVATE_WITH,
+	SEEN_OUTSIDE,
 	type NightWay,
-	type PrivateWith
+	type PrivateWith,
+	type SeenOutside
 } from '#lib/core/data/ruleset/parts/communication.ts';
 import type { SlowGame } from './slow-game.ts';
 import type { Communication, VoicePhase } from './room-voice.ts';
@@ -73,10 +75,38 @@ export function withPrivateWith(rules: Communication, who: PrivateWith | undefin
 	};
 }
 
+/** What the Storyteller lets people elsewhere see of those in a place or a private talk by day. */
+export interface SeenChoices {
+	places?: SeenOutside;
+	talks?: SeenOutside;
+}
+
+/** The game's rules with the Storyteller's `seen` over them: talks at night stay as they are. */
+export function withSeen(rules: Communication, seen: SeenChoices = {}): Communication {
+	if (!seen.places && !seen.talks) return rules;
+	const talks = (rules.talksDay ?? 'off') !== 'off' && seen.talks;
+	return {
+		...rules,
+		...(seen.places && { placesSeen: seen.places }),
+		...(talks && { talksDay: talks })
+	};
+}
+
+/** Choices read from storage, each checked on its own; none when there is nothing to keep. */
+export function cleanSeen(raw: unknown): SeenChoices | undefined {
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const r = raw as Record<string, unknown>;
+	const places = SEEN_OUTSIDE.find((seen) => seen === r.places);
+	const talks = SEEN_OUTSIDE.find((seen) => seen === r.talks);
+	return places || talks ? { ...(places && { places }), ...(talks && { talks }) } : undefined;
+}
+
 /** What the Storyteller chose for one game over what it says (Room Settings). */
 export interface TalkChoices {
 	atNight?: NightChoices;
 	privateWith?: PrivateWith;
+	/** What people outside a place or a private talk see of it (Places). */
+	seen?: SeenChoices;
 }
 
 /** The game's rules for one played by text over days: it has no call, so no private talks either. */
@@ -102,7 +132,7 @@ export function chosenRules(
 ): Communication {
 	const who = choices.privateWith ?? byRule;
 	const all = choices.slow ? byText(rules) : rules;
-	return withNightChoices(withPrivateWith(all, who), choices.atNight);
+	return withNightChoices(withSeen(withPrivateWith(all, who), choices.seen), choices.atNight);
 }
 
 /** Whom players may message, read from storage; none when it isn't one of the choices. */

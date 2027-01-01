@@ -89,9 +89,9 @@ export const showcase = {
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'All the players and devices in the room, in one list.',
 	'showcase.chat': 'Chat',
-	'showcase.chatLine': 'Chat with the town, a room or one player.',
 	'showcase.savedReplies': 'Saved replies',
 	'showcase.savedRepliesLine': 'Answer a player’s private message with words you keep ready.',
+	'showcase.chatLine': 'Chat with the town, a room or one player.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, and choose who can message whom.',
@@ -103,6 +103,9 @@ export const showcase = {
 	'showcase.callCentreLine': 'Your camera zooms in and follows you as you move.',
 	'showcase.callFloat': 'Call over your other tabs',
 	'showcase.callFloatLine': 'Keep whoever is talking on screen while you use another tab.',
+	'showcase.places': 'Rooms',
+	'showcase.placesLine':
+		'Breakout rooms for talking apart by day, with limits, locks and backgrounds.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine': 'Choose a seat or the Storyteller, then Private talk.',
 	'showcase.captions': 'Captions in calls',
@@ -129,8 +132,9 @@ export const showcase = {
 	'showcase.playerHistoryLine': 'Every day’s votes and deaths, as the town saw them.',
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
-	'showcase.roomMap': 'Rooms',
-	'showcase.roomMapLine': 'Map your own room, with tables of any shape and a place for every seat.',
+	'showcase.roomMap': 'Spaces',
+	'showcase.roomMapLine':
+		'Map the space you play in, with tables of any shape and a place for every seat.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',

@@ -63,6 +63,8 @@ export async function addSeat(
 export async function distributeButton(page: Page): Promise<Locator> {
 	const inPane = seatingTools(page).getByRole('button', { name: 'Distribute' });
 	if (await inPane.count()) return inPane;
-	await seatingTools(page).getByRole('button', { name: 'Room map' }).tap();
-	return page.getByRole('dialog', { name: 'Room map' }).getByRole('button', { name: 'Distribute' });
+	await seatingTools(page).getByRole('button', { name: 'Space map' }).tap();
+	return page
+		.getByRole('dialog', { name: 'Space map' })
+		.getByRole('button', { name: 'Distribute' });
 }
