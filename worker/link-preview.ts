@@ -1,11 +1,12 @@
 /**
- * The preview a chat app shows for a room's, a scheduled game's or a news post's link
+ * The preview a chat app shows for a room's, a scheduled game's, a news post's or an event's link
  * (src/lib/core/share/link-preview.ts), written into the app's page as it is served. The app's
  * own service worker answers a device that has been here before, so this is mostly read by chat
  * apps and first visits. Anyone with either link can open what it leads to, so it says nothing
  * they couldn't read there. Anything wrong or slow leaves the app's own preview.
  */
 import {
+	eventLinkPreview,
 	newsLinkPreview,
 	roomLinkPreview,
 	scheduledLinkPreview,
@@ -16,6 +17,7 @@ import { rulesetById } from '../src/lib/core/data/ruleset/index.ts';
 import { movedGame, movedTo } from '../src/lib/core/data/ruleset/moved-games.ts';
 import { parseSchedulePath, SCHEDULE_API } from '../src/lib/core/schedule/schedule.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
+import { shownEvent } from './events/routes.ts';
 import { clientAddress } from './http.ts';
 import { livePost, type NewsEnv } from './news/routes.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
@@ -58,6 +60,11 @@ async function newsPreview(env: PreviewEnv, id: string): Promise<LinkPreview | u
 	return post && newsLinkPreview(post);
 }
 
+async function eventPreview(env: PreviewEnv, id: string): Promise<LinkPreview | undefined> {
+	const event = await shownEvent(env, id);
+	return event && eventLinkPreview(event);
+}
+
 /** The preview for the page at `url`; undefined for a page that shows the app's own. */
 export async function linkPreview(
 	request: Request,
@@ -69,13 +76,16 @@ export async function linkPreview(
 		? parseSchedulePath(url.pathname.replace('/scheduled', SCHEDULE_API))
 		: undefined;
 	const news = /^\/news\/([^/]+)\/?$/.exec(url.pathname)?.[1];
+	const event = /^\/events\/([^/]+)\/?$/.exec(url.pathname)?.[1];
 	const asked = code
 		? roomPreview(request, env, code)
 		: scheduled && !scheduled.action
 			? schedulePreview(env, scheduled.id)
 			: news
 				? newsPreview(env, news)
-				: undefined;
+				: event
+					? eventPreview(env, event)
+					: undefined;
 	if (!asked) return undefined;
 	const late = new Promise<undefined>((done) => setTimeout(done, WAIT_MS));
 	return Promise.race([asked, late]).catch(() => undefined);

@@ -37,6 +37,7 @@ export const PAGE_NAMES = {
 	'/messages': 'messages.title',
 	'/friends': 'friends.title',
 	'/groups': 'groups.title',
+	'/events': 'events.title',
 	'/extensions': 'extensions.title',
 	'/extensions/discord': 'extensions.discord',
 	'/extensions/twitch': 'extensions.twitch',
