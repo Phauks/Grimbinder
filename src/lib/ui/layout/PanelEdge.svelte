@@ -46,8 +46,8 @@
 	const size = $derived(edge.size());
 	const scale = $derived(split ? PERCENT : 1);
 	const name = $derived(
-		layout.face(column.includes(SIDEBAR) && !split ? SIDEBAR : column[0])?.label ??
-			t('room.panels.theSidebar')
+		layout.face(column.flat().includes(SIDEBAR) && !split ? SIDEBAR : layout.front(column[0]))
+			?.label ?? t('room.panels.theSidebar')
 	);
 </script>
 

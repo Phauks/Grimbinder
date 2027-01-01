@@ -24,6 +24,8 @@
 	interface Props {
 		/** This phone's own role, while players may see theirs. */
 		role?: SeatRole;
+		/** The player this device follows, whose character it is (plan M235). */
+		name?: PlayerName;
 		/** The game's script characters, before the official ones. */
 		characters?: readonly Character[];
 		/** The first hold of a role, to tell the Storyteller. */
@@ -32,7 +34,7 @@
 		seats?: readonly SeatChoice[];
 	}
 
-	let { role: own, characters, onSeen, seats }: Props = $props();
+	let { role: own, name, characters, onSeen, seats }: Props = $props();
 
 	/** The seat the Storyteller chose to see as. */
 	let chosen = $state<string>();
@@ -73,7 +75,15 @@
 	</Dialog>
 {/if}
 
-<LazyDialog load={() => import('./RoleCard.svelte')} soon bind:open {role} {characters} {onSeen} />
+<LazyDialog
+	load={() => import('./RoleCard.svelte')}
+	soon
+	bind:open
+	{role}
+	{name}
+	{characters}
+	{onSeen}
+/>
 
 <style>
 	.seats {

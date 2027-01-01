@@ -21,7 +21,7 @@ export const grimoire: Theme = {
 		'--palette-parchment-200': '#efe2c4',
 		'--palette-parchment-400': '#cdb88e',
 		'--palette-parchment-500': '#b9a782',
-		'--palette-parchment-700': '#8a7a5c',
+		'--palette-ash-600': '#837b72',
 		'--palette-ink-900': '#2b160f',
 		'--palette-ink-800': '#3a1a12',
 		'--palette-ink-600': '#5e4334',
@@ -80,7 +80,7 @@ export const grimoire: Theme = {
 		// (Trevor, 2026-10-22: the fill matched the dialog behind it, so buttons had no edge).
 		'--button': 'var(--palette-leather-500)',
 		'--on-button': 'var(--palette-parchment-200)',
-		'--button-edge': 'var(--palette-parchment-700)',
+		'--button-edge': 'var(--palette-ash-600)',
 		'--accent-edge': 'var(--palette-gold-600)',
 		// Destructive actions: a red fill with the other buttons' text colour (Trevor,
 		// 2026-10-22: red text on the dark menu was hard to read).
@@ -97,7 +97,11 @@ export const grimoire: Theme = {
 		'--code-literal': 'var(--palette-amber-500)',
 		'--code-punctuation': 'var(--palette-parchment-500)'
 	},
+	// Thin grey lines, and gold only for the page's name, the main button and what is chosen
+	// (Trevor, 2026-12-31: "2: Thin grey outlines").
+	quietHeadings: true,
 	components: {
+		'--card-border': '1px solid var(--quiet-line)',
 		'--ember-lift': '1.06',
 		'--seat-face':
 			'radial-gradient(circle at 40% 35%, var(--palette-parchment-100), var(--palette-parchment-400))'

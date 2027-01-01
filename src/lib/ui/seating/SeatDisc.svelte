@@ -54,6 +54,8 @@
 		mark?: PlanMark;
 		/** Their connection is slow in the call (Trevor, 2026-12-24, picked "Small signal bars by the name"). */
 		slow?: boolean;
+		/** Someone watching follows this player (plan M235): an eye before their name. */
+		followed?: boolean;
 		/**
 		 * Their pronouns, under their name (Trevor, 2026-12-31): for the people playing and on
 		 * Public Town ("Should be on public town as well"), never for a spectator or in a picture.
@@ -114,6 +116,7 @@
 		flags,
 		mark,
 		slow,
+		followed,
 		pronouns,
 		notInPlay,
 		role,
@@ -181,7 +184,13 @@
 		<!-- Over the face, not in it, so the face's own size never moves the name. -->
 		<!-- One name badge for every seat, named or empty (Trevor, 2026-10-19). -->
 		{#if mark}<PlanMarkBand {mark} />{/if}
-		{#if name.trim() && !nameBelow}<PlayerNameMark {name} {flags} {slow} {pronouns} />{/if}
+		{#if name.trim() && !nameBelow}<PlayerNameMark
+				{name}
+				{flags}
+				{slow}
+				{followed}
+				{pronouns}
+			/>{/if}
 		<SeatStats {stats} press={pressStats} lowered={!!pronouns && !nameBelow} />
 		{#if dead}<DeadBadge {vote} usedLook={usedVote} testid="dead-mark" />{/if}
 		{#if marks}{@render marks()}{/if}

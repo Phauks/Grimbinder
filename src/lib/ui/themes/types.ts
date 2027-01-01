@@ -16,6 +16,8 @@ export interface Theme {
 	tokens: Record<SemanticToken, string> & Record<CssVariable, string>;
 	/** Optional overrides of component tokens (src/lib/ui/tokens/components.css). */
 	components?: Record<CssVariable, string>;
+	/** Headings below the page's name are in the text's colour, unless someone chose one. */
+	quietHeadings?: true;
 	/** The theme's font for every role (see FONT_ROLE_INFO). */
 	fonts: Record<FontRole, FontId>;
 	/** Slot -> Iconify id; ids must be one of the slot's catalogue choices. */

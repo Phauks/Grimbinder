@@ -10,9 +10,11 @@ import type {
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { followedBy } from '../src/lib/core/sync/room-follow.ts';
 import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
 import { socketAccount } from './room-accounts.ts';
 import { blocksWriter, setChatBlocks } from './room-chat-blocks.ts';
+import { readersOf } from './room-follow.ts';
 import { noteWriter } from './room-chat-accounts.ts';
 import { relayChat, relayReaction, relayTyping } from './room-chat.ts';
 import { writesSuspended } from './room-listing.ts';
@@ -79,7 +81,8 @@ export async function chatMessage(
 		roster: rosterOf(room),
 		removed: mod?.removed ?? [],
 		...(account && { account }),
-		blocked: keeps && !!to && (await blocksWriter(ctx, env, to, speaker))
+		blocked: keeps && !!to && (await blocksWriter(ctx, env, to, speaker)),
+		readers: message.type === 'voice-chat' ? await readersOf(host, room, speaker) : []
 	};
 	const line = relayChat(host, heard, people, readers, ws, speaker, message);
 	if (!line || !keeps) return;
@@ -89,7 +92,8 @@ export async function chatMessage(
 
 /**
  * `speaker`'s device connected in Town: the messages they missed there, and any they still have. A
- * slow game's private ones too, even when there are none, as some may have been deleted.
+ * slow game's private ones too, even when there are none, as some may have been deleted. A
+ * follower gets their player's as well (room-follow.ts).
  */
 export async function sendKeptChat(
 	host: ChatHost,
@@ -101,6 +105,13 @@ export async function sendKeptChat(
 	if (isRemoved(await loadModeration(host.ctx), speaker)) return;
 	const lines = linesFor(host, speaker);
 	const all = keepsPrivateChat(room);
+	const player = followedBy(room, speaker);
+	if (player) {
+		// Town's alone, as no other is kept: the follower has them too, so none is held back.
+		const since = linesFor(host, player.memberId).filter((line) => line.at >= player.since);
+		const followed: VoiceServerMessage = { type: 'voice-chat-followed', lines: since };
+		sendText(ws, JSON.stringify(followed));
+	}
 	if (!lines.length && !all) return;
 	const kept: VoiceServerMessage = { type: 'voice-chat-kept', lines, ...(all && { all }) };
 	sendText(ws, JSON.stringify(kept));

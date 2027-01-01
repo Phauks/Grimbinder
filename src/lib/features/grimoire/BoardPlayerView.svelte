@@ -129,6 +129,7 @@
 		storytellerName: town.storytellerName,
 		storyteller: town.storyteller,
 		corner: town.corner,
+		followed: watched ? undefined : roomHost().spectators.followed,
 		look,
 		picture,
 		layers,

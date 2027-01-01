@@ -97,7 +97,7 @@ test.describe('on a laptop', () => {
 		await openDay(page);
 		await expectClearTabs(page);
 		await page.evaluate(() => {
-			const arrangement = { version: 1, left: [], right: [['night'], ['sidebar']] };
+			const arrangement = { version: 2, left: [], right: [[['night']], [['sidebar']]] };
 			localStorage.setItem('grim-games:panels:storyteller', JSON.stringify(arrangement));
 		});
 		await page.reload();

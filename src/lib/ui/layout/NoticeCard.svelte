@@ -46,7 +46,6 @@
 	}
 	h2 {
 		margin: 0;
-		color: var(--heading);
 		font-family: var(--font-heading);
 		font-size: 1.15rem;
 	}

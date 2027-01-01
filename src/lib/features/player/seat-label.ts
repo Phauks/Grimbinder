@@ -34,6 +34,8 @@ export interface SeatLabelParts {
 	mark?: PlanMark;
 	/** Their connection is slow in the call. */
 	slow?: boolean;
+	/** Someone watching follows them. */
+	followed?: boolean;
 }
 
 export function seatLabel(seat: PublicSeat, parts: SeatLabelParts): string {
@@ -54,6 +56,7 @@ export function seatLabel(seat: PublicSeat, parts: SeatLabelParts): string {
 		words.push(t('player.grim.hasReminders', { labels: parts.reminders.join(', ') }));
 	if (parts.note) words.push(t('player.grim.hasNote'));
 	if (parts.slow) words.push(t('common.slowConnection'));
+	if (parts.followed) words.push(t('room.follow.followed'));
 	if (parts.mark) words.push(planMarkLabel(parts.mark));
 	return [...words, ...flagLabels(parts.flags)].join(', ');
 }

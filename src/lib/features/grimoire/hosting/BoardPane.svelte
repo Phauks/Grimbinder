@@ -1,5 +1,13 @@
+<script module lang="ts">
+	import { LazyView, soon } from '#lib/ui/lazy-view.svelte.ts';
+
+	const bluffSets = new LazyView(() => import('#lib/features/bluffs/BluffsSheet.svelte'));
+	const script = new LazyView(() => import('./ScriptPane.svelte'));
+	const history = new LazyView(() => import('#lib/features/grimoire/HistoryDialog.svelte'));
+</script>
+
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		paneSubjects,
@@ -12,18 +20,15 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { besidePlacement, rootRem, type BesidePlacement } from '#lib/ui/layout/beside.ts';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
-	import ScriptPane from './ScriptPane.svelte';
 	import StorytellerPane from './StorytellerPane.svelte';
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import { playersWaiting } from './players-waiting.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import SoundboardPanel from '#lib/features/sound/SoundboardPanel.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
-	import HistoryDialog from '#lib/features/grimoire/HistoryDialog.svelte';
 
 	/**
 	 * The board with the Storyteller's pane: the Day, the Night, Game notes and Players (the grim
@@ -86,6 +91,8 @@
 		sidePane.beside = beside;
 	});
 
+	onMount(() => soon(script, bluffSets, history));
+
 	const host = roomHost();
 	const gameCall = gameCallOf();
 	const tabs = $derived<{ value: PaneTab; label: string; icon: IconSlot }[]>([
@@ -126,15 +133,15 @@
 {#snippet bluffsView()}
 	<!-- Shown again, it starts on the sets: leaving the view drops an edit left open (Trevor,
 	     2026-11-19). -->
-	<BluffsSheet
-		inline
-		open={sidePane.shows('bluffs')}
-		readOnly={watching}
-		game={grimoire.game}
-		characters={grimoire.open.characters}
-		max={bluffs}
-		dispatch={(command) => grimoire.open.run(command)}
-	/>
+	{#if bluffSets.current}<bluffSets.current
+			inline
+			open={sidePane.shows('bluffs')}
+			readOnly={watching}
+			game={grimoire.game}
+			characters={grimoire.open.characters}
+			max={bluffs}
+			dispatch={(command) => grimoire.open.run(command)}
+		/>{/if}
 {/snippet}
 {#snippet soundsView()}<SoundboardPanel />{/snippet}
 {#snippet paneBody(only?: PaneView)}
@@ -154,8 +161,12 @@
 		{session}
 	/>
 {/snippet}
-{#snippet scriptView()}<ScriptPane source={playerView} />{/snippet}
-{#snippet historyView()}<HistoryDialog inline {grimoire} {ended} />{/snippet}
+{#snippet scriptView()}
+	{#if script.current}<script.current source={playerView} />{/if}
+{/snippet}
+{#snippet historyView()}
+	{#if history.current}<history.current inline {grimoire} {ended} />{/if}
+{/snippet}
 
 <!-- To take questions about this game from others, asked once it is over (Trevor, 2026-12-31). -->
 {#snippet invite()}{#await import('#lib/features/rulings/RulingInvite.svelte') then { default: RulingInvite }}<RulingInvite
@@ -167,7 +178,7 @@
 {#snippet pane(only?: PaneView)}
 	<div
 		class="side-pane"
-		data-at={sidePane.own.out && !only ? 'window' : (beside ?? 'over')}
+		data-at={only ? 'panel' : sidePane.own.out ? 'window' : (beside ?? 'over')}
 		inert={hidden}
 	>
 		{#if !hidden}{@render paneBody(only)}{/if}
@@ -196,5 +207,9 @@
 	   pane's too; under the board it keeps the screen's width. */
 	.side-pane[data-at='side'] {
 		margin-inline-start: calc(-1 * var(--space-3));
+	}
+	/* A page of a panel's own is inset already (PanelBook). */
+	.side-pane[data-at='panel'] {
+		padding-top: 0;
 	}
 </style>

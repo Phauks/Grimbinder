@@ -79,7 +79,6 @@
 	}
 	h2 {
 		margin: 0;
-		color: var(--heading);
 		font-size: 1.6rem;
 		overflow-wrap: anywhere;
 	}
