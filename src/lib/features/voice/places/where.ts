@@ -2,7 +2,13 @@
  * Who is where by day (plan M231): Town and the places besides it, from what the room told this
  * device (core/sync/room-voice.ts). A place is one of the call's rooms.
  */
-import { STORYTELLER, TOWN, type VoiceRoom, type VoiceView } from '#lib/core/sync/room-voice.ts';
+import {
+	placesSeen,
+	STORYTELLER,
+	TOWN,
+	type VoiceRoom,
+	type VoiceView
+} from '#lib/core/sync/room-voice.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 import { talkOfOther } from '../talks/talk-now.ts';
 
@@ -35,6 +41,16 @@ export function peopleAt(call: Told, id: string): string[] {
 			(a, b) =>
 				Number(b === STORYTELLER) - Number(a === STORYTELLER) || name(a).localeCompare(name(b))
 		);
+}
+
+/** Whether everyone elsewhere sees the cameras of the people in a place, or in a private talk. */
+export function camerasSeenOutside(call: Told & Pick<VoiceCall, 'room'>, of: 'place' | 'talk') {
+	const { view, room } = call;
+	if (!view || !room.video) return false;
+	const { communication: rules, phase } = view;
+	if (rules[phase].video !== 'open') return false;
+	const talks = phase === 'day' ? rules.talksDay : rules.talksNight;
+	return (of === 'place' ? placesSeen(rules) : talks) === 'video';
 }
 
 /** Whether a player may go in now: what stops them, or nothing. */

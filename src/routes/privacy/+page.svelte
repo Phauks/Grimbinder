@@ -338,8 +338,10 @@
 		<p>
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes
 			them on, encrypted on the way, to the devices the room allows: the people in the same room as
-			you, or in the Storyteller's call. The room decides this, not the other devices. We do not
-			record voice or video, store it, or ask Cloudflare to, unless you turn on recording of
+			you, or in the Storyteller's call. The game or the Storyteller can also let everyone else
+			there see the cameras of people in a separate room or a private talk, without sound. The
+			people in it are told while that is on. The room decides this, not the other devices. We do
+			not record voice or video, store it, or ask Cloudflare to, unless you turn on recording of
 			yourself (below). If whoever runs the room allows it, you can also share your screen, a window
 			or a tab. It goes the same way, to everyone who can see or hear you at that moment, and we
 			don't record or store it. The room holds only who is sharing, until they stop. Cloudflare sees

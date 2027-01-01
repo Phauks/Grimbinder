@@ -47,7 +47,7 @@
 </script>
 
 <div class="stage" data-testid="talk-stage">
-	<TalkTitle {call} {talk} />
+	<div><TalkTitle {call} {talk} /></div>
 	<div
 		class="faces"
 		{@attach moreGlow}

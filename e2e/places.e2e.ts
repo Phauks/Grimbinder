@@ -35,6 +35,9 @@ test('players go to places the Storyteller adds, limits, locks and calls them ba
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const code = await hostCall(page);
+	const session = await openPane(page, 'Call');
+	await session.getByText('Video', { exact: true }).tap();
+	await closePane(page);
 	const [ann, bea, cal] = await Promise.all([
 		sit(browser, testInfo, code, 'Ann', 1),
 		sit(browser, testInfo, code, 'Bea', 2),
@@ -61,6 +64,13 @@ test('players go to places the Storyteller adds, limits, locks and calls them ba
 	await openTab(cal.phone, 'Grim');
 	await expect(cal.phone.getByTestId('place-mark')).toHaveText(['Porch', 'Porch']);
 	await expect(seatOf(cal.phone, 3).getByTestId('place-mark')).toHaveCount(0);
+
+	// While everyone else sees their cameras, the people there are told.
+	const told = centre.getByTestId('seen-outside');
+	await expect(told).toHaveCount(0);
+	await places(page).getByRole('combobox', { name: 'Outside a room, people see' }).tap();
+	await page.getByRole('option', { name: 'Faces, without sound' }).tap();
+	await expect(told).toBeVisible();
 
 	// Back to Town from the middle of the board.
 	await centre.getByRole('button', { name: 'Go to Town' }).tap();

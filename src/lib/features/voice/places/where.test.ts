@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newVoiceState, STORYTELLER, TOWN, voiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceView } from '#lib/core/sync/room-voice.ts';
-import { awaySeats, closedTo, peopleAt, placeOf } from './where.ts';
+import { awaySeats, camerasSeenOutside, closedTo, peopleAt, placeOf } from './where.ts';
 
 const ids = ['ana', 'ben', 'cat', 'dev'];
 const members = ids.map((memberId, seat) => ({ memberId, seated: true, seat }));
@@ -39,6 +39,18 @@ describe('who is where by day', () => {
 	it('marks the seats of people somewhere else than you', () => {
 		expect(awaySeats(call('ana'))).toEqual(new Set(['s3', 's2']));
 		expect(awaySeats(call('ben'))).toEqual(new Set(['s3']));
+	});
+
+	it('says when everyone elsewhere sees the cameras of a place or a private talk', () => {
+		const { view } = call('ana');
+		const seen = (rules: Partial<VoiceView['communication']>, video = true) => {
+			const communication = { ...view.communication, ...rules };
+			const told = { ...call('ana', { ...view, communication }), room: { voice: true, video } };
+			return [camerasSeenOutside(told, 'place'), camerasSeenOutside(told, 'talk')];
+		};
+		expect(seen({ placesSeen: 'video', talksDay: 'shown' })).toEqual([true, false]);
+		expect(seen({ placesSeen: 'hidden', talksDay: 'video' })).toEqual([false, true]);
+		expect(seen({ placesSeen: 'video', talksDay: 'video' }, false)).toEqual([false, false]);
 	});
 
 	it('says why a place can’t be entered, not counting the Storyteller', () => {
