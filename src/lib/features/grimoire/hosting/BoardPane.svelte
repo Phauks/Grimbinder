@@ -167,7 +167,7 @@
 {#snippet pane(only?: PaneView)}
 	<div
 		class="side-pane"
-		data-at={sidePane.own.out && !only ? 'window' : (beside ?? 'over')}
+		data-at={only ? 'panel' : sidePane.own.out ? 'window' : (beside ?? 'over')}
 		inert={hidden}
 	>
 		{#if !hidden}{@render paneBody(only)}{/if}
@@ -196,5 +196,9 @@
 	   pane's too; under the board it keeps the screen's width. */
 	.side-pane[data-at='side'] {
 		margin-inline-start: calc(-1 * var(--space-3));
+	}
+	/* A page of a panel's own is inset already (PanelBook). */
+	.side-pane[data-at='panel'] {
+		padding-top: 0;
 	}
 </style>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { VIDEOS } from '#lib/ui/layout/arrangement.ts';
+	import { videosPlace } from '#lib/ui/layout/panel-layout.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
@@ -19,7 +21,6 @@
 		SCREEN_PLACES,
 		TALK_LOOKS,
 		callSettings,
-		type CameraView,
 		type FaceShape,
 		type FaceSize,
 		type ScreenPlace,
@@ -69,6 +70,8 @@
 		else call?.screen.share().catch(() => toast(t('voice.screen.failed')));
 	}
 	const seats = $derived(callSettings.current.view === 'seats');
+	/** The faces may be in a panel of their own (plan M225): none of the places here, until one is picked. */
+	const place = videosPlace();
 </script>
 
 <div data-testid="call-view">
@@ -130,9 +133,13 @@
 				testid="call-faces-where"
 				label={t('voice.call.where')}
 				layout="joined"
-				value={callSettings.current.view}
+				value={place()?.holds(VIDEOS) ? '' : callSettings.current.view}
 				options={CAMERA_VIEWS.map((view) => ({ value: view, label: t(`voice.call.view.${view}`) }))}
-				onChange={(view: CameraView) => callSettings.update({ view })}
+				onChange={(view) => {
+					if (!view) return;
+					place()?.dropVideos();
+					callSettings.update({ view });
+				}}
 			/>
 			<!-- Only the seats have a token to make room on; kept in place, off, for the other views. -->
 			<ChoiceGroup

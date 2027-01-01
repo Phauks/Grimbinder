@@ -326,7 +326,7 @@
 {#snippet pane(only?: View)}
 	<div
 		class="side-pane"
-		data-at={only ? 'side' : choice.own.out ? 'window' : widened ? 'over' : (placement ?? 'over')}
+		data-at={only ? 'panel' : choice.own.out ? 'window' : widened ? 'over' : (placement ?? 'over')}
 	>
 		<SubjectPane
 			{choice}
@@ -469,6 +469,10 @@
 	/* Beside the grim its inset is the gutter's, the same on both sides. */
 	.side-pane[data-at='side'] {
 		margin-inline-start: calc(-1 * var(--space-3));
+	}
+	/* A page of a panel's own is inset already (PanelBook). */
+	.side-pane[data-at='panel'] {
+		padding-top: 0;
 	}
 	/* Each view scrolls on its own; the sheets reach out into its gutter (PlayerSheet). */
 	.view {
