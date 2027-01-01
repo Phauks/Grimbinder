@@ -8,6 +8,8 @@ import type { AskParts } from '#lib/core/data/ruleset/read-ask.ts';
 import type { BluffParts } from '#lib/core/data/ruleset/read-bluff.ts';
 import type { PlaceParts } from '#lib/core/data/ruleset/read-place.ts';
 import type { QuickParts } from '#lib/core/data/ruleset/read-quick.ts';
+import { cardRank, suitIcon } from '#lib/features/trick-games/trick-words.ts';
+import { suitOf, wholeDeck, type TrickParts } from '#lib/core/data/ruleset/read-trick.ts';
 import type { AskRole, AskSearch } from '#lib/core/word-games/ask-rules.ts';
 import { insideRole, outsideRole } from '#lib/core/word-games/place-rules.ts';
 import type { WordList } from '#lib/core/word-games/word-lists.ts';
@@ -295,6 +297,65 @@ function bluffRound({ answers, points }: BluffParts): Round {
 	};
 }
 
+function trickRound(game: TrickParts): Round {
+	const { deck, end } = game;
+	/** A few cards as a hand shows them: the highest of each suit. */
+	const cards = wholeDeck(game)
+		.filter((card, i, all) => suitOf(all[i + 1] ?? '') !== suitOf(card))
+		.slice(0, 3)
+		.map((card) => `${cardRank(game, card)} ${suitIcon(game, suitOf(card))}`);
+	const wins =
+		end.rounds !== undefined && end.points !== undefined
+			? t('trick-designer.either', { rounds: end.rounds, points: end.points })
+			: end.points !== undefined
+				? t('trick-designer.atPoints', { count: end.points })
+				: t('trick-designer.afterRounds', { count: end.rounds ?? 1 });
+	return {
+		screens: [
+			{
+				id: 'deal',
+				icon: 'deal',
+				title: t('trick-designer.deal'),
+				small:
+					deck.deal === undefined
+						? t('trick-designer.dealAll')
+						: t('trick-designer.dealSome', { count: deck.deal }),
+				line: t('trick-designer.dealLine'),
+				keys: cards,
+				holds: /^game\.(pass|lead)/
+			},
+			{
+				id: 'play',
+				icon: 'vote',
+				title: t('trick-designer.play'),
+				small: t('trick-designer.playSmall'),
+				line: t('trick-designer.playLine'),
+				heading: t('trick-games.yourTurn'),
+				keys: cards.slice(0, 2),
+				holds: /^game\.play/
+			},
+			{
+				id: 'points',
+				icon: 'achievement',
+				title: t('trick-designer.points'),
+				small: t('trick-designer.pointsSmall'),
+				line: t('trick-designer.pointsLine'),
+				heading: t('round-designer.points'),
+				keys: score(2, 5),
+				holds: /^game\.(points|end)/
+			}
+		],
+		winPart: 'points',
+		wins: [
+			{
+				id: 'points',
+				name: t(end.wins === 'fewest' ? 'trick-designer.fewest' : 'trick-designer.most'),
+				line: wins
+			}
+		]
+	};
+}
+
 const mostPoints = (line: string) => ({
 	id: 'points',
 	name: t('round-designer.mostPoints'),
@@ -316,6 +377,8 @@ export function roundOf(round: RoundGame): Round {
 			return quickRound(round.game);
 		case 'bluff':
 			return bluffRound(round.game);
+		case 'trick':
+			return trickRound(round.game);
 		case 'rooms':
 			return roomsRound(round);
 	}

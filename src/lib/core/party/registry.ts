@@ -6,6 +6,7 @@ import { electionParty } from '#lib/core/elections/party.ts';
 import { nightParty } from '#lib/core/one-night/party.ts';
 import { roomsParty } from '#lib/core/two-rooms/two-rooms.ts';
 import { TABLE_READERS, tableKindOf, type TableRules } from '#lib/core/data/ruleset/table-kinds.ts';
+import { trickParty } from '#lib/core/trick-games/party.ts';
 import { askParty } from '#lib/core/word-games/ask-party.ts';
 import { bluffParty } from '#lib/core/word-games/bluff-party.ts';
 import { clueParty } from '#lib/core/word-games/clues-party.ts';
@@ -22,6 +23,7 @@ function partyOf(file: PartyFile): AnyPartyRules {
 	if ('questions' in file) return askParty(file);
 	if ('rooms' in file) return roomsParty(file);
 	if ('answers' in file) return bluffParty(file);
+	if ('deck' in file) return trickParty(file);
 	if ('words' in file) return quickParty(file);
 	return 'word' in file ? clueParty(file) : nightParty(file);
 }

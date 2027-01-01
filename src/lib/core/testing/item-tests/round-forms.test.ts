@@ -19,7 +19,10 @@ import { QUICK_FORMS, quickPartOf, type QuickFormId } from '#lib/core/item-tests
 import { QUICK_KIT, runQuickTests } from '#lib/core/item-tests/quick-games.ts';
 import { ROOMS_FORMS, roomsPartOf, type RoomsFormId } from '#lib/core/item-tests/rooms-forms.ts';
 import { ROOMS_KIT, runRoomsTests } from '#lib/core/item-tests/rooms-games.ts';
+import { TRICK_FORMS, trickPartOf, type TrickFormId } from '#lib/core/item-tests/trick-forms.ts';
+import { runTrickTests, TRICK_KIT } from '#lib/core/item-tests/trick-games.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
+import heartsTests from '../games/hearts.tests.json' with { type: 'json' };
 import leadingTests from '../games/leading-question.tests.json' with { type: 'json' };
 import moonwordTests from '../games/moonword.tests.json' with { type: 'json' };
 import placeTests from '../games/out-of-place.tests.json' with { type: 'json' };
@@ -29,6 +32,7 @@ import foolsGoldTests from '../games/fools-gold.tests.json' with { type: 'json' 
 import {
 	askRules,
 	goldRules,
+	heartsRules,
 	placeRules,
 	quickRules,
 	roomsRules
@@ -39,8 +43,9 @@ const PLACE_TESTS = { 'out-of-place': placeTests };
 const QUICK_TESTS = { 'under-your-hat': hatTests };
 const BLUFF_TESTS = { 'fools-gold': foolsGoldTests };
 const ROOMS_TESTS = { 'two-cabins': cabinsTests };
+const TRICK_TESTS = { hearts: heartsTests };
 
-/** Every tests file of the five kinds, with its forms and what runs it. */
+/** Every tests file of the six kinds, with its forms and what runs it. */
 type Run = (json: unknown) => { problems: readonly string[]; results?: TestResult[] };
 const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 	...Object.entries(ASK_TESTS).map(([path, file]): (typeof FILES)[number] => [
@@ -89,6 +94,15 @@ const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 		(json) => {
 			const { file: read, problems } = parseItemTests(json, ROOMS_KIT);
 			return { problems, results: read && runRoomsTests(roomsRules(), read) };
+		}
+	]),
+	...Object.entries(TRICK_TESTS).map(([path, file]): (typeof FILES)[number] => [
+		path,
+		file,
+		TRICK_FORMS,
+		(json) => {
+			const { file: read, problems } = parseItemTests(json, TRICK_KIT);
+			return { problems, results: read && runTrickTests(heartsRules(), read) };
 		}
 	])
 ];
@@ -171,6 +185,17 @@ describe("a word game's entries as forms", () => {
 		['leadsRoom2', { seat: 3 }, { probe: 'rooms.table', at: 'leaders.1', is: '@3' }],
 		['sideWins', { team: 'a' }, { probe: 'rooms.table', at: 'winner', is: 'a' }]
 	];
+	const TRICK: Case<TrickFormId>[] = [
+		['plays', { plays: ['clubs-2', 'clubs-14'] }, { plays: ['clubs-2', 'clubs-14'] }],
+		['usesPower', { seat: 1, suit: 'clubs' }, { usesPower: { seat: 1, suit: 'clubs' } }],
+		['takes', { seat: 2 }, { probe: 'trick.table', at: 'taker', is: '@2' }],
+		[
+			'mayPlay',
+			{ seat: 0, card: 'hearts-9', can: false },
+			{ probe: 'trick.seat', seat: 0, at: 'may', includes: 'hearts-9', not: true }
+		],
+		['isNow', { phase: 'pass' }, { probe: 'trick.table', at: 'phase', is: 'pass' }]
+	];
 	const all = <Id extends string>(forms: FormKit, cases: Case<Id>[]) =>
 		cases.map(([id, values, raw]) => [id, values, raw, forms] as const);
 	it.each([
@@ -178,6 +203,7 @@ describe("a word game's entries as forms", () => {
 		...all(PLACE_FORMS, PLACE),
 		...all(QUICK_FORMS, QUICK),
 		...all(BLUFF_FORMS, BLUFF),
+		...all(TRICK_FORMS, TRICK),
 		...all(ROOMS_FORMS, ROOMS)
 	])('%s %o', (id, values, raw, forms) => {
 		expect(entryForm(id, forms).write(values)).toEqual(raw);
@@ -230,5 +256,6 @@ describe('where a step or check is', () => {
 		expect(parts(ROOMS_TESTS, ROOMS_KIT, roomsPartOf)).toEqual(
 			new Set(['types', 'round', 'end', undefined])
 		);
+		expect(parts(TRICK_TESTS, TRICK_KIT, trickPartOf)).toEqual(new Set(['deal', 'play', 'points']));
 	});
 });

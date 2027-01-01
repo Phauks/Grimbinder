@@ -10,6 +10,8 @@
 
 	export interface RingSeat {
 		name: string;
+		/** Its seat number, where the ring is turned so that isn't its place in it. */
+		number?: number;
 		dead?: boolean;
 		marks?: readonly SeatMark[];
 		/** The table waits on this seat: its token is ringed. */
@@ -34,6 +36,7 @@
 	import PlayerBadge from './PlayerBadge.svelte';
 	import SeatDisc from './SeatDisc.svelte';
 	import { DEFAULT_SEAT_LAYOUT, seatPoints } from './seat-layout.ts';
+	import { putDown } from './put-down.ts';
 	import { ringRoom } from './ring-room.ts';
 
 	/**
@@ -55,11 +58,17 @@
 		 * of it: with `onseat` the seat is one.
 		 */
 		face?: Snippet<[seat: number, covers: boolean]>;
+		/**
+		 * What a seat has put down in front of it (a card played), drawn between it and the
+		 * middle, the size the ring has room for. `downWide` is how many of its own widths it takes.
+		 */
+		down?: Snippet<[seat: number]>;
+		downWide?: number;
 		/** Each seat's test id is this and its number, `<testid>-0`. */
 		testid?: string;
 	}
 
-	let { seats, onseat, children, face, testid = 'ring-seat' }: Props = $props();
+	let { seats, onseat, children, face, down, downWide = 1, testid = 'ring-seat' }: Props = $props();
 
 	let width = $state(0);
 	let height = $state(0);
@@ -71,13 +80,14 @@
 		)
 	);
 	const room = $derived(ringRoom(points, { width, height }, !!face));
+	const lies = $derived(down && putDown(points, { width, height }, room, downWide));
 </script>
 
 {#snippet seatBody(seat: RingSeat, index: number)}
 	<SeatDisc
 		size={room.disc}
 		name={seat.name}
-		number={index + 1}
+		number={seat.number ?? index + 1}
 		dead={seat.dead}
 		avatar={seat.avatar}
 		picture={seat.picture}
@@ -133,6 +143,18 @@
 			</div>
 		{/if}
 	{/each}
+	{#if down && lies}
+		{#each seats.keys() as index (index)}
+			<div
+				class="down"
+				style:left="{lies.at[index]?.x}%"
+				style:top="{lies.at[index]?.y}%"
+				style:width="{lies.width}px"
+			>
+				{@render down(index)}
+			</div>
+		{/each}
+	{/if}
 	{#if children}<div class="centre">{@render children()}</div>{/if}
 </div>
 
@@ -233,6 +255,10 @@
 		height: 1px; /* px-ok: as above */
 		overflow: hidden;
 		clip-path: inset(50%);
+	}
+	.down {
+		position: absolute;
+		translate: -50% -50%;
 	}
 	.centre {
 		position: absolute;

@@ -1,6 +1,7 @@
 import {
 	askRules,
 	goldRules,
+	heartsRules,
 	placeRules,
 	quickRules,
 	roomsRules
@@ -11,7 +12,8 @@ import {
 	BLUFF_GUIDE,
 	PLACE_GUIDE,
 	QUICK_GUIDE,
-	ROOMS_GUIDE
+	ROOMS_GUIDE,
+	TRICK_GUIDE
 } from '#lib/core/modes/format-guide.ts';
 import { roundGame } from './round-games.ts';
 import { roundOf } from './round-screens.ts';
@@ -22,6 +24,7 @@ const KINDS = [
 	['place', PLACE_GUIDE, [placeRules()]],
 	['quick', QUICK_GUIDE, [quickRules()]],
 	['bluff', BLUFF_GUIDE, [goldRules()]],
+	['trick', TRICK_GUIDE, [heartsRules()]],
 	['rooms', ROOMS_GUIDE, [roomsRules()]]
 ] as const;
 
@@ -42,6 +45,13 @@ describe('sectionOf', () => {
 	it('keeps the cards of a game of two rooms in their own section', () => {
 		expect(sectionOf('game.types', 'rooms')).toBe('game.types');
 		expect(sectionOf('game.rooms.plans[0].seconds[2]', 'rooms')).toBe(ROUND);
+	});
+
+	it('keeps the cards, round cards and powers of a game of tricks in theirs', () => {
+		expect(sectionOf('game.deck.suits[0].icon', 'trick')).toBe('game.deck');
+		expect(sectionOf('game.twists[2].play.trump', 'trick')).toBe('game.twists');
+		expect(sectionOf('game.powers.cards', 'trick')).toBe('game.powers');
+		expect(sectionOf('game.play.trump', 'trick')).toBe(ROUND);
 	});
 
 	it('leaves the file’s own details to Details', () => {

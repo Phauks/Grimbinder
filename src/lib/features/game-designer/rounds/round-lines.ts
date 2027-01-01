@@ -9,6 +9,7 @@ import type { EntryValues } from '#lib/core/item-tests/entry-forms.ts';
 import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 import type { PlaceFormId } from '#lib/core/item-tests/place-forms.ts';
 import type { QuickFormId } from '#lib/core/item-tests/quick-forms.ts';
+import type { TrickFormId } from '#lib/core/item-tests/trick-forms.ts';
 import type { RoomsFormId } from '#lib/core/item-tests/rooms-forms.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { english } from '#lib/i18n/english.ts';
@@ -39,6 +40,11 @@ const NAMES = {
 		form: (id: string) => `bluff-tests.form.${id}`,
 		field: (id: string) => `bluff-tests.field.${id}`,
 		option: (id: string) => `bluff-tests.option.${id}`
+	},
+	trick: {
+		form: (id: string) => `trick-tests.form.${id}`,
+		field: (id: string) => `trick-tests.field.${id}`,
+		option: (id: string) => `trick-tests.option.${id}`
 	},
 	rooms: {
 		form: (id: string) => `rooms-tests.form.${id}`,
@@ -82,6 +88,8 @@ export function roundLine(
 			return quickLine(id as QuickFormId, v, test);
 		case 'bluff':
 			return bluffLine(id as BluffFormId, v, test);
+		case 'trick':
+			return trickLine(id as TrickFormId, v, test);
 		case 'rooms':
 			return roomsLine(id as RoomsFormId, v, test, table, (of) => roundName(kind, 'option', of));
 	}
@@ -222,6 +230,58 @@ function quickLine(id: QuickFormId, v: EntryValues, test: AnyItemTest): string {
 			return t('quick-tests.check.seesWord', { seat, word: String(v.word) });
 		case 'canPlay':
 			return t(v.can ? 'quick-tests.check.canPlay' : 'quick-tests.check.cannotPlay', {
+				count: String(v.players)
+			});
+		case 'probe':
+			return probeLine(v, test);
+	}
+}
+
+function trickLine(id: TrickFormId, v: EntryValues, test: AnyItemTest): string {
+	const seat = seatName(v.seat, test);
+	const card = String(v.card ?? '');
+	const words = (value: unknown) => listed(listOf(value).map(String));
+	switch (id) {
+		case 'taken':
+		case 'nextRound':
+		case 'goesOn':
+			return t(`trick-tests.step.${id}`);
+		case 'plays':
+			return t('trick-tests.step.plays', { cards: words(v.plays) });
+		case 'deals':
+		case 'passes':
+			return t(`trick-tests.step.${id}`, {
+				cards: sayings(v[id], (said, at) =>
+					t('trick-tests.hand', { seat: seatName(at, test), cards: words(said) })
+				)
+			});
+		case 'roundCard':
+			return t('trick-tests.step.roundCard', { card: String(v.roundCard) });
+		case 'powers':
+			return t('trick-tests.step.powers', {
+				powers: sayings(v.powers, (said, at) =>
+					t('trick-tests.hand', { seat: seatName(at, test), cards: String(said) })
+				)
+			});
+		case 'playsWithPower':
+			return t('trick-tests.step.playsWithPower', { card });
+		case 'usesPower':
+			return t('trick-tests.step.usesPower', { seat });
+		case 'takes':
+		case 'seatWins':
+		case 'isTurn':
+			return t(`trick-tests.check.${id}`, { seat });
+		case 'hasPoints':
+			return t('trick-tests.check.hasPoints', { seat, count: Number(v.count) });
+		case 'mayPlay':
+			return t(v.can ? 'trick-tests.check.mayPlay' : 'trick-tests.check.mayNotPlay', {
+				seat,
+				card
+			});
+		case 'isNow':
+			return t('trick-tests.check.isNow', { phase: roundName('trick', 'option', v.phase) });
+		case 'canPlay':
+			return t(v.can ? 'trick-tests.check.canPlay' : 'trick-tests.check.cannotPlay', {
 				count: String(v.players)
 			});
 		case 'probe':

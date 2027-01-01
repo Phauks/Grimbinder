@@ -39,6 +39,7 @@ import {
 	type PlaceFile,
 	type QuickFile,
 	type RoomsFile,
+	type TrickFile,
 	type RuleSwitch,
 	type SpecialRule,
 	type TableFile,
@@ -119,6 +120,10 @@ export const isQuickFile = <T extends object>(file: T): file is Extract<T, Quick
 /** Whether it is a game of two rooms. */
 export const isRoomsFile = <T extends object>(file: T): file is Extract<T, RoomsFile> =>
 	tableKind(file) === 'rooms';
+
+/** Whether it is a trick-taking card game. */
+export const isTrickFile = <T extends object>(file: T): file is Extract<T, TrickFile> =>
+	tableKind(file) === 'trick';
 
 /** Whether the app runs the game itself, on a screen of its own, rather than on the board. */
 export const isTableFile = <T extends object>(file: T): file is Extract<T, TableFile> =>

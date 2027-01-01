@@ -88,9 +88,9 @@
 
 	const teams = $derived.by((): FlowTeam[] => {
 		if (round.kind === 'rooms') return roomsTeams(round);
-		if (round.kind === 'quick' || round.kind === 'bluff') {
+		if (round.kind === 'quick' || round.kind === 'trick' || round.kind === 'bluff') {
 			const roles =
-				round.kind === 'quick'
+				round.kind !== 'bluff'
 					? []
 					: [
 							single('guesser', round.game.answers.guesser.one),
@@ -153,7 +153,7 @@
 		{#snippet chart(onOpen)}
 			<FlowChart
 				players={picker}
-				dealt={round.kind === 'quick' ? undefined : players}
+				dealt={round.kind === 'quick' || round.kind === 'trick' ? undefined : players}
 				{teams}
 				before={setUpStep(pages[0]!)}
 				deal={first}

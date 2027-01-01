@@ -14,6 +14,8 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/routes/place-games/',
 	'src/routes/bluff-games/',
 	'src/routes/quick-games/',
+	'src/lib/features/trick-games/',
+	'src/routes/trick-games/',
 	'src/lib/features/elections/',
 	'src/lib/features/modes/',
 	'src/lib/features/about/',

@@ -11,6 +11,7 @@ import { PLACE_PARTS } from '#lib/core/data/ruleset/place-parts.ts';
 import { QUICK_PARTS } from '#lib/core/data/ruleset/quick-parts.ts';
 import { ROOMS_PARTS } from '#lib/core/data/ruleset/rooms-parts.ts';
 import { tableKindOf } from '#lib/core/data/ruleset/table-kinds.ts';
+import { TRICK_PARTS } from '#lib/core/data/ruleset/trick-parts.ts';
 import { WORD_PARTS } from '#lib/core/data/ruleset/word-parts.ts';
 import { NIGHT_PARTS } from '#lib/core/data/ruleset/night-parts.ts';
 import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
@@ -76,7 +77,8 @@ const TABLE_PARTS = {
 	place: PLACE_PARTS,
 	bluff: BLUFF_PARTS,
 	quick: QUICK_PARTS,
-	rooms: ROOMS_PARTS
+	rooms: ROOMS_PARTS,
+	trick: TRICK_PARTS
 };
 
 /** Two entries of a list: a rulebook's shape is what is kept, not its words. */

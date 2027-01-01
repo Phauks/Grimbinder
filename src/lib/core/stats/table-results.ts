@@ -15,6 +15,7 @@ import {
 } from '#lib/core/one-night/dice.ts';
 import { type NightResult } from '#lib/core/one-night/night.ts';
 import { diceOf, roleOf as nightRole, teamOf, type NightRules } from '#lib/core/one-night/rules.ts';
+import { winnersOf, type TrickGame } from '#lib/core/trick-games/game.ts';
 import type { TableResult } from './table-record.ts';
 import { askRoleAt, askWinner, sideAt, type AskGame } from '#lib/core/word-games/ask.ts';
 import { roleAt, roundWinners, type ClueGame } from '#lib/core/word-games/clues.ts';
@@ -120,6 +121,10 @@ export const quickResult = (game: QuickGame, player: string): TableResult | unde
 /** Whoever has the most points once everyone has guessed as often as agreed won. */
 export const bluffResult = (game: BluffGame, player: string): TableResult | undefined =>
 	isOver(game) ? mostPoints(game, winners(game), player) : undefined;
+
+/** Whoever the file says has won once its last round is counted: the most points, or the fewest. */
+export const trickResult = (game: TrickGame, player: string): TableResult | undefined =>
+	game.phase === 'done' ? mostPoints(game, winnersOf(game), player) : undefined;
 
 /** The side that won a one night game; none when several did, or no one. */
 function nightWinner(rules: NightRules, { sides, roles }: NightResult): { winner?: string } {

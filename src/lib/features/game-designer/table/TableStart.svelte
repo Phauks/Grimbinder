@@ -26,6 +26,7 @@
 		place: ['table-designer.played.place', 'table-designer.played.placeAbout'],
 		quick: ['table-designer.played.quick', 'table-designer.played.quickAbout'],
 		bluff: ['table-designer.played.bluff', 'table-designer.played.bluffAbout'],
+		trick: ['table-designer.played.trick', 'table-designer.played.trickAbout'],
 		rooms: ['table-designer.played.rooms', 'table-designer.played.roomsAbout']
 	} as const satisfies Record<Way, readonly [string, string]>;
 	const options = ([BOARD, ...TABLE_KINDS.map(({ id }) => id)] as Way[]).map((value) => ({
