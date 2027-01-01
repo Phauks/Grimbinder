@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { LAUREL_COLOURS, type Frame, type FrameShape } from '#lib/core/frames/index.ts';
+	import {
+		CLIP_RING,
+		LAUREL_COLOURS,
+		type Frame,
+		type FrameShape
+	} from '#lib/core/frames/index.ts';
 
 	/**
 	 * A frame's drawing (`core/frames`), filling the box it is placed in, and its motion
@@ -42,6 +47,10 @@
 	});
 	const light = $derived(moves?.move === 'sweep' || moves?.move === 'orbit');
 	const id = $props.id();
+	/** A circle round the middle, for the ring a layered laurel is cut to. */
+	const circle = (r: number) =>
+		`M${50 - r} 50a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+	const clip = $derived(frame.clipped ? `url(#${id}-ring)` : undefined);
 	/** Where a mask lets the light through; never seen itself. */
 	const SHOW = 'white'; // colour-ok: a mask's paint, read only for where it is
 	/** The light round the ring: a soft wedge, brightest near its leading edge. */
@@ -100,45 +109,55 @@
 			style:opacity={moves.glow}
 		></span>{/if}
 	<svg class="frame" viewBox="0 0 100 100" data-frame={frame.id}>
-		{#each frame.drawing as part, index (index)}
-			{#if part.shape === 'circle'}
-				<circle
-					cx={part.cx}
-					cy={part.cy}
-					r={part.r}
-					stroke-width={part.width}
-					style:fill={part.fill ?? 'none'}
-					style:stroke={part.stroke}
-					style:opacity={part.opacity}
-				/>
-			{:else if part.shape === 'ellipse'}
-				<ellipse
-					cx={part.cx}
-					cy={part.cy}
-					rx={part.rx}
-					ry={part.ry}
-					transform="rotate({part.rotate} {part.cx} {part.cy})"
-					stroke-width={part.width}
-					style:fill={part.fill ?? 'none'}
-					style:stroke={part.stroke}
-					style:opacity={part.opacity}
-				/>
-			{:else}
-				<path
-					d={part.d}
-					stroke-width={part.width}
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					style:fill={part.fill ?? 'none'}
-					style:stroke={part.stroke}
-					style:opacity={part.opacity}
-				/>
-			{/if}
-		{/each}
+		{#if clip}<clipPath id="{id}-ring"
+				><path
+					d={circle(CLIP_RING.outer) + circle(CLIP_RING.inner)}
+					clip-rule="evenodd"
+				/></clipPath
+			>{/if}
+		<g clip-path={clip}>
+			{#each frame.drawing as part, index (index)}
+				{#if part.shape === 'circle'}
+					<circle
+						cx={part.cx}
+						cy={part.cy}
+						r={part.r}
+						stroke-width={part.width}
+						style:fill={part.fill ?? 'none'}
+						style:stroke={part.stroke}
+						style:opacity={part.opacity}
+					/>
+				{:else if part.shape === 'ellipse'}
+					<ellipse
+						cx={part.cx}
+						cy={part.cy}
+						rx={part.rx}
+						ry={part.ry}
+						transform="rotate({part.rotate} {part.cx} {part.cy})"
+						stroke-width={part.width}
+						style:fill={part.fill ?? 'none'}
+						style:stroke={part.stroke}
+						style:opacity={part.opacity}
+					/>
+				{:else}
+					<path
+						d={part.d}
+						stroke-width={part.width}
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						style:fill={part.fill ?? 'none'}
+						style:stroke={part.stroke}
+						style:opacity={part.opacity}
+					/>
+				{/if}
+			{/each}
+		</g>
 		{#if light}
 			<defs>
 				<mask id="{id}-outline" maskUnits="userSpaceOnUse" x="-50" y="-50" width="200" height="200">
-					{#each frame.drawing as part, index (index)}{@render outline(part)}{/each}
+					<g clip-path={clip}
+						>{#each frame.drawing as part, index (index)}{@render outline(part)}{/each}</g
+					>
 				</mask>
 				<linearGradient id="{id}-band" gradientTransform="rotate(15 0.5 0.5)">
 					<stop offset="0.4" style:stop-color="var(--frame-shine)" stop-opacity="0" />

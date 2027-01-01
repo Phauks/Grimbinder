@@ -400,7 +400,7 @@ export const showcase = {
 	'showcase.laurels': 'Laurels',
 	'showcase.motions': 'Laurel motions',
 	'showcase.motionsLine': 'Ways for your laurel to move.',
-	'showcase.laurelsLine': 'Put a wreath around your seat, in any colour.',
+	'showcase.laurelsLine': 'Wear a wreath, a crown or a shape you drew, in any colour.',
 	'showcase.sampleOnly': 'These people are made up, so this does nothing here.',
 	'showcase.switchAccounts': 'Several accounts',
 	'showcase.switchAccountsLine':

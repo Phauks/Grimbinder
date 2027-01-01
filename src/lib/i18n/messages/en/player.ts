@@ -58,6 +58,8 @@ export const player = {
 	'player.grim.leaveSeat': 'Leave this seat',
 	'player.grim.reportPicture': 'Report picture',
 	'player.grim.pictureReported': 'Picture reported',
+	'player.grim.reportLaurel': 'Report laurel',
+	'player.grim.laurelReported': 'Laurel reported',
 	'player.grim.addGeneric': 'Add a generic token',
 	'player.grim.deleteGeneric': 'Delete token',
 	'player.grim.duplicateToken': 'Duplicate token',
