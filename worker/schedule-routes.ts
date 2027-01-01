@@ -10,6 +10,7 @@ import {
 	parseDraft,
 	parseSchedulePath,
 	PUBLIC_VISIBILITY,
+	SCHEDULE_ANSWERS,
 	SCHEDULE_API,
 	SCHEDULE_GROUP_API,
 	SCHEDULE_ID_ALPHABET,
@@ -30,7 +31,7 @@ import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { knownTags } from '../src/lib/core/sync/public-games.ts';
 import { normaliseGroupCode } from '../src/lib/core/protocol/groups/groups-protocol.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
-import { publicPlayRefusal, userStub } from './account/objects.ts';
+import { isSuspended, publicPlayRefusal, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
 import { tellDiscord } from './discord/group-posts.ts';
@@ -75,7 +76,8 @@ export function roleOf(record: GameRecord, viewer: string | undefined): Schedule
 	if (!viewer) return 'signed-out';
 	if (record.host === viewer) return 'host';
 	if (record.people.some((p) => p.id === viewer)) return 'going';
-	return record.waiting?.includes(viewer) ? 'waiting' : 'not';
+	if (record.waiting?.includes(viewer)) return 'waiting';
+	return SCHEDULE_ANSWERS.find((answer) => record[answer]?.includes(viewer)) ?? 'not';
 }
 
 /** How long before the start `viewer` asked to be reminded. */
@@ -128,10 +130,12 @@ export async function listed(env: Env, key: string): Promise<{ id: string; recor
 async function readList(
 	env: Env,
 	key: string,
-	viewer: string | undefined
+	viewer: string | undefined,
+	shown: (record: GameRecord) => boolean = () => true
 ): Promise<ScheduleSummary[]> {
+	const games = (await listed(env, key)).filter(({ record }) => shown(record));
 	return Promise.all(
-		(await listed(env, key)).map(async ({ id, record }) => {
+		games.map(async ({ id, record }) => {
 			const host = record.host ? ((await account(env, record.host)) ?? null) : null;
 			return summary(id, record, host, viewer);
 		})
@@ -157,6 +161,17 @@ export async function groupSchedule(
 const groupsIn = (visibility: readonly string[]) =>
 	visibility.filter((entry) => entry !== PUBLIC_VISIBILITY);
 
+/**
+ * Whether `id` is a co-host who may act now (plan M240): asked at each request, as the right ends
+ * with suspension, and in a public game needs 18 or over as going to one does.
+ */
+async function actsAsCohost(env: Env, record: GameRecord, id: string | undefined) {
+	if (!id || record.cancelled !== undefined || !record.cohosts?.includes(id)) return false;
+	return record.draft.visibility.includes(PUBLIC_VISIBILITY)
+		? !(await publicPlayRefusal(env, id))
+		: !(await isSuspended(env, id));
+}
+
 export async function view(
 	env: Env,
 	id: string,
@@ -174,9 +189,12 @@ export async function view(
 	).filter((p) => p !== undefined);
 	const host = (record.host && people.find((p) => p.id === record.host)) || null;
 	const mine = viewer === record.poster && record.cancelled === undefined;
-	const waiting = (await Promise.all((record.waiting ?? []).map((id) => account(env, id)))).filter(
-		(p) => p !== undefined
-	);
+	const cohost = await actsAsCohost(env, record, viewer);
+	const accounts = async (ids: readonly string[]) =>
+		(await Promise.all(ids.map((each) => account(env, each)))).filter((p) => p !== undefined);
+	const waiting = await accounts(record.waiting ?? []);
+	// Who can't go is for those running it; anyone who sees the game sees who might come.
+	const runs = cohost || (!!viewer && (viewer === record.poster || viewer === record.host));
 	const waitingPlace = waiting.findIndex((p) => p.id === viewer) + 1;
 	const groups = (
 		await Promise.all(
@@ -213,6 +231,10 @@ export async function view(
 		postedBy,
 		mine,
 		people,
+		maybe: await accounts(record.maybe ?? []),
+		...(runs ? { declined: await accounts(record.declined ?? []) } : {}),
+		cohosts: record.cohosts ?? [],
+		cohost,
 		waiting,
 		...(waitingPlace ? { waitingPlace } : {}),
 		...(record.room && (role === 'host' || role === 'going') ? { room: record.room } : {})
@@ -252,7 +274,9 @@ export async function create(env: Env, poster: string, raw: unknown): Promise<Sc
 	if (!visibility) return { ok: false, reason: 'not-member' };
 	const mine = list(env, accountList(poster));
 	if (!mine) return { ok: false, reason: 'invalid' };
-	const posted = (await readList(env, accountList(poster), poster)).length;
+	const posted = (await listed(env, accountList(poster))).filter(
+		({ record }) => record.poster === poster
+	).length;
 	if (posted >= MAX_POSTED_GAMES) return { ok: false, reason: 'limit' };
 	const refusal = await publicRefusal(env, poster, visibility);
 	if (refusal) return { ok: false, reason: refusal };
@@ -288,8 +312,14 @@ async function edit(env: Env, poster: string, id: string, raw: unknown): Promise
 	if (!draft) return { ok: false, reason: 'invalid' };
 	const stub = scheduledGame(env, id);
 	const before = await stub?.get(now);
-	if (!stub || !before || before.poster !== poster) return { ok: false, reason: 'not-found' };
-	const visibility = await checkVisibility(env, poster, draft, before.draft.visibility);
+	const cohost = !!before && before.poster !== poster && (await actsAsCohost(env, before, poster));
+	if (!stub || !before || (before.poster !== poster && !cohost)) {
+		return { ok: false, reason: 'not-found' };
+	}
+	// A co-host leaves where it shows alone, and may not be in those groups.
+	const visibility = cohost
+		? before.draft.visibility
+		: await checkVisibility(env, poster, draft, before.draft.visibility);
 	if (!visibility) return { ok: false, reason: 'not-member' };
 	const refusal = await publicRefusal(env, poster, visibility);
 	if (refusal) return { ok: false, reason: refusal };
@@ -339,7 +369,11 @@ export async function act(
 	if (!stub) return fail(503, 'Scheduled games aren’t available on this site.');
 	const now = Date.now();
 	// Going to a public game, or hosting it, is playing with strangers: for 18 or over.
-	if ((action === 'going' && body?.going === true) || (action === 'host' && body?.host === true)) {
+	if (
+		(action === 'going' && body?.going === true) ||
+		(action === 'answer' && body?.answer === 'maybe') ||
+		(action === 'host' && body?.host === true)
+	) {
 		const visibility = (await stub.get(now))?.draft.visibility;
 		const refusal = await publicRefusal(env, accountId, visibility);
 		if (refusal) return json({ ok: false, reason: refusal } satisfies ScheduleChange);
@@ -370,6 +404,31 @@ export async function act(
 			waitUntil(tellDiscord(env, groupsIn(record?.draft.visibility ?? [])));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
+		case 'answer': {
+			const given = SCHEDULE_ANSWERS.find((each) => each === body?.answer);
+			if (!given) return fail(400, 'Bad answer.');
+			const answer = await stub.answer(accountId, given, now);
+			if (answer !== 'ok') return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
+			await list(env, accountList(accountId))?.add(id, now);
+			// A seat or a place in line they gave up goes to whoever is next.
+			waitUntil(afterChange(env, id, now));
+			const record = await stub.get(now);
+			waitUntil(tellDiscord(env, groupsIn(record?.draft.visibility ?? [])));
+			return json({ ok: true, id } satisfies ScheduleChange);
+		}
+		case 'cohost': {
+			const who = typeof body?.id === 'string' ? body.id : '';
+			const answer = await stub.cohost(accountId, who, body?.on === true, now);
+			if (answer !== 'ok' && answer !== 'added') {
+				return json({ ok: false, reason: answer } satisfies ScheduleChange);
+			}
+			const record = answer === 'added' ? await stub.get(now) : undefined;
+			if (record) {
+				const { name, at } = record.draft;
+				waitUntil(pushNotice(env, 'cohost', { id, name, at, people: [who] }));
+			}
+			return json({ ok: true, id } satisfies ScheduleChange);
+		}
 		case 'host': {
 			const answer = await stub.host(accountId, body?.host === true, now);
 			if (answer !== 'ok') return json({ ok: false, reason: answer } satisfies ScheduleChange);
@@ -380,7 +439,13 @@ export async function act(
 		case 'open': {
 			const room = typeof body?.room === 'string' ? normaliseRoomCode(body.room) : undefined;
 			if (!room) return fail(400, 'Bad room code.');
-			const people = await stub.open(accountId, room, now);
+			const before = await stub.get(now);
+			const refused =
+				before &&
+				before.host !== accountId &&
+				before.poster !== accountId &&
+				!(await actsAsCohost(env, before, accountId));
+			const people = refused ? undefined : await stub.open(accountId, room, now);
 			if (!people) return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
 			const record = await stub.get(now);
 			if (people.length && record) waitUntil(pushOpen(env, id, record.draft.name, people));
@@ -490,9 +555,14 @@ export async function handleSchedule(
 	if (!viewer) return fail(401, 'Sign in first.');
 	if (path === SCHEDULE_API) {
 		if (method === 'GET') {
-			return json({
-				games: await readList(env, accountList(viewer), viewer)
-			} satisfies ScheduleListBody);
+			// One they can't go to leaves their own list, unless they posted it.
+			const games = await readList(
+				env,
+				accountList(viewer),
+				viewer,
+				(record) => record.poster === viewer || roleOf(record, viewer) !== 'declined'
+			);
+			return json({ games } satisfies ScheduleListBody);
 		}
 		if (method !== 'POST') return fail(405, 'Method not allowed');
 		const body = await readBody(request, 8192);

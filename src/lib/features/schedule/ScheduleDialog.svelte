@@ -105,6 +105,9 @@
 		});
 	});
 
+	/** A co-host changes all but who hosts it and who can see it (plan M240). */
+	const asCohost = $derived(!!editing && !editing.mine && editing.cohost);
+
 	/** Hosted by someone other than the poster: only they can give it up. */
 	const otherHost = $derived(
 		!!editing?.host && editing.host.id !== editing.postedBy.id && draft.host === 'needed'
@@ -206,7 +209,7 @@
 					label={t('schedule.host')}
 					value={otherHost ? 'needed' : draft.host}
 					options={hostOptions}
-					disabled={otherHost}
+					disabled={otherHost || asCohost}
 					onChange={(v) => (draft.host = v === 'me' ? 'me' : 'needed')}
 				/>
 				<NumberSelect
@@ -278,6 +281,7 @@
 					values={draft.visibility}
 					options={visibilityOptions}
 					placeholder={t('schedule.linkOnly')}
+					disabled={asCohost}
 					onValuesChange={(v) => (draft.visibility = v)}
 				/>
 			</section>

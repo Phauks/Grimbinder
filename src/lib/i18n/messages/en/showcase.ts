@@ -189,7 +189,7 @@ export const showcase = {
 	'showcase.slowGamesLine': 'Play by text over weeks, with days that last up to three days.',
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
-		'Set a time for a game and see who’s going, with a waiting list and reminders.',
+		'Set a time for a game and see who’s going, with co-hosts, a waiting list and reminders.',
 	'showcase.openGamesFeed': 'Public games on other sites',
 	'showcase.openGamesFeedLine':
 		"Other sites and apps can list public games, without players' names.",

@@ -41,6 +41,7 @@ export interface KeyedGamePage extends KeyedGame {
 	host: string | null;
 	postedBy: string | null;
 	people: string[];
+	maybe: string[];
 	waiting: string[];
 	waitingPlace?: number;
 }

@@ -3,7 +3,8 @@
  * Worker so a game posted on one build is seen on every one, as accounts and groups are.
  *
  * `ScheduledGame` is one game, by its id: what its poster wrote, its host, the people going and
- * the room once it opens, those waiting for a seat and the reminders asked for (plan M171). A
+ * the room once it opens, those waiting for a seat and the reminders asked for (plan M171), the
+ * Maybe and Can't go answers and the co-hosts (plan M240). A
  * game that repeats moves to its next date when one is over, with no one going yet; one that
  * doesn't is deleted. A cancelled one says so to those who were going, then is deleted. `ScheduleList` is one list of game ids: the
  * public one, a group's (`group:<code>`) or an account's own (`account:<id>`, games it posted,
@@ -13,6 +14,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	currentStart,
+	MAX_SCHEDULE_COHOSTS,
 	MAX_SCHEDULE_WAITING,
 	nextReminder,
 	reminderAhead,
@@ -20,6 +22,7 @@ import {
 	SCHEDULE_CANCELLED_MS,
 	SCHEDULE_OVER_AFTER_MS,
 	type ReminderRow,
+	type ScheduleAnswer,
 	type ScheduleDraft,
 	type ScheduleReminder
 } from '../src/lib/core/schedule/schedule.ts';
@@ -47,6 +50,10 @@ export interface GameRecord extends StoredGame {
 	/** Waiting for a seat, first come first; missing from an older data Worker. */
 	waiting?: string[];
 	reminders?: ReminderRow[];
+	/** The Maybe and Can't go answers and the co-hosts (plan M240), likewise. */
+	maybe?: string[];
+	declined?: string[];
+	cohosts?: string[];
 }
 
 /** The people to remind now, and when to look again. */
@@ -85,6 +92,13 @@ export class ScheduledGame extends DurableObject {
 				minutes INTEGER NOT NULL,
 				sent INTEGER
 			);
+			-- Who answered Maybe or Can't go, and the co-hosts (plan M240).
+			CREATE TABLE IF NOT EXISTS answer (
+				id TEXT PRIMARY KEY,
+				answer TEXT NOT NULL,
+				at INTEGER NOT NULL
+			);
+			CREATE TABLE IF NOT EXISTS cohost (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 		`);
 	}
 
@@ -121,9 +135,33 @@ export class ScheduledGame extends DurableObject {
 			.map(({ id, minutes, sent }) => ({ id, minutes, sent }));
 	}
 
-	/** Neither going nor waiting any more: their reminder goes too. */
+	#answered(answer: ScheduleAnswer): string[] {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM answer WHERE answer = ? ORDER BY at, id', answer)
+			.toArray()
+			.map(({ id }) => id);
+	}
+
+	#cohosts(): string[] {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM cohost ORDER BY at, id')
+			.toArray()
+			.map(({ id }) => id);
+	}
+
+	/** Everyone told of the game or listing it: going, waiting or answered, once each. */
+	#everyone(): string[] {
+		return [
+			...this.#people().map((p) => p.id),
+			...this.#waiting(),
+			...this.#answered('maybe'),
+			...this.#answered('declined')
+		];
+	}
+
+	/** No longer part of it at all: their answer, reminder and co-hosting go too. */
 	#leave(id: string): void {
-		for (const table of ['going', 'waiting', 'reminder']) {
+		for (const table of ['going', 'waiting', 'reminder', 'answer', 'cohost']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
 		}
 	}
@@ -157,8 +195,10 @@ export class ScheduledGame extends DurableObject {
 		if (at !== game.draft.at) {
 			game.draft.at = at;
 			game.room = null;
+			// Co-hosts stay co-hosts, and answer again as everyone but the host does.
 			this.sql.exec('DELETE FROM going WHERE id IS NOT ?', game.host);
 			this.sql.exec('DELETE FROM waiting');
+			this.sql.exec('DELETE FROM answer');
 			this.sql.exec('DELETE FROM reminder WHERE id IS NOT ?', game.host);
 			this.sql.exec('UPDATE going SET seen = NULL');
 			this.#write(game);
@@ -187,20 +227,32 @@ export class ScheduledGame extends DurableObject {
 				...game,
 				people: this.#people(),
 				waiting: this.#waiting(),
-				reminders: this.#reminders()
+				reminders: this.#reminders(),
+				maybe: this.#answered('maybe'),
+				declined: this.#answered('declined'),
+				cohosts: this.#cohosts()
 			}
 		);
 	}
 
-	/** The poster changes what they wrote, and may take or give up hosting it. */
+	/**
+	 * The poster changes what they wrote, and may take or give up hosting it. A co-host changes
+	 * the same but its host and where it shows, which stay the poster's.
+	 */
 	async edit(
-		poster: string,
+		editor: string,
 		draft: Omit<ScheduleDraft, 'host'>,
 		host: 'me' | 'needed',
 		now: number
 	): Promise<boolean> {
 		const game = await this.#open(now);
-		if (!game || game.poster !== poster) return false;
+		if (!game) return false;
+		const poster = game.poster;
+		if (editor !== poster) {
+			if (!this.#cohosts().includes(editor)) return false;
+			draft = { ...draft, visibility: game.draft.visibility };
+			host = game.host === poster ? 'me' : 'needed';
+		}
 		const moved = draft.at !== game.draft.at;
 		game.draft = draft;
 		if (moved) game.room = null;
@@ -208,6 +260,7 @@ export class ScheduledGame extends DurableObject {
 			game.host = poster;
 			this.sql.exec('INSERT OR IGNORE INTO going (id, at) VALUES (?, ?)', poster, now);
 			this.sql.exec('DELETE FROM waiting WHERE id = ?', poster);
+			this.sql.exec('DELETE FROM answer WHERE id = ?', poster);
 		} else if (host === 'needed' && game.host === poster) {
 			game.host = null;
 		}
@@ -224,7 +277,7 @@ export class ScheduledGame extends DurableObject {
 	}
 
 	/**
-	 * The poster cancels it: the others who were going or waiting, to tell. It says it is
+	 * The poster cancels it: the others who were going, waiting or might come, to tell. It says it is
 	 * cancelled to them for a while; with nobody to tell, it is deleted at once.
 	 */
 	async cancel(
@@ -235,7 +288,12 @@ export class ScheduledGame extends DurableObject {
 		if (!game || game.poster !== poster) return undefined;
 		const { visibility, name, at } = game.draft;
 		this.#leave(poster);
-		const people = [...this.#people().map((p) => p.id), ...this.#waiting()];
+		this.sql.exec("DELETE FROM answer WHERE answer = 'declined'");
+		const people = [
+			...this.#people().map((p) => p.id),
+			...this.#waiting(),
+			...this.#answered('maybe')
+		];
 		if (people.length) {
 			this.sql.exec('DELETE FROM reminder');
 			game.cancelled = Math.min(at + SCHEDULE_OVER_AFTER_MS, now + SCHEDULE_CANCELLED_MS);
@@ -268,13 +326,71 @@ export class ScheduledGame extends DurableObject {
 		if (people.some((p) => p.id === id)) return 'ok';
 		const waiting = this.#waiting();
 		if (waiting.includes(id)) return 'waiting';
+		// A full game turns them down, and their Maybe or Can't go stays as it was.
 		if (people.length >= game.draft.seats || waiting.length) {
 			if (!wait || waiting.length >= MAX_SCHEDULE_WAITING) return 'full';
 			this.sql.exec('INSERT INTO waiting (id, at) VALUES (?, ?)', id, now);
+			this.sql.exec('DELETE FROM answer WHERE id = ?', id);
 			return 'waiting';
 		}
 		this.sql.exec('INSERT INTO going (id, at, seen) VALUES (?, ?, ?)', id, now, now);
+		this.sql.exec('DELETE FROM answer WHERE id = ?', id);
 		return 'ok';
+	}
+
+	/**
+	 * Says Maybe or Can't go, giving up a seat or a place in line if they had one. A Maybe keeps
+	 * their reminder. The host stays going.
+	 */
+	async answer(
+		id: string,
+		answer: ScheduleAnswer,
+		now: number
+	): Promise<'ok' | 'not-found' | 'host'> {
+		const game = await this.#open(now);
+		if (!game) return 'not-found';
+		if (game.host === id) return 'host';
+		// Co-hosting ends for someone who stops going; one a repeating game moved on keeps it.
+		if (this.#people().some((p) => p.id === id)) {
+			this.sql.exec('DELETE FROM cohost WHERE id = ?', id);
+		}
+		for (const table of ['going', 'waiting']) {
+			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
+		}
+		if (answer === 'declined') this.sql.exec('DELETE FROM reminder WHERE id = ?', id);
+		this.sql.exec(
+			'INSERT OR REPLACE INTO answer (id, answer, at) VALUES (?, ?, ?)',
+			id,
+			answer,
+			now
+		);
+		return 'ok';
+	}
+
+	/**
+	 * The poster makes someone going a co-host (`added`), or stops them being one, as a co-host
+	 * may for themselves (plan M240).
+	 */
+	async cohost(
+		by: string,
+		id: string,
+		on: boolean,
+		now: number
+	): Promise<'ok' | 'added' | 'not-found' | 'cohosts'> {
+		const game = await this.#open(now);
+		if (!game) return 'not-found';
+		const poster = game.poster;
+		if (by !== poster && (on || by !== id)) return 'not-found';
+		if (!on) {
+			this.sql.exec('DELETE FROM cohost WHERE id = ?', id);
+			return 'ok';
+		}
+		if (id === poster || !this.#people().some((p) => p.id === id)) return 'not-found';
+		const cohosts = this.#cohosts();
+		if (cohosts.includes(id)) return 'ok';
+		if (cohosts.length >= MAX_SCHEDULE_COHOSTS) return 'cohosts';
+		this.sql.exec('INSERT INTO cohost (id, at) VALUES (?, ?)', id, now);
+		return 'added';
 	}
 
 	/** Gives every free seat to whoever has waited longest: who got one, to tell. */
@@ -292,11 +408,12 @@ export class ScheduledGame extends DurableObject {
 		return people.length ? { people, name: game.draft.name, at: game.draft.at } : undefined;
 	}
 
-	/** Someone going or waiting picks when to be reminded, 0 for never; false for anyone else. */
+	/** Someone going, waiting or on Maybe picks when to be reminded, 0 for never; else false. */
 	async remind(id: string, minutes: ScheduleReminder, now: number): Promise<boolean> {
 		const game = await this.#open(now);
 		if (!game) return false;
-		if (!this.#people().some((p) => p.id === id) && !this.#waiting().includes(id)) return false;
+		const coming = [this.#waiting(), this.#answered('maybe')].some((ids) => ids.includes(id));
+		if (!coming && !this.#people().some((p) => p.id === id)) return false;
 		if (!minutes) {
 			this.sql.exec('DELETE FROM reminder WHERE id = ?', id);
 			return true;
@@ -342,13 +459,30 @@ export class ScheduledGame extends DurableObject {
 		this.#write(game);
 		this.sql.exec('INSERT OR IGNORE INTO going (id, at, seen) VALUES (?, ?, ?)', id, now, now);
 		this.sql.exec('DELETE FROM waiting WHERE id = ?', id);
+		this.sql.exec('DELETE FROM answer WHERE id = ?', id);
 		return 'ok';
 	}
 
-	/** The host opens the game in `room`: the people going, to tell. Undefined for anyone else. */
+	/**
+	 * The host opens the game in `room`: the people going, to tell. A co-host, or its poster, may
+	 * while nobody has, and hosts it from then; whoever was hosting becomes a co-host in their
+	 * place. Undefined for anyone else.
+	 */
 	async open(id: string, room: string, now: number): Promise<string[] | undefined> {
 		const game = await this.#open(now);
-		if (!game || game.host !== id) return undefined;
+		if (!game) return undefined;
+		if (game.host !== id) {
+			const may = id === game.poster || this.#cohosts().includes(id);
+			if (game.room !== null || !may) return undefined;
+			this.sql.exec('DELETE FROM cohost WHERE id = ?', id);
+			this.sql.exec('INSERT OR IGNORE INTO going (id, at) VALUES (?, ?)', id, now);
+			this.sql.exec('DELETE FROM waiting WHERE id = ?', id);
+			this.sql.exec('DELETE FROM answer WHERE id = ?', id);
+			if (game.host !== null && game.host !== game.poster) {
+				this.sql.exec('INSERT OR IGNORE INTO cohost (id, at) VALUES (?, ?)', game.host, now);
+			}
+			game.host = id;
+		}
 		const first = game.room !== room;
 		game.room = room;
 		this.#write(game);
@@ -369,7 +503,7 @@ export class ScheduledGame extends DurableObject {
 		const game = this.#read();
 		if (!game) return { deleted: true, visibility: [], people: [] };
 		if (game.poster === id) {
-			const people = [...this.#people().map((p) => p.id), ...this.#waiting()];
+			const people = this.#everyone();
 			await this.#erase();
 			return { deleted: true, visibility: game.draft.visibility, people };
 		}

@@ -62,9 +62,9 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 	await expect(row).toContainText(`${host.username} · 1 of 12 going`);
 	await row.getByRole('link', { name }).tap();
 	await expect(player.page).toHaveURL(new RegExp(`${path}$`));
-	const going = player.page.getByTestId('scheduled-going').getByRole('checkbox');
+	const going = player.page.getByTestId('scheduled-going').getByRole('radio', { name: 'Going' });
 	await expect(going).not.toBeChecked();
-	await player.page.getByTestId('scheduled-going').getByText("I'm going").tap();
+	await player.page.getByTestId('scheduled-going').getByText('Going', { exact: true }).tap();
 	// A public game is for people 18 or over: asked once, then the change goes ahead.
 	await sayAdult(player.page);
 	await expect(going).toBeChecked();
@@ -103,7 +103,7 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 	// Its link is how it is shared: signed out, the page shows; saying you're going asks to sign in.
 	await page.goto(path);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
-	await page.getByTestId('scheduled-going').getByText("I'm going").tap();
+	await page.getByTestId('scheduled-going').getByText('Going', { exact: true }).tap();
 	await expect(page).toHaveURL(new RegExp(`/sign-in#${path}$`));
 	await expect(page.getByTestId('sign-in')).toBeVisible();
 
@@ -136,6 +136,59 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 	await taker.page.reload();
 	await expect(taker.page.locator('dl')).toContainText('Cancelled');
 	await expect(taker.page.getByTestId('scheduled-open')).toBeDisabled();
+});
+
+test('maybe, can’t go and a co-host who changes it and stops', async ({ browser }) => {
+	test.slow();
+	const host = await signedIn(browser, 'runner');
+	const friend = await signedIn(browser, 'helper');
+	const name = unique('Maybe night ');
+	const path = await schedule(host.page, name);
+	const answers = friend.page.getByTestId('scheduled-going');
+	const choose = (answer: string) => answers.getByText(answer, { exact: true }).tap();
+
+	await friend.page.goto(path);
+	await choose('Maybe');
+	await expect(friend.page.getByTestId('scheduled-maybe')).toContainText(friend.username);
+	await expect(friend.page.getByTestId('scheduled-count')).toHaveText('1 of 12');
+	// Only those running it see who can't go.
+	await choose('Can’t go');
+	await expect(answers.getByRole('radio', { name: 'Can’t go' })).toBeChecked();
+	await expect(friend.page.getByTestId('scheduled-declined')).toHaveCount(0);
+	await host.page.reload();
+	await expect(host.page.getByTestId('scheduled-declined')).toContainText(friend.username);
+
+	// Going, the host makes them a co-host, who may change all but who hosts and who sees it.
+	await choose('Going');
+	await expect(friend.page.getByTestId('scheduled-count')).toHaveText('2 of 12');
+	await host.page.reload();
+	await host.page.getByRole('button', { name: `Actions for ${friend.username}` }).tap();
+	await host.page.getByRole('menuitem', { name: 'Make co-host' }).tap();
+	await expect(host.page.getByTestId('scheduled-people')).toContainText('Co-host');
+	await friend.page.reload();
+	await expect(friend.page.getByTestId('scheduled-open')).toBeVisible();
+	await (await pageAction(friend.page, 'Edit')).tap();
+	const form = friend.page.getByTestId('schedule-form');
+	await expect(form.getByRole('combobox', { name: 'Host' })).toBeDisabled();
+	await expect(form.getByRole('combobox', { name: 'Visibility' })).toBeDisabled();
+	await form.getByLabel('Place').fill('Upstairs');
+	await friend.page.getByRole('button', { name: 'Save', exact: true }).tap();
+	await expect(friend.page.locator('dl')).toContainText('Upstairs');
+	await (await pageAction(friend.page, 'Stop co-hosting')).tap();
+	await expect(friend.page.getByTestId('scheduled-open')).toHaveCount(0);
+
+	// The same answer from its row in Coming up, and taken back.
+	await friend.page.goto('/join-game');
+	await friend.page.getByRole('tab', { name: 'Private' }).tap();
+	const row = friend.page.getByTestId('coming-up').locator('li').filter({ hasText: name });
+	const answer = row.getByTestId('coming-up-answer');
+	await expect(answer).toHaveText(/Going/);
+	await answer.tap();
+	await friend.page.getByRole('option', { name: 'Maybe' }).tap();
+	await expect(answer).toHaveText(/Maybe/);
+	await answer.tap();
+	await friend.page.getByRole('option', { name: 'No answer' }).tap();
+	await expect(row).toHaveCount(0);
 });
 
 test("a game scheduled from a group's page shows in that group's Coming up", async ({
@@ -265,7 +318,7 @@ test.describe('with the service worker, which notifications need', () => {
 		await expect(remind).toBeDisabled();
 		const going = bob.page.getByTestId('scheduled-going');
 		await going.getByText('Waiting list').tap();
-		await expect(going).toContainText('Your place: 1');
+		await expect(bob.page.getByText('Your place: 1')).toBeVisible();
 		await expect(bob.page.getByTestId('scheduled-waiting')).toContainText(bob.username);
 
 		// A day before is already past for a game this evening; an hour before is not.
@@ -278,7 +331,7 @@ test.describe('with the service worker, which notifications need', () => {
 		await post(ann.page, `/${id}/going`, { going: false });
 		await expect(async () => {
 			await bob.page.reload();
-			await expect(going.getByRole('checkbox', { name: "I'm going" })).toBeChecked({
+			await expect(going.getByRole('radio', { name: 'Going' })).toBeChecked({
 				timeout: 3000
 			});
 		}).toPass({ timeout: 30_000 });

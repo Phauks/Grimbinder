@@ -39,7 +39,6 @@ export const schedule = {
 	'schedule.scheduleConfirm': 'Schedule',
 	// A game's page.
 	'schedule.going': 'Going',
-	'schedule.imGoing': "I'm going",
 	// A full game's waiting list, the reminder and the calendar (plan M171).
 	'schedule.waitingList': 'Waiting list',
 	'schedule.waiting': 'Waiting',
@@ -77,7 +76,7 @@ export const schedule = {
 	'schedule.rowNeeded': 'Needs a host · {going} of {seats} going',
 	'schedule.open': 'Open',
 	'schedule.noUsername': 'No username',
-	'schedule.signInBody': 'You need an account to schedule a game or say you’re going.',
+	'schedule.signInBody': 'You need an account to schedule or answer a game.',
 	// Why a change was turned down.
 	'schedule.refused.invalid': 'Check the date and every field, then try again.',
 	'schedule.refused.limit': 'You’ve posted as many upcoming games as you can.',
@@ -96,5 +95,23 @@ export const schedule = {
 	'schedule.push.cancelled.title': '{name} is cancelled',
 	'schedule.push.cancelled.body': 'It was for {when}',
 	'schedule.push.seat.title': 'You have a seat in {name}',
-	'schedule.push.seat.body': 'Starts {when}'
+	'schedule.push.seat.body': 'Starts {when}',
+	'schedule.push.cohost.title': 'You’re a co-host of {name}',
+	'schedule.push.cohost.body': 'It starts {when}',
+	// Maybe and Can't go, and co-hosts (plan M240).
+	'schedule.answer': 'Your answer',
+	'schedule.answerShort': 'Answer',
+	'schedule.answerLabel': 'Your answer for {name}',
+	'schedule.noAnswer': 'No answer',
+	'schedule.waitlist': 'Waitlist',
+	'schedule.maybe': 'Maybe',
+	'schedule.declined': 'Can’t go',
+	'schedule.declinedNote': 'Only the hosts see who can’t go.',
+	'schedule.declinedHint': 'Only the hosts see this',
+	'schedule.cohost': 'Co-host',
+	'schedule.makeCohost': 'Make co-host',
+	'schedule.removeCohost': 'Remove co-host',
+	'schedule.stopCohosting': 'Stop co-hosting',
+	'schedule.personActions': 'Actions for {name}',
+	'schedule.refused.cohosts': 'This game can’t have more co-hosts.'
 } as const;

@@ -5,6 +5,7 @@
 	import type { ResolvedPathname } from '$app/types';
 	import {
 		SCHEDULE_HERE_FROM_MS,
+		MAX_SCHEDULE_COHOSTS,
 		type ScheduleAccount,
 		type ScheduleChange,
 		type SchedulePerson,
@@ -25,27 +26,29 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
+	import { answerOf, answerOptions, giveAnswer, type Answer } from './answers.ts';
 	import ReminderSelect from './ReminderSelect.svelte';
 	import ScheduleDialog from './ScheduleDialog.svelte';
-	import { hearOfGames, loadScheduled, scheduleApi, setReminder } from './schedule-api.ts';
+	import { loadScheduled, scheduleApi, setReminder } from './schedule-api.ts';
 	import { scheduledNewGameHref } from './scheduled-open.ts';
 	import { gameNames } from './game-names.ts';
 	import { nameOf, refusedText, visibilityText, whenText } from './schedule-text.ts';
 
 	/**
-	 * A scheduled game's own page (plan M117), shaped like a public game's: I'm going, the facts
-	 * and who is going. Full, it has a waiting list, and anyone going or waiting may be reminded
-	 * before it starts (plan M171). Near the time it says who has the page open (Here now); its host opens
-	 * the game from New game, and everyone going can then join. With its host still needed,
-	 * anyone signed in can take it.
+	 * A scheduled game's own page (plan M117), shaped like a public game's: your answer, the
+	 * facts and who is going. Full, it has a waiting list, and anyone going or waiting may be
+	 * reminded before it starts (plan M171). Near the time it says who has the page open (Here
+	 * now); its host opens the game from New game, and everyone going can then join. With its
+	 * host still needed, anyone signed in can take it. Its poster picks co-hosts from those
+	 * going, who can change it and open it too (plan M240).
 	 */
 	let { id }: { id: string } = $props();
 
@@ -116,13 +119,20 @@
 	const cancelled = $derived(!!game?.cancelled);
 	/** No seat for someone new: every one is taken, or others wait for the next. */
 	const full = $derived(!!game && (game.going >= game.seats || game.waiting.length > 0));
+	const chosen = $derived(answerOf(role));
+	/** A cancelled game only lets an answer be taken back. */
+	const answers = $derived(
+		answerOptions(role, full).map((option) => ({
+			...option,
+			disabled: cancelled && option.value !== chosen
+		}))
+	);
 
-	function setGoing(on: boolean, wait = false) {
-		return change(
-			() => scheduleApi.going(id, on, wait),
-			() => on && void hearOfGames().catch(() => {})
-		);
-	}
+	const answer = (value: Answer | '') => change(() => giveAnswer(id, value, full));
+
+	const cohosts = $derived(new Set(game?.cohosts));
+	const setCohost = (person: string, on: boolean) =>
+		change(() => scheduleApi.cohost(id, person, on));
 
 	function remind(minutes: ScheduleReminder) {
 		return change(async () => {
@@ -168,13 +178,24 @@
 	const joinTab = `${resolve('/join-game')}` as ResolvedPathname;
 
 	const menuItems = $derived([
+		...(game?.mine || game?.cohost
+			? [{ value: 'edit', label: t('schedule.edit'), onSelect: () => (editing = true) }]
+			: []),
 		...(game?.mine
 			? [
-					{ value: 'edit', label: t('schedule.edit'), onSelect: () => (editing = true) },
 					{
 						value: 'cancel',
 						label: t('schedule.cancelGame'),
 						onSelect: () => (cancelling = true)
+					}
+				]
+			: []),
+		...(game?.cohost && account.user
+			? [
+					{
+						value: 'stop-cohosting',
+						label: t('schedule.stopCohosting'),
+						onSelect: () => void setCohost(account.user!.id, false)
 					}
 				]
 			: []),
@@ -199,8 +220,38 @@
 
 {#snippet person(p: SchedulePerson)}
 	<span class="name">{p.username ?? t('schedule.noUsername')}</span>
-	{#if p.id === game?.host?.id}<span class="muted">{t('schedule.host')}</span>
-	{:else if nearly && p.here}<span class="muted">{t('schedule.hereNow')}</span>{/if}
+	<span class="muted">
+		{[
+			p.id === game?.host?.id ? t('schedule.host') : cohosts.has(p.id) && t('schedule.cohost'),
+			nearly && p.here && p.id !== game?.host?.id && t('schedule.hereNow')
+		]
+			.filter(Boolean)
+			.join(' · ')}
+	</span>
+{/snippet}
+
+{#snippet personActions(p: SchedulePerson)}
+	{#if p.id !== game?.host?.id && p.id !== game?.postedBy.id}
+		<Menu
+			label={t('schedule.personActions', { name: p.username ?? t('schedule.noUsername') })}
+			items={cohosts.has(p.id)
+				? [
+						{
+							value: 'remove',
+							label: t('schedule.removeCohost'),
+							onSelect: () => void setCohost(p.id, false)
+						}
+					]
+				: [
+						{
+							value: 'make',
+							label: t('schedule.makeCohost'),
+							disabled: cohosts.size >= MAX_SCHEDULE_COHOSTS,
+							onSelect: () => void setCohost(p.id, true)
+						}
+					]}
+		/>
+	{/if}
 {/snippet}
 
 {#snippet waiter(p: ScheduleAccount)}
@@ -233,6 +284,11 @@
 	{#snippet side()}
 		{#if game}
 			<div class="side">
+				{#if (game.cohost || game.mine) && role !== 'host' && !game.room && !cancelled}
+					<Button icon="grimoire" href={scheduledNewGameHref(id)} data-testid="scheduled-open"
+						>{t('schedule.openGame')}</Button
+					>
+				{/if}
 				{#if role === 'host'}
 					<Button
 						variant="accent"
@@ -252,25 +308,23 @@
 							>{t('schedule.join')}</Button
 						>
 					{/if}
-					<div class="going" data-testid="scheduled-going">
-						{#if role === 'waiting' || (full && role !== 'going')}
-							<Toggle
-								label={t('schedule.waitingList')}
-								note={game.waitingPlace
-									? t('schedule.yourPlace', { place: game.waitingPlace })
-									: undefined}
-								checked={role === 'waiting'}
-								disabled={checking || busy}
-								onChange={(on) => setGoing(on, true)}
-							/>
-						{:else}
-							<Toggle
-								label={t('schedule.imGoing')}
-								checked={role === 'going'}
-								disabled={checking || busy || (cancelled && role !== 'going')}
-								onChange={(on) => setGoing(on)}
-							/>
-						{/if}
+					<div class="answer">
+						<ChoiceGroup
+							label={t('schedule.answer')}
+							hideLabel
+							layout="joined"
+							clearable
+							value={chosen}
+							options={answers}
+							disabled={checking || busy}
+							testid="scheduled-going"
+							onChange={(value) => answer(value as Answer | '')}
+						/>
+						<span class="muted note">
+							{game.waitingPlace
+								? t('schedule.yourPlace', { place: game.waitingPlace })
+								: t('schedule.declinedNote')}
+						</span>
 					</div>
 					{#if !game.host && !cancelled}
 						<Button
@@ -293,6 +347,7 @@
 						cancelled ||
 						role === 'not' ||
 						role === 'signed-out' ||
+						role === 'declined' ||
 						(!!schedulePush.blocked && !game.remind)}
 					onChange={remind}
 				/>
@@ -338,9 +393,34 @@
 					none={{ icon: 'players', text: t('none.players') }}
 					person={(p) => p}
 					label={person}
+					actions={game.mine ? personActions : undefined}
 				/>
 			{:else}<NoneState icon="players" text={t('none.players')} />{/if}
 		</PageSection>
+		{#if game.maybe.length}
+			<PageSection title={t('schedule.maybe')} count={game.maybe.length}>
+				<FriendRows
+					items={game.maybe}
+					key={(p) => p.id}
+					testid="scheduled-maybe"
+					none={{ icon: 'players', text: t('none.players') }}
+					person={(p) => p}
+					label={waiter}
+				/>
+			</PageSection>
+		{/if}
+		{#if game.declined?.length}
+			<PageSection title={t('schedule.declined')} count={game.declined.length}>
+				<FriendRows
+					items={game.declined}
+					key={(p) => p.id}
+					testid="scheduled-declined"
+					none={{ icon: 'players', text: t('none.players') }}
+					person={(p) => p}
+					label={waiter}
+				/>
+			</PageSection>
+		{/if}
 		{#if game.waiting.length}
 			<PageSection title={t('schedule.waiting')} count={game.waiting.length}>
 				<FriendRows
@@ -369,8 +449,10 @@
 		pending=""
 	/>
 </Dialog>
-{#if game?.mine}
+{#if game?.mine || game?.cohost}
 	<ScheduleDialog bind:open={editing} editing={game} onSaved={() => void load()} />
+{/if}
+{#if game?.mine}
 	<ConfirmDialog
 		bind:open={cancelling}
 		title={t('schedule.cancelAsk')}
@@ -391,10 +473,12 @@
 		display: grid;
 		gap: var(--space-4);
 	}
-	.going {
-		padding: var(--space-2) var(--space-3);
-		border: 0.0625rem solid var(--border);
-		border-radius: var(--radius-md);
+	.answer {
+		display: grid;
+		gap: var(--space-1);
+	}
+	.note {
+		font-size: 0.85rem;
 	}
 	.facts {
 		display: grid;

@@ -9,6 +9,7 @@ import {
 	SCHEDULE_PUBLIC_API,
 	scheduleActionPath,
 	schedulePath,
+	type ScheduleAnswer,
 	type ScheduleChange,
 	type ScheduleDraft,
 	type ScheduleList,
@@ -60,6 +61,12 @@ export const scheduleApi = {
 	/** With every seat taken, `wait` joins the waiting list (plan M171) instead of being refused. */
 	going: (id: string, going: boolean, wait = false) =>
 		askingAge(() => call<ScheduleChange>(scheduleActionPath(id, 'going'), 'POST', { going, wait })),
+	/** Maybe or Can't go (plan M240), giving up a seat if they had one. */
+	answer: (id: string, answer: ScheduleAnswer) =>
+		askingAge(() => call<ScheduleChange>(scheduleActionPath(id, 'answer'), 'POST', { answer })),
+	/** The poster makes `person` a co-host or stops that; a co-host may stop their own. */
+	cohost: (id: string, person: string, on: boolean) =>
+		call<ScheduleChange>(scheduleActionPath(id, 'cohost'), 'POST', { id: person, on }),
 	remind: (id: string, minutes: ScheduleReminder) =>
 		call<ScheduleChange>(scheduleActionPath(id, 'remind'), 'POST', { minutes }),
 	host: (id: string, host: boolean) =>

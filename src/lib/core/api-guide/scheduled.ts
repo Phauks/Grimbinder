@@ -64,7 +64,7 @@ const GAME_ROWS = {
 	role: {
 		type: 'text',
 		about: 'Your part in it.',
-		values: ['host', 'going', 'waiting', 'not']
+		values: ['host', 'going', 'waiting', 'maybe', 'not']
 	},
 	mine: { type: 'true or false', about: 'Whether you posted it.' },
 	cancelled: { type: 'true', optional: true, about: 'Its poster cancelled it.' }
@@ -161,6 +161,7 @@ export const SCHEDULED_CALL: ApiCall = {
 				host: { type: 'text or null', about: 'The host’s username.' },
 				postedBy: { type: 'text or null', about: 'The username of whoever posted it.' },
 				people: { type: 'list of text', about: 'The usernames of the people going.' },
+				maybe: { type: 'list of text', about: 'Those who might come.' },
 				waiting: { type: 'list of text', about: 'Those waiting for a seat, first in line first.' },
 				waitingPlace: { type: 'number', optional: true, about: 'Your place in that line.' }
 			})
@@ -181,6 +182,7 @@ export const SCHEDULED_CALL: ApiCall = {
 			host: 'nightowl',
 			postedBy: 'nightowl',
 			people: ['nightowl'],
+			maybe: [],
 			waiting: []
 		} satisfies KeyedGamePage
 	}
