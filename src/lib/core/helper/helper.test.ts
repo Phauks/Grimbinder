@@ -109,7 +109,8 @@ describe('reading an answer', () => {
 	it('gives a character as a script entry, with what the app cannot run', () => {
 		expect(read(LAMPLIGHTER, { unsupported: ['Choosing the same player again'] })).toEqual({
 			reply: 'Here it is.',
-			byHand: ['Choosing the same player again'],
+			missing: ['Choosing the same player again'],
+			byHand: [],
 			draft: LAMPLIGHTER,
 			problems: []
 		});
@@ -121,7 +122,7 @@ describe('reading an answer', () => {
 			rules: { ...LAMPLIGHTER.rules, actsWhenDead: 'sometimes', flies: true }
 		});
 		expect(answer?.draft?.rules).toEqual(LAMPLIGHTER.rules);
-		expect(answer?.byHand).toEqual(['Acts when dead']);
+		expect(answer).toMatchObject({ byHand: ['Acts when dead'], missing: [] });
 		expect(answer?.problems.join()).toMatch(/actsWhenDead.*flies/s);
 	});
 
@@ -152,15 +153,20 @@ describe('reading an answer', () => {
 		const bare = { reply: 'Hi.', ...LAMPLIGHTER, unsupported: ['A'] };
 		expect(readAnswer(`Sure!\n${JSON.stringify(bare)}`, 'character', game)).toMatchObject({
 			draft: LAMPLIGHTER,
-			byHand: ['A']
+			missing: ['A']
 		});
 	});
 
 	it('takes a question back, and nothing that is not an answer', () => {
 		expect(readAnswer('{"reply":"Which side is it on?"}', 'character', game)).toEqual({
 			reply: 'Which side is it on?',
+			missing: [],
 			byHand: [],
 			problems: []
+		});
+		const asked = { reply: 'Only characters here.', unsupported: ['Drafting a whole script'] };
+		expect(readAnswer(JSON.stringify(asked), 'character', game)).toMatchObject({
+			missing: ['Drafting a whole script']
 		});
 		expect(readAnswer('I would love to.', 'character', game)).toBeUndefined();
 	});
@@ -208,6 +214,7 @@ describe('asking', () => {
 		expect(await askHelper(model, asking('A lamplighter'), game)).toEqual({
 			reply: 'Two.',
 			draft: LAMPLIGHTER,
+			missing: [],
 			byHand: []
 		});
 		expect(sent[1].at(-1)?.content).toContain('rules.protects');

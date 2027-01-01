@@ -4,8 +4,6 @@
 declare global {
 	/** Injected by Vite at build time from build-info.ts. */
 	const __BUILD_INFO__: import('#lib/build-info.ts').BuildInfo;
-	/** Injected by Vite at build time from build-info.ts: every merged change, for the Changelog. */
-	const __CHANGE_HISTORY__: import('#lib/features/about/changelog.ts').ChangeHistory;
 
 	namespace App {
 		// interface Error {}

@@ -3,7 +3,7 @@ import { MOON_PHASES, type MoonEase, type MoonMove } from './moves.ts';
 
 /** Turns a move into how each moon stands at a time; its lit part is drawn by core/logo/moon-light.ts. */
 
-/** How a moon stands: `phase` counts months from new moon, and goes on past 1 as months pass. */
+/** How a moon stands: `phase` counts months from new moon, past 1 or under 0 as months pass. */
 export interface Pose {
 	sunk: number;
 	turn: number;
@@ -28,19 +28,19 @@ export const standing = (night: boolean, moon: Moon): Pose => ({
 export const lengthOf = (move: MoonMove): number =>
 	move.ms + move.stagger * (LOGO_ART.moons.length - 1);
 
-/** A move's frames as one moon goes through them, always forward through the month. */
-function posesOf({ frames }: MoonMove, moon: Moon): Pose[] {
+/** A move's frames as the left moon goes through them, the short way round to each phase. */
+function leftPoses({ frames }: MoonMove): Pose[] {
 	let phase = 0;
 	return frames.map((frame, index) => {
-		const named = frame.phase ? MOON_PHASES[frame.phase] : moon.phase;
-		phase = index === 0 ? named : named + Math.ceil(phase - named - 1e-9) + (frame.months ?? 0);
+		const named = frame.phase ? MOON_PHASES[frame.phase] : LOGO_ART.moons[0].phase;
+		phase = index === 0 ? named : named + Math.round(phase - named) + (frame.months ?? 0);
 		return { sunk: frame.sunk ?? 0, turn: frame.turn ?? 0, phase };
 	});
 }
 
-/** How moon `index` stands `ms` into the move. */
+/** How moon `index` stands `ms` into the move, the right one as the left one's mirror image. */
 export function poseAt(move: MoonMove, ms: number, index: number): Pose {
-	const poses = posesOf(move, LOGO_ART.moons[index]);
+	const poses = leftPoses(move);
 	const at = Math.min(1, Math.max(0, (ms - index * move.stagger) / move.ms));
 	const next = Math.max(
 		1,
@@ -50,7 +50,12 @@ export function poseAt(move: MoonMove, ms: number, index: number): Pose {
 	const part = EASES[to.ease ?? 'smooth']((at - from.at) / (to.at - from.at));
 	const [a, b] = [poses[next - 1], poses[next]];
 	const between = (key: keyof Pose) => a[key] + (b[key] - a[key]) * part;
-	return { sunk: between('sunk'), turn: between('turn'), phase: between('phase') };
+	const phase = between('phase');
+	return {
+		sunk: between('sunk'),
+		turn: between('turn'),
+		phase: index === 0 ? phase : 1 - phase
+	};
 }
 
 /** Where a moon is and how it has swung, as a CSS transform in the logo's own units. */

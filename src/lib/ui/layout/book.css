@@ -1,7 +1,7 @@
 /*
  * A game's sidebar as an old ledger (Trevor, 2026-12-31): a leather cover, one flat page, and
- * leather tabs sewn to its outer edge, the open one part of the page. A panel taken out of it is
- * a page with its name on a tab at its top; next to the sidebar it is the facing page. SubjectPane
+ * silk ribbons tucked under its outer edge for tabs, all cut alike, the open one part of the page.
+ * A panel taken out of it is a page with its name on a tab at its top; next to the sidebar it is the facing page. SubjectPane
  * wears it (`data-look='book'`), and its colours are the ledger theme's (themes/ledger).
  *
  * Nothing is drawn behind the words: the page's wear and its fold stay in the margin (Trevor,
@@ -14,7 +14,7 @@
 	--pane-gutter: calc(0.9 * var(--u));
 	/* How far the cover shows round the page, and how far the tabs stick out past it. */
 	--cover: calc(0.6 * var(--u));
-	--tabs-out: calc(3.75 * var(--u));
+	--tabs-out: calc(4.15 * var(--u));
 	/* The side its other leaves show on: 1 right, -1 left. */
 	--outer: 1;
 	--leather: url('../themes/ledger/leather.webp') 0 0 / calc(16 * var(--u));
@@ -69,7 +69,33 @@
 	border: 0;
 }
 
-/* ---------- leather tabs: down the side, or along the top (a phone, or under the board) ---------- */
+/* ---------- ribbon tabs: down the side, or along the top (a phone, or under the board) ---------- */
+.subject-pane[data-look='book'] {
+	/* How deep the ribbons' notch is, how round the open tab's corners are inside and out, and how
+	   far the page's wear reaches in from them. */
+	--notch: calc(0.42 * var(--u));
+	--turn: calc(0.42 * var(--u));
+	--worn: calc(0.6 * var(--u));
+	--thread: 1px; /* px-ok: the finest line there is */
+	/* Ribbons down the side: which way they run, and where the page's edge is on each. */
+	--out: 90deg;
+	--across: 180deg;
+	--tucked: calc(0.25 * var(--u));
+	--fall: calc(0.07 * var(--u));
+	--cut: polygon(
+		var(--tucked) 0,
+		100% 0,
+		calc(100% - var(--notch)) 50%,
+		100% 100%,
+		var(--tucked) 100%
+	);
+	/* The open tab's outer corners, and the part of it that its inside corners leave to draw. */
+	--round: 0 calc(0.35 * var(--u)) calc(0.35 * var(--u)) 0;
+	--past: inset(
+		-1rem -1rem -1rem calc(var(--tucked) + var(--reach) + var(--turn) - 0.06 * var(--u))
+	);
+	--reach: calc(0.6 * var(--u));
+}
 .subject-pane[data-look='book']
 	:is(
 		.rail-tabs > [data-part='root'] > [data-part='list'],
@@ -90,20 +116,16 @@
 		.subject > [data-part='root'] > .bar > [data-part='list']
 	)
 	> [data-part='trigger'] {
+	--tab: var(--book-tab-1);
+	--focus: var(--book-tab-ink);
 	position: relative;
-	margin: 0;
-	border-radius: var(--round);
-	background:
-		linear-gradient(var(--sewn), var(--book-shade), transparent calc(0.65 * var(--u))),
-		var(--leather) var(--tab, var(--book-tab-1));
-	background-blend-mode: normal, multiply;
-	box-shadow:
-		inset 0 0 0 calc(0.06 * var(--u)) var(--book-tab-edge),
-		calc(0.1 * var(--u)) calc(0.15 * var(--u)) calc(0.3 * var(--u)) var(--book-shade);
+	isolation: isolate;
+	border-radius: 0;
+	background: none;
 	color: var(--book-tab-ink);
 	text-shadow: 0 calc(0.06 * var(--u)) calc(0.06 * var(--u)) var(--book-shade);
+	filter: drop-shadow(calc(0.09 * var(--u)) var(--fall) calc(0.1 * var(--u)) var(--book-shade));
 	pointer-events: auto;
-	--focus: var(--book-tab-ink);
 }
 .subject-pane[data-look='book']
 	:is(
@@ -121,7 +143,7 @@
 	> [data-part='trigger'][data-group='2'] {
 	--tab: var(--book-tab-3);
 }
-/* The stitches, open where the tab is sewn on. */
+/* A ribbon: in the page's shadow where it comes out, a rim along both edges, and a fine weave. */
 .subject-pane[data-look='book']
 	:is(
 		.rail-tabs > [data-part='root'] > [data-part='list'],
@@ -130,10 +152,28 @@
 	> [data-part='trigger']::after {
 	content: '';
 	position: absolute;
-	inset: calc(0.2 * var(--u));
-	border: 1px dashed var(--book-stitch); /* px-ok: a line */
-	border-radius: var(--round);
-	clip-path: var(--past);
+	inset: 0;
+	z-index: var(--z-under);
+	background:
+		linear-gradient(
+			var(--out),
+			var(--book-shade) var(--tucked),
+			transparent calc(var(--tucked) + 0.6 * var(--u))
+		),
+		linear-gradient(
+			var(--across),
+			var(--book-rim) calc(0.07 * var(--u)),
+			transparent 0 calc(100% - 0.07 * var(--u)),
+			var(--book-rim) 0
+		),
+		linear-gradient(var(--out), transparent 20%, var(--book-gloss) 52%, transparent 84%),
+		repeating-linear-gradient(
+			var(--out),
+			var(--book-weave) 0 var(--thread),
+			transparent var(--thread) calc(2 * var(--thread))
+		),
+		var(--tab);
+	clip-path: var(--cut);
 	pointer-events: none;
 }
 /* The open one is the page itself, running out past its edge. */
@@ -143,11 +183,9 @@
 		.subject > [data-part='root'] > .bar > [data-part='list']
 	)
 	> [data-part='trigger'][data-selected] {
-	isolation: isolate;
-	background: none;
-	box-shadow: none;
 	color: var(--heading);
 	text-shadow: none;
+	filter: none;
 	--focus: var(--accent);
 }
 .subject-pane[data-look='book']
@@ -156,13 +194,45 @@
 		.subject > [data-part='root'] > .bar > [data-part='list']
 	)
 	> [data-part='trigger'][data-selected]::after {
-	inset: 0;
-	z-index: var(--z-under);
-	border: 0;
+	border-radius: var(--round);
 	background: var(--surface);
 	box-shadow:
-		inset 0 0 0 calc(0.06 * var(--u)) var(--book-wear),
+		inset 0 0 0 calc(0.06 * var(--u)) var(--book-wear-edge),
+		inset 0 0 var(--worn) var(--book-wear),
 		calc(0.1 * var(--u)) calc(0.15 * var(--u)) calc(0.3 * var(--u)) var(--book-shade);
+	clip-path: var(--past);
+}
+/* It turns into the page's edge through a rounded corner at either side, worn like the rest. */
+.subject-pane[data-look='book']
+	:is(
+		.rail-tabs > [data-part='root'] > [data-part='list'],
+		.subject > [data-part='root'] > .bar > [data-part='list']
+	)
+	> [data-part='trigger'][data-selected]::before {
+	--worn-turn:
+		transparent var(--turn), var(--book-wear-edge) 0 calc(var(--turn) + 0.06 * var(--u)),
+		var(--book-wear-soft) 0, transparent calc(var(--turn) + 0.7 * var(--worn));
+	--page-turn: transparent var(--turn), var(--surface) 0;
+	--square: calc(var(--turn) + var(--worn));
+	--from: calc(var(--tucked) + var(--reach) - var(--worn));
+	content: '';
+	position: absolute;
+	inset: calc(-1 * var(--turn)) 0;
+	z-index: var(--z-under);
+	display: block;
+	width: auto;
+	height: auto;
+	background:
+		radial-gradient(circle at 100% 0, var(--worn-turn)) var(--from) 0 / var(--square) var(--square),
+		radial-gradient(circle at 100% 0, var(--page-turn)) var(--from) 0 / var(--square) var(--square),
+		radial-gradient(circle at 100% 100%, var(--worn-turn)) var(--from) 100% / var(--square)
+			var(--square),
+		radial-gradient(circle at 100% 100%, var(--page-turn)) var(--from) 100% / var(--square)
+			var(--square),
+		linear-gradient(var(--surface) 0 0) var(--from) 50% / calc(var(--square) + 0.06 * var(--u))
+			calc(100% - 2 * var(--square) + 0.3 * var(--u));
+	background-repeat: no-repeat;
+	pointer-events: none;
 }
 
 /* Down the side. The list lies over the page's edge by the open tab's reach, and lets presses
@@ -171,17 +241,14 @@
 	> .rail-tabs[data-along='left']
 	> [data-part='root']
 	> [data-part='list'] {
-	--round: 0 calc(0.35 * var(--u)) calc(0.35 * var(--u)) 0;
-	--sewn: 90deg;
-	--past: inset(-1rem -1rem -1rem 0.0625rem);
-	--reach: calc(0.6 * var(--u));
 	width: calc(var(--tabs-out) + 0.25 * var(--u) + var(--reach));
 	margin-inline: calc(-1 * var(--reach)) 0; /* overlap-ok: only the open tab is drawn over the page's edge */
 	margin-bottom: calc(
 		-0.5 * var(--u)
 	); /* overlap-ok: the tabs may run on past the page's foot, over the cover */
-	padding: 0 calc(0.35 * var(--u)) calc(0.3 * var(--u)) var(--reach);
-	scroll-padding-block: calc(0.3 * var(--u));
+	margin-top: calc(-1 * var(--turn)); /* overlap-ok: room for the open tab's corner */
+	padding: var(--turn) calc(0.35 * var(--u)) var(--turn) var(--reach);
+	scroll-padding-block: var(--turn);
 	gap: calc(0.18 * var(--u));
 	pointer-events: none;
 }
@@ -191,21 +258,6 @@
 	> [data-part='list']
 	> [data-part='trigger'] {
 	font-size: 0.69rem;
-}
-/* Close to the edge, clear of the longest name. */
-.subject-pane[data-look='book']
-	> .rail-tabs[data-along='left']
-	> [data-part='root']
-	> [data-part='list']
-	> [data-part='trigger']::after {
-	inset-inline: calc(0.1 * var(--u));
-}
-.subject-pane[data-look='book']
-	> .rail-tabs[data-along='left']
-	> [data-part='root']
-	> [data-part='list']
-	> [data-part='trigger'][data-selected]::after {
-	inset-inline: 0;
 }
 .subject-pane[data-look='book']
 	> .rail-tabs[data-along='left']
@@ -228,7 +280,7 @@
 	> [data-part='root']
 	> [data-part='list'] {
 	margin-top: calc(
-		-1 * (var(--tap-target) + 0.4 * var(--u))
+		-1 * (var(--tap-target) + 0.4 * var(--u) + var(--turn))
 	); /* overlap-ok: the counts leave the tabs' column free */
 }
 @media (max-height: 49em) {
@@ -268,9 +320,6 @@
 	> .rail-tabs[data-along='left']
 	> [data-part='root']
 	> [data-part='list'] {
-	--round: calc(0.35 * var(--u)) 0 0 calc(0.35 * var(--u));
-	--sewn: 270deg;
-	--past: inset(-1rem 0.0625rem -1rem -1rem);
 	margin-inline: 0 calc(-1 * var(--reach)); /* overlap-ok: only the open tab is drawn over the page's edge */
 	padding-inline: calc(0.35 * var(--u)) var(--reach);
 }
@@ -283,6 +332,19 @@
 	> [data-part='trigger'][data-selected] {
 	margin-inline: 0 calc(-1 * var(--reach)); /* overlap-ok: the open tab is part of the page */
 	padding-inline: 0 var(--reach);
+}
+
+[data-side='left']
+	> *
+	> .subject-pane[data-look='book']
+	> .rail-tabs[data-along='left']
+	> [data-part='root']
+	> [data-part='list']
+	> [data-part='trigger'] {
+	&::before,
+	&::after {
+		scale: -1 1;
+	}
 }
 
 /* ---------- a page on its own: a panel, named on the tab at its top ---------- */
@@ -353,13 +415,12 @@
 	border-top: 0;
 }
 
-/* Several panels on one page: a tab each in place of the name, and the X past them. */
-.subject-pane[data-look='book'][data-alone] {
-	--round: calc(0.35 * var(--u)) calc(0.35 * var(--u)) 0 0;
-	--sewn: 0deg;
-	--past: inset(-1rem -1rem 0.0625rem);
-}
-.subject-pane[data-look='book'][data-alone] > .rail-tabs > [data-part='root'] > [data-part='list'] {
+/* Several panels on one page: a tab each in place of the name, and the X past them, which the row
+   must stop short of. The page starts below where the open tab turns into it. */
+.subject-pane[data-look='book'][data-alone]
+	> .rail-tabs[data-along='top']
+	> [data-part='root']
+	> [data-part='list'] {
 	flex-wrap: nowrap;
 	margin: 0 calc(var(--tap-target) + 0.6 * var(--u)) calc(0.6 * var(--u)) calc(0.6 * var(--u));
 }
@@ -381,8 +442,12 @@
 .subject-pane[data-look='book'][data-alone]
 	> .rail-tabs[data-along='top']
 	> [data-part='root']
-	> [data-part='content']:not([hidden]) {
-	padding-top: var(--space-2);
+	> [data-part='list']
+	> [data-part='trigger'][data-selected]
+	> .icon
+	+ span {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 /* The count stands on the icon's corner, clear of the name beside it. */
 .subject-pane[data-look='book'][data-alone]
@@ -422,9 +487,6 @@
 .subject-pane[data-look='book']:is([data-beside='under'], :not([data-beside], [data-alone])) {
 	--tabs-out: var(--cover);
 	--cover: calc(0.45 * var(--u));
-	--round: calc(0.35 * var(--u)) calc(0.35 * var(--u)) 0 0;
-	--sewn: 0deg;
-	--past: inset(-1rem -1rem 0.0625rem);
 	/* What stands over the page: the counts, where there are any, and the row of tabs. */
 	--over-page: calc(var(--row) + 0.35 * var(--u));
 	--row: var(--tap-target);
@@ -445,9 +507,19 @@
 		[data-beside='under'],
 		:not([data-beside], [data-alone])
 	)::before {
-	inset: 0;
+	inset: calc(-1 * var(--menu-inset)) 0 0; /* up over the room its host keeps above it */
 	border-radius: 0;
 	box-shadow: none;
+}
+/* Behind the phone's status bar, where nothing is over the pane. A real element, as the app's own
+   strip there is (routes/+layout.svelte), its leather meeting the cover's. */
+.subject-pane[data-look='book'] > .top-edge {
+	position: fixed;
+	inset: 0 0 auto;
+	height: var(--app-top);
+	background: var(--leather) var(--book-cover);
+	background-position: 0 100%;
+	background-blend-mode: multiply;
 }
 .subject-pane[data-look='book']:is(
 		[data-beside='under'],
@@ -472,7 +544,7 @@
 	> [data-part='root']
 	> [data-part='list'] {
 	gap: calc(0.06 * var(--u));
-	margin: 0 calc(0.2 * var(--u));
+	margin: 0 calc(0.45 * var(--u));
 	padding: 0;
 }
 .subject-pane[data-look='book']
@@ -507,6 +579,52 @@
 	> [data-part='list']
 	> [data-part='trigger'] {
 	font-size: 0.92em;
+}
+
+/* Ribbons along the top run upwards. */
+.subject-pane[data-look='book'] > :is(.rail-tabs[data-along='top'], .subject) {
+	--notch: calc(0.3 * var(--u));
+	--out: 0deg;
+	--across: 90deg;
+	--tucked: 0rem;
+	--fall: calc(-0.07 * var(--u));
+	--cut: polygon(0 0, 50% var(--notch), 100% 0, 100% 100%, 0 100%);
+	--round: calc(0.35 * var(--u)) calc(0.35 * var(--u)) 0 0;
+	--past: inset(-1rem -1rem calc(var(--turn) - 0.06 * var(--u)));
+}
+/* The ribbons lie on the cover here, so the red is lighter than its red. */
+.subject-pane[data-look='book']
+	:is(
+		.rail-tabs[data-along='top'] > [data-part='root'] > [data-part='list'],
+		.subject > [data-part='root'] > .bar > [data-part='list']
+	)
+	> [data-part='trigger']:not([data-group='1'], [data-group='2']) {
+	--tab: var(--book-tab-on-cover);
+}
+.subject-pane[data-look='book']
+	:is(
+		.rail-tabs[data-along='top'] > [data-part='root'] > [data-part='list'],
+		.subject > [data-part='root'] > .bar > [data-part='list']
+	) {
+	z-index: var(--z-above); /* the open tab runs on over the page */
+	overflow: visible;
+}
+/* The open one turns into the page's top edge. */
+.subject-pane[data-look='book']
+	:is(
+		.rail-tabs[data-along='top'] > [data-part='root'] > [data-part='list'],
+		.subject > [data-part='root'] > .bar > [data-part='list']
+	)
+	> [data-part='trigger'][data-selected]::before {
+	inset: auto calc(-1 * var(--turn)) calc(-1 * var(--worn));
+	height: var(--square);
+	background:
+		radial-gradient(circle at 0 0, var(--worn-turn)) 0 0 / var(--square) 100%,
+		radial-gradient(circle at 0 0, var(--page-turn)) 0 0 / var(--square) 100%,
+		radial-gradient(circle at 100% 0, var(--worn-turn)) 100% 0 / var(--square) 100%,
+		radial-gradient(circle at 100% 0, var(--page-turn)) 100% 0 / var(--square) 100%,
+		linear-gradient(var(--surface) 0 0) 50% 0 / calc(100% - 2 * var(--square) + 0.3 * var(--u)) 100%;
+	background-repeat: no-repeat;
 }
 
 /* ---------- headings ---------- */

@@ -13,9 +13,12 @@ import {
 	PRECACHE_CHUNKS_PATH,
 	REBUILDABLE
 } from './src/lib/features/offline/chunk-renames.ts';
-import { HASHES_BUILD_KEY } from './src/lib/features/offline/cache-rules.ts';
+import { TABLE_BUILD_KEY } from './src/lib/features/offline/cache-rules.ts';
+import { CHANGE_HISTORY_PATH } from './src/lib/features/about/changelog.ts';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
+import { sentSize } from './scripts/lib/sent-size.ts';
 import { guideTexts } from './guide-texts.ts';
+import { preloadLists } from './preload-lists.ts';
 import { wordingByModule } from './wording-by-module.ts';
 import { svelteNestedFlush } from './svelte-nested-flush.ts';
 import { workerTests } from './worker/testing/vitest-project.ts';
@@ -55,6 +58,36 @@ function buildNotes(): Plugin {
 }
 
 /**
+ * Publishes `/change-history.json`, every merged change, which the Changelog page fetches when it
+ * opens. It was in that page's code until 2026-12-31, and every update sent all of it again
+ * (0.13 MB). Not in the service worker's precache.
+ */
+function changeHistory(): Plugin {
+	let ssr = false;
+	const source = () => JSON.stringify(readHistory(process.env, buildInfo.branch));
+	return {
+		name: 'grim-games-change-history',
+		configResolved(config) {
+			ssr = !!config.build.ssr;
+		},
+		configureServer(server) {
+			server.middlewares.use(CHANGE_HISTORY_PATH, (_, res) => {
+				res.setHeader('Content-Type', 'application/json');
+				res.end(source());
+			});
+		},
+		generateBundle() {
+			if (ssr) return;
+			this.emitFile({
+				type: 'asset',
+				fileName: CHANGE_HISTORY_PATH.slice(1),
+				source: source()
+			});
+		}
+	};
+}
+
+/**
  * Fails a Workers Build whose branch has moved on since it started, so Workers Builds never
  * deploys it over the newer commit's build (build-info.ts). Asked at the end of each of the
  * build's passes, so the last answer comes as late as the build can give it.
@@ -74,8 +107,8 @@ function skipSuperseded(): Plugin {
 }
 
 /**
- * Publishes `/precache-sizes.json`: the byte size of every file the client build and `static/`
- * hold, so a new build's service worker can tell open pages "2.4 MB of 6.1 MB" while it stores
+ * Publishes `/precache-sizes.json`: the bytes sent for every file the client build and `static/`
+ * hold (sent-size.ts), so a new build's service worker can tell open pages "2.4 MB of 6.1 MB" while it stores
  * itself (src/lib/features/about/update-progress.ts; Trevor, 2026-10-18). Only the client
  * build has `_app/immutable/` files, so the server and service worker builds write nothing.
  */
@@ -93,18 +126,24 @@ function precacheSizes(): Plugin {
 			const files = Object.keys(bundle).filter((file) => !file.endsWith('.map'));
 			if (!options.dir || !files.some((file) => file.startsWith('_app/immutable/'))) return;
 			const sizes: Record<string, number> = {};
+			const sent = (full: string) => sentSize(full, fs.readFileSync(full));
 			for (const file of files) {
 				const full = path.join(options.dir, file);
-				if (fs.existsSync(full)) sizes[`/${file}`] = fs.statSync(full).size;
+				if (fs.existsSync(full)) sizes[`/${file}`] = sent(full);
 			}
 			if (fs.existsSync(staticDir))
 				for (const entry of fs.readdirSync(staticDir, { recursive: true, withFileTypes: true }))
 					if (entry.isFile()) {
 						const full = path.join(entry.parentPath, entry.name);
-						sizes[`/${path.relative(staticDir, full).split(path.sep).join('/')}`] =
-							fs.statSync(full).size;
+						sizes[`/${path.relative(staticDir, full).split(path.sep).join('/')}`] = sent(full);
 					}
-			fs.writeFileSync(path.join(options.dir, 'precache-sizes.json'), JSON.stringify(sizes));
+			// Each table names the build it describes, so an install can tell it from another deploy's.
+			const publish = (file: string, table: object) =>
+				fs.writeFileSync(
+					path.join(options.dir!, file),
+					JSON.stringify({ ...table, [TABLE_BUILD_KEY]: buildLine })
+				);
+			publish('precache-sizes.json', sizes);
 			// Content hashes of the files without one in their name, so the next build's service
 			// worker keeps the ones that did not change (src/lib/features/offline/cache-rules.ts).
 			const hashes: Record<string, string> = {};
@@ -118,9 +157,7 @@ function precacheSizes(): Plugin {
 						.digest('hex')
 						.slice(0, 16);
 				}
-			// The build the table describes, so an install can tell it from a newer deploy's.
-			hashes[HASHES_BUILD_KEY] = buildLine;
-			fs.writeFileSync(path.join(options.dir, 'precache-hashes.json'), JSON.stringify(hashes));
+			publish('precache-hashes.json', hashes);
 			// What the next build's service worker needs to rebuild a file that was only renamed
 			// from the copy this build stored (src/lib/features/offline/chunk-renames.ts).
 			const built = Object.keys(sizes).filter((file) => file.startsWith('/_app/immutable/'));
@@ -131,10 +168,7 @@ function precacheSizes(): Plugin {
 			const chunks = describeChunks(texts, built, (text) =>
 				createHash('sha256').update(text).digest('hex').slice(0, 16)
 			);
-			fs.writeFileSync(
-				path.join(options.dir, PRECACHE_CHUNKS_PATH.slice(1)),
-				JSON.stringify(chunks)
-			);
+			publish(PRECACHE_CHUNKS_PATH.slice(1), chunks);
 		}
 	};
 }
@@ -222,8 +256,6 @@ export default defineConfig({
 	},
 	define: {
 		__BUILD_INFO__: JSON.stringify(buildInfo),
-		// Only the Changelog page reads it, so it lands in that page's code (changelog.ts).
-		__CHANGE_HISTORY__: JSON.stringify(readHistory(process.env, buildInfo.branch)),
 		'process.env.FENGARICONF': JSON.stringify(luaNumbers)
 	},
 	plugins: [
@@ -274,7 +306,9 @@ export default defineConfig({
 		Icons({ compiler: 'svelte' }),
 		wordingByModule(),
 		guideTexts(),
+		preloadLists(),
 		buildNotes(),
+		changeHistory(),
 		ocrFiles(),
 		precacheSizes(),
 		skipSuperseded()

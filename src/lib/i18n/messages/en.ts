@@ -2,6 +2,7 @@ import type { Catalog } from '#lib/i18n/catalog.ts';
 import { account } from '#lib/i18n/messages/en/account.ts';
 import { fonts } from '#lib/i18n/messages/en/fonts.ts';
 import { codes } from '#lib/i18n/messages/en/codes.ts';
+import { surveys } from '#lib/i18n/messages/en/surveys.ts';
 import { common } from '#lib/i18n/messages/en/common.ts';
 import { picker } from '#lib/i18n/messages/en/picker.ts';
 import { setup } from '#lib/i18n/messages/en/setup.ts';
@@ -74,6 +75,7 @@ import { stream } from '#lib/i18n/messages/en/stream.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { callHost } from '#lib/i18n/messages/en/call-host.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
+import { extensions } from '#lib/i18n/messages/en/extensions.ts';
 import { notifications } from '#lib/i18n/messages/en/notifications.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
@@ -111,6 +113,7 @@ export const en = {
 	...shell,
 	...settings,
 	...codes,
+	...surveys,
 	...common,
 	...fonts,
 	...setup,
@@ -142,6 +145,7 @@ export const en = {
 	...messages,
 	...callHost,
 	...rulings,
+	...extensions,
 	...notifications,
 	...discord,
 	...forum,

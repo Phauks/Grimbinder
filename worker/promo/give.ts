@@ -29,7 +29,7 @@ interface Giving {
 	account: string;
 	/** The use's id, which keeps one from giving twice. */
 	use: string;
-	/** The code's name, for the admins' lists. */
+	/** The code's name, or "Survey", for the admins' lists. */
 	name: string;
 	now: number;
 	waitUntil(work: Promise<unknown>): void;

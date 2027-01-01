@@ -31,6 +31,8 @@ export type Spot<V extends string> =
 
 const SIDES: readonly Side[] = ['left', 'right'];
 const MOST_IN_COLUMN = 2;
+/** More tabs than this don't fit the narrowest column, beside the page's X. */
+const MOST_TABS = 4;
 
 /** The widths the columns share out, in rem. */
 const PANEL_WIDTH = 20;
@@ -129,8 +131,11 @@ export function movePanel<V extends string>(
 		rest[side].map((column) => {
 			if (!inColumn(column, beside)) return column;
 			if (kind === 'with') {
-				placed = true;
-				return column.map((place) => (place.includes(beside) ? [...place, panel] : place));
+				return column.map((place) => {
+					if (!place.includes(beside) || place.length >= MOST_TABS) return place;
+					placed = true;
+					return [...place, panel];
+				});
 			}
 			if (column.length >= MOST_IN_COLUMN) return column;
 			placed = true;

@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import { markScrolled } from '#lib/ui/watch-scroll.ts';
 	import { rootFontPx } from '#lib/ui/root-font.svelte.ts';
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 
@@ -350,6 +351,7 @@
 	<div
 		class="scroll"
 		{@attach moreGlow}
+		{@attach markScrolled}
 		role={fit === 'content' ? 'region' : undefined}
 		aria-label={fit === 'content' ? `${label} table` : undefined}
 		bind:this={scroller}
@@ -600,12 +602,11 @@
 		inset-inline-start: var(--sticky-start);
 		z-index: var(--z-above);
 	}
-	/* Filled as whatever they sit on, so rows pass under them and no band shows at rest. */
-	.fill thead,
-	.boxed thead,
-	.boxed .sticky {
+	/* Filled only while rows pass under them, so no band shows at rest over the page's moving
+	   lights (PageGlow). */
+	.scroll:global([data-scrolled-y]) thead,
+	.boxed .scroll:global([data-scrolled-x]) .sticky {
 		background: var(--pin-background, var(--surface));
-		background-attachment: fixed;
 	}
 	/* A line where the scrolling columns slide under. */
 	.boxed .sticky-end {

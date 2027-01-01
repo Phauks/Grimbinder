@@ -9,6 +9,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { faqAnchor, faqGroups } from './faq.ts';
+	import SpeedTable from './SpeedTable.svelte';
 
 	let touring = $state(false);
 	const groups = $derived(faqGroups());
@@ -20,11 +21,12 @@
 	{#each shown as group (group.title)}
 		<PageSection title={group.title} card>
 			<dl>
-				{#each group.questions as { question, answer, more } (question)}
+				{#each group.questions as { question, answer, speeds, more } (question)}
 					<div id={decodeURIComponent(faqAnchor(question))}>
 						<dt>{question}</dt>
 						<dd>
 							{answer}
+							{#if speeds}<SpeedTable />{/if}
 							{#if more}
 								<div class="more">
 									<Button variant="quiet" icon={more.icon} href={resolve(more.path)}

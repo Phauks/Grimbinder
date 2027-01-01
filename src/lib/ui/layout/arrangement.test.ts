@@ -103,6 +103,16 @@ describe('several panels in one place', () => {
 		expect(movePanel(joined, 'notes', { kind: 'inside' })).toEqual(chatLeft);
 	});
 
+	it('takes four, as many as fit the narrowest column', () => {
+		const usual = usualArrangement<string>();
+		const four = ['b', 'c', 'd'].reduce(
+			(all, panel) => movePanel(all, panel, { kind: 'with', panel: 'a' }),
+			movePanel(usual, 'a', { kind: 'side', side: 'left' })
+		);
+		expect(four.left).toEqual([[['a', 'b', 'c', 'd']]]);
+		expect(movePanel(four, 'e', { kind: 'with', panel: 'a' })).toBe(four);
+	});
+
 	it('never has the sidebar among them', () => {
 		expect(movePanel(joined, SIDEBAR, { kind: 'with', panel: 'chat' })).toBe(joined);
 		expect(spotsFor(usual, 'chat', WIDE).map(({ kind }) => kind)).not.toContain('with');

@@ -48,7 +48,9 @@ export interface HelperAnswer {
 	reply: string;
 	/** A character's script entry or a whole game's file, which the app reads. */
 	draft?: Record<string, unknown>;
-	/** What was asked for that the app can't run, in the Helper's words. */
+	/** What was asked for that the app can't do, in the Helper's words; each can be asked of us. */
+	missing: string[];
+	/** Rules the app has but the Helper didn't write so it can run them, by their names. */
 	byHand: string[];
 }
 

@@ -12,7 +12,10 @@ let open = $state(false);
 let users = 0;
 let observer: MutationObserver | undefined;
 
-const check = () => (open = !!document.querySelector(OPEN));
+/** Whether one is open right now, for a look every so often that needs no watcher. */
+export const overlayNow = (): boolean => !!document.querySelector(OPEN);
+
+const check = () => (open = overlayNow());
 
 /** Starts watching while the calling component lives (call it in an effect). */
 export function watchOverlays(): () => void {
