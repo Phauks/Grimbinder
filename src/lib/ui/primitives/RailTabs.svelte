@@ -33,9 +33,11 @@
 		label: string;
 		/** Down the left, or along the top. */
 		along?: 'left' | 'top';
+		/** Only the rail shows, with no view open; pressing any opens it. */
+		shut?: boolean;
 	}
 
-	let { value = $bindable(), groups, panel, label, along = 'left' }: Props = $props();
+	let { value = $bindable(), groups, panel, label, along = 'left', shut = false }: Props = $props();
 
 	const views = $derived(groups.flat());
 	const keep = keepTabs<T>();
@@ -65,7 +67,7 @@
 
 <div class="rail-tabs" data-along={along} data-style={look.current.tabs}>
 	<Tabs.Root
-		value={value ?? views[0]?.value}
+		value={shut ? null : (value ?? views[0]?.value)}
 		onValueChange={(details) => (value = details.value as T)}
 		orientation={along === 'left' ? 'vertical' : 'horizontal'}
 		lazyMount
@@ -79,7 +81,7 @@
 						data-group-start={(i > 0 && j === 0) || undefined}
 					>
 						<span class="icon">
-							<Icon name={view.icon} weight={view.value === value ? 'fill' : undefined} />
+							<Icon name={view.icon} weight={view.value === value && !shut ? 'fill' : undefined} />
 						</span><span>{view.label}</span>{#if view.count}<span class="count"
 								><CountBadge count={view.count} warn={view.warn} /></span
 							>{/if}
@@ -90,7 +92,7 @@
 		</Tabs.List>
 		{#each panels as { value: view, here } (view)}
 			<Tabs.Content value={view}
-				>{#if here}{@render panel(view)}{/if}</Tabs.Content
+				>{#if here && !shut}{@render panel(view)}{/if}</Tabs.Content
 			>
 		{/each}
 	</Tabs.Root>

@@ -94,6 +94,7 @@
 		data-look="book"
 		{...look.current}
 		data-beside={choice.beside || undefined}
+		data-shut={choice.shut || undefined}
 		data-testid={testid}
 	>
 		{@render rail()}
@@ -101,10 +102,11 @@
 {/if}
 
 {#snippet rail()}
-	{#if head}<div class="head">{@render head()}</div>{/if}
+	{#if head && !choice.shut}<div class="head">{@render head()}</div>{/if}
 	{#if choice.beside && subject}
 		<RailTabs
-			bind:value={() => viewIn(subject), (value) => value && choice.turnTo(value)}
+			bind:value={() => viewIn(subject), (value) => value && choice.show(value)}
+			shut={choice.shut}
 			groups={subjects.map((own) => inside(own.value)).filter((group) => group.length)}
 			{label}
 			along={choice.beside === 'side' ? 'left' : 'top'}

@@ -114,10 +114,15 @@
 		children
 	}: Props = $props();
 
+	/** In place of a column's own, for the closed sidebar's. */
+	const STRIP = -1;
 	setVideosPlace(() => layout);
 	const board = $derived(tabs[0]?.value);
 	const over = $derived(placement ? wide : value !== board);
 	const out = $derived(!!own?.out);
+
+	/** Closed down to a strip of its tabs at the screen's edge. */
+	const shut = $derived(!!layout?.shut && !!placement && !out && !wide);
 
 	let width = $state(0);
 	$effect.pre(() => {
@@ -137,10 +142,20 @@
 				.map((column, at) => ({
 					at,
 					all: column,
-					places: column.filter((place) => !place.includes(SIDEBAR) || !(wide || out))
+					places: column.filter((place) => !place.includes(SIDEBAR) || !(wide || out || shut))
 				}))
 				.filter(({ places }) => places.length);
-		return { left: inside('left'), right: inside('right') };
+		const sides = { left: inside('left'), right: inside('right') };
+		if (!shut) return sides;
+		// Its strip is at the screen's own edge, whatever shared its column.
+		const strip = {
+			at: STRIP,
+			all: [[SIDEBAR]],
+			places: [[SIDEBAR]]
+		} as (typeof sides)['left'][number];
+		return layout?.shown.left.flat(2).includes(SIDEBAR)
+			? { ...sides, left: [strip, ...sides.left] }
+			: { ...sides, right: [...sides.right, strip] };
 	});
 	const panels = $derived(
 		(['left', 'right'] as const).flatMap((side) =>
@@ -165,6 +180,7 @@
 	);
 	const widths = (side: Side) =>
 		columns[side].map(({ places, at }) => {
+			if (at === STRIP) return 'var(--strip-width)';
 			const width = layout?.width(side, at);
 			if (width !== undefined) return `${width}rem`;
 			return places.flat().includes(SIDEBAR) ? 'var(--pane-width)' : 'var(--panel-width)';
@@ -225,7 +241,7 @@
 {#snippet sidebar()}{@render pane()}{/snippet}
 {#snippet panelEdge({ id, side }: BesidePanel, which: 'side' | 'line')}
 	{@const column = columns[side].find(({ places }) => places.some((place) => place[0] === id))}
-	{#if layout && column}
+	{#if layout && column && column.at !== STRIP}
 		<PanelEdge
 			quiet
 			{layout}
@@ -284,6 +300,7 @@
 			room={placement && foot ? 'var(--room-above)' : room}
 			pane={placement && panels.length ? panel : undefined}
 			{panels}
+			{shut}
 			edge={layout ? panelEdge : undefined}
 			columns={{
 				widths: [...widths('left'), 'minmax(0, 1fr)', ...widths('right')].join(' '),
@@ -337,6 +354,8 @@
 		--pane-width: max(30%, min(26rem, 45%));
 		/* A view in a column of its own (arrangement.ts). */
 		--panel-width: 20rem;
+		/* The closed sidebar's tabs alone. */
+		--strip-width: calc(5 * var(--u));
 		--room-above: max(
 			0rem,
 			calc(var(--screen-room) + var(--edge-inset, 0rem) - var(--bar-height, 0rem))

@@ -29,6 +29,9 @@
 		data-move-panels
 		data-testid="move-panels"
 		disabled={choice.own.out}
-		onclick={() => (layout.moving = true)}
+		onclick={() => {
+			layout.shut = false;
+			layout.moving = true;
+		}}
 	/>
 {/if}

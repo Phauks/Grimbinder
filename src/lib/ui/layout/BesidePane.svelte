@@ -44,6 +44,8 @@
 		/** With `panels`: the grid's columns, and which of them is the content's. */
 		columns?: { widths: string; content: number };
 		/** With `panels`: what drags a panel's edge towards the content, or the line over it. */
+		/** The pane is closed down to its row of tabs: under the content, that is all it takes. */
+		shut?: boolean;
 		edge?: Snippet<[BesidePanel, 'side' | 'line']>;
 		/**
 		 * Beside, the content scrolls in its own column too, in the room given, so the screen or
@@ -61,6 +63,7 @@
 		pane,
 		panels,
 		columns,
+		shut = false,
 		edge,
 		ownScroll = false,
 		children
@@ -136,6 +139,7 @@
 	class="beside"
 	bind:this={box}
 	data-beside={on}
+	data-shut={shut || undefined}
 	data-halves={halves || undefined}
 	data-own-scroll={(on && ownScroll) || undefined}
 	style:--beside-room={room}
@@ -283,6 +287,12 @@
 		--pin-top: 0rem;
 		min-height: 0;
 		overflow-y: auto;
+	}
+	.beside[data-beside='under'][data-shut] {
+		grid-template-rows: minmax(0, 1fr) auto;
+		& > .main {
+			--panel-room: 100%;
+		}
 	}
 	/* Typing in the content instead (the bank's search): the pane gives up what the keyboard
 	   covers, so the content keeps its room above the keyboard. */
