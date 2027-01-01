@@ -308,6 +308,8 @@ export const showcase = {
 	'showcase.buildBackground': 'Background Builder',
 	'showcase.buildBackgroundLine':
 		'Make a board background from clouds, light, particles, your own pictures or a shader.',
+	'showcase.buildLaurel': 'Laurel Builder',
+	'showcase.buildLaurelLine': 'Make a laurel from bands, rings and shapes you draw.',
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine': 'Make your own game, or change one with a mode or rule.',
 	'showcase.narratorPauses': "The narrator's pauses",

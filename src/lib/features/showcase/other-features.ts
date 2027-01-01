@@ -325,6 +325,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/background-builder' }
 			},
 			{
+				id: 'build-laurel',
+				icon: 'laurel',
+				title: 'showcase.buildLaurel',
+				line: 'showcase.buildLaurelLine',
+				target: { page: '/laurel-builder' }
+			},
+			{
 				id: 'build-game',
 				icon: 'buildMode',
 				title: 'showcase.buildMode',

@@ -227,6 +227,9 @@ export const ICON_SLOTS = {
 	layerLightning: { label: 'Lightning layer', choices: ['ph:lightning'] },
 	layerMeteors: { label: 'Shooting stars layer', choices: ['ph:shooting-star'] },
 	layerShader: { label: 'Shader layer', choices: ['ph:code', 'ph:brackets-curly'] },
+	layerBand: { label: 'Band of a laurel', choices: ['ph:circle', 'ph:circle-notch'] },
+	layerRing: { label: 'Ring of shapes', choices: ['ph:circle-dashed', 'ph:spinner'] },
+	layerPiece: { label: 'Single piece', choices: ['ph:diamond', 'ph:shapes'] },
 	layerPicture: { label: 'Picture layer', choices: ['ph:image', 'ph:image-square'] },
 	/** How a laurel moves, and the Workshop's and Library's laurel motions (2026-12-24). */
 	motion: { label: 'Laurel motion', choices: ['ph:wind', 'ph:waves'] },
