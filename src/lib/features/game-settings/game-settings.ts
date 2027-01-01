@@ -19,6 +19,7 @@ import {
 import {
 	cleanNightChoices,
 	cleanPrivateWith,
+	cleanSeen,
 	type TalkChoices
 } from '#lib/core/sync/night-talk.ts';
 import { parseSlowGame, type SlowGame } from '#lib/core/sync/slow-game.ts';
@@ -91,7 +92,8 @@ export function asPreferences(
 	prefs: Preferences
 ): Partial<Preferences> {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- one game's own, never Settings'
-	const { trackNominations, narrated, slow, phoneVotes, atNight, privateWith, ...rest } = change;
+	const { trackNominations, narrated, slow, phoneVotes, atNight, privateWith, seen, ...rest } =
+		change;
 	return {
 		...rest,
 		...(trackNominations === undefined
@@ -108,6 +110,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 	const seconds = r.timerPerPlayer;
 	const atNight = cleanNightChoices(r.atNight);
 	const privateWith = cleanPrivateWith(r.privateWith);
+	const seen = cleanSeen(r.seen);
 	const slow = parseSlowGame(r.slow);
 	return {
 		trackNominations: bool(r.trackNominations, fallback.trackNominations),
@@ -118,6 +121,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 		...(typeof r.phoneVotes === 'boolean' ? { phoneVotes: r.phoneVotes } : {}),
 		...(atNight ? { atNight } : {}),
 		...(privateWith ? { privateWith } : {}),
+		...(seen ? { seen } : {}),
 		nominationsWithTown: bool(r.nominationsWithTown, fallback.nominationsWithTown),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&

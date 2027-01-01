@@ -3,6 +3,7 @@ import {
 	chosenRules,
 	cleanNightChoices,
 	cleanPrivateWith,
+	cleanSeen,
 	mayChangeNight,
 	nightHas,
 	withNightChoices
@@ -29,6 +30,23 @@ const members: VoiceMember[] = ['ann', 'bob', 'cat'].map((memberId, seat) => ({
 const night = (communication: Communication) =>
 	setPhase({ ...newVoiceState(), communication }, 'night');
 const everyone = [STORYTELLER, 'ann', 'bob', 'cat'];
+
+describe('what people outside a place or a private talk see', () => {
+	it('is the game’s own rule until the Storyteller chooses, by day only', () => {
+		const rules = { ...CLOCKTOWER, talksNight: 'hidden' as const };
+		expect(chosenRules(rules, {})).toBe(rules);
+		const chosen = chosenRules(rules, { seen: { places: 'video', talks: 'hidden' } });
+		expect(chosen).toEqual({ ...rules, placesSeen: 'video', talksDay: 'hidden' });
+		// A game with no private talks still has none.
+		const none = { ...rules, talksDay: 'off' as const };
+		expect(chosenRules(none, { seen: { talks: 'video' } }).talksDay).toBe('off');
+	});
+
+	it('reads only its own choices from storage', () => {
+		expect(cleanSeen({ places: 'video', talks: 'loud' })).toEqual({ places: 'video' });
+		expect(cleanSeen({ places: 1 })).toBeUndefined();
+	});
+});
 
 describe('what players may do at night', () => {
 	it('is the game’s own rule until the Storyteller changes it', () => {

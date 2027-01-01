@@ -372,6 +372,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="chat-list-item"][data-chat^="sample-"]'
 			},
 			{
+				// Named rooms by day (plan M231).
+				id: 'places',
+				icon: 'places',
+				title: 'showcase.places',
+				line: 'showcase.placesLine',
+				target: { demo: 'day', view: 'places' }
+			},
+			{
 				id: 'private-talks',
 				icon: 'lock',
 				title: 'showcase.privateTalks',

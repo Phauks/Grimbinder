@@ -4,7 +4,7 @@ import { sidePane, type PaneView } from '#lib/features/room/side-pane.svelte.ts'
 import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 
 /** The pane's views that a call shows on; on any other, faces would cover what is shown. */
-const WITH_CALL: readonly PaneView[] = ['players', 'chat', 'call'];
+const WITH_CALL: readonly PaneView[] = ['players', 'places', 'chat', 'call'];
 
 /**
  * The Features page's sample call (features/showcase/samples), in its frame alone and while

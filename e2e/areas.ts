@@ -223,6 +223,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'player-stats.e2e.ts',
 			'player-status.e2e.ts',
 			'player-view-parity.e2e.ts',
+			'places.e2e.ts',
 			'private-talks.e2e.ts',
 			'players-feedback.e2e.ts',
 			'game-alerts.e2e.ts',

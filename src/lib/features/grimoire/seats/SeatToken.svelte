@@ -387,7 +387,9 @@
 		{misfit}
 		drop={dropTarget}
 		from={dragFrom}
-		camera={gameCall?.onSeats.has(seat.seatId) ? camera : undefined}
+		camera={gameCall?.onSeats.has(seat.seatId) || gameCall?.awaySeats.has(seat.seatId)
+			? camera
+			: undefined}
 	/>
 	{#snippet camera(covers: boolean)}<SeatCamera seatId={seat.seatId} {covers} />{/snippet}
 </button>

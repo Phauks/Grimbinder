@@ -60,6 +60,7 @@ export const none = {
 	'none.picture': 'No picture',
 	'none.people': 'Nobody',
 	'none.pins': 'No pinned messages',
+	'none.moves': 'No moves',
 	'none.players': 'No players',
 	'none.polls': 'No polls',
 	'none.news': 'No news yet',

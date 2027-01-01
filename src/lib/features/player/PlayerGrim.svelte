@@ -8,7 +8,6 @@
 	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import { finalGrimoireOf, seatProfile, type PlayerGrimTown } from './player-grim-town.ts';
 	import PlayerGrimMiddle from './PlayerGrimMiddle.svelte';
-	import { objectUrl } from './object-url.svelte.ts';
 	import { NightPick } from './night-pick.svelte.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -23,11 +22,8 @@
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
-	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
 	import BoardCorner from '#lib/features/grimoire/BoardCorner.svelte';
-	import { roomBackground } from '#lib/features/board/room-background.svelte.ts';
 	import { drawnLook } from '#lib/features/board/shared-look.ts';
-	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import { screenTheme, themeColours } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import {
 		cornerFit,
@@ -42,6 +38,7 @@
 	import ReminderTokenRow from '#lib/features/board/ReminderTokenRow.svelte';
 	import { playerLook, reminderWords, remindersOn } from './player-reminders.ts';
 	import { PlayerReminderState } from './player-reminders.svelte.ts';
+	import TownBackdrop from './TownBackdrop.svelte';
 	import PlayerReminderBin from './PlayerReminderBin.svelte';
 	import { TrayGestures } from '#lib/features/board/tray-gestures.svelte.ts';
 	import { playerTrayPlaces } from './player-tray-places.ts';
@@ -289,7 +286,6 @@
 	const look = $derived(drawnLook(parsePublicLook(table?.look)));
 	// The room's picture (Trevor, 2026-10-26), or the board's own on the Storyteller's device.
 	const pictureRoom = $derived(town ? (town.pictureRoom ?? town.roomCode) : code);
-	const pictureUrl = objectUrl(() => town?.picture);
 	const scriptImage = $derived(
 		/^https:\/\//.test(script.meta?.background ?? '') ? script.meta?.background : undefined
 	);
@@ -456,16 +452,11 @@
 			bind:this={townEl}
 			{@attach fitAboveBar}
 		>
-			<BoardBackdrop
-				contained
-				url={pictureUrl.current ??
-					(look.image && pictureRoom
-						? roomImagePath(pictureRoom, look.image)
-						: look.script
-							? scriptImage
-							: undefined)}
-				layers={town?.layers ?? roomBackground.of(pictureRoom, look.layers)}
-				vignette={look.vignette}
+			<TownBackdrop
+				{look}
+				{town}
+				room={pictureRoom}
+				{scriptImage}
 				night={parsePlayersPhase(table?.now)?.kind === 'night'}
 			/>
 			{#if look.logo !== undefined}
@@ -725,7 +716,7 @@
 	/* The board's shape (plan J13): the screen's width, seats as on the Storyteller's board. */
 	.town {
 		position: relative;
-		isolation: isolate; /* BoardBackdrop's vignette sits under the seats, in the town */
+		isolation: isolate; /* TownBackdrop's vignette sits under the seats, in the town */
 		overflow: hidden;
 		border-radius: var(--radius-md);
 		width: 100%;

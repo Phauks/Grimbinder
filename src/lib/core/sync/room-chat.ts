@@ -10,6 +10,7 @@
  */
 import { talkOf, talkSeenBy } from './room-voice-talk-state.ts';
 import {
+	atOf,
 	chatOn,
 	communicationOf,
 	modeOf,
@@ -17,7 +18,6 @@ import {
 	reaches,
 	silenced,
 	STORYTELLER,
-	TOWN,
 	type VoiceMember,
 	type VoiceState
 } from './room-voice.ts';
@@ -90,10 +90,7 @@ export function chatScope(voice: VoiceState, members: readonly VoiceMember[], wh
 	if (inCall(voice, who)) return CALL;
 	const talk = talkOf(voice, who);
 	if (talk) return talk.id;
-	const member = members.find((m) => m.memberId === who);
-	if (who === STORYTELLER || !member?.seated) return TOWN;
-	const at = voice.at[who];
-	return at && voice.rooms.some((room) => room.id === at) ? at : TOWN;
+	return atOf(voice, members, who);
 }
 
 /**

@@ -1,45 +1,55 @@
 <script lang="ts">
 	import type { TalkAction } from '#lib/core/sync/room-voice-talks.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import CallPerson from '../places/CallPerson.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import { talkNames } from './talk-names.ts';
 
 	/**
-	 * Private talks in the Storyteller's Players: who is talking with whom now, whatever the table
-	 * may see, each with Join, seen by those in it, and End talk. No listening in unseen.
+	 * The private talks in Places: who is talking with whom now, as far as this device may know,
+	 * each with Ask to join, or Watch for a spectator. The Storyteller (`runs`) sees them all, with
+	 * Join, seen by those in it, and End talk. No listening in unseen.
 	 */
 	interface Props {
 		call: VoiceCall;
+		runs?: boolean;
 	}
-	let { call }: Props = $props();
-	const mine = $derived(call.view?.talks?.mine);
+	let { call, runs = false }: Props = $props();
+	const told = $derived(call.view?.talks);
+	const mine = $derived(told?.mine?.since === undefined ? undefined : told.mine);
 	const talks = $derived(
-		[...(mine ? [mine] : []), ...(call.view?.talks?.others ?? [])].sort(
+		[...(mine ? [mine] : []), ...(told?.others ?? [])].sort(
 			(a, b) => (a.since ?? 0) - (b.since ?? 0)
 		)
 	);
+	/** The game keeps from players who is talking (`talksDay`, `talksNight`). */
+	const hidden = $derived.by(() => {
+		const rules = call.view?.communication;
+		const rule = call.view?.phase === 'night' ? rules?.talksNight : rules?.talksDay;
+		return rule === 'hidden' && !runs && !told?.mayWatch;
+	});
 	const send = (action: TalkAction) => call.control({ type: 'voice-talk', ...action });
 	const clock = (at: number) => intl.date(at, { hour: 'numeric', minute: '2-digit' });
 </script>
 
 <Collapsible
 	title={t('voice.talk.list')}
-	storageKey="players-talks"
-	band="fill"
+	storageKey="places-talks"
 	pinned={false}
-	count={talks.length}
+	count={hidden ? 0 : talks.length}
 >
 	<ul data-testid="room-talks">
 		{#each talks as talk (talk.id)}
 			{@const names = talkNames(call, talk.people)}
 			<li>
-				<span class="disc"><Icon name="lock" /></span>
 				<span class="who">
-					<span class="names">{names}</span>
+					<span class="people"
+						>{#each talk.people as who (who)}<CallPerson {call} {who} />{/each}</span
+					>
 					<span class="muted"
 						>{t('voice.talk.since', { time: clock(talk.since ?? 0) })}{#if talk.watching?.length}
 							· {t('voice.talk.watchedBy', { names: talkNames(call, talk.watching) })}{/if}</span
@@ -52,22 +62,40 @@
 						label={t('voice.talk.leave')}
 						onclick={() => send({ do: 'leave' })}
 					/>
-				{:else}
+				{:else if runs}
 					<IconButton
 						outlined
-						icon="mic"
+						icon="join"
 						label={t('voice.talk.joinNamed', { names })}
 						onclick={() => send({ do: 'enter', talk: talk.id })}
 					/>
+				{:else if told?.mayWatch}
+					<Button
+						icon="watchers"
+						disabled={told.watching === talk.id}
+						onclick={() => send({ do: 'watch', talk: talk.id })}>{t('voice.talk.watch')}</Button
+					>
+				{:else}
+					<Button
+						icon="messages"
+						disabled={!told?.may || told.asked?.includes(talk.id)}
+						onclick={() => send({ do: 'ask', talk: talk.id })}>{t('voice.talk.ask')}</Button
+					>
 				{/if}
-				<IconButton
-					outlined
-					icon="callRemove"
-					label={t('voice.talk.endNamed', { names })}
-					onclick={() => send({ do: 'end', talk: talk.id })}
-				/>
+				{#if runs}
+					<IconButton
+						outlined
+						icon="callRemove"
+						label={t('voice.talk.endNamed', { names })}
+						onclick={() => send({ do: 'end', talk: talk.id })}
+					/>
+				{/if}
 			</li>
-		{:else}<NoneState as="li" icon="messages" text={t('none.talks')} />{/each}
+		{:else}<NoneState
+				as="li"
+				icon="messages"
+				text={t(hidden ? 'voice.talk.hidden' : 'none.talks')}
+			/>{/each}
 	</ul>
 </Collapsible>
 
@@ -85,27 +113,16 @@
 		padding-block: calc(0.25 * var(--u));
 		border-bottom: 1px solid var(--border);
 	}
-	.disc {
-		display: inline-grid;
-		place-items: center;
-		flex: none;
-		width: calc(2.75 * var(--u));
-		height: calc(2.75 * var(--u));
-		border-radius: 50%;
-		background: var(--surface-raised);
-		border: 1px solid var(--border);
-		color: var(--heading);
-		font-size: 1.25rem;
-	}
 	.who {
 		display: grid;
 		flex: 1;
 		min-width: 0;
 		line-height: calc(1.2 * var(--line-spacing));
 	}
-	.names {
-		font-family: var(--font-control);
-		font-weight: var(--font-control-weight);
+	.people {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
 	}
 	.muted {
 		color: var(--on-surface-muted);

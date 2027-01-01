@@ -88,9 +88,9 @@ export const showcase = {
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'All the players and devices in the room, in one list.',
 	'showcase.chat': 'Chat',
-	'showcase.chatLine': 'Chat with the town, a room or one player.',
 	'showcase.savedReplies': 'Saved replies',
 	'showcase.savedRepliesLine': 'Answer a player’s private message with words you keep ready.',
+	'showcase.chatLine': 'Chat with the town, a place or one player.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, and choose who can message whom.',
@@ -100,6 +100,9 @@ export const showcase = {
 	'showcase.callBlurLine': 'Hide what’s behind you on camera.',
 	'showcase.callFloat': 'Call over your other tabs',
 	'showcase.callFloatLine': 'Keep whoever is talking on screen while you use another tab.',
+	'showcase.places': 'Places',
+	'showcase.placesLine':
+		'Named places for talking apart by day, with limits, locks and backgrounds.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine': 'Choose a seat or the Storyteller, then Private talk.',
 	'showcase.captions': 'Captions in calls',

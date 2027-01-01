@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
-	import CallView from '#lib/features/voice/CallView.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
-	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import { playersWaiting } from './players-waiting.ts';
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { gameModeOf } from '#lib/features/modes/game-mode.ts';
-	import { nightTalkOf } from '#lib/features/voice/night-talk.ts';
+	import { nightTalkOf, outsideOf } from '#lib/features/voice/night-talk.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { Snippet } from 'svelte';
@@ -19,6 +17,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import StorytellerNotes from '#lib/features/room/StorytellerNotes.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
+	import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import PlayersPanel from '#lib/features/room/PlayersPanel.svelte';
@@ -108,6 +107,13 @@
 		)
 	);
 
+	/** What people outside a place or a private talk see of it: this game's own choice. */
+	const outside = $derived(
+		outsideOf(rulesetOf(game.game.script), gameSettings.of(gameSettings.gameId), (choices) =>
+			gameSettings.set(gameSettings.gameId, choices)
+		)
+	);
+
 	const faces = $derived<Record<PaneView, { label: string; icon: IconSlot }>>({
 		day: { label: phaseTab('day'), icon: 'day' },
 		night: { label: phaseTab('night'), icon: 'night' },
@@ -115,6 +121,7 @@
 		bluffs: { label: t('room.pane.bluffs'), icon: 'yourCharacter' },
 		script: { label: t('player.tab.script'), icon: 'script' },
 		players: { label: t('room.players.title'), icon: 'players' },
+		places: { label: t('voice.place.title'), icon: 'places' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
 		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
@@ -129,12 +136,16 @@
 	/** Where what waits from the players is seen to: the chat in a call, else the inbox. */
 	const waitingView = $derived<PaneView>(gameCall?.call ? 'chat' : 'players');
 	const subjects = $derived(paneSubjects(watching ? 0 : rulingsWaiting.answers, watching, waiting));
-	/** What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. */
+	/**
+	 * What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. Places
+	 * needs a call, which the Features page's demo starts as it opens.
+	 */
 	const given = $derived<Partial<Record<PaneView, unknown>>>({
 		bluffs,
 		night,
 		seats,
 		sounds,
+		places: gameCall?.call?.on || inSampleFrame(),
 		rulings: !watching
 	});
 	function views(subject: PaneSubject) {
@@ -192,18 +203,30 @@
 			<div class="phase">{@render script()}</div>
 		{:else if view === 'players'}
 			<div class="players"><PlayersPanel {game} {run} /></div>
+		{:else if view === 'places'}
+			<div class="notes" {@attach moreGlow} data-testid="pane-places">
+				{#await import('#lib/features/voice/places/PlacesPanel.svelte') then { default: PlacesPanel }}
+					{#if gameCall?.call}<PlacesPanel call={gameCall.call} runs {outside} />{/if}
+				{/await}
+			</div>
 		{:else if view === 'chat'}
 			<div class="players"><ChatHere bind:open={playersDialog.chatWith} /></div>
 		{:else if view === 'transcript'}
-			<div class="players"><TranscriptView /></div>
+			<div class="players">
+				{#await import('#lib/features/voice/TranscriptView.svelte') then { default: TranscriptView }}
+					<TranscriptView />
+				{/await}
+			</div>
 		{:else if view === 'call'}
 			<div class="notes" {@attach moreGlow}>
-				<CallView
-					runs
-					offline={host.status !== 'open'}
-					nominations={phoneVotesOn(gameSettings.gameId, gameCall)}
-					night={nightTalk}
-				/>
+				{#await import('#lib/features/voice/CallView.svelte') then { default: CallView }}
+					<CallView
+						runs
+						offline={host.status !== 'open'}
+						nominations={phoneVotesOn(gameSettings.gameId, gameCall)}
+						night={nightTalk}
+					/>
+				{/await}
 			</div>
 		{:else if view === 'notes'}
 			<!-- Each written where it sits (Trevor, 2026-11-02). -->

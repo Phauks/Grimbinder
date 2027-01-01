@@ -1,16 +1,9 @@
-import {
-	expect,
-	test,
-	type Browser,
-	type BrowserContext,
-	type Page,
-	type TestInfo
-} from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { firstNight } from './first-night.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { nightChecklist } from './night-step.ts';
-import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
-import { closePane, openPane, openPlayers } from './players.ts';
+import { hostCall, seatOf, sit } from './in-the-call.ts';
+import { closePane, openPane } from './players.ts';
 import { phoneChat } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
 
@@ -19,50 +12,6 @@ import { openTab } from './tabs.ts';
 // "Allow this to be customized as well": each person chooses how their own talk looks). The room
 // keeps the talks with no SFU, which CI has none of; who may know of one is unit tested
 // (core/sync/room-voice-talks.test.ts).
-
-/** Voice on in the room of the game on the board; its code. */
-async function hostCall(page: Page): Promise<string> {
-	const board = new URL(page.url()).pathname;
-	await page.goto(`${board}/room`);
-	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
-	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.goto(board);
-	const session = await openPane(page, 'Call');
-	await session.getByText('Voice', { exact: true }).tap();
-	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
-	await closePane(page);
-	return code;
-}
-
-/** A phone in the room, named and in this seat (from 1), or watching the game with none. */
-async function sit(
-	browser: Browser,
-	testInfo: TestInfo,
-	code: string,
-	name: string,
-	seat?: number
-): Promise<{ phone: Page; context: BrowserContext }> {
-	const context = await browser.newContext({ ...testInfo.project.use });
-	const phone = await context.newPage();
-	await phone.goto(`/join/${code}`);
-	await openProfile(phone);
-	await setPlayerName(phone, name);
-	await phone.keyboard.press('Escape');
-	await openTab(phone, 'Grim');
-	if (seat !== undefined) {
-		await sitInSeat(phone, seat);
-		await expect(phone.getByRole('alertdialog')).toHaveCount(0);
-		// Until the phone hears it sits here, tapping any other open seat asks to sit there.
-		await expect(seatOf(phone, seat)).toHaveAttribute(
-			'aria-label',
-			new RegExp(`^Seat ${seat}: ${name}`)
-		);
-	}
-	await expect(phone.getByTestId('call-controls')).toBeVisible();
-	return { phone, context };
-}
-
-const seatOf = (phone: Page, seat: number) => phone.getByTestId('grim-seat').nth(seat - 1);
 
 /** Asks the player in this seat for a private talk, from the seat's sheet. */
 async function askToTalk(phone: Page, seat: number) {
@@ -150,8 +99,8 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 	await expect(stage).toHaveCount(0);
 	await expect(centre(bea.phone)).toBeVisible();
 
-	// The Storyteller's Players lists the talk, and ends it.
-	await openPlayers(page);
+	// The Storyteller's Places lists the talk, and ends it.
+	await openPane(page, 'Places');
 	const talks = page.getByTestId('room-talks');
 	await expect(talks.getByRole('listitem')).toHaveCount(1);
 	await expect(talks).toContainText('Bea');
