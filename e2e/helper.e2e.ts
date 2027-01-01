@@ -151,9 +151,9 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await expect(draft).toContainText('Acts when dead');
 	await expect(askFor).toHaveCount(1);
 	await askFor.tap();
-	await expect(feedback.getByRole('combobox', { name: 'Ask for' })).toHaveText('A new feature');
+	await expect(feedback.getByRole('combobox', { name: 'Ask for' })).toHaveText('New Feature');
 	await expect(feedback.getByLabel('Title')).toHaveValue('Never the same player twice');
-	await expect(feedback.getByRole('textbox', { name: 'Post' })).toHaveValue(
+	await expect(feedback.getByRole('textbox', { name: 'Details' })).toHaveValue(
 		'I asked the Helper for: “A villager who saves someone each night”'
 	);
 	await feedback.getByRole('button', { name: 'Cancel' }).tap();

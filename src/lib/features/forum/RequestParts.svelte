@@ -7,6 +7,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -32,18 +33,23 @@
 	}
 </script>
 
-<Toggle
-	label={t('forum.private')}
-	note={signedIn ? undefined : t('forum.privateOut')}
-	checked={draft.private}
+<ChoiceGroup
+	label={t('forum.visibility')}
+	layout="joined"
+	value={draft.private ? 'private' : 'public'}
+	options={(['public', 'private'] as const).map((value) => ({
+		value,
+		label: t(`forum.visibility.${value}`)
+	}))}
 	disabled={!draft.canChoose}
-	onChange={(on) => draft.setPrivate(on)}
+	onChange={(value) => draft.setPrivate(value === 'private')}
 />
 {#if !draft.private}
 	<NeedsUsername signedOut={t('forum.signedOut')} unnamed={t('forum.needsUsername')} />
 {/if}
 <p data-testid="request-readers">
 	{t(draft.private ? (signedIn ? 'forum.privateNote' : 'forum.outNote') : 'forum.public')}
+	{#if !signedIn}{t('forum.visibilityOut')}{/if}
 </p>
 <section>
 	<h3><Icon name="lock" />{t('forum.adminsOnly')}</h3>
@@ -77,8 +83,7 @@
 			onChange={(on) => (draft.includeGame = on)}
 		/>
 	{/if}
-	<Button icon="info" align="start" onclick={() => (looking = true)}
-		>{t('reports.whatIsSent')}</Button
+	<Button icon="info" align="start" onclick={() => (looking = true)}>{t('forum.appDetails')}</Button
 	>
 </section>
 <p>
@@ -86,7 +91,7 @@
 	<button type="button" class="link" onclick={reportInstead}>{t('forum.harmLink')}</button>
 </p>
 
-<Dialog bind:open={looking} title={t('reports.whatIsSent')}>
+<Dialog bind:open={looking} title={t('forum.appDetails')}>
 	<SentWith
 		page={draft.page}
 		build={draft.build}
