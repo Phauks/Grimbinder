@@ -77,7 +77,7 @@ describe('navigation', () => {
 		expect(sectionOf(groups, '/library')).toBe('workshop');
 		expect(sectionOf(groups, '/workshop/abc123')).toBe('workshop');
 		expect(sectionOf(groups, '/messages/abc')).toBe('social');
-		expect(sectionOf(groups, '/extensions/obs-studio')).toBe('social');
+		expect(sectionOf(groups, '/extensions/obs-studio')).toBe('app');
 		expect(sectionOf(groups, '/history')).toBe('you');
 		expect(sectionOf(groups, '/about')).toBe('app');
 		expect(sectionOf(groups, '/faq')).toBe('help');
@@ -145,7 +145,6 @@ describe('navigation', () => {
 			'friends',
 			'groups',
 			'events',
-			'extensions',
 			'rulings'
 		]);
 		expect(ids(false, true, 'app')?.slice(0, 2)).toEqual(['plans', 'support']);
@@ -154,7 +153,6 @@ describe('navigation', () => {
 			'friends',
 			'groups',
 			'events',
-			'extensions',
 			'rulings',
 			'forum'
 		]);
