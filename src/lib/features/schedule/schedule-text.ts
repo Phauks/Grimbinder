@@ -36,6 +36,11 @@ export function timeText(minutes: number): string {
 	);
 }
 
+/** A start's time alone: "9:00 PM". */
+export function clockText(at: number): string {
+	return new Intl.DateTimeFormat(locale.current, { hour: 'numeric', minute: '2-digit' }).format(at);
+}
+
 export const nameOf = (person: ScheduleAccount | null | undefined) =>
 	person?.username ?? t('schedule.noUsername');
 

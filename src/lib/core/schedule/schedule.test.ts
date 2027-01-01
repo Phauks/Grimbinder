@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	clashingGame,
 	currentStart,
 	draftOf,
 	isHere,
@@ -7,8 +8,10 @@ import {
 	parseDraft,
 	parseSchedulePath,
 	reminderDue,
+	SCHEDULE_CLASH_MS,
 	SCHEDULE_HERE_FROM_MS,
 	SCHEDULE_OVER_AFTER_MS,
+	type ScheduleSummary,
 	type ScheduleView
 } from './schedule.ts';
 
@@ -158,5 +161,33 @@ describe('draftOf', () => {
 			waiting: []
 		} as unknown as ScheduleView;
 		expect(draftOf(view)).toMatchObject({ host: 'needed', visibility: ['public', 'THUR6789'] });
+	});
+});
+
+describe('clashing games', () => {
+	const game = (id: string, at: number, role: ScheduleSummary['role']) =>
+		({ id, at, role }) as ScheduleSummary;
+	const asked = game('asked', NOW, 'not');
+
+	it('is one of yours starting close to it', () => {
+		const late = game('late', NOW + HOUR, 'going');
+		const early = game('early', NOW - HOUR, 'host');
+		expect(clashingGame(asked, [asked, late])).toBe(late);
+		expect(clashingGame(asked, [early])).toBe(early);
+	});
+
+	it('is none for a game further off, one you only might go to, or a cancelled one', () => {
+		expect(
+			clashingGame(asked, [
+				game('far', NOW + SCHEDULE_CLASH_MS, 'going'),
+				game('maybe', NOW, 'maybe'),
+				{ ...game('off', NOW, 'going'), cancelled: true }
+			])
+		).toBeUndefined();
+	});
+
+	it('is none for a game you already go to', () => {
+		const other = game('other', NOW, 'going');
+		expect(clashingGame(game('asked', NOW, 'going'), [other])).toBeUndefined();
 	});
 });

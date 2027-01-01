@@ -1,15 +1,17 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
 	import {
+		clashingGame,
 		SCHEDULE_HERE_FROM_MS,
 		MAX_SCHEDULE_COHOSTS,
 		type ScheduleAccount,
 		type ScheduleChange,
 		type SchedulePerson,
 		type ScheduleReminder,
+		type ScheduleSummary,
 		type ScheduleView
 	} from '#lib/core/schedule/schedule.ts';
 	import { calendarFile, googleCalendarUrl } from '#lib/core/schedule/calendar.ts';
@@ -18,6 +20,7 @@
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { schedulePush } from '#lib/features/friends/invite-push.svelte.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
+	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import ListingTags from '#lib/features/public-games/ListingTags.svelte';
 	import { shownTags } from '#lib/core/sync/public-games.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
@@ -38,7 +41,8 @@
 	import { answerOf, answerOptions, giveAnswer, type Answer } from './answers.ts';
 	import ReminderSelect from './ReminderSelect.svelte';
 	import ScheduleDialog from './ScheduleDialog.svelte';
-	import { loadScheduled, scheduleApi, setReminder } from './schedule-api.ts';
+	import ClashConfirm from './ClashConfirm.svelte';
+	import { loadScheduled, myScheduled, scheduleApi, setReminder } from './schedule-api.ts';
 	import { scheduledNewGameHref } from './scheduled-open.ts';
 	import { gameNames } from './game-names.ts';
 	import { nameOf, refusedText, visibilityText, whenText } from './schedule-text.ts';
@@ -130,7 +134,37 @@
 		}))
 	);
 
-	const answer = (value: Answer | '') => change(() => giveAnswer(id, value, full));
+	/** Your own games, for warning of a clash (plan M242). */
+	let mine = $state<ScheduleSummary[]>([]);
+	$effect(() => {
+		if (account.status !== 'signed-in') {
+			mine = [];
+			return;
+		}
+		untrack(() => {
+			void friends.load();
+			void myScheduled()
+				.then((games) => (mine = games))
+				.catch(() => {});
+		});
+	});
+	const clash = $derived(game ? clashingGame(game, mine) : undefined);
+	let askingClash = $state(false);
+
+	const give = (value: Answer | '') => change(() => giveAnswer(id, value, full));
+	function answer(value: Answer | '') {
+		if (value === 'going' && clash) askingClash = true;
+		else return give(value);
+	}
+
+	const friendIds = $derived(new Set(friends.data?.friends.map((each) => each.id)));
+	/** Friends first, then everyone else in the order they joined. */
+	const people = $derived(
+		[...(game?.people ?? [])].sort(
+			(a, b) => Number(friendIds.has(b.id)) - Number(friendIds.has(a.id))
+		)
+	);
+	const friendsGoing = $derived(people.filter((p) => friendIds.has(p.id)).length);
 
 	const cohosts = $derived(new Set(game?.cohosts.map((each) => each.id)));
 	/** Co-hosts a repeating game moved on without: still running it, so still shown. */
@@ -229,6 +263,7 @@
 	<span class="muted">
 		{[
 			p.id === game?.host?.id ? t('schedule.host') : cohosts.has(p.id) && t('schedule.cohost'),
+			friendIds.has(p.id) && t('schedule.friend'),
 			nearly && p.here && p.id !== game?.host?.id && t('schedule.hereNow')
 		]
 			.filter(Boolean)
@@ -416,13 +451,18 @@
 	{:else if game}
 		<PageSection title={t('schedule.going')}>
 			{#snippet aside()}<span class="muted" data-testid="scheduled-count"
-					>{nearly
-						? t('schedule.hereGoing', { here, going: game!.going })
-						: t('schedule.goingOf', { going: game!.going, seats: game!.seats })}</span
+					>{[
+						friendsGoing && t('schedule.friends', { count: friendsGoing }),
+						nearly
+							? t('schedule.hereGoing', { here, going: game!.going })
+							: t('schedule.goingOf', { going: game!.going, seats: game!.seats })
+					]
+						.filter(Boolean)
+						.join(' · ')}</span
 				>{/snippet}
 			{#if game.people.length}
 				<FriendRows
-					items={game.people}
+					items={people}
 					key={(p) => p.id}
 					testid="scheduled-people"
 					none={{ icon: 'players', text: t('none.players') }}
@@ -500,6 +540,7 @@
 		pending=""
 	/>
 </Dialog>
+<ClashConfirm bind:open={askingClash} {clash} onConfirm={() => void give('going')} />
 {#if game?.mine || game?.cohost}
 	<ScheduleDialog bind:open={editing} editing={game} onSaved={() => void load()} />
 {/if}

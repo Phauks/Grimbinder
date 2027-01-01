@@ -135,10 +135,20 @@ async function readList(
 	shown: (record: GameRecord) => boolean = () => true
 ): Promise<ScheduleSummary[]> {
 	const games = (await listed(env, key)).filter(({ record }) => shown(record));
+	const friends = new Set(
+		viewer && games.length
+			? (await friendBook(env, viewer).contents(Date.now())).friends.map((each) => each.id)
+			: []
+	);
 	return Promise.all(
 		games.map(async ({ id, record }) => {
 			const host = record.host ? ((await account(env, record.host)) ?? null) : null;
-			return summary(id, record, host, viewer);
+			const going = record.people.filter((p) => friends.has(p.id)).length;
+			// A count names nobody, but goes only to someone who may read the names.
+			const told =
+				going > 0 &&
+				((await actsAsCohost(env, record, viewer)) || (await seesPeople(env, record, viewer)));
+			return { ...summary(id, record, host, viewer), ...(told ? { friends: going } : {}) };
 		})
 	);
 }
