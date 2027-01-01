@@ -123,7 +123,11 @@ test('someone buys Pro as a link, and whoever opens it starts it', async ({
 	await paid(request, page.url().split('/').at(-1)!);
 	const ready = page.getByRole('dialog', { name: 'Your gift is ready' });
 	await expect(ready.getByTestId('gift-card')).toContainText(`A gift from ${gifter}`);
-	await page.keyboard.press('Escape');
+	// A press before the sheet listens for keys does nothing.
+	await expect(async () => {
+		await page.keyboard.press('Escape');
+		await expect(ready).toBeHidden({ timeout: 1000 });
+	}).toPass();
 
 	await page.getByRole('button', { name: 'Gifts' }).tap();
 	const row = page.getByTestId('gifts-given').getByRole('listitem').filter({ hasText: 'Robin' });
