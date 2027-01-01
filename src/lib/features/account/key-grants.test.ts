@@ -67,9 +67,27 @@ describe('API key grants', () => {
 	});
 
 	it('summarises a key by category', () => {
-		expect(summarise(['workshop:write', 'library.scripts:read', 'library.games:write'])).toEqual([
-			{ area: 'workshop', read: 'all', write: 'all' },
+		expect(summarise(['workshop:read', 'library.scripts:read', 'library.games:write'])).toEqual([
+			{ area: 'workshop', read: 'all', write: [] },
 			{ area: 'library', read: ['scripts', 'games'], write: ['games'] }
 		]);
+		expect(summarise(['library:write'])).toEqual([{ area: 'library', read: 'all', write: 'all' }]);
+	});
+
+	it('brings writing issues only by its own switch, never with all of Workshop', () => {
+		const grants = grantsOf(['workshop:write']);
+		expect(switchOn(grants, 'workshop', 'issues', 'write')).toBe(false);
+		expect(switchHeld(grants, 'workshop', 'issues', 'write')).toBe(false);
+		expect(switchOn(grants, 'workshop', 'issues', 'read')).toBe(true);
+		expect(switchHeld(grants, 'workshop', 'issues', 'read')).toBe(true);
+		expect(scopesOf(grants)).toEqual(['workshop:write']);
+		const parts = ['items', 'versions', 'pages', 'favourites'];
+		expect(summarise(scopesOf(grants))).toEqual([{ area: 'workshop', read: 'all', write: parts }]);
+
+		grants.workshop.parts.issues.write = true;
+		const scopes = scopesOf(grants);
+		expect(scopes).toEqual(['workshop:write', 'workshop.issues:write']);
+		expect(scopesOf(grantsOf(scopes))).toEqual(scopes);
+		expect(summarise(scopes)).toEqual([{ area: 'workshop', read: 'all', write: 'all' }]);
 	});
 });
