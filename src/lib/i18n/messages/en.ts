@@ -93,6 +93,8 @@ import { credits } from '#lib/i18n/messages/en/credits.ts';
 import { converters } from '#lib/i18n/messages/en/converters.ts';
 import { contribute } from '#lib/i18n/messages/en/contribute.ts';
 import { backgroundBuilder } from '#lib/i18n/messages/en/background-builder.ts';
+import { laurelBuilder } from '#lib/i18n/messages/en/laurel-builder.ts';
+import { layers } from '#lib/i18n/messages/en/layers.ts';
 import { nominationClock } from '#lib/i18n/messages/en/nomination-clock.ts';
 import { themes } from '#lib/i18n/messages/en/themes.ts';
 import { languages } from '#lib/i18n/messages/en/languages.ts';
@@ -211,6 +213,8 @@ export const en = {
 	...contribute,
 	...credits,
 	...backgroundBuilder,
+	...laurelBuilder,
+	...layers,
 	...nominationClock,
 	...apiKeys,
 	...twoRooms,

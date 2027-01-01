@@ -184,6 +184,13 @@ const KIND_OF_CODE = new Map(LAUREL_LAYER_KINDS.map((kind) => [LAUREL_LAYERS[kin
 
 const num = (params: Params, id: string) => Number(params[id]);
 
+/** A new layer of `kind` with every setting as it starts. */
+export const laurelLayer = (kind: LaurelLayerKind, shape = 'star'): LaurelLayer => ({
+	kind,
+	...(LAUREL_LAYERS[kind].shaped ? { shape } : {}),
+	params: cleanParams(LAUREL_LAYERS[kind], undefined)
+});
+
 /** The colours of a layer: its player's, or its own with the shades of a laurel's. */
 function materialOf({ params }: LaurelLayer, picked: Material): Material {
 	if (!params.own) return picked;
@@ -309,27 +316,23 @@ function copies({ kind, params }: LaurelLayer): Copy[] {
 
 const PARTS = ['dim', 'full', 'lit', 'line'] as const satisfies readonly (keyof Piece)[];
 
-/** What a layer's shape is made of, and its box: 100 about its middle, or a drawn one's grid. */
-function shapeOf(layer: LaurelLayer, shapes: LaurelDrawing['shapes']) {
-	const own = layer.shape !== undefined && Object.hasOwn(shapes, layer.shape);
-	return own
-		? { piece: (): Piece => ({ full: shapes[layer.shape!] }), box: GRID, middle: GRID / 2 }
-		: {
-				piece: (through: number) => pieceOf(layer.shape as PieceId, through),
-				box: 100,
-				middle: 0
-			};
+/** What a shape is made of, and its box: 100 about its middle, or a drawn one's grid. */
+function shapeOf(shape: string, shapes: LaurelDrawing['shapes']) {
+	return Object.hasOwn(shapes, shape)
+		? { piece: (): Piece => ({ full: shapes[shape] }), box: GRID, middle: GRID / 2 }
+		: { piece: (through: number) => pieceOf(shape as PieceId, through), box: 100, middle: 0 };
 }
 
 /** Each part is one path however many copies there are, as with a wreath's leaves. */
 function drawCopies(
-	layer: LaurelLayer,
+	shape: string,
+	all: readonly Copy[],
 	shapes: LaurelDrawing['shapes'],
 	[base, light, dark, ink]: Material
 ): FrameShape[] {
-	const { piece, box, middle } = shapeOf(layer, shapes);
+	const { piece, box, middle } = shapeOf(shape, shapes);
 	const d = { dim: '', full: '', lit: '', line: '' };
-	for (const { degrees, radius, size, turn, flip, through } of copies(layer)) {
+	for (const { degrees, radius, size, turn, flip, through } of all) {
 		const [x, y] = at(radius, degrees);
 		const parts = piece(through);
 		for (const part of PARTS) {
@@ -370,6 +373,28 @@ function wreathOf({ params }: LaurelLayer): Wreath {
 	};
 }
 
+/** A wreath by itself as a layer, which draws as it does, to the nearest step of each setting. */
+export function layerOfWreath({ fruit, thorns, ...wreath }: Wreath): LaurelLayer {
+	const inner = wreath.pattern === 'stagger' ? 0.8 : 0.85;
+	return {
+		kind: 'wreath',
+		params: cleanParams(LAUREL_LAYERS.wreath, {
+			innerAngle: wreath.outerAngle,
+			innerScale: inner,
+			...wreath,
+			thorns: !!thorns,
+			...(fruit
+				? {
+						every: fruit.every,
+						berry: fruit.radius,
+						berryOut: fruit.out,
+						berryLight: fruit.paint === 'base'
+					}
+				: {})
+		})
+	};
+}
+
 /** A laurel's shapes, from its bottom layer up, `picked` being the colour its player chose. */
 export function drawLaurelLayers(
 	{ layers, shapes }: LaurelDrawing,
@@ -379,14 +404,27 @@ export function drawLaurelLayers(
 		const material = materialOf(layer, picked);
 		if (layer.kind === 'band') return drawBand(layer, material);
 		if (layer.kind === 'wreath') return drawWreath(wreathOf(layer), material);
-		return drawCopies(layer, shapes, material);
+		return drawCopies(layer.shape ?? '', copies(layer), shapes, material);
 	});
 }
+
+/** One shape by itself, filling the box a laurel is drawn in, as the builder's tiles show it. */
+export const drawLaurelShape = (
+	shape: string,
+	shapes: LaurelDrawing['shapes'],
+	material: Material
+): FrameShape[] =>
+	drawCopies(
+		shape,
+		[{ degrees: 0, radius: 0, size: 84, turn: 0, flip: false, through: 0.25 }],
+		shapes,
+		material
+	);
 
 /** How many moves, lines and curves a layer's shapes are in all. */
 function work(layer: LaurelLayer, shapes: LaurelDrawing['shapes']): number {
 	if (!LAUREL_LAYERS[layer.kind].shaped) return 0;
-	const parts = shapeOf(layer, shapes).piece(0.25);
+	const parts = shapeOf(layer.shape ?? '', shapes).piece(0.25);
 	const each = PARTS.reduce((sum, part) => sum + (parts[part]?.length ?? 0), 0);
 	return each * copies(layer).length;
 }
@@ -437,8 +475,18 @@ export type LaurelLayersRead =
 	| { ok: true; drawing: LaurelDrawing }
 	| { ok: false; problem: LaurelLayersProblem; where?: string };
 
-/** A shared laurel's layers and shapes: settings inside their limits, paths as plain numbers. */
+/** A shared laurel's layers and shapes, as `readLaurelParts` reads them, within every limit. */
 export function readLaurelLayers(rawLayers: unknown, rawShapes: unknown): LaurelLayersRead {
+	const read = readLaurelParts(rawLayers, rawShapes);
+	const problem = read.ok ? laurelLayersProblem(read.drawing) : undefined;
+	return problem ? { ok: false, problem, where: 'layers' } : read;
+}
+
+/**
+ * Layers and shapes with every setting inside its range and every path as plain numbers, though
+ * they may be too much together, as the builder keeps them while someone works.
+ */
+export function readLaurelParts(rawLayers: unknown, rawShapes: unknown): LaurelLayersRead {
 	const shapes: Record<string, Path> = {};
 	if (rawShapes !== undefined) {
 		const list = isObject(rawShapes) ? Object.entries(rawShapes) : [];
@@ -458,9 +506,7 @@ export function readLaurelLayers(rawLayers: unknown, rawShapes: unknown): Laurel
 		if (!layer) return { ok: false, problem: 'bad-layer', where: `layers[${i}]` };
 		layers.push(layer);
 	}
-	const drawing = { layers, shapes };
-	const problem = laurelLayersProblem(drawing);
-	return problem ? { ok: false, problem, where: 'layers' } : { ok: true, drawing };
+	return { ok: true, drawing: { layers, shapes } };
 }
 
 /** The layers and shapes as a file holds them. */

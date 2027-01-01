@@ -2,7 +2,8 @@
 
 Shared pieces, one list line each, in alphabetical order. How this list works: [shared-components.md](../shared-components.md).
 
-- A background's layers and the chosen one's settings: `features/background-builder/{LayerRows,LayerSettings}.svelte` over a `LayerList`, in the Background builder and in the board's Customise dialog; the rows of any background setting are `features/board/ParamRows.svelte` (enforced by review)
+- A builder whose work is layers (the Background builder, the Laurel builder): its page `features/layer-builder/LayerBuilder.svelte` over a `FileDraft` (`file-draft.svelte.ts` there: kept on the device, saved in the Library); the list of layers `ui/builder/{LayerStackRows,LayerStackMenu}.svelte` over a `LayerStack` (enforced by `e2e/background-builder.e2e.ts`, `e2e/laurel-builder.e2e.ts`)
+- A background's layers and the chosen one's settings: `features/background-builder/{LayerRows,LayerSettings}.svelte` over a `LayerList`, in the Background builder and in the board's Customise dialog; the rows of any background setting, and of a laurel's, are `features/board/ParamRows.svelte` (enforced by review)
 - A builder's header tools: `ui/builder/BuilderTools.svelte` (Save, the page's `own` button such as Share, which is in ⋯ on a phone, then ⋯ with its `more` items, Save as new, Open, Download and Clear; plain icon buttons, never restyled) (enforced by `e2e/page-layout.e2e.ts`)
 - A builder's "Open a saved …" list: `ui/builder/OpenSavedDialog.svelte` (enforced by review)
 - A builder's title-row tools (open, download, clear): `ui/builder/BuilderTools.svelte` (enforced by review)
