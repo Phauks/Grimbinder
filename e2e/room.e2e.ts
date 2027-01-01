@@ -1948,7 +1948,7 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	await expect(about).toBeHidden();
 
 	// The board's background is the Storyteller's, not the viewer's own (Trevor, 2026-10-26).
-	await expect(viewer.getByTestId('board-background')).toHaveCount(0);
+	await expect(viewer.getByTestId('board-background')).toHaveAttribute('data-layers', '4');
 	const settings = await openBoardTheme(page, 'Background');
 	// It comes through the room; one made of layers does in public-town.e2e.ts.
 	await settings.getByLabel('Background image file').setInputFiles({

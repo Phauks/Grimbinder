@@ -16,7 +16,8 @@
 	 * stand or turns it off; either settles it (core/sync/room-voice-moderation.ts).
 	 */
 	interface Props {
-		call: VoiceCall;
+		/** None once the call is over, or has gone with this closing. */
+		call: VoiceCall | undefined;
 		nameOf: (member: string) => string;
 		/** The camera or screen open to judge; none closes it. */
 		judging?: Pick<CameraReportView, 'memberId' | 'screen'>;
@@ -26,14 +27,14 @@
 	const keyOf = (r: typeof judging) => r && reportedAs(r.memberId, r.screen);
 
 	/** Gone once judged, here or on another of the Storyteller's devices, which closes this. */
-	const report = $derived(call.moderation.reports?.find((r) => keyOf(r) === keyOf(judging)));
+	const report = $derived(call?.moderation.reports?.find((r) => keyOf(r) === keyOf(judging)));
 	/** The camera or screen as it arrives here now, when this device receives it. */
 	const live = $derived(
 		report?.screen
-			? call.screen.who === report.memberId
+			? call?.screen.who === report.memberId
 				? call.screen.picture
 				: undefined
-			: call.remote.find((m) => m.speaker === report?.memberId && m.kind === 'video')?.stream
+			: call?.remote.find((m) => m.speaker === report?.memberId && m.kind === 'video')?.stream
 	);
 	const clock = $derived(new Intl.DateTimeFormat(locale.current, { timeStyle: 'short' }));
 </script>
@@ -61,7 +62,7 @@
 						autoplay
 						playsinline
 						muted
-						class:mirror={!report.screen && call.mirrored.includes(report.memberId)}
+						class:mirror={!report.screen && call?.mirrored.includes(report.memberId)}
 						aria-label={t(report.screen ? 'voice.screen.now' : 'voice.report.camera', {
 							name: nameOf(report.memberId)
 						})}
@@ -82,8 +83,11 @@
 		{#if report}
 			{@const { memberId: who, screen } = report}
 			<div class="actions">
-				<Button onclick={() => call.allowCamera(who, screen)}>{t('voice.report.allow')}</Button>
-				<Button variant="danger" icon="cameraOff" onclick={() => call.moderate(who, 'camera', true)}
+				<Button onclick={() => call?.allowCamera(who, screen)}>{t('voice.report.allow')}</Button>
+				<Button
+					variant="danger"
+					icon="cameraOff"
+					onclick={() => call?.moderate(who, 'camera', true)}
 					>{t(screen ? 'voice.screen.turnOff' : 'voice.report.turnOff')}</Button
 				>
 			</div>

@@ -223,6 +223,7 @@ import ph_phone_x_bold from '~icons/ph/phone-x-bold';
 import ph_plant_bold from '~icons/ph/plant-bold';
 import ph_play_bold from '~icons/ph/play-bold';
 import ph_play_circle_bold from '~icons/ph/play-circle-bold';
+import ph_plug_bold from '~icons/ph/plug-bold';
 import ph_plugs_connected_bold from '~icons/ph/plugs-connected-bold';
 import ph_plus_bold from '~icons/ph/plus-bold';
 import ph_plus_circle_bold from '~icons/ph/plus-circle-bold';
@@ -557,6 +558,7 @@ const icons: IconMap = {
 	'ph:plant-bold': ph_plant_bold,
 	'ph:play-bold': ph_play_bold,
 	'ph:play-circle-bold': ph_play_circle_bold,
+	'ph:plug-bold': ph_plug_bold,
 	'ph:plugs-connected-bold': ph_plugs_connected_bold,
 	'ph:plus-bold': ph_plus_bold,
 	'ph:plus-circle-bold': ph_plus_circle_bold,

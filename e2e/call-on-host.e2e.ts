@@ -173,10 +173,10 @@ test('a player offers their computer, the Storyteller picks it, and everyone is 
 	await ann.keyboard.press('Escape');
 	await expect(server(anns, 'Your computer')).toBeChecked();
 
-	// The Storyteller's device asks before it connects there. This server has no relay to hide behind.
+	// The Storyteller's device asks before it connects there.
 	const joins = page.getByRole('dialog', { name: 'This call runs on Ann’s computer' });
 	await expect(joins).toContainText('can see your internet address');
-	await expect(joins.getByRole('checkbox', { name: 'Hide my internet address' })).toBeDisabled();
+	await expect(joins).toContainText('You can play without the call.');
 	// Staying out lasts until they press their microphone.
 	await joins.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(joins).toBeHidden();

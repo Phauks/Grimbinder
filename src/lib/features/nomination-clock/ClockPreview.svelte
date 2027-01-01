@@ -140,6 +140,7 @@
 <div class="room">
 	<div
 		class="table"
+		class:bare={still}
 		bind:clientWidth={width}
 		bind:clientHeight={height}
 		data-testid="clock-preview"
@@ -193,6 +194,12 @@
 		border-radius: var(--radius-lg);
 		background: var(--surface-texture);
 		overflow: hidden;
+	}
+	/* A close-up of it has its own ground, and cuts it off itself. */
+	.bare {
+		border-radius: 0;
+		background: none;
+		overflow: visible;
 	}
 	/* Beside the maker's settings on a tablet: taller, so there is hand to see between clock and seat. */
 	@container (max-width: 19rem) {

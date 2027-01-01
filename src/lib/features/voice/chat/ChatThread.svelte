@@ -94,6 +94,8 @@
 	const consultable = $derived(
 		chat.kind === 'private' && chat.id === STORYTELLER && call.you !== STORYTELLER && !!call.desk
 	);
+	/** The Storyteller's own saved replies, in each private chat of their game (plan M233). */
+	const saved = $derived(!kept && chat.kind === 'private' && call.you === STORYTELLER);
 	let replyTo = $state<ChatLine>();
 	let editing = $state<ChatLine>();
 	/** A phone's line whose actions sheet is open. */
@@ -490,6 +492,7 @@
 		bind:consult
 		{consultable}
 		{talk}
+		{saved}
 		onSend={send}
 		onCancel={cancel}
 	/>
@@ -638,6 +641,8 @@
 
 <style>
 	.thread {
+		/* Its height, for what gives way in a short one (SavedReplies). */
+		container: chat-thread / size;
 		display: grid;
 		grid-template-rows: auto 1fr auto;
 		min-block-size: 0;
@@ -654,6 +659,12 @@
 		padding: 2.5rem var(--space-3) var(--space-2);
 		overflow: auto;
 		min-block-size: 0;
+	}
+	/* A phone on its side: the field and what is over it come first. */
+	@container chat-thread (block-size < 14rem) {
+		.lines {
+			padding-block-start: 0;
+		}
 	}
 	/* A short chat sits down by the field, where the next line goes. */
 	.started > :global(:first-child) {

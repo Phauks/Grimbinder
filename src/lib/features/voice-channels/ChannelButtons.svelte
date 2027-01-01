@@ -2,6 +2,7 @@
 	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import { screensHere } from '#lib/features/voice/call-screen.svelte.ts';
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+	import { noteMoment } from '#lib/features/surveys/moments.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { channelCall } from './channel-call.svelte.ts';
@@ -23,5 +24,8 @@
 	icon="callLeave"
 	label={t('voice-channels.leave')}
 	data-testid="channel-leave"
-	onclick={() => channelCall.leave()}
+	onclick={() => {
+		channelCall.leave();
+		noteMoment('left-call');
+	}}
 />

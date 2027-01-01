@@ -466,6 +466,7 @@
 							: undefined)}
 				layers={town?.layers ?? roomBackground.of(pictureRoom, look.layers)}
 				vignette={look.vignette}
+				night={parsePlayersPhase(table?.now)?.kind === 'night'}
 			/>
 			{#if look.logo !== undefined}
 				<BoardLogo

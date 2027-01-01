@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shownNeed } from './call-upload.ts';
 import { downloadNeed, enough, qualityOf, uploadNeed, type DeviceFound } from './device-quality.ts';
 
 const good: DeviceFound = { camera: 1080, processor: 1080, upload: 20, download: 100 };
@@ -6,8 +7,8 @@ const around = { people: 13 };
 
 describe('what a device needs for a call', () => {
 	it('is a few Mbps each way', () => {
-		expect([720, 1080].map((n) => Math.ceil(uploadNeed(n as 720)))).toEqual([1, 2]);
-		expect([720, 1080].map((n) => Math.ceil(downloadNeed(n as 720, 13)))).toEqual([2, 3]);
+		expect([720, 1080].map((n) => shownNeed(uploadNeed(n as 720)))).toEqual([1, 2]);
+		expect([720, 1080].map((n) => shownNeed(downloadNeed(n as 720, 13)))).toEqual([1.5, 2.5]);
 	});
 
 	it('is not judged by what was never tested or isn’t there', () => {

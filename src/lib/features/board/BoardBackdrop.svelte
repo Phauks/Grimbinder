@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Layer } from '#lib/core/backgrounds/layers.ts';
+	import { dissolve } from '#lib/ui/motion.ts';
+	import { layersAt, type Layer } from '#lib/core/backgrounds/layers.ts';
 	import type { SkyAsks } from '#lib/core/backgrounds/sky.ts';
 	import MovingBackdrop from './moving/MovingBackdrop.svelte';
 
@@ -14,6 +15,8 @@
 		layers?: readonly Layer[];
 		/** Its layers are being made on the builder (MovingBackdrop's `own`). */
 		own?: boolean;
+		/** It is night in the game, so the layers for the night show and the day's don't. */
+		night?: boolean;
 		/** The vignette's strength, or undefined while it is off. */
 		vignette?: number;
 		/** Fills its positioned parent (the preview) instead of the whole screen. */
@@ -31,12 +34,16 @@
 		url,
 		layers,
 		own = false,
+		night = false,
 		vignette,
 		contained = false,
 		cover = false,
 		asked
 	}: Props = $props();
 	const drawn = $derived(!!(url || layers));
+	const now = $derived(layers && layersAt(layers, night));
+	/** Whether it looks any different at night, so only then does nightfall fade one into the other. */
+	const nightly = $derived(night && now !== layers);
 </script>
 
 <!-- The whole screen, under the toolbar and the safe areas too (Trevor, 2026-10-18). -->
@@ -49,7 +56,9 @@
 		style:background-image={`url("${url}")`}
 	></div>
 {:else if layers}
-	<MovingBackdrop {layers} {own} {contained} {cover} {asked} />
+	{#key nightly}<div class="time" data-board-picture class:contained transition:dissolve>
+			<MovingBackdrop layers={now ?? layers} {own} {contained} {cover} {asked} />
+		</div>{/key}
 {/if}
 {#if cover && drawn}
 	<div class="dim" data-testid="cover-dim" aria-hidden="true"></div>
@@ -77,6 +86,11 @@
 		background: center / cover no-repeat;
 		filter: brightness(0.45) saturate(0.85);
 		pointer-events: none;
+	}
+	/* What fades at nightfall, behind the board as the layers in it are. */
+	.time {
+		position: relative;
+		z-index: var(--z-backdrop);
 	}
 	.dim {
 		position: fixed;

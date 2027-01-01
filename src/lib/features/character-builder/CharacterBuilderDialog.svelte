@@ -28,6 +28,7 @@
 	import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 	import type { SavedCharacter } from './saved-characters.ts';
 	import { CharacterBuilderDraft, savedCharacterNames, savedCharacters } from './stores.svelte.ts';
+	import { noteMoment } from '#lib/features/surveys/moments.ts';
 
 	/**
 	 * The Character builder over the page you are on (Trevor, 2026-10-18: "open that page as a
@@ -196,7 +197,10 @@
 	bind:open={discardOpen}
 	title={t('character-builder.discardTitle')}
 	danger
-	onConfirm={close}
+	onConfirm={() => {
+		close();
+		noteMoment('unsaved');
+	}}
 >
 	<p>{t('character-builder.discardBody')}</p>
 </ConfirmDialog>

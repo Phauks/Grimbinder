@@ -88,6 +88,15 @@ export type PromoAction =
 	| 'code-given'
 	| 'code-not-given';
 
+/** What was done to a survey (worker/surveys/admin.ts), with its name as the reason. */
+export type SurveyAction =
+	| 'survey-made'
+	| 'survey-changed'
+	| 'survey-on'
+	| 'survey-off'
+	| 'survey-removed'
+	| 'survey-answer-removed';
+
 /**
  * What was done to a Workshop item (worker/workshop-log.ts), or to what someone else wrote on it.
  * Whoever works on an item does some of these too; only an admin's are written down.
@@ -234,6 +243,7 @@ export interface StoredLogLine {
 		| PictureAction
 		| NewsAction
 		| PromoAction
+		| SurveyAction
 		| UsageAction
 		| WorkshopAction
 		| ForumLogAction

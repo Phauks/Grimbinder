@@ -2,6 +2,7 @@ import {
 	expect,
 	test,
 	type Browser,
+	type BrowserContext,
 	type BrowserContextOptions,
 	type Page
 } from '@playwright/test';
@@ -15,6 +16,23 @@ export function unique(name: string): string {
 	return `${name}${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 }
 
+/*
+ * The browsers `signedIn` opened for the test that is running. Playwright closes only the one it
+ * opens itself, so these stayed open until the worker ended, about 290 MB each: the Workshop's
+ * tests, run one after another, ran a 16 GB machine out of memory (2026-12-31).
+ */
+let openFor: ReturnType<typeof test.info> | undefined;
+let open: BrowserContext[] = [];
+
+/** Closes what the test before this one left open. */
+async function closeLeftOpen() {
+	if (openFor === test.info()) return;
+	openFor = test.info();
+	const left = open;
+	open = [];
+	await Promise.all(left.map((context) => context.close()));
+}
+
 /** A new account with a username, signed in on its own page. */
 export async function signedIn(
 	browser: Browser,
@@ -22,7 +40,9 @@ export async function signedIn(
 	/** Extra context options, such as a service worker for a push test (the config blocks it). */
 	options: BrowserContextOptions = {}
 ): Promise<{ page: Page; username: string }> {
+	await closeLeftOpen();
 	const context = await browser.newContext({ ...test.info().project.use, ...options });
+	open.push(context);
 	const page = await context.newPage();
 	// Sign-in attempts are limited per network address; each account gets its own.
 	const part = () => Math.floor(Math.random() * 254) + 1;

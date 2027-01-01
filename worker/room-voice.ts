@@ -6,6 +6,7 @@
  * answer before the next change (developers.cloudflare.com/realtime/sfu/api/).
  */
 import {
+	allToTown,
 	chatOn,
 	communicationOf,
 	hasCall,
@@ -13,11 +14,8 @@ import {
 	STORYTELLER,
 	callOnDiscord,
 	switchCall,
-	cantSend,
-	voiceView,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
-import { canReact } from '../src/lib/core/sync/room-reactions.ts';
 import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
 import { CAMERA, SPARE } from '../src/lib/core/sync/room-voice-pulls.ts';
 import {
@@ -26,11 +24,9 @@ import {
 	type VoiceClientMessage,
 	type VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
-import { parseTalkMessage, withTalksView } from '../src/lib/core/sync/room-voice-talks.ts';
+import { parseTalkMessage } from '../src/lib/core/sync/room-voice-talks.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
-import { rosterOf, shownOf, voiceRosterKey } from './room-voice-roster.ts';
-import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
+import { rosterOf, voiceRosterKey } from './room-voice-roster.ts';
 import { isRemoved, parseModerationMessage } from '../src/lib/core/sync/room-voice-moderation.ts';
 import {
 	forgetModeration,
@@ -54,7 +50,7 @@ import {
 } from './call-computers.ts';
 import { changed } from './room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
-import { isScreenMessage, screenChange, screenView } from './room-screens.ts';
+import { isScreenMessage, screenChange } from './room-screens.ts';
 import { settleScreen, stopScreen } from '../src/lib/core/sync/room-screens.ts';
 import { sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
@@ -82,7 +78,7 @@ import { isSuspended, type AccountEnv } from './account/objects.ts';
 import type { FriendsEnv } from './friends/routes.ts';
 import type { PushEnv } from './push.ts';
 import { socketAccount } from './room-accounts.ts';
-import { largestPicture, proPayer } from './room-pro.ts';
+import { largestPicture } from './room-pro.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import type { Attachment } from './room-sockets.ts';
 import {
@@ -107,6 +103,7 @@ import { recordTakenDown as recordStopped, type TakenDown } from './room-record.
 import { LEVEL_MESSAGE, voiceBudget } from './voice-budget.ts';
 /** A recording still going ends with its room (room.ts forget), opening its owner's download. */
 export { recordGone } from './room-record.ts';
+import { tellViews } from './room-voice-views.ts';
 
 const VOICE_KEY = 'voice';
 export const SFU_KEY = 'voice-sfu';
@@ -158,55 +155,6 @@ export async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
 	const kept = await ctx.storage.get<SfuState>(SFU_KEY);
 	if (kept && kept.onHost === onHost) return kept;
 	return { pubs: {}, pulls: {}, pending: {}, dirty: {}, ...(onHost && { onHost }) };
-}
-
-/** Tells every voice socket what it may know of the voice room. */
-async function tellViews(
-	ctx: DurableObjectState,
-	voice: VoiceState | undefined,
-	room: RoomState
-): Promise<void> {
-	const onHost = callHostId(ctx) !== undefined;
-	const paid = (await proPayer(ctx)) !== undefined;
-	const mod = voice?.screens ? await loadModeration(ctx) : undefined;
-	const roster = rosterOf(room);
-	const keeps = keepsPrivateChat(room);
-	await tellPages(ctx, room, voice);
-	for (const { ws, speaker } of voiceSockets(ctx)) {
-		const shown = shownOf(room, speaker);
-		if (!voice) {
-			send(ws, { type: 'voice-view', on: false, ...shown, you: speaker });
-			continue;
-		}
-		const view = withTalksView(voiceView(voice, roster, speaker), voice, roster, speaker);
-		// In a slow game, people who are away get it when they come back.
-		const away = keeps ? room.members.map((m) => m.memberId) : [];
-		const everyone = [...new Set([...voiceSockets(ctx).map((s) => s.speaker), ...away])];
-		const privateTo = messageable(voice, roster, speaker, everyone);
-		const unsent = cantSend(voice, roster, speaker);
-		send(ws, {
-			type: 'voice-view',
-			on: true,
-			view,
-			...shown,
-			you: speaker,
-			...(canChat(voice, roster, speaker) && { chat: true as const }),
-			...(canReact(voice, roster, speaker) && { react: true as const }),
-			...(voice.noReactions && { noReactions: true as const }),
-			...screenView(voice, roster, mod, speaker),
-			...(voice.noVoice && { noVoice: true as const }),
-			...(voice.noVideo && { noVideo: true as const }),
-			...(voice.noChat && { noChat: true as const }),
-			...(voice.discord && { discord: voice.discord }),
-			...(unsent.length > 0 && { cantSend: unsent }),
-			...((onHost || paid) && { pro: true as const }),
-			...(paid && { paid: true as const }),
-			...(onHost && { onHost: true as const }),
-			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
-			...(privateTo.length > 0 && { privateTo }),
-			...(keeps && { keepsChat: true as const })
-		});
-	}
 }
 
 const LEVEL_KEY = 'voice-level';
@@ -467,6 +415,37 @@ async function transcribeStep(
 	await streamsFor(host, sfu, room);
 }
 
+/** Keeps `change`, tells every device, and brings what each one hears and sees in line. */
+async function changeVoice(
+	host: VoiceHost,
+	voice: VoiceState,
+	change: VoiceState,
+	room: RoomState,
+	by: VoiceMove['by']
+): Promise<void> {
+	if (change === voice) return;
+	const { ctx } = host;
+	await ctx.storage.put(VOICE_KEY, change);
+	const next = await settledTalks(ctx, rosterOf(room), change);
+	await tellViews(ctx, next, room);
+	const moves = movesBetween(voice, next, Date.now(), by);
+	if (moves.length) {
+		const history = withMoves((await ctx.storage.get<VoiceMove[]>(MOVES_KEY)) ?? [], moves);
+		await ctx.storage.put(MOVES_KEY, history);
+		toSpeaker(ctx, STORYTELLER, { type: 'voice-history', moves: history });
+	}
+	const sfu = callSfu(host);
+	if (sfu && hasMedia(next)) await syncAll(host, sfu, room);
+}
+
+/** Back to town: private talks end, and everyone is with the rest again. */
+export function voiceToTown(host: VoiceHost, room: RoomState): Promise<void> {
+	return serial(host.ctx, async () => {
+		const voice = await loadVoice(host.ctx);
+		if (voice) await changeVoice(host, voice, allToTown(voice), room, 'storyteller');
+	});
+}
+
 async function voiceStep(
 	host: VoiceHost,
 	ws: WebSocket,
@@ -515,19 +494,8 @@ async function voiceStep(
 			// call service, and while only chat is on (its night rule needs the night too).
 			const change = voice && changed(voice, rosterOf(room), speaker, message);
 			if (change) {
-				if (change === voice) return;
-				await ctx.storage.put(VOICE_KEY, change);
-				const next = await settledTalks(ctx, rosterOf(room), change);
-				await tellViews(ctx, next, room);
 				const by = speaker === STORYTELLER ? 'storyteller' : 'self';
-				const moves = movesBetween(voice, next, Date.now(), by);
-				if (moves.length) {
-					const history = withMoves((await ctx.storage.get<VoiceMove[]>(MOVES_KEY)) ?? [], moves);
-					await ctx.storage.put(MOVES_KEY, history);
-					toSpeaker(ctx, STORYTELLER, { type: 'voice-history', moves: history });
-				}
-				if (sfu && hasMedia(next)) await syncAll(host, sfu, room);
-				return;
+				return await changeVoice(host, voice, change, room, by);
 			}
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			if (!hasMedia(voice)) return send(ws, { type: 'voice-unavailable', reason: 'off' });
@@ -545,8 +513,7 @@ async function voiceStep(
 				if (!hasCall(communicationOf(voice)))
 					return send(ws, { type: 'voice-unavailable', reason: 'off' });
 				const budget = await voiceBudget(host.env);
-				const hidden = callHostId(ctx) !== undefined && message.hidden;
-				const level = callHostId(ctx) && !hidden ? 'ok' : budget.level;
+				const level = callHostId(ctx) ? 'ok' : budget.level;
 				if (level === 'stop') return send(ws, { type: 'voice-unavailable', reason: 'budget' });
 				// Seats and the Storyteller always get in; spectators have a limit of their own.
 				const roster = rosterOf(room);
@@ -581,8 +548,7 @@ async function voiceStep(
 						.filter((t) => !spare.includes(t))
 						.map((t) => (named.includes(t) ? t : { ...t, idle: true as const })),
 					...(off('mic') && { micOff: true as const }),
-					...(off(CAMERA.small) && { cameraOff: true as const }),
-					...(hidden && { hidden })
+					...(off(CAMERA.small) && { cameraOff: true as const })
 				};
 				state.pulls[speaker] = [];
 				if (message.mirrored) state.mirrored = { ...state.mirrored, [speaker]: true };
