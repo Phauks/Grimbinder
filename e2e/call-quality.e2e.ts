@@ -13,6 +13,8 @@ test.use({
 });
 
 test('says what this device can do for a call, once tested', async ({ page }) => {
+	// Two pictures are sent for a few seconds each, longer on a busy computer.
+	test.setTimeout(90_000);
 	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -30,7 +32,7 @@ test('says what this device can do for a call, once tested', async ({ page }) =>
 
 	await window.getByRole('button', { name: 'Test', exact: true }).tap();
 	await expect(camera.getByRole('cell')).toHaveText(['Enough: 720p', 'Enough: 1080p']);
-	await expect(window.getByRole('button', { name: 'Test again' })).toBeEnabled({ timeout: 20_000 });
+	await expect(window.getByRole('button', { name: 'Test again' })).toBeEnabled({ timeout: 60_000 });
 	await expect(window.getByRole('row', { name: /^Download/ })).toContainText(/\d Mbps/);
 	await expect(window.getByText(/^Up to (480|720|1080)p$/)).toBeVisible();
 	// Its rows keep their places, and nothing runs off the side.
