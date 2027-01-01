@@ -390,5 +390,7 @@ export const showcase = {
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine': 'Let apps, scripts and AI agents use your Workshop items and Library.',
 	'showcase.api': 'API for developers',
-	'showcase.apiLine': 'Every call your app, script or site can make, each with an example.'
+	'showcase.apiLine': 'Every call your app, script or site can make, each with an example.',
+	'showcase.extensions': 'Extensions',
+	'showcase.extensionsLine': 'Use the app with OBS Studio, Tabletop Simulator and your own apps.'
 } as const;

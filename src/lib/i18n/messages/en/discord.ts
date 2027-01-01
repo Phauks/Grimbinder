@@ -1,6 +1,5 @@
-/** The Discord bot (plan M179): its own page, and a group's channel. */
+/** The Discord bot (plan M179): its part of Extensions, and a group's channel. */
 export const discord = {
-	'discord.title': 'Discord Bot',
 	'discord.notOpen': 'The Discord bot isn’t ready yet.',
 	'discord.group': 'Group',
 	'discord.noGroups': 'You don’t own a group yet',
