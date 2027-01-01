@@ -96,6 +96,9 @@ test(
 			})
 		);
 		const code = await demoRoom(page);
+		// This Storyteller wasn't told yet (playwright.config.ts).
+		await page.evaluate(() => localStorage.removeItem('grim-games:stand-in-told:v1'));
+		await page.reload();
 		const phone = await (await browser.newContext(testInfo.project.use)).newPage();
 		let allowed: boolean | undefined;
 		phone.on('websocket', (ws) =>
@@ -118,6 +121,7 @@ test(
 		// The Storyteller is told once; their own notes stay on this device.
 		await expect(page.getByText('If you vanish for 3 minutes, players can choose')).toBeVisible();
 		await expect.poll(() => kept).toContain('"CharacterAssigned"');
+		await expect(page.getByText('Something went wrong')).toHaveCount(0);
 		expect(kept).not.toMatch(/"(SeatNoteSaved|GameNoteSet|ReminderNoteSet)"/);
 		await closePane(page);
 

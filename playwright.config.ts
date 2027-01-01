@@ -68,6 +68,9 @@ const DATA_CHECK_FILES = [
 	'game-result.e2e.ts',
 	'room-names.e2e.ts'
 ];
+/** Kept once this device's Storyteller was told (features/room/stand-in-told.ts). */
+const STAND_IN_TOLD = 'grim-games:stand-in-told:v1';
+
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.ts',
@@ -114,13 +117,18 @@ export default defineConfig({
 		// (features/sound/storyteller-sounds.svelte.ts) doesn't cover the screen;
 		// e2e/storyteller-sounds.e2e.ts starts with no answer to test the question itself. It has
 		// accepted the Terms too, which joining a room asks without an account; e2e/guest-terms.e2e.ts
-		// tests that question.
+		// tests that question. And its Storyteller was told that someone may run an online game while
+		// they are away, a message over a phone's bottom bar; e2e/storyteller-away.e2e.ts reads it.
 		storageState: {
 			cookies: [],
 			origins: [
 				{
 					origin: `http://localhost:${PORT}`,
-					localStorage: [{ name: 'grim-games:storyteller-sounds:v1', value: 'on' }, ACCEPTED_TERMS]
+					localStorage: [
+						{ name: 'grim-games:storyteller-sounds:v1', value: 'on' },
+						{ name: STAND_IN_TOLD, value: 'true' },
+						ACCEPTED_TERMS
+					]
 				}
 			]
 		}

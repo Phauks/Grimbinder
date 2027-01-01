@@ -13,7 +13,10 @@ const told = new Told('grim-games:stand-in-told:v1');
 export function tellStandIn(): void {
 	if (told.done) return;
 	told.keep();
-	offerToast(t('room.standIn.told'), t('room.standIn.turnOff'), () =>
-		gameSettings.setDefault({ standIn: false })
+	// After the effect that calls this: a toast shown inside one ends the update it is part of.
+	queueMicrotask(() =>
+		offerToast(t('room.standIn.told'), t('room.standIn.turnOff'), () =>
+			gameSettings.setDefault({ standIn: false })
+		)
 	);
 }
