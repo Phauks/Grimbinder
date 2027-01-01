@@ -11,6 +11,10 @@
 	import type { BesidePanel } from './BesidePane.svelte';
 	import PanelEdge from './PanelEdge.svelte';
 	import type { PanelLayout } from './panel-layout.svelte.ts';
+	import { colourBar } from '#lib/ui/bar-colour.ts';
+	import { frameLook } from '#lib/ui/themes/ledger/theme.ts';
+	import '#lib/ui/themes/ledger/leather.css';
+	import '#lib/ui/themes/ledger/frame.css';
 
 	/**
 	 * A game's screen: its board, and a pane of what goes with it (the day, the night, the
@@ -236,6 +240,7 @@
 	data-foot={!!foot || undefined}
 	data-over={over || undefined}
 	data-edge={edge || undefined}
+	style={frameLook}
 	style:--screen-room={room}
 	style:--bar-height={low}
 	style:--beside-bottom={low}
@@ -244,6 +249,8 @@
 	style:--takes-start={takes('left')}
 	style:--takes-end={takes('right')}
 >
+	<!-- Every screen of a game has it, so the top of a phone stays as it is from tab to tab. -->
+	{#if edge}<div data-frame="edge" aria-hidden="true" {@attach colourBar}></div>{/if}
 	<div
 		class="content"
 		{@attach moreGlow}
@@ -279,7 +286,7 @@
 					{@render foot()}
 				</div>{/if}
 			{#if !placement}
-				<div class="tabs" data-testid="{testid}-bar" inert={locked}>
+				<div class="tabs" data-frame="foot" data-testid="{testid}-bar" inert={locked}>
 					<Tabs
 						bind:value={() => value, (chosen) => onChoose(chosen)}
 						{tabs}

@@ -94,12 +94,12 @@
 <GameToolbar label={t('room.board')} seating={arranging && !placing}>
 	{#if placing}
 		<!-- Before Seating's controls, so Add seat from Seating comes back to them. -->
-		<span class="title">Add a seat</span>
+		<span class="title" data-frame="words">Add a seat</span>
 		<Button variant="quiet" icon="close" onclick={onCancelPlacing}>Cancel</Button>
 	{:else if arranging}
 		<!-- Every Seating control here, alike (Trevor, 2026-11-01): icons on phones, their
 		     words beside them where there is room, as the board's own tools. -->
-		<span class="title arranging-title">{t('room.seating.title')}</span>
+		<span class="title arranging-title" data-frame="words">{t('room.seating.title')}</span>
 		<Button variant="quiet" icon="add" aria-label="Add seat" onclick={onAddSeat}
 			><span class="tool-label">Add seat</span></Button
 		>

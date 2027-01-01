@@ -7,8 +7,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import { colourBar } from '#lib/ui/bar-colour.ts';
 	import { bookLook } from './book-look.svelte.ts';
+	import '#lib/ui/themes/ledger/leather.css';
 	import './book.css';
 	import type { PaneChoice } from './pane-choice.svelte.ts';
 
@@ -45,8 +45,6 @@
 		hideLoneRail?: boolean;
 		/** One view alone, out of the pane in a panel of its own (PanelLayout), under its name. */
 		only?: V;
-		/** It starts at the top of the screen, so its cover runs on up behind the phone's status bar. */
-		atTop?: boolean;
 	}
 
 	let {
@@ -59,8 +57,7 @@
 		panel,
 		testid,
 		hideLoneRail = false,
-		only,
-		atTop = false
+		only
 	}: Props = $props();
 
 	// A subject this pane hasn't (a spectator's Players): the first in its place, the store
@@ -98,7 +95,6 @@
 	data-beside={choice.beside || undefined}
 	data-testid={only ? `${testid}-${only}-panel` : testid}
 >
-	{#if atTop}<div class="top-edge" aria-hidden="true" {@attach colourBar}></div>{/if}
 	{#if only}
 		<header class="name">
 			{#if alone}<Icon name={alone.icon} />

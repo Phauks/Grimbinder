@@ -17,7 +17,6 @@
 	--tabs-out: calc(4.15 * var(--u));
 	/* The side its other leaves show on: 1 right, -1 left. */
 	--outer: 1;
-	--leather: url('../themes/ledger/leather.webp') 0 0 / calc(16 * var(--u));
 	--fold-shade:
 		var(--book-fold), var(--book-fold-soft) calc(0.4 * var(--u)), transparent calc(0.8 * var(--u));
 	position: relative;
@@ -35,10 +34,10 @@
 	z-index: var(--z-under);
 	border-radius: calc(0.7 * var(--u));
 	background: var(--leather) var(--book-cover);
-	background-blend-mode: multiply;
+	background-blend-mode: overlay;
 	box-shadow:
 		inset 0 0 0 calc(0.06 * var(--u)) var(--book-shade),
-		inset 0 0 0 calc(0.26 * var(--u)) var(--book-cover-line),
+		var(--leather-edge),
 		0 calc(0.4 * var(--u)) calc(1.2 * var(--u)) var(--book-shade);
 }
 .subject-pane[data-look='book'] {
@@ -438,16 +437,6 @@
 	inset: calc(-1 * var(--menu-inset)) 0 0; /* up over the room its host keeps above it */
 	border-radius: 0;
 	box-shadow: none;
-}
-/* Behind the phone's status bar, where nothing is over the pane. A real element, as the app's own
-   strip there is (routes/+layout.svelte), its leather meeting the cover's. */
-.subject-pane[data-look='book'] > .top-edge {
-	position: fixed;
-	inset: 0 0 auto;
-	height: var(--app-top);
-	background: var(--leather) var(--book-cover);
-	background-position: 0 100%;
-	background-blend-mode: multiply;
 }
 .subject-pane[data-look='book']:is(
 		[data-beside='under'],

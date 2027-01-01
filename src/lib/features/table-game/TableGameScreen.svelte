@@ -343,7 +343,7 @@
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
 				{#if wide}<GameLogo fixed {night} />{/if}
-				<div class="title" class:wide>
+				<div class="title" class:wide data-frame="words">
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
