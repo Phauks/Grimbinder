@@ -139,6 +139,8 @@ export const showcase = {
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
 	'showcase.themeLine': 'Themes, backgrounds, token frames and sizes for the board.',
+	'showcase.bookLook': 'Your book’s look',
+	'showcase.bookLookLine': 'Five looks for the book and the leather round your game.',
 	'showcase.readAloud': 'Read aloud',
 	'showcase.readAloudLine':
 		'A speaker button that reads character details, rules and the {Host}’s messages.',

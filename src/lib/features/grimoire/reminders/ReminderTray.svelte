@@ -6,7 +6,8 @@
 	import SideScrollbar from '#lib/ui/primitives/SideScrollbar.svelte';
 	import ReminderGroups from './ReminderGroups.svelte';
 	import '#lib/ui/themes/ledger/leather.css';
-	import { leatherLook } from '#lib/ui/themes/ledger/theme.ts';
+	import { book } from '#lib/ui/themes/ledger/book.svelte.ts';
+	import { styleOf } from '#lib/ui/themes/ledger/theme.ts';
 	import { fadeMore } from '#lib/ui/fade-more.ts';
 	import { escapeCloses, pressedOutside } from './bin-dismiss.ts';
 
@@ -293,7 +294,7 @@
 	class:inside={!!inside}
 	data-tray={handle ? '' : undefined}
 	data-leather="tooled"
-	style={leatherLook}
+	style={styleOf(book.look.tray)}
 	bind:this={el}
 	style:--reach={tall ? `${pullH ?? openH}px` : undefined}
 	style:--below={tall ? `${below}px` : undefined}

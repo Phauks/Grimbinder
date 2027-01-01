@@ -1,14 +1,14 @@
 /*
  * What is made of the ledger's leather (Trevor, 2026-12-31: "find actual sources", and his pick of
  * the smooth, aged one): the sidebar's cover (ui/layout/book.css) and the reminder tray under the
- * board, `data-leather` with `leatherLook` (theme.ts). A photographed leather, credited in
+ * board, `data-leather` with the look's `tray` (theme.ts). Photographed leathers and cloths, credited in
  * NOTICE.md, in greys around the middle one, so `overlay` over a colour keeps that colour and adds
  * the grain.
  */
 [data-leather],
 [data-frame],
 .subject-pane[data-look='book'] {
-	--leather: url('./leather.webp') 0 0 / calc(22 * var(--u));
+	--leather: var(--leather-grain) 0 0 / var(--leather-grain-size);
 	/* Rounded over at its edges: light along the top, dark round the sides and the foot. */
 	--leather-edge:
 		inset 0 calc(0.07 * var(--u)) 0 var(--leather-light),

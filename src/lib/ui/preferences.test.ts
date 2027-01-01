@@ -47,6 +47,7 @@ describe('parsePreferences', () => {
 			themeId: 'grimoire',
 			fonts: { heading: 'im-fell-english-sc', ability: 'lexend' },
 			styles: { buttons: 'pill', headings: 'ruled' },
+			bookLook: 'midnight',
 			creatorFonts: false,
 			textScale: 1.25,
 			letterSpacing: 0.06,

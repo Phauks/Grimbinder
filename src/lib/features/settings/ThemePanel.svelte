@@ -5,6 +5,7 @@
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import TokenAppearanceSettings from '#lib/features/characters/TokenAppearanceSettings.svelte';
 	import BoardBackgroundRows from './sections/BoardBackgroundRows.svelte';
+	import BookRows from './sections/BookRows.svelte';
 	import BoardRows from './sections/BoardRows.svelte';
 	import FontPreview from './sections/FontPreview.svelte';
 	import ReadingRows from './sections/ReadingRows.svelte';
@@ -22,6 +23,7 @@
 	const BANDS = [
 		'text',
 		'background',
+		'book',
 		'board',
 		'characterTokens',
 		'reminderTokens',
@@ -46,6 +48,9 @@
 	{/if}
 	{#if bands.includes('background')}
 		{@render band('theme-background', t('settings.theme.background'), background)}
+	{/if}
+	{#if bands.includes('book')}
+		{@render band('theme-book', t('settings.theme.book'), bookRows)}
 	{/if}
 	{#if bands.includes('board')}
 		{@render band('theme-board', t('settings.theme.board'), board)}
@@ -75,6 +80,7 @@
 
 {#snippet readingRows()}<ReadingRows />{/snippet}
 {#snippet background()}<BoardBackgroundRows />{/snippet}
+{#snippet bookRows()}<BookRows />{/snippet}
 {#snippet board()}<BoardRows />{/snippet}
 {#snippet characterTokens()}
 	<TokenAppearanceSettings

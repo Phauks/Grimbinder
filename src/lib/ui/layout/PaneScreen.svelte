@@ -12,7 +12,8 @@
 	import PanelEdge from './PanelEdge.svelte';
 	import { setVideosPlace, type PanelLayout } from './panel-layout.svelte.ts';
 	import { colourBar } from '#lib/ui/bar-colour.ts';
-	import { frameLook } from '#lib/ui/themes/ledger/theme.ts';
+	import { book } from '#lib/ui/themes/ledger/book.svelte.ts';
+	import { styleOf } from '#lib/ui/themes/ledger/theme.ts';
 	import '#lib/ui/themes/ledger/leather.css';
 	import '#lib/ui/themes/ledger/frame.css';
 
@@ -206,6 +207,11 @@
 		const layer = target instanceof Element && !!target.closest('[data-state="open"]');
 		if (inside || !layer) onChoose(board);
 	}
+	/** Again for each look, whose leather is another colour. */
+	const inBarColour = (strip: Element) => {
+		void book.look;
+		return colourBar(strip);
+	};
 </script>
 
 <svelte:window {onkeydown} />
@@ -255,7 +261,7 @@
 	data-foot={!!foot || undefined}
 	data-over={over || undefined}
 	data-edge={edge || undefined}
-	style={frameLook}
+	style={styleOf(book.look.frame)}
 	style:--screen-room={room}
 	style:--bar-height={low}
 	style:--beside-bottom={low}
@@ -265,7 +271,7 @@
 	style:--takes-end={takes('right')}
 >
 	<!-- Every screen of a game has it, so the top of a phone stays as it is from tab to tab. -->
-	{#if edge}<div data-frame="edge" aria-hidden="true" {@attach colourBar}></div>{/if}
+	{#if edge}<div data-frame="edge" aria-hidden="true" {@attach inBarColour}></div>{/if}
 	<div
 		class="content"
 		{@attach moreGlow}
