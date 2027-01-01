@@ -57,6 +57,7 @@ import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
 import { handleSpeed, type SpeedEnv } from './speed.ts';
+import { handleTwitchPanel, type TwitchPanelEnv } from './twitch-panel.ts';
 import { endOldData } from './time-limits.ts';
 import type { MessagesRoutesEnv } from './messages/lines.ts';
 import { countLimited } from './usage/limited.ts';
@@ -96,6 +97,7 @@ export interface Env
 		VoiceRoutesEnv,
 		PromoEnv,
 		SurveyEnv,
+		TwitchPanelEnv,
 		SiteStatusEnv,
 		SpeedEnv,
 		ApiVersionEnv {
@@ -215,6 +217,8 @@ async function route(
 	const schedule = isKeyRequest(request) ? handleKeySchedule : handleSchedule;
 	const scheduled = await schedule(request, env, url, (p) => ctx.waitUntil(p));
 	if (scheduled) return scheduled;
+	const twitchPanel = await handleTwitchPanel(request, env, url);
+	if (twitchPanel) return twitchPanel;
 	const discord = await handleDiscord(request, env, url);
 	if (discord) return discord;
 	const profile = await handleProfiles(request, env, url);

@@ -28,6 +28,8 @@ export interface TwitchChoices {
 	script: boolean;
 	/** Marks the game's moments in the stream's video. */
 	marks: boolean;
+	/** Shows the game in the viewer panel on their channel. */
+	panel: boolean;
 }
 
 interface Kept extends TwitchChoices {
@@ -44,7 +46,8 @@ const NO_CHOICES: TwitchChoices = {
 	when: 'live',
 	predict: false,
 	script: false,
-	marks: false
+	marks: false,
+	panel: false
 };
 
 /** Twitch's names for what the choices need (https://dev.twitch.tv/docs/authentication/scopes/). */
@@ -65,7 +68,8 @@ function choicesFrom(raw: Partial<Record<keyof TwitchChoices, unknown>>): Twitch
 		when: CHAT_SHOWN.find((when) => when === raw.when) ?? 'live',
 		predict: raw.predict === true,
 		script: raw.script === true,
-		marks: raw.marks === true
+		marks: raw.marks === true,
+		panel: raw.panel === true
 	};
 }
 
@@ -107,6 +111,11 @@ class TwitchAccount {
 	/** The account's name at Twitch; none while not connected. */
 	get login(): string | undefined {
 		return this.#kept?.login;
+	}
+
+	/** The channel's id. */
+	get id(): string | undefined {
+		return this.#kept?.id;
 	}
 
 	get choices(): TwitchChoices {
@@ -227,23 +236,30 @@ class TwitchAccount {
 	}
 
 	/** Asks Twitch for something as the streamer, with a new key when the old one has run out. */
-	async ask(
+	ask(
 		method: 'GET' | 'POST' | 'PATCH',
 		path: string,
 		body?: (id: string) => unknown
 	): Promise<Response | undefined> {
-		await this.check();
-		const send = () =>
-			this.#kept &&
+		return this.withKey((access, id) =>
 			fetchWithTimeout(`https://api.twitch.tv/helix/${path}`, {
 				method,
 				headers: {
-					Authorization: `Bearer ${this.#kept.access}`,
+					Authorization: `Bearer ${access}`,
 					'Client-Id': TWITCH_CLIENT_ID,
 					'Content-Type': 'application/json'
 				},
-				...(body && { body: JSON.stringify(body(this.#kept.id)) })
-			});
+				...(body && { body: JSON.stringify(body(id)) })
+			})
+		);
+	}
+
+	/** Sends something with the streamer's key; nothing is sent while there is none. */
+	async withKey(
+		request: (access: string, id: string) => Promise<Response>
+	): Promise<Response | undefined> {
+		await this.check();
+		const send = () => this.#kept && request(this.#kept.access, this.#kept.id);
 		const reply = await send();
 		if (reply?.status !== 401) return reply;
 		return (await this.#refresh()) ? send() : undefined;

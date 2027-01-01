@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { CHAT_SHOWN, type ChatShown } from '#lib/core/stream/stream-chat.ts';
+	import { TWITCH_PANEL_ID } from '#lib/core/twitch/open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -65,6 +66,15 @@
 		disabled={off}
 		onChange={(marks) => choose({ marks })}
 	/>
+	{#if TWITCH_PANEL_ID}
+		<Toggle
+			label={t('twitch.panel')}
+			description={t('twitch.panel.how')}
+			checked={choices.panel}
+			disabled={off}
+			onChange={(panel) => choose({ panel })}
+		/>
+	{/if}
 </div>
 
 <style>

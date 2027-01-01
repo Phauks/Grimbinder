@@ -1,0 +1,208 @@
+/*
+ * The viewer panel: under a stream it is 318 by up to 500 pixels, over the video or on a device it is
+ * whatever Twitch gives it, so nothing here has a width of its own. Twitch's page doesn't scroll it;
+ * the list does. The colours beside the teams' are the ones Twitch gives for each of its looks
+ * (https://dev.twitch.tv/docs/extensions/designing/panel-guidelines/).
+ */
+:root {
+	color-scheme: dark;
+	--page: #18181b;
+	--ink: #efeff1;
+	--muted: #adadb8;
+	--line: #3a3a40;
+	--row: #26262c;
+	--link: #e7c873;
+	--traveller: #6d3286;
+	--on-traveller: #f4e9cf;
+	--disc: #f4e9cf;
+	font:
+		0.9375rem/1.4 Inter,
+		Roobert,
+		'Helvetica Neue',
+		Helvetica,
+		Arial,
+		sans-serif;
+}
+:root[data-theme='light'] {
+	color-scheme: light;
+	--page: #ffffff;
+	--ink: #0e0e10;
+	--muted: #53535f;
+	--line: #d3d3d9;
+	--row: #f2f2f5;
+	--link: #6b4a10;
+}
+* {
+	box-sizing: border-box;
+	margin: 0;
+}
+html,
+body {
+	height: 100%;
+}
+body {
+	background: var(--page);
+	color: var(--ink);
+}
+#panel {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+header {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	padding: 0.625rem 0.75rem 0.5rem;
+	font-size: 1.0625rem;
+}
+.muted {
+	color: var(--muted);
+	font-size: 0.875rem;
+}
+button {
+	min-height: 2.75rem;
+	padding: 0.375rem 0.75rem;
+	border: 1px solid var(--line);
+	border-radius: 0.5rem;
+	background: var(--row);
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+button[aria-selected='true'] {
+	border-color: var(--link);
+	color: var(--link);
+}
+button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 1px;
+}
+.tabs {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.375rem;
+	padding: 0 0.75rem 0.5rem;
+}
+#list {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0.25rem 0.75rem 0.75rem;
+	overscroll-behavior: contain;
+}
+h2 {
+	padding: 0.25rem 0 0.375rem;
+	font-size: 1rem;
+}
+.character {
+	--tone: var(--line);
+	--on-tone: var(--ink);
+	display: grid;
+	grid-template-columns: 2.75rem 1fr;
+	column-gap: 0.625rem;
+	margin-block-end: 0.75rem;
+}
+.disc {
+	grid-row: 1 / 3;
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	border: 0.1875rem solid var(--tone);
+	border-radius: 50%;
+	background: var(--disc);
+}
+.disc img {
+	width: 70%;
+	height: 70%;
+}
+.character h3 {
+	padding: 0.125rem 0.625rem;
+	border-radius: 1rem;
+	background: var(--tone);
+	color: var(--on-tone);
+	font-size: 0.9375rem;
+}
+.character p {
+	padding: 0.1875rem 0.625rem 0;
+	overflow-wrap: anywhere;
+}
+.row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.5rem;
+	margin-block-start: 0.375rem;
+	padding: 0.25rem 0.625rem;
+	border-radius: 0.5rem;
+	background: linear-gradient(
+		to right,
+		color-mix(in srgb, var(--evil) 45%, var(--row)) var(--share, 0%),
+		var(--row) var(--share, 0%)
+	);
+}
+.row strong {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.row span {
+	flex: none;
+}
+.number {
+	min-width: 1.25rem;
+	text-align: end;
+}
+.dead strong {
+	color: var(--muted);
+	text-decoration: line-through;
+}
+.end {
+	margin-inline-start: auto;
+	font-variant-numeric: tabular-nums;
+}
+.none {
+	flex: 1;
+	display: grid;
+	place-items: center;
+	padding: 2rem 0.75rem;
+	color: var(--muted);
+	font-size: 1.0625rem;
+	text-align: center;
+}
+footer {
+	padding: 0.375rem 0.75rem 0.5rem;
+	border-block-start: 1px solid var(--line);
+	font-size: 0.8125rem;
+}
+a {
+	color: var(--link);
+}
+.config main {
+	display: grid;
+	justify-items: start;
+	gap: 0.75rem;
+	max-width: 36rem;
+	padding: 1.25rem;
+}
+.config ol {
+	padding-inline-start: 1.25rem;
+}
+.config li + li {
+	margin-block-start: 0.375rem;
+}
+.config h2 {
+	padding-block-start: 0.75rem;
+}
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}

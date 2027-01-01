@@ -9,6 +9,7 @@
 		"e2e",
 		"scripts",
 		"programs/call-host/window/*",
+		"programs/twitch-panel/*",
 		"build-info.ts",
 		"svelte-nested-flush.ts",
 		"wording-by-module.ts",
