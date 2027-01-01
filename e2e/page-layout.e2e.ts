@@ -35,6 +35,7 @@ const PAGES: [string, string][] = [
 	['/character-builder', 'Character Builder'],
 	['/game-designer', 'Game Designer'],
 	['/background-builder', 'Background Builder'],
+	['/laurel-builder', 'Laurel Builder'],
 	['/workshop/discover', 'Discover'],
 	['/workshop/updates', 'Updates'],
 	['/workshop/search', 'Search'],

@@ -53,6 +53,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'votes' }
 			},
 			{
+				// Rock paper scissors, bids and the like, chosen in secret (plan M247).
+				id: 'secret-choice',
+				icon: 'hide',
+				title: 'showcase.secretChoice',
+				line: 'showcase.secretChoiceLine',
+				target: { demo: 'day', view: 'votes' },
+				spot: '[data-secret-choice]'
+			},
+			{
 				id: 'bluffs',
 				icon: 'demon',
 				title: 'showcase.bluffs',

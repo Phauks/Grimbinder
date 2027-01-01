@@ -121,8 +121,10 @@
 	{game}
 	{characters}
 	chosen={flow.executeChosen}
+	saveChosen={flow.executeSave}
 	{notStarted}
 	onConfirm={(...args) => flow.executeAndEndDay(...args)}
+	onPlay={(...args) => flow.playChoice(...args)}
 />
 
 <style>

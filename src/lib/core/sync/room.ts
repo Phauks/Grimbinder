@@ -77,6 +77,12 @@ import {
 	type NightInfo
 } from './room-night-info.ts';
 import {
+	keepSecretChoice,
+	secretChoiceHostView,
+	secretChoiceView,
+	type RoomSecretChoice
+} from './room-secret-choice.ts';
+import {
 	closeTravellerPick,
 	travellerPickHostView,
 	travellerPickPlayerView,
@@ -92,6 +98,11 @@ export {
 	type SharedGrimoire
 } from './shared-grimoire.ts';
 export { join, markHere } from './room-presence.ts';
+export {
+	secretChoiceMessage,
+	type SecretChoiceHostView,
+	type SecretChoiceView
+} from './room-secret-choice.ts';
 export {
 	nightInfoMessage,
 	openNightGrimoires,
@@ -213,6 +224,8 @@ export interface RoomState extends SlowRoomState, StandInRoom, StorytellersRoom 
 	nominationVote?: NominationVote;
 	/** What the Storyteller gave single players on their own devices (room-night-info.ts). */
 	nightInfo?: NightInfo[];
+	/** What players are choosing in secret, to be shown together (room-secret-choice.ts). */
+	secretChoice?: RoomSecretChoice;
 	/** Travellers choosing on their phones (room-traveller-pick.ts); a new game closes it. */
 	travellerPick?: TravellerPick;
 	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
@@ -350,6 +363,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>, since =
 	if (travellers) view.travellerPick = travellers;
 	const nightInfo = nightInfoHostView(room);
 	if (nightInfo.length) view.nightInfo = nightInfo;
+	const secretChoice = secretChoiceHostView(room);
+	if (secretChoice) view.secretChoice = secretChoice;
 	if (room.transfer) {
 		const { endsAt, tries, asking, offeredTo, together } = room.transfer;
 		view.transfer = { endsAt, tries, ...(together && { together }) };
@@ -427,6 +442,8 @@ export function playerView(
 	if (travellers) view.travellerPick = travellers;
 	const nightInfo = nightInfoPlayerView(room, memberId);
 	if (nightInfo) view.nightInfo = nightInfo;
+	const secretChoice = secretChoiceView(room, me.seatId);
+	if (secretChoice) view.secretChoice = secretChoice;
 	const standIn = standInView(room, memberId, Date.now(), present);
 	if (standIn) view.standIn = standIn;
 	const role = memberRole(room, memberId);
@@ -498,6 +515,8 @@ export function townView(room: RoomState): TownView {
 	if (Object.keys(profiles).length) view.profiles = profiles;
 	const nominationVote = nominationVoteView(room);
 	if (nominationVote) view.nominationVote = nominationVote;
+	const secretChoice = secretChoiceView(room);
+	if (secretChoice) view.secretChoice = secretChoice;
 	return view;
 }
 
@@ -624,7 +643,8 @@ export function publishTable(
 	present: ReadonlySet<string>
 ): RoomState {
 	const named = { ...state, seats: withoutStoppedNames(state.seats) };
-	const table = withSeatStats(keepNightInfo(publish(room, gameId, named, present)), stats);
+	const published = keepSecretChoice(keepNightInfo(publish(room, gameId, named, present)));
+	const table = withSeatStats(published, stats);
 	const look = withStorytellerNameColour(withStorytellerFlags(table, flags), nameColour);
 	const shown = withStorytellerShowMark(look, showMark);
 	const { nominating: _was, ...next } = shown;

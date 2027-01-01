@@ -299,6 +299,7 @@ test('+ adds anything: a file, a new script, character or game, a folder', async
 		'New character',
 		'New game or mode',
 		'New background',
+		'New laurel',
 		'New collection',
 		'New nomination clock',
 		'New data pack',

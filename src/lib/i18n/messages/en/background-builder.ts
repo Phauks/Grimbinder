@@ -1,23 +1,11 @@
 /** The Background builder, where people make board backgrounds out of layers (M201). */
 export const backgroundBuilder = {
 	'background-builder.title': 'Background Builder',
-	'background-builder.name': 'Name',
 	'background-builder.unnamed': 'My background',
-	'background-builder.layers': 'Layers',
-	'background-builder.addLayer': 'Add a layer',
-	'background-builder.layerName': 'Layer name',
 	'background-builder.shows': 'Shows',
 	'background-builder.shows.always': 'Always',
 	'background-builder.shows.day': 'By day',
 	'background-builder.shows.night': 'At night',
-	'background-builder.layerSettings': 'Layer settings',
-	'background-builder.layerMenu': 'This layer',
-	'background-builder.up': 'Move up',
-	'background-builder.down': 'Move down',
-	'background-builder.copy': 'Make a copy',
-	'background-builder.deleteLayer': 'Delete layer',
-	'background-builder.show': 'Show {name}',
-	'background-builder.hide': 'Hide {name} while you work',
 	'background-builder.otherPicture': 'Choose another picture',
 	'background-builder.pictureFile': 'Picture for this layer',
 	'background-builder.limit.particles': 'That’s too many particles. Lower “How many” on one layer.',
@@ -58,9 +46,6 @@ export const backgroundBuilder = {
 	'background-builder.openTitle': 'Your backgrounds',
 	'background-builder.download': 'Download background',
 	'background-builder.new': 'New background',
-	'background-builder.saved': '{name} is in your Library',
 	'background-builder.notSaved': 'Couldn’t save the background. This device may be full.',
-	'background-builder.replaceTitle': 'Open {name}?',
-	'background-builder.clearTitle': 'Start a new background?',
-	'background-builder.replaceBody': 'You’ll lose the changes you haven’t saved.'
+	'background-builder.clearTitle': 'Start a new background?'
 } as const;

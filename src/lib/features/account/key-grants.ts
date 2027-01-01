@@ -8,6 +8,7 @@ import {
 	SERVED_AREAS,
 	UNSERVED_SCOPES,
 	areaScope,
+	isNamedOnly,
 	partScope,
 	type KeyAccess,
 	type KeyArea,
@@ -58,6 +59,10 @@ export function grantsOf(scopes: readonly KeyScope[]): Grants {
 	return grants;
 }
 
+/** Whether a category's own switch reaches `part` of it. */
+const covers = (area: KeyArea, part: KeyPart | undefined, access: KeyAccess): boolean =>
+	part === undefined || !isNamedOnly(partScope(area, part, access));
+
 /**
  * Whether a switch shows on: its own, its category's, or (for Read) the Write beside it, since
  * write includes read. `part` undefined is the category's own switch.
@@ -71,7 +76,8 @@ export function switchOn(
 	// A part the server doesn't serve to keys shows off, even under its category's switch.
 	if (part !== undefined && !grantable(area, access, part)) return false;
 	const own = (a: KeyAccess) =>
-		grants[area].all[a] || (part !== undefined && grants[area].parts[part][a]);
+		(grants[area].all[a] && covers(area, part, access)) ||
+		(part !== undefined && grants[area].parts[part][a]);
 	return own(access) || (access === 'read' && own('write'));
 }
 
@@ -82,8 +88,12 @@ export function switchHeld(
 	part: KeyPart | undefined,
 	access: KeyAccess
 ): boolean {
-	if (part !== undefined && grants[area].all[access]) return true;
-	return access === 'read' && switchOn(grants, area, part, 'write');
+	const { all } = grants[area];
+	if (part !== undefined && all[access] && covers(area, part, access)) return true;
+	return (
+		access === 'read' &&
+		((part !== undefined && all.write) || switchOn(grants, area, part, 'write'))
+	);
 }
 
 /**
@@ -95,12 +105,13 @@ export function scopesOf(grants: Grants): KeyScope[] {
 	const scopes: KeyScope[] = [];
 	for (const access of ACCESSES) {
 		for (const area of AREAS) {
-			if (grants[area].all[access] && grantable(area, access)) {
-				if (!switchHeld(grants, area, undefined, access)) scopes.push(areaScope(area, access));
-				continue;
+			const whole = grants[area].all[access] && grantable(area, access);
+			if (whole && !switchHeld(grants, area, undefined, access)) {
+				scopes.push(areaScope(area, access));
 			}
 			for (const part of partsOf(area)) {
 				if (
+					!(whole && covers(area, part, access)) &&
 					grants[area].parts[part][access] &&
 					grantable(area, access, part) &&
 					!switchHeld(grants, area, part, access)
@@ -133,7 +144,9 @@ export function summarise(scopes: readonly KeyScope[]): AreaSummary[] {
 		const on = (access: KeyAccess) =>
 			partsOf(area).filter((part) => switchOn(grants, area, part, access));
 		const read: 'all' | KeyPart[] = all.read || all.write ? 'all' : on('read');
-		const write: 'all' | KeyPart[] = all.write ? 'all' : on('write');
+		const writes = on('write');
+		const write: 'all' | KeyPart[] =
+			all.write && writes.length === partsOf(area).length ? 'all' : writes;
 		if (read.length === 0) continue;
 		summary.push({ area, read, write });
 	}

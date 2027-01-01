@@ -10,8 +10,11 @@
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
 	import { boardFirst } from '#lib/features/voice/board-first.svelte.ts';
-	import type { Character, CharacterId } from '#lib/core/data/index.ts';
+	import type { Character, CharacterId, PlayerName } from '#lib/core/data/index.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
+	import ChoiceOnBoard from '#lib/features/secret-choice/ChoiceOnBoard.svelte';
+	import { choiceKey } from '#lib/features/secret-choice/choice-key.ts';
+	import { storytellerName } from '#lib/features/secret-choice/chooser-name.ts';
 	import CharacterCard from './CharacterCard.svelte';
 	import NightInfo from './NightInfo.svelte';
 	import type { NightPick } from './night-pick.svelte.ts';
@@ -22,7 +25,8 @@
 
 	/**
 	 * What the middle of the players' grim holds: the vote on a nomination while the
-	 * Storyteller has one open, with this player's own hand to raise, what the Storyteller gave
+	 * Storyteller has one open, with this player's own hand to raise, what players choose in
+	 * secret (ChoiceOnBoard), what the Storyteller gave
 	 * this player for their night step (NightInfo), their own character while they may see it
 	 * (CharacterCard), or else the call's faces.
 	 * Who is on the block is marked on their seat all day. A
@@ -81,7 +85,11 @@
 	/** The showing this player closed. */
 	let closed = $state<string>();
 	const character = $derived(!!showing && showing !== closed);
-	boardFirst(() => !!vote || night || character);
+	/** Players choosing in secret, until this device's player closes what came of it. */
+	const secret = $derived(town ? town.secretChoice : player?.view?.secretChoice);
+	let closedChoice = $state<string>();
+	const choice = $derived(secret && choiceKey(secret) !== closedChoice ? secret : undefined);
+	boardFirst(() => !!vote || !!choice || night || character);
 
 	const seats = $derived(
 		ring.seats.map((s) => ({
@@ -123,6 +131,19 @@
 				/>{/if}
 		{/snippet}
 	</VoteOnBoard>
+{:else if choice}
+	<ChoiceOnBoard
+		{choice}
+		nameOf={(chooser) =>
+			(seats.find((s) => s.seatId === chooser)?.name as PlayerName) ?? storytellerName()}
+		{seats}
+		onPick={player && !player.view?.following ? (pick) => player.chooseSecret(pick) : undefined}
+		onClose={display || !choice.outcome ? undefined : () => (closedChoice = choiceKey(choice))}
+		points={ring.points}
+		size={ring.size}
+		{board}
+		bind:box
+	/>
 {:else if player && night}
 	<NightInfo
 		{player}

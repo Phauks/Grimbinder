@@ -188,6 +188,11 @@ describe("a word game's entries as forms", () => {
 	const TRICK: Case<TrickFormId>[] = [
 		['plays', { plays: ['clubs-2', 'clubs-14'] }, { plays: ['clubs-2', 'clubs-14'] }],
 		['usesPower', { seat: 1, suit: 'clubs' }, { usesPower: { seat: 1, suit: 'clubs' } }],
+		[
+			'trades',
+			{ card: 'clubs-2', wanted: 'clubs-9' },
+			{ trades: { card: 'clubs-2', wanted: 'clubs-9' } }
+		],
 		['takes', { seat: 2 }, { probe: 'trick.table', at: 'taker', is: '@2' }],
 		[
 			'mayPlay',
