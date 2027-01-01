@@ -1061,6 +1061,8 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	page,
 	browser
 }, testInfo) => {
+	// Two devices, a game and a room: 15 seconds here, over 30 on a busy runner.
+	test.slow();
 	// Plan J12 (Trevor, 2026-10-23): no Room tab. Before joining, /play has no room row.
 	await expect(page.getByRole('tab', { name: 'Room' })).toHaveCount(0);
 	await expect(page.getByTestId('player-status-row')).toHaveCount(0);
