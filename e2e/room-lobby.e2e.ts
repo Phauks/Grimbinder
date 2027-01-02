@@ -1,11 +1,4 @@
-import {
-	expect,
-	test,
-	type Browser,
-	type Locator,
-	type Page,
-	type TestInfo
-} from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import jsQR from 'jsqr';
 import { addGameFiles } from './game-files.ts';
 import { closesForEveryone, toCall } from './table-rooms.ts';
@@ -13,6 +6,7 @@ import { expectAccessible } from './accessible.ts';
 import { startRoomCall, toRoomCall } from './call-service.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { closePane, openPlayers } from './players.ts';
+import { joins, named, openRoom } from './room-people.ts';
 import { nameSeat } from './seat-name.ts';
 
 /**
@@ -21,41 +15,6 @@ import { nameSeat } from './seat-name.ts';
  * start as a full game room. Like how storyteller sees it"). CI has no Realtime SFU, so the
  * microphone and camera are there and off; media itself is tested in Cloudflare.
  */
-const NAME_KEY = 'grim-games-room-name';
-
-async function named(page: Page, name: string): Promise<Page> {
-	await page.addInitScript(
-		([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
-		[NAME_KEY, name]
-	);
-	return page;
-}
-
-/** Opens this device's Room from Home, and reads its code. */
-async function openRoom(page: Page, name: string): Promise<string> {
-	await named(page, name);
-	await page.goto('/');
-	await page.getByRole('main').getByRole('link', { name: 'Create room' }).tap();
-	await expect(page).toHaveURL(/\/room$/);
-	const code = page.getByTestId('room-code').first();
-	await expect(code).toHaveText(/^\s*\d{3} \d{3}\s*$/);
-	await expect(page.getByTestId('room-status')).toHaveText('1 person');
-	return (await code.textContent())!.replace(/\s/g, '');
-}
-
-async function joins(
-	browser: Browser,
-	testInfo: TestInfo,
-	code: string,
-	name: string
-): Promise<Page> {
-	const context = await browser.newContext({ ...testInfo.project.use });
-	const phone = await named(await context.newPage(), name);
-	await phone.goto(`/join/${code}`);
-	await expect(phone).toHaveURL(new RegExp(`/room#${code}$`));
-	return phone;
-}
-
 const dialog = (page: Page, name: string | RegExp) =>
 	page.getByRole('alertdialog', { name }).or(page.getByRole('dialog', { name }));
 

@@ -1,2 +1,2 @@
-/** The room is a full game screen with no sidebar, as every game's is (shell.ts). */
-export const load = () => ({ chrome: 'game' as const });
+/** The Room is a full game screen, with the sidebar beside it as on any page (shell.ts). */
+export const load = () => ({ chrome: 'room' as const });

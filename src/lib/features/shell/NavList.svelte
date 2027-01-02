@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { STATUS_URL } from '#lib/core/brand.ts';
+	import type { ResolvedPathname } from '$app/types';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -37,6 +39,7 @@
 	} from './nav.ts';
 	import { navGroups } from './nav-groups.ts';
 	import { hasRow } from './nav-rows.ts';
+	import { roomNow } from '#lib/features/room/room-now.svelte.ts';
 	import { showsAppShell } from './shell.ts';
 
 	interface Props {
@@ -60,6 +63,10 @@
 		profileDialog.show();
 	}
 
+	/** In someone else's room, Room is that one, not a new one of this device's own. */
+	const hrefOf = (item: NavItem): ResolvedPathname =>
+		item.path === '/room' ? (roomNow.href as ResolvedPathname) : navHref(item.path);
+
 	const label = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
 	const groups = $derived(navGroups());
@@ -67,6 +74,10 @@
 
 	/** The section picked on this page; the next page opens the menu on its own section. */
 	let picked = $state<{ path: string; section: NavSection['id'] }>();
+	// Gone once they leave it, so coming back (the Room's bar) shows where they are again.
+	afterNavigate(({ from, to }) => {
+		if (from?.url.pathname !== to?.url.pathname) picked = undefined;
+	});
 	const section = $derived(
 		picked?.path === page.url.pathname ? picked.section : sectionOf(groups, page.url.pathname)
 	);
@@ -136,7 +147,7 @@
 							{@const here = waiting[item.id]}
 							<li>
 								<a
-									href={navHref(item.path)}
+									href={hrefOf(item)}
 									aria-current={isCurrent(item, page.url.pathname) ? 'page' : undefined}
 									onclick={(event) => choose(event, item)}
 								>

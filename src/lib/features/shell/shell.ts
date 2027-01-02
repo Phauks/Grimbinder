@@ -4,15 +4,21 @@ import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts
  * Route data that hides the sidebar. A game in progress returns
  * `{ chrome: 'game' }` from its `+layout.ts`, so a stray tap on a menu link
  * can't leave the game (Trevor, 2026-10-16). That screen's own menu offers Settings, Account
- * and Exit game instead, using the functions below. `none` is a page that is broadcast
+ * and Exit game instead, using the functions below. `room` is the Room before a game: a game's
+ * screen in everything but the sidebar, which stays beside it as on any page (Trevor, 2027-01-02:
+ * "it opens a whole different screen than the other buttons do"). `none` is a page that is broadcast
  * (/stream): no sidebar, and none of the app's own messages, prompts and dialogs either.
  */
-export type Chrome = 'app' | 'game' | 'none';
+export type Chrome = 'app' | 'room' | 'game' | 'none';
 
-/** Whether the sidebar shows, given the current page's route data. */
+/** Whether this is one of the app's pages, not a game's screen, given the page's route data. */
 export function showsAppShell(data: Record<string, unknown> | null | undefined): boolean {
-	return data?.chrome !== 'game' && data?.chrome !== 'none';
+	return data?.chrome !== 'game' && data?.chrome !== 'none' && data?.chrome !== 'room';
 }
+
+/** Whether the sidebar shows: on the app's pages, and beside the Room. */
+export const showsSidebar = (data: Record<string, unknown> | null | undefined): boolean =>
+	showsAppShell(data) || data?.chrome === 'room';
 
 /** Whether the page is shown to viewers of a stream, so nothing of the app's may come over it. */
 export const isBroadcast = (data: Record<string, unknown> | null | undefined): boolean =>
