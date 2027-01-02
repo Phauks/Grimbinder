@@ -44,6 +44,9 @@ export const DEMO_SEATS: readonly DemoSeat[] = [
 	{ name: 'Hal', characterId: 'newlywed' }
 ];
 
+/** The players of the demo's second town, in the same seats. */
+export const SECOND_TOWN = ['Ivy', 'Jon', 'Kai', 'Lea', 'Max', 'Nia', 'Oz', 'Pat'];
+
 /** How the finished copy ends: the Gunfighter shoots the Outlaw on day 3. */
 export const DEMO_END: { winner: 'good'; reason: EndReason } = {
 	winner: 'good',

@@ -23,7 +23,7 @@ import { linesFor, type ChatHost } from './room-kept-chat.ts';
 import { tellWritten } from './room-slow-news.ts';
 import type { VoiceEnv } from './room-voice.ts';
 import { loadModeration } from './room-voice-moderation.ts';
-import { rosterOf } from './room-voice-roster.ts';
+import { callTown, heardIn, speakerTown } from './room-voice-towns.ts';
 
 const VOICE_KEY = 'voice';
 
@@ -46,26 +46,29 @@ export function isChatMessage(message: VoiceClientMessage): message is ChatMessa
 export async function chatMessage(
 	host: ChatHost & { env: VoiceEnv },
 	ws: WebSocket,
-	room: RoomState,
+	whole: RoomState,
 	sockets: { ws: WebSocket; speaker: string }[],
 	speaker: string,
 	message: ChatMessage
 ): Promise<void> {
 	const { ctx, env } = host;
 	if (message.type === 'voice-chat-blocks') return setChatBlocks(ctx, speaker, message);
-	const [voice, mod, suspended] = await Promise.all([
+	const [call, mod, suspended] = await Promise.all([
 		host.ctx.storage.get<VoiceState>(VOICE_KEY),
 		loadModeration(host.ctx),
 		writesSuspended(host, ws)
 	]);
+	// What people write stays in their town.
+	const { town, room, roster } = callTown(whole, speakerTown(ctx, whole, speaker));
+	const voice = heardIn(call, town);
 	const readers = sockets.filter((s) => !isRemoved(mod, s.speaker));
 	if (message.type === 'voice-chat-typing') {
 		// Nobody waits for words that a suspended account can't send.
-		if (!suspended) relayTyping(host.ctx, voice, room, rosterOf(room), readers, speaker, message);
+		if (!suspended) relayTyping(host.ctx, voice, room, roster, readers, speaker, message);
 		return;
 	}
 	if (message.type === 'voice-react') {
-		if (!suspended) relayReaction(host.ctx, voice, rosterOf(room), readers, speaker, message.emoji);
+		if (!suspended) relayReaction(host.ctx, voice, roster, readers, speaker, message.emoji);
 		return;
 	}
 	// Someone out of the call can't type, nor read what others type.
@@ -78,7 +81,7 @@ export async function chatMessage(
 	const account = socketAccount(ctx, ws);
 	const people = {
 		room,
-		roster: rosterOf(room),
+		roster,
 		removed: mod?.removed ?? [],
 		...(account && { account }),
 		blocked: keeps && !!to && (await blocksWriter(ctx, env, to, speaker)),
@@ -97,11 +100,13 @@ export async function chatMessage(
  */
 export async function sendKeptChat(
 	host: ChatHost,
-	voice: VoiceState | undefined,
-	room: RoomState,
+	call: VoiceState | undefined,
+	whole: RoomState,
 	{ ws, speaker }: { ws: WebSocket; speaker: string }
 ): Promise<void> {
-	if (!voice || !chatOn(voice) || chatScope(voice, rosterOf(room), speaker) !== TOWN) return;
+	const { town, room, roster } = callTown(whole, speakerTown(host.ctx, whole, speaker));
+	const voice = heardIn(call, town);
+	if (!voice || !chatOn(voice) || chatScope(voice, roster, speaker) !== TOWN) return;
 	if (isRemoved(await loadModeration(host.ctx), speaker)) return;
 	const lines = linesFor(host, speaker);
 	const all = keepsPrivateChat(room);

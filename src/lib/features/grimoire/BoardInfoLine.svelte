@@ -3,7 +3,7 @@
 	import type { Game } from '#lib/core/model/index.ts';
 	import type { PublicCorner } from '#lib/core/sync/public-projection.ts';
 	import ModeMenu from '#lib/features/modes/ModeMenu.svelte';
-	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import { gameTownsOf, roomHost } from '#lib/features/room/host.svelte.ts';
 	import { townPreview } from '#lib/features/room/town-preview.svelte.ts';
 	import { CornerText } from './corner-text.svelte.ts';
 	import InfoLine from './InfoLine.svelte';
@@ -44,11 +44,13 @@
 		element = $bindable()
 	}: Props = $props();
 
+	const town = $derived(gameTownsOf(roomHost(), game.gameId).indexOf(game.gameId));
 	const text = new CornerText(() => ({
 		meta: shownMeta(game.script),
 		storytellerName: game.storytellerName,
 		corner,
-		roomCode: roomHost().code
+		roomCode: roomHost().code,
+		town: watching || town < 0 ? undefined : town
 	}));
 	/** See as Town has the town's own line. */
 	const covered = $derived(!watching && townPreview.on);

@@ -3,6 +3,8 @@ import type { RoomState } from '../src/lib/core/sync/room.ts';
 import type { RoomEnv } from './room-env.ts';
 
 export interface LiveRoom {
+	/** The room itself, behind one of its towns (room-game-towns.ts). */
+	readonly whole?: LiveRoom;
 	readonly ctx: DurableObjectState;
 	readonly env: RoomEnv;
 	/** The room as it is stored now. Read it again after waiting on anything but its storage. */

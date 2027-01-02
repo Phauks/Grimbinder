@@ -210,6 +210,8 @@ export const showcase = {
 	'showcase.storytellerAwayLine': 'After 3 minutes, someone can offer to run the online game.',
 	'showcase.secondStoryteller': 'A second {Host}',
 	'showcase.secondStorytellerLine': 'Run one game together, each on your own device.',
+	'showcase.townStorytellers': 'A {Host} for each town',
+	'showcase.townStorytellersLine': 'Play several towns in one room, each on its own board.',
 	'showcase.slowGames': 'Slow games',
 	'showcase.slowGamesLine': 'Play by text over weeks, with days that last up to three days.',
 	'showcase.scheduled': 'Scheduled games',
