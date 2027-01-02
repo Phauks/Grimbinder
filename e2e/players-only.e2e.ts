@@ -118,7 +118,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 		'Coming up',
 		'As player',
 		'Players only',
-		'As Storyteller'
+		'As host'
 	]);
 	const row = page.getByTestId('players-only-games').getByRole('button');
 	await expect(row).toHaveCount(1);

@@ -154,7 +154,7 @@ test('a Storyteller’s whole game moves, both ways', async ({ browser }, testIn
 	await nameSeat(web, 1, 'Ada');
 
 	await openPane(web, 'Session');
-	await follow(web, 'Open in app', app, 'First Round', 'Storyteller: Trevor · You run it', 'Setup');
+	await follow(web, 'Open in app', app, 'First Round', 'Host: Trevor · You run it', 'Setup');
 	await expect(app).toHaveURL(new RegExp(`${board}$`));
 	await expect(seatOf(app, 1, 'Ada')).toBeVisible();
 	await expect(moved(web)).toContainText('You’re playing in the app now');
@@ -215,7 +215,7 @@ test('a link from someone else’s room changes nothing until the answer', async
 	const shown = `${mine.code.slice(0, 3)} ${mine.code.slice(3)}`;
 	await expect(moved(page)).toContainText(`It takes the place of room ${shown}`);
 	// Whose room it really is.
-	await expect(moved(page)).toContainText('Storyteller: Trevor');
+	await expect(moved(page)).toContainText('Host: Trevor');
 	await moved(page).getByRole('button', { name: 'Not now' }).tap();
 	await expect(moved(page)).toHaveCount(0);
 	expect(asked).toEqual([]);
