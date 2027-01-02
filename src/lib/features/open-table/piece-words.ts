@@ -21,5 +21,10 @@ export function pieceName({ shape, count = 1, face, die, counter }: ShownPiece |
 }
 
 /** What someone did, after their name. */
-export const didWords = ({ did, shape, count, words, reads = '' }: TableLine): string =>
-	t(`open-table.did.${did}`, { what: named(shape, count ?? 1, words), reads });
+export const didWords = ({ did, shape, count, words, reads = '', from, to }: TableLine): string =>
+	t(`open-table.did.${did}`, {
+		what: named(shape, count ?? 1, words),
+		reads,
+		from: from ?? t('open-table.someone'),
+		to: to ?? t('open-table.someone')
+	});

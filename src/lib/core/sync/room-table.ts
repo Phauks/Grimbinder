@@ -35,7 +35,13 @@ export type TableHostMessage =
 	| { type: 'table-cards-show'; on: unknown }
 	/** One more rulebook for everyone (core/open-table/books.ts), or one less. */
 	| { type: 'table-book-add'; book: unknown }
-	| { type: 'table-book-remove'; id: unknown };
+	| { type: 'table-book-remove'; id: unknown }
+	| GiveHandMessage;
+
+/** Gives the hand of member `from`, who isn't here, to member `to`, or puts it down here. */
+export type GiveHandMessage =
+	| { type: 'table-give-hand'; from: unknown; to: unknown }
+	| { type: 'table-give-hand'; from: unknown; x: unknown; y: unknown };
 
 /** From the device that runs the room, for the table's scripts that run on it; all unchecked. */
 export type TableScriptMessage =

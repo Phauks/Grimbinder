@@ -203,6 +203,70 @@ describe('the open table in a room', () => {
 		expect(stored.size).toBe(135 + 3);
 	});
 
+	describe('a hand whose owner is away', () => {
+		const idOf = (phone: RoomPhone) =>
+			(phone.last('player-view') as unknown as { me: { memberId: string } }).me.memberId;
+		const given = (phone: RoomPhone) =>
+			changes(phone).find((m) => m.line?.did === 'give-hand' || m.line?.did === 'put-hand');
+		/** Ana's device runs the room, and Ben holds the Ace. */
+		async function benHolds() {
+			const at = await atTable('Ana', 'Ben', 'Cleo');
+			const [ana, ben, cleo] = at.people;
+			const [anaId, benId, cleoId] = at.people.map(idOf);
+			say(at.host, { type: 'lobby', place: 'online', by: anaId });
+			act(ana, card('Ace'));
+			const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
+			act(ben, { do: 'turn-over', id });
+			act(ben, { do: 'take', id, to: 'hand' });
+			await ana.until(() => changes(ana)[2], 'the card taken');
+			return { ...at, ana, ben, cleo, anaId, benId, cleoId };
+		}
+		const gone = (phone: RoomPhone, left: number) =>
+			phone.until(
+				() =>
+					(phone.last('player-view') as { lobby?: { people: unknown[] } })?.lobby?.people.length ===
+					left,
+				'them gone'
+			);
+
+		it('goes to who the host picks, and only they see it', async () => {
+			const { host, ana, ben, cleo, benId, cleoId } = await benHolds();
+			// Nobody but the host gives it, and never while they are here.
+			say(host, { type: 'table-give-hand', from: benId, to: cleoId });
+			ben.close();
+			await gone(ana, 2);
+			say(cleo, { type: 'table-give-hand', from: benId, to: cleoId });
+			// Nor to someone who isn't here.
+			say(host, { type: 'table-give-hand', from: benId, to: 'nobody' });
+			say(host, { type: 'table-give-hand', from: benId, to: cleoId });
+			const told = await ana.until(() => given(ana), 'the hand given');
+			expect(told).toMatchObject({
+				seq: 4,
+				hands: { [cleoId]: 1 },
+				line: { by: 'Ana', did: 'give-hand', from: 'Ben', to: 'Cleo' }
+			});
+			expect(JSON.stringify(told)).not.toContain('Ace');
+			await cleo.until(() => given(cleo), 'the hand');
+			expect(given(cleo)!.hand).toMatchObject([{ face: { words: 'Ace' } }]);
+		});
+
+		it('goes face down on the table', async () => {
+			const { host, ana, ben, cleo, benId } = await benHolds();
+			ben.close();
+			await gone(ana, 2);
+			say(host, { type: 'table-give-hand', from: benId, x: 'left', y: 3 });
+			say(host, { type: 'table-give-hand', from: benId, x: 30, y: 40 });
+			const told = await cleo.until(() => given(cleo), 'the hand put down');
+			expect(told).toMatchObject({
+				seq: 4,
+				hands: {},
+				set: [{ x: 30, y: 40, down: true, face: {} }],
+				line: { by: 'Ana', did: 'put-hand', from: 'Ben' }
+			});
+			expect(JSON.stringify(told)).not.toContain('Ace');
+		});
+	});
+
 	it('shows what is inside a pile only to who looked', async () => {
 		const { people } = await atTable('Ana', 'Ben');
 		const [ana, ben] = people;

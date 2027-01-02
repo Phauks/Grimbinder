@@ -54,6 +54,7 @@ import {
 	scriptChange,
 	type ScriptFeed
 } from '../src/lib/core/open-table/script-change.ts';
+import { giveHand } from '../src/lib/core/open-table/hands.ts';
 import { keyedChange } from '../src/lib/core/open-table/keyed-change.ts';
 import {
 	changedScreens,
@@ -75,12 +76,14 @@ import {
 	MAX_TABLE_FILE_BYTES,
 	MAX_TABLE_PICTURE_BYTES,
 	parseRoomTablePath,
+	type GiveHandMessage,
 	type HandCounts,
 	type TableHostMessage,
 	type TableMessage,
 	type TableScriptMessage,
 	type TableServerMessage
 } from '../src/lib/core/sync/room-table.ts';
+import { handToGive } from './room-give-hand.ts';
 import { deleteMany, putMany } from './many-keys.ts';
 import { RoomTablePictures, type CheckPicture } from './room-table-pictures.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
@@ -201,6 +204,11 @@ export class RoomTable {
 			await this.#read(id);
 			return this.#showCards(id, message.on);
 		}
+		if (message.type === 'table-give-hand') {
+			if (who.role !== 'host') return;
+			await this.#read(id);
+			return this.#giveHand(id, message, room);
+		}
 		if (message.type === 'table-book-add' || message.type === 'table-book-remove') {
 			if (who.role !== 'host') return;
 			await this.#read(id);
@@ -278,6 +286,20 @@ export class RoomTable {
 		this.#table = { ...before, seating };
 		this.#tell({ type: 'table-seating', seating });
 		await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
+	}
+
+	/** Hands on the cards of someone who isn't here, to someone who is, or to the table. */
+	async #giveHand(id: string, message: GiveHandMessage, room: RoomState): Promise<void> {
+		const before = this.#table;
+		const given = handToGive(message, room, presentMembers(this.#ctx), before.size);
+		const chance = { id: () => crypto.randomUUID(), now: Date.now(), random };
+		const change = given && giveHand(before, given, chance);
+		if (!change) return;
+		const next = changedTable(before, change);
+		await this.#store(id, next, change);
+		const by = room.lobby!.runner!;
+		this.#tellChange(by, before, next, change);
+		this.#tellScripts({ type: 'change', by, set: change.set, gone: change.gone });
 	}
 
 	/* The list of the game's cards (core/open-table/card-list.ts). */
@@ -530,9 +552,17 @@ export class RoomTable {
 			...room.members.map((m) => m.name),
 			...Object.values(numberedNames(room))
 		]);
-		const left = (line: TableDone) => !names.has(line.by);
-		const final = this.#table.log.filter(left).map((line) => line.id);
-		const log = this.#table.log.map((line) => (left(line) ? { ...line, by: '' } : line));
+		const left = (name: string | undefined) => name !== undefined && !names.has(name);
+		const unnamed = ({ from, to, ...line }: TableDone): TableDone => ({
+			...line,
+			by: left(line.by) ? '' : line.by,
+			...(from === undefined || left(from) ? {} : { from }),
+			...(to === undefined || left(to) ? {} : { to })
+		});
+		const final = this.#table.log
+			.filter(({ by, from, to }) => [by, from, to].some(left))
+			.map((line) => line.id);
+		const log = this.#table.log.map(unnamed);
 		await this.#store(id, { ...this.#table, log }, { set: [], gone: [], final });
 	}
 

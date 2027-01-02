@@ -48,9 +48,11 @@
 	import CardList from './CardList.svelte';
 	import CardPeek from './CardPeek.svelte';
 	import CardReader from './CardReader.svelte';
+	import GiveHand from './GiveHand.svelte';
 	import HandActions from './HandActions.svelte';
 	import HostCards from './HostCards.svelte';
 	import LookSheet from './LookSheet.svelte';
+	import { missingHolders } from './missing-hands.ts';
 	import OpeningTable from './OpeningTable.svelte';
 	import { setTableRoom } from './piece-look.ts';
 	import LargeScreens from './screens/LargeScreens.svelte';
@@ -240,6 +242,23 @@
 	const named = $derived(!!player?.view?.me.name);
 	const disabled = $derived(!online || !table?.pieces || !named);
 
+	/** The host's device alone is told who is here, and gives a missing person's hand away. */
+	const missing = $derived(
+		room.hosting && !room.sample
+			? missingHolders(
+					table?.hands ?? {},
+					room.host.members,
+					room.host.present,
+					t('open-table.whoLeft')
+				)
+			: []
+	);
+	let giving = $state<GiveHand>();
+	function giveHand(from: string, to: string | undefined) {
+		const where = to === undefined ? middle() : { to };
+		room.host.send({ type: 'table-give-hand', from, ...where });
+	}
+
 	/**
 	 * Beside a wide table the pane shows the piece; on a phone a sheet does. A die is picked with
 	 * the ones picked before it, or put back, and the sheet waits until it is asked for.
@@ -338,6 +357,7 @@
 {#snippet board(beside: boolean)}
 	<TableStrip
 		people={room.people}
+		{missing}
 		code={room.code}
 		hands={table?.hands ?? {}}
 		acting={table?.acting}
@@ -430,7 +450,12 @@
 		onadd={room.hosting && online ? () => (shelving = true) : undefined}
 	/>{/snippet}
 {#snippet log()}<TableLog log={table?.log ?? []} said={table?.said ?? []} />{/snippet}
-{#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
+{#snippet people()}<RoomPeople
+		{room}
+		onRename={() => (naming = true)}
+		{missing}
+		onGive={(holder) => giving?.ask(holder)}
+	/>{/snippet}
 {#snippet session()}
 	<RoomSession {room} away>
 		<ActionList title={t('room.pane.table')}>
@@ -559,6 +584,7 @@
 	onremove={(id) => room.host.send({ type: 'table-book-remove', id })}
 />
 <RoomNaming {room} bind:open={naming} />
+<GiveHand bind:this={giving} people={room.people} me={room.me} {disabled} ongive={giveHand} />
 <ConfirmDialog
 	bind:open={puttingAway}
 	title={t('open-table.putAwayTitle')}

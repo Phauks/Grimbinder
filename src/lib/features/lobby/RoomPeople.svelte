@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import WaitingSection from '#lib/features/waiting-room/WaitingSection.svelte';
 	import PeopleList, { type Person } from '#lib/features/room/PeopleList.svelte';
+	import type { Holder } from '#lib/features/open-table/missing-hands.ts';
 	import type { RoomBefore } from './room-before.svelte.ts';
 
 	/**
@@ -15,14 +17,18 @@
 		room: RoomBefore;
 		/** Opens this phone's name. */
 		onRename: () => void;
+		/** Who isn't here and still holds cards at the open table. */
+		missing?: readonly Holder[];
+		/** Gives their hand to someone else. */
+		onGive?: (holder: Holder) => void;
 	}
-	let { room, onRename }: Props = $props();
+	let { room, onRename, missing = [], onGive }: Props = $props();
 
 	let chosen = $state.raw<Person>();
 	let making = $state(false);
 
-	const people = $derived(
-		room.people.map(({ id, name, avatar, picture }): Person => ({
+	const people = $derived([
+		...room.people.map(({ id, name, avatar, picture }): Person => ({
 			id,
 			name,
 			phone: 'here',
@@ -34,16 +40,29 @@
 					: id === room.offered
 						? t('room.lobby.asked')
 						: undefined
+		})),
+		...missing.map(({ id, name, count, left }): Person => ({
+			id,
+			name,
+			phone: 'away',
+			role: t('open-table.holding', { count }),
+			...(left ? { left } : {})
 		}))
-	);
-</script>
+	]);
 
-{#snippet list()}<PeopleList
-		{people}
-		me={room.me}
-		hosting={room.hosting}
-		{onRename}
-		more={(person) => [
+	function entries(person: Person): MenuEntry[] {
+		const holder = missing.find(({ id }) => id === person.id);
+		if (holder)
+			return [
+				{
+					value: 'give-hand',
+					icon: 'takeInHand',
+					label: t('open-table.giveHand'),
+					divider: !holder.left,
+					onSelect: () => onGive?.(holder)
+				}
+			];
+		return [
 			{
 				value: 'storyteller',
 				icon: 'transfer',
@@ -55,7 +74,16 @@
 					making = true;
 				}
 			}
-		]}
+		];
+	}
+</script>
+
+{#snippet list()}<PeopleList
+		{people}
+		me={room.me}
+		hosting={room.hosting}
+		{onRename}
+		more={entries}
 		testid="room"
 	/>{/snippet}
 

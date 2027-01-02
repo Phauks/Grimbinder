@@ -263,6 +263,43 @@ test('cards are dealt into hands only their owners see, and played from them', a
 	await expect(held(page)).toHaveCount(0);
 });
 
+test('the host gives the hand of someone who left to someone who is there', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openTable(page, 'Ann');
+	const [bob, cleo] = [
+		await comes(browser, testInfo, code, 'Bob'),
+		await comes(browser, testInfo, code, 'Cleo')
+	];
+	const people = page.getByTestId('open-table-people').getByRole('listitem');
+	await expect(people).toHaveCount(3);
+	await add(page, 'Map', { count: 3 });
+	const actions = await choose(page, 'Map');
+	await actions.getByRole('button', { name: 'Deal to all' }).tap();
+	await expect(page.getByText('Bob, 1 in hand')).toBeAttached();
+	await closeSheet(page);
+
+	// Gone, but still there with the hand on the host's device.
+	await bob.context().close();
+	await expect(page.getByText('Bob is away, 1 in hand')).toBeAttached();
+	await openTableView(page, 'Players');
+	await page.getByRole('button', { name: 'More for Bob' }).tap();
+	await expectAccessible(page);
+	await page.getByRole('menuitem', { name: 'Give hand to' }).tap();
+	const dialog = page.getByRole('alertdialog', { name: "Give Bob's hand to" });
+	await expect(dialog.getByRole('radio', { name: 'Cleo' })).toBeChecked();
+	await expect(dialog.getByRole('radio', { name: 'The table, face down' })).toBeVisible();
+	await expectAccessible(page);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(cleo.getByTestId('open-table-held')).toHaveCount(2);
+	await expect(page.getByText('Cleo, 2 in hand')).toBeAttached();
+	await expect(page.getByText('Bob is away')).toHaveCount(0);
+	await openTableView(page, 'Log');
+	await expect(page.getByTestId('open-table-log')).toContainText("gave Bob's hand to Cleo");
+});
+
 test('dice are rolled, a counter counts and a clock runs for everyone', async ({
 	page,
 	browser

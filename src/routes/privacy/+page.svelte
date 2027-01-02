@@ -248,12 +248,14 @@
 			When a table is out in the room, our server keeps its pieces, what people wrote on them, the
 			cards in each person's hand and the last 40 things people did, with their names, so everyone
 			sees the same table and can undo. Other people see how many cards you hold, not which ones,
-			unless a card lay face up when you took it. If the host switches on an imported table's own
-			scripts, the host's device is sent every hidden card, the ones in your hand, in a deck and
-			face down on the table, until they are switched off or the table is put away. They can't start
-			while someone who holds cards is away. The host could look at them there with a browser's
-			tools. Everyone at the table is told, and the top of the table says so for as long as they
-			run. All of it is deleted when the table is put away, and with the room.
+			unless a card lay face up when you took it. While you're not connected, the host can give your
+			hand to someone at the table, themselves included, or put it there face down, and the log says
+			so. If the host switches on an imported table's own scripts, the host's device is sent every
+			hidden card, the ones in your hand, in a deck and face down on the table, until they are
+			switched off or the table is put away. They can't start while someone who holds cards is away.
+			The host could look at them there with a browser's tools. Everyone at the table is told, and
+			the top of the table says so for as long as they run. All of it is deleted when the table is
+			put away, and with the room.
 		</p>
 		<p>
 			A player's device, and the Storyteller's, also sends the room what they wrote about themselves
