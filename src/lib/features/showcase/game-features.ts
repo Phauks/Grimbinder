@@ -321,6 +321,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="room-open-table"]'
 			},
 			{
+				// Dice as solids, in six looks, on the same table (plan M249).
+				id: 'dice',
+				icon: 'roll',
+				title: 'showcase.dice',
+				line: 'showcase.diceLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// On the open table; its Cards tab lists an imported game's (plan M250).
 				id: 'card-reader',
 				icon: 'deck',

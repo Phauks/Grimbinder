@@ -27,6 +27,7 @@ import ph_arrows_left_right_light from '~icons/ph/arrows-left-right-light';
 import ph_arrows_out_light from '~icons/ph/arrows-out-light';
 import ph_arrows_out_cardinal_light from '~icons/ph/arrows-out-cardinal-light';
 import ph_arrows_out_line_horizontal_light from '~icons/ph/arrows-out-line-horizontal-light';
+import ph_arrows_out_simple_light from '~icons/ph/arrows-out-simple-light';
 import ph_arrows_split_light from '~icons/ph/arrows-split-light';
 import ph_bag_simple_light from '~icons/ph/bag-simple-light';
 import ph_beer_bottle_light from '~icons/ph/beer-bottle-light';
@@ -191,6 +192,7 @@ import ph_lock_open_light from '~icons/ph/lock-open-light';
 import ph_lock_simple_light from '~icons/ph/lock-simple-light';
 import ph_lock_simple_open_light from '~icons/ph/lock-simple-open-light';
 import ph_magnifying_glass_light from '~icons/ph/magnifying-glass-light';
+import ph_magnifying_glass_plus_light from '~icons/ph/magnifying-glass-plus-light';
 import ph_map_pin_light from '~icons/ph/map-pin-light';
 import ph_map_trifold_light from '~icons/ph/map-trifold-light';
 import ph_mask_happy_light from '~icons/ph/mask-happy-light';
@@ -369,6 +371,7 @@ const icons: IconMap = {
 	'ph:arrows-out-light': ph_arrows_out_light,
 	'ph:arrows-out-cardinal-light': ph_arrows_out_cardinal_light,
 	'ph:arrows-out-line-horizontal-light': ph_arrows_out_line_horizontal_light,
+	'ph:arrows-out-simple-light': ph_arrows_out_simple_light,
 	'ph:arrows-split-light': ph_arrows_split_light,
 	'ph:bag-simple-light': ph_bag_simple_light,
 	'ph:beer-bottle-light': ph_beer_bottle_light,
@@ -533,6 +536,7 @@ const icons: IconMap = {
 	'ph:lock-simple-light': ph_lock_simple_light,
 	'ph:lock-simple-open-light': ph_lock_simple_open_light,
 	'ph:magnifying-glass-light': ph_magnifying_glass_light,
+	'ph:magnifying-glass-plus-light': ph_magnifying_glass_plus_light,
 	'ph:map-pin-light': ph_map_pin_light,
 	'ph:map-trifold-light': ph_map_trifold_light,
 	'ph:mask-happy-light': ph_mask_happy_light,

@@ -154,6 +154,8 @@ export const ICON_SLOTS = {
 	random: { label: 'Random selection', choices: ['ph:shuffle', 'ph:dice-five'] },
 	/** The dice of the open table. */
 	roll: { label: 'Roll', choices: ['ph:dice-five', 'ph:dice-three'] },
+	/** The same dice up close. */
+	bigRoll: { label: 'Big roll', choices: ['ph:magnifying-glass-plus', 'ph:arrows-out-simple'] },
 	/** Deal at random on the Draw page: the bag split out to the seats, not the shuffle of Random selection (Trevor, 2026-10-29). */
 	deal: { label: 'Deal at random', choices: ['ph:arrows-split', 'ph:cards'] },
 	/** Takes a card of the open table into your hand. */

@@ -20,7 +20,16 @@ const pick = <K extends keyof Preferences>(...keys: K[]): Pick<Preferences, K> =
 export const resets = {
 	theme: () =>
 		preferences.update(
-			pick('themeId', 'colors', 'styles', 'bookLook', 'bookColors', 'animations', 'shaders')
+			pick(
+				'themeId',
+				'colors',
+				'styles',
+				'bookLook',
+				'bookColors',
+				'diceLook',
+				'animations',
+				'shaders'
+			)
 		),
 	text: () =>
 		preferences.update({

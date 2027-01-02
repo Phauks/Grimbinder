@@ -49,6 +49,7 @@ describe('parsePreferences', () => {
 			fonts: { heading: 'im-fell-english-sc', ability: 'lexend' },
 			styles: { buttons: 'pill', headings: 'ruled' },
 			bookLook: 'midnight',
+			diceLook: 'marble',
 			bookColors: { green: { cover: BOOK_PARTS.saddle.cover } },
 			creatorFonts: false,
 			textScale: 1.25,

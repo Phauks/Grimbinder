@@ -31,8 +31,9 @@ jobs:
       options: --ipc=host -v /usr/share/fonts/truetype/dejavu:/opt/runner-dejavu:ro
     # Linting every file from cold took about 8 minutes at first (see Restore lint cache). main always
     # does, and a PR does when it finds no cache: on 2026-12-22 that took PRs past 15 minutes.
-    # On 2026-12-25 it took 17, and 25 minutes ended main's own run during the unit tests.
-    timeout-minutes: 40
+    # On 2026-12-25 it took 17, and 25 minutes ended main's own run during the unit tests. On
+    # 2027-01-02 it took 26 for a PR with a new package, and 40 ended that run as the build began.
+    timeout-minutes: 55
     steps:
       # A PR's checkout is its merge commit, whose first parent is the base branch.
       - uses: actions/checkout@v6

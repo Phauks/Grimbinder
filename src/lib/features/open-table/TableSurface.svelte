@@ -9,7 +9,9 @@
 	} from '#lib/core/open-table/pieces.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
+	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import DiceLayer from './DiceLayer.svelte';
 	import PieceFace from './PieceFace.svelte';
 	import ScriptButtons from './ScriptButtons.svelte';
 	import { cornersOf } from './piece-look.ts';
@@ -21,7 +23,7 @@
 	 * The table itself: a piece is dragged to move it and pressed to choose it, and the table
 	 * between them is dragged, pinched or scrolled to look around. A piece let go over one of its
 	 * shape joins it as a pile, one let go over a bag goes in, and one let go under the table goes
-	 * into this person's hand. With a keyboard, Enter chooses a piece, the arrows move it, R rolls a
+	 * into this person's hand. Dice are picked, any number at once. With a keyboard, Enter chooses a piece, the arrows move it, R rolls a
 	 * die, and + and - change a counter.
 	 */
 	interface Props {
@@ -29,6 +31,13 @@
 		view: SurfaceView;
 		/** The chosen piece's id. */
 		chosen: string | undefined;
+		/** The ids of the picked dice. */
+		picked: ReadonlySet<string>;
+		/** The dice up close for a Big roll; none when they aren't. */
+		lined: readonly string[];
+		onclose: () => void;
+		/** Whether DiceLayer draws the dice, so that the pieces under it don't. */
+		solid: boolean;
 		/** A piece was chosen, or with none the table between them pressed. */
 		onchoose: (id: string | undefined) => void;
 		/** A button of the table's scripts was pressed. */
@@ -44,6 +53,10 @@
 		table,
 		view,
 		chosen,
+		picked,
+		lined,
+		onclose,
+		solid = $bindable(),
 		onchoose,
 		onbutton,
 		offline,
@@ -93,6 +106,8 @@
 	});
 	const placeOf = (piece: ShownPiece) =>
 		dragged?.id === piece.id ? dragged : (table.held[piece.id] ?? piece);
+
+	const isHeld = (id: string) => dragged?.id === id || !!table.held[id];
 
 	const point = (event: { clientX: number; clientY: number }) => {
 		const box = view.element!.getBoundingClientRect();
@@ -181,7 +196,7 @@
 	function keydown(event: KeyboardEvent, piece: ShownPiece) {
 		const step = piece.counter !== undefined && { '+': 1, '=': 1, '-': -1 }[event.key];
 		if (step && !offline) table.act({ do: 'count', id: piece.id, by: step });
-		if (piece.die && event.key === 'r' && !offline) table.act({ do: 'roll', id: piece.id });
+		if (piece.die && event.key === 'r' && !offline) table.act({ do: 'roll', ids: [piece.id] });
 		const by = ARROWS[event.key];
 		if (!by || piece.locked || offline) return;
 		event.preventDefault();
@@ -251,12 +266,12 @@
 				data-dragged={dragged?.id === piece.id || undefined}
 				data-onto={onto === piece.id || undefined}
 				data-locked={piece.locked || undefined}
-				aria-pressed={chosen === piece.id}
+				aria-pressed={chosen === piece.id || picked.has(piece.id)}
 				aria-label={pieceName(piece)}
 				onkeydown={(event) => keydown(event, piece)}
 				data-testid="open-table-piece"
 			>
-				<PieceFace {piece} steps={!offline && size.width * view.scale >= STEPS_FROM} />
+				<PieceFace {piece} {solid} steps={!offline && size.width * view.scale >= STEPS_FROM} />
 				{#if piece.count > 1}<span
 						class="count"
 						style:rotate="{piece.turn * -90}deg"
@@ -272,6 +287,19 @@
 				{offline}
 			/>{/if}
 	</div>
+	<DiceLayer
+		{pieces}
+		{placeOf}
+		{isHeld}
+		{view}
+		look={preferences.current.diceLook}
+		onsolid={(now) => (solid = now)}
+		onlanded={(landed) => table.settle(landed)}
+		{lined}
+		{picked}
+		onpick={onchoose}
+		{onclose}
+	/>
 	{#if table.pieces && !pieces.length}<div class="none">
 			<NoneState icon="deal" text={t('open-table.empty')} fill />
 		</div>{/if}
