@@ -85,6 +85,39 @@ test('the update prompt lists the commits since the running build', async ({ pag
 	await expect(prompt.getByText('First new change')).toBeHidden();
 });
 
+// Trevor (2027-01-02) thought an update was cut off at a number of changes. The list was, for a
+// device some 200 behind: GitHub gives 250 commits at most.
+test('a device far behind is told of every change @data-check', async ({ page, request }) => {
+	const running = await (await request.get('/build-notes.json')).json();
+	const newer = Array.from({ length: 300 }, (_, i) => ({
+		sha: i.toString(16).padStart(40, '0'),
+		subject: `Change ${300 - i}`
+	}));
+	// The notes stop long before the running build; the history reaches it.
+	await page.route('**/build-notes.json', (route) =>
+		route.fulfill({ json: { commit: newer[0].sha, commits: newer.slice(0, 100) } })
+	);
+	await page.route('**/change-history.json', (route) =>
+		route.fulfill({
+			json: {
+				complete: true,
+				changes: [...newer, { sha: running.commit, subject: 'Running' }].map((change) => ({
+					...change,
+					date: '2027-01-02'
+				}))
+			}
+		})
+	);
+	await fakeWaitingUpdate(page);
+	await page.goto('/');
+	const prompt = page.getByTestId('update-banner');
+	const toggle = prompt.getByRole('button', { name: 'What changed' });
+	await expect(toggle.getByTestId('section-count')).toHaveText('300');
+	await toggle.tap();
+	await expect(prompt.getByRole('listitem')).toHaveCount(300);
+	await expect(prompt.getByText('Older changes aren’t listed.')).toHaveCount(0);
+});
+
 // Trevor (2026-11-06): "What changed" sat on a dark band, the page's backdrop that a pinned
 // section header is filled with. A header is only filled while it is stuck over rows.
 test("the update card's What changed header shows the card behind it", async ({ page }) => {

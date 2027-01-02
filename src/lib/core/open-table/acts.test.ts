@@ -12,19 +12,24 @@ import { actAtTable } from './play.ts';
 import {
 	handOf,
 	insideOf,
+	MAX_FACES,
 	MAX_PIECES,
 	pileUnder,
 	shownPiece,
 	TABLE_SIZE,
+	type Piece,
 	type ShownPiece
 } from './pieces.ts';
 
 const RED = PIECE_COLOURS[0].colour;
+const CARD_SIDES = { front: {}, back: {} };
 
 /** A table people act at, one after another, as the room server holds it. */
 function played() {
 	let table: OpenTable = { seq: 0, size: TABLE_SIZE, pieces: new Map(), log: [] };
 	let ids = 0;
+	/** Something had no room. */
+	let full = false;
 	const act = (what: TableAct, name = 'Ana') => {
 		const change = actAtTable(table, what, {
 			member: name,
@@ -35,7 +40,9 @@ function played() {
 			// The first of what is left each time, so chance is the same on every run.
 			random: () => 0
 		});
-		if (change) table = changedTable(table, change);
+		if (change === 'full') full = true;
+		if (!change || change === 'full') return undefined;
+		table = changedTable(table, change);
 		return change;
 	};
 	const add = (words: string, more: Partial<Extract<TableAct, { do: 'add' }>> = {}): string =>
@@ -44,8 +51,15 @@ function played() {
 	return {
 		act,
 		add,
+		/** Lays a piece there as a file would. */
+		put(piece: Piece) {
+			table = { ...table, pieces: new Map([...table.pieces, [piece.id, piece]]) };
+		},
 		get table() {
 			return table;
+		},
+		get full() {
+			return full;
 		},
 		shown: (id: string) => shownPiece(table.pieces.get(id)!),
 		hand: (who: string) => handOf(table.pieces.values(), who).map(({ face }) => face.words),
@@ -175,6 +189,27 @@ describe('the open table', () => {
 			y: 0
 		} as const;
 		expect(t.act(more)).toBeUndefined();
+		expect(t.full).toBe(true);
+	});
+
+	it('joins no pieces that together are more than a room can keep as one', () => {
+		const t = played();
+		const many = (id: string, x: number): Piece => ({
+			id,
+			shape: 'bag',
+			x,
+			y: 50,
+			z: 1,
+			turn: 0,
+			pile: [{ front: {}, back: {} }],
+			inside: [{ shape: 'card', pile: Array.from({ length: MAX_FACES / 2 - 2 }, () => CARD_SIDES) }]
+		});
+		t.put(many('bag', 50));
+		const [a, b] = [t.add('One', { x: 10 }), t.add('Two', { x: 20 })];
+		for (const id of [a, b]) t.act({ do: 'move', id, x: 50, y: 50, onto: 'bag' });
+		expect(t.table.pieces.get('bag')!.inside).toHaveLength(2);
+		// The second had no room in it, so it lies there instead.
+		expect(t.table.pieces.get(b)).toMatchObject({ x: 50, y: 50 });
 	});
 
 	it('reads only acts it knows, and keeps every place on the table', () => {

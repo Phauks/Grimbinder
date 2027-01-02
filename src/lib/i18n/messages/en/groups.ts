@@ -39,8 +39,6 @@ export const groups = {
 	'groups.share': 'Join my group',
 	'groups.qr': 'Group join code',
 	'groups.storyteller': '{Host}: {name}',
-	'groups.needsPlayers': 'Needs players',
-	'groups.noGame': 'No game yet',
 	'groups.leave': 'Leave group',
 	'groups.delete': 'Delete group',
 	'groups.remove': 'Remove from the group',
@@ -88,8 +86,6 @@ export const groups = {
 	// The push a member gets (plan M119): its title is the group's name.
 	'groups.push.body': '{name} started a game',
 	'groups.push.bodyWithScript': '{name} started {title}',
-	'groups.push.needs': '{name} needs players',
-	'groups.push.needsWithScript': '{name} needs players for {title}',
 	'groups.push.someone': 'Someone',
 	'groups.polls.title': 'Polls',
 	'groups.polls.new': 'New poll',

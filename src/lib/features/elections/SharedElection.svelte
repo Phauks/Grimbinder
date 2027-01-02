@@ -7,11 +7,8 @@
 	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
-	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import ElectionRole from './ElectionRole.svelte';
+	import ElectionFoot, { type Gate } from './ElectionFoot.svelte';
 	import ElectionScreen from './ElectionScreen.svelte';
-	import ElectionTurn from './ElectionTurn.svelte';
 	import { sharedElection } from './shared-election.svelte.ts';
 
 	/**
@@ -65,59 +62,45 @@
 	);
 	const name = (seat: number | undefined) =>
 		seat === undefined ? '' : (shared?.game.names[seat] ?? '');
+
+	/** Each player sees their role in turn, then each turn starts with who takes the device. */
+	const gate = $derived.by((): Gate | undefined => {
+		if (!shared) return undefined;
+		if (seeing !== undefined)
+			return {
+				to: name(seeing),
+				button:
+					seeing === shared.game.names.length - 1
+						? t('elections.seenLast')
+						: t('elections.seenRole'),
+				onpass: () => store.seenRole(),
+				testid: 'election-seen'
+			};
+		if (next === undefined || holding !== undefined) return undefined;
+		return {
+			to: name(next),
+			button: t('elections.ready', { name: name(next) }),
+			onpass: () => store.hold(next),
+			testid: 'election-ready'
+		};
+	});
+	const mine = $derived.by(() => {
+		const seat = seeing ?? holding;
+		return shared && seat !== undefined ? seatView(shared.game, seat) : undefined;
+	});
 </script>
 
-{#snippet gate(seat: number)}
-	<p class="lead">{t('elections.passTo')} <PlayerBadge name={name(seat)} /></p>
-	<div class="actions">
-		<Button variant="accent" onclick={() => store.hold(seat)} data-testid="election-ready"
-			>{t('elections.ready', { name: name(seat) })}</Button
-		>
-	</div>
-{/snippet}
-
-{#snippet turn(picks: SeatPicks)}
-	{#if shared && rules && table}
-		<div class="turn" data-testid="election-your-turn">
-			{#if seeing !== undefined}
-				<!-- Each player sees their role in turn before the first government. -->
-				<p class="lead">{t('elections.passTo')} <PlayerBadge name={name(seeing)} /></p>
-				{#key seeing}
-					<ElectionRole
-						{rules}
-						names={shared.game.names}
-						mine={seatView(shared.game, seeing)}
-						who={name(seeing)}
-					/>
-				{/key}
-				<div class="actions">
-					<Button variant="accent" onclick={() => store.seenRole()} data-testid="election-seen"
-						>{seeing === shared.game.names.length - 1
-							? t('elections.seenLast')
-							: t('elections.seenRole')}</Button
-					>
-				</div>
-			{:else if table.phase === 'over'}
-				<ElectionTurn {rules} {table} mine={seatView(shared.game, 0)} {picks} onact={() => {}} />
-				<div class="actions">
-					<Button
-						variant="accent"
-						icon="add"
-						onclick={() => store.clear()}
-						data-testid="election-again">{t('elections.newGame')}</Button
-					>
-				</div>
-			{:else if holding !== undefined}
-				{@const mine = seatView(shared.game, holding)}
-				<ElectionTurn {rules} {table} {mine} {picks} onact={(action) => store.act(action)}>
-					{#key holding}
-						<ElectionRole {rules} names={shared.game.names} {mine} />
-					{/key}
-				</ElectionTurn>
-			{:else if next !== undefined}
-				{@render gate(next)}
-			{/if}
-		</div>
+{#snippet foot(picks: SeatPicks)}
+	{#if rules && table}
+		<ElectionFoot
+			{rules}
+			{table}
+			{mine}
+			{picks}
+			{gate}
+			onact={(action) => store.act(action)}
+			onagain={() => store.clear()}
+		/>
 	{/if}
 {/snippet}
 
@@ -130,13 +113,5 @@
 		<SetupProblem problem={problemText} onstart={() => store.start(players)} />
 	</Page>
 {:else}
-	<ElectionScreen {rules} {table} {turn} />
+	<ElectionScreen {rules} {table} {foot} />
 {/if}
-
-<style>
-	.turn {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-</style>

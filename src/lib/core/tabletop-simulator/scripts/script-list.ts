@@ -5,6 +5,7 @@
 import { CARDS, DECKS, objects, text, type Json } from '../save-json.ts';
 import { tokens } from './dialect.ts';
 import { outline, type ScriptOutline, type ScriptPart } from './outline.ts';
+import { calledBy, everyNode, readXml } from './xml.ts';
 
 export type ScriptOwner =
 	'table' | 'card' | 'deck' | 'bag' | 'zone' | 'board' | 'counter' | 'die' | 'tile' | 'piece';
@@ -52,14 +53,16 @@ function isEmpty(code: string): boolean {
 }
 
 const TABLE = '';
-/** A button of a screen: the function it calls, perhaps with whose that is, and its words. */
-const SCREEN_BUTTON = /<(\w+)\b([^<>]*?)\bonClick\s*=\s*"([^"()]+)[^"]*"([^<>]*)>([^<]*)/g;
+/** The buttons of a screen: the function each calls, whose that is, and its words. */
 function screenButtons(xml: unknown, owner: string) {
 	if (typeof xml !== 'string') return [];
-	return [...xml.matchAll(SCREEN_BUTTON)].map(([, , before, call, after, inside]) => {
-		const [whose, name] = call.includes('/') ? call.split('/') : [owner, call];
-		const words = /\btext\s*=\s*"([^"]*)"/.exec(before + after)?.[1] ?? inside;
-		return { owner: whose === 'Global' ? TABLE : whose, calls: name.trim(), label: words.trim() };
+	return [...everyNode(readXml(xml))].flatMap(({ attributes, text: inside }) => {
+		const own = (wanted: string) =>
+			Object.entries(attributes).find(([name]) => name.toLowerCase() === wanted)?.[1];
+		const call = calledBy(own('onclick') ?? '');
+		if (!call) return [];
+		const label = text(own('text') ?? inside);
+		return { owner: call.whose === 'table' ? TABLE : call.whose || owner, calls: call.name, label };
 	});
 }
 

@@ -67,8 +67,6 @@ export function shownPush(
 				...groupGameNotification(message, {
 					body: groups['groups.push.body'],
 					bodyWithScript: groups['groups.push.bodyWithScript'],
-					needs: groups['groups.push.needs'],
-					needsWithScript: groups['groups.push.needsWithScript'],
 					someone: groups['groups.push.someone']
 				}),
 				// One per group, Storyteller and script: the same game shown again replaces it.
@@ -112,7 +110,8 @@ export function shownPush(
 		case 'public-game':
 			return {
 				title: publicGames['public-games.push.title'].replace('{name}', () => message.name),
-				body: message.game,
+				// Empty for a Room whose game isn't chosen yet.
+				body: message.game || room['room.noGameYet'],
 				tag: `public-game:${message.code}`,
 				open: publicGamePagePath(message.code)
 			};

@@ -9,6 +9,8 @@ export type ListingRefusal = 'sign-in' | 'age' | 'suspended' | 'invalid' | 'stor
  * this Public Town display.
  * `sign-in`: the game is in Public games, which only signed-in people can join.
  * `age`: the game is in Public games and this account hasn't said it is 18 or over.
+ * `now-public`: the room turned public while this phone was in it, and it isn't signed in to an
+ * account that may be there; it keeps its place, and may come back once it is.
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
  * `slow`: a newcomer to a slow game wasn't told that its messages are kept.
  * `turned-away`: the Storyteller turned this phone away from the waiting room; it may ask again.
@@ -27,6 +29,7 @@ export type RefusedReason =
 	| 'sign-in'
 	| 'age'
 	| 'suspended'
+	| 'now-public'
 	| 'rules'
 	| 'recorded'
 	| 'slow'

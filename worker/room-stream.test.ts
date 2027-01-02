@@ -10,7 +10,12 @@ async function link() {
 	return { secret, hash: await sha256Hex(secret) };
 }
 
-type Status = { on: boolean; live?: { by: string; name: string }; me: { voice: boolean } };
+type Status = {
+	on: boolean;
+	game: boolean;
+	live?: { by: string; name: string };
+	me: { voice: boolean };
+};
 const status = (phone: RoomPhone) => phone.last('stream-status') as unknown as Status | undefined;
 const say = (phone: RoomPhone, message: unknown) => phone.sendRaw(JSON.stringify(message));
 const start = (hash: string, more = {}) => ({
@@ -115,6 +120,20 @@ describe('a game streamed through its page', () => {
 		say(host, { type: 'publish', gameId: 'g2', state: { seats: [] } });
 		for (const page of pages) await page.until(() => page.closed, 'the page closing');
 		await bob.until(() => !status(bob)?.on && !status(bob)?.me.voice, 'the next game afresh');
+	});
+
+	it('says there is no game to stream in a room before one', async () => {
+		const { code, host } = await openRoom();
+		say(host, { type: 'lobby', place: 'online' });
+		say(host, { type: 'stream-allow', on: true });
+		const ann = await RoomPhone.connect(code, 'player');
+		await ann.until(() => ann.last('player-view'), 'joining');
+		say(ann, { type: 'voice-ready' });
+		await ann.until(() => status(ann)?.on, 'streaming allowed');
+		expect(status(ann)?.game).toBe(false);
+		say(host, { type: 'publish', gameId: 'g1', state: { seats: [] } });
+		say(host, { type: 'stream-allow', on: true });
+		await ann.until(() => status(ann)?.on && status(ann)?.game, 'a game to stream');
 	});
 
 	it('shows chat’s guesses on the page alone, and the game to the streamer alone', async () => {

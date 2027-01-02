@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { GROUPED, KNOWN } from './commands.ts';
-import { doesNothing, QUIET } from './missing-commands.ts';
+import { GLOBALS, GROUPED, KNOWN, PERSON } from './commands.ts';
+import {
+	doesNothing,
+	GLOBALS_MISSING,
+	PERSON_MISSING,
+	QUIET,
+	THING_MISSING
+} from './missing-commands.ts';
+import { READ, THING, WRITE } from './thing-commands.ts';
 import { outline } from './outline.ts';
 import { tableScripts } from './script-list.ts';
 
@@ -167,4 +174,13 @@ function one() d.deal(1) end function two() d.deal(2) end function three() d.dea
 	it('has nothing for a table with no scripts', () => {
 		expect(tableScripts({ ObjectStates: [{ GUID: 'a1', LuaScript: 4 }, 'x'] })).toEqual([]);
 	});
+});
+
+it('marks no command as doing nothing that works here', () => {
+	const works = [
+		...THING_MISSING.values().filter((name) => name in THING || name in READ || name in WRITE),
+		...GLOBALS_MISSING.filter((name) => name in GLOBALS),
+		...PERSON_MISSING.filter((name) => name in PERSON)
+	];
+	expect(works).toEqual([]);
 });

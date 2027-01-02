@@ -71,8 +71,13 @@
 	const over = $derived(call.stream?.over);
 	const choices = $derived(twitch.choices);
 	const game = $derived(mine ? call.streamGame : undefined);
-	/** None for a game where nobody hides. */
-	const question = $derived(game && guessQuestion(gameRuleset(), game.seats.length));
+	/**
+	 * None for a game where nobody hides. One played without a board (cards, words) isn't the game
+	 * whose words this device has, so nothing is asked of it here.
+	 */
+	const question = $derived(
+		game && game.party === undefined ? guessQuestion(gameRuleset(), game.seats.length) : undefined
+	);
 	const title = $derived(question && guessTitle(question.team));
 	const guessing = $derived(choices.guesses && !!title);
 	const reading = $derived(guessing || (mine && choices.script));

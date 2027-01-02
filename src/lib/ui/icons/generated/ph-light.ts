@@ -2,6 +2,7 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book_light from '~icons/ph/address-book-light';
 import ph_anchor_light from '~icons/ph/anchor-light';
+import ph_app_window_light from '~icons/ph/app-window-light';
 import ph_archive_light from '~icons/ph/archive-light';
 import ph_armchair_light from '~icons/ph/armchair-light';
 import ph_arrow_arc_left_light from '~icons/ph/arrow-arc-left-light';
@@ -44,6 +45,7 @@ import ph_bookmarks_simple_light from '~icons/ph/bookmarks-simple-light';
 import ph_books_light from '~icons/ph/books-light';
 import ph_brackets_curly_light from '~icons/ph/brackets-curly-light';
 import ph_broadcast_light from '~icons/ph/broadcast-light';
+import ph_browser_light from '~icons/ph/browser-light';
 import ph_bug_light from '~icons/ph/bug-light';
 import ph_butterfly_light from '~icons/ph/butterfly-light';
 import ph_calculator_light from '~icons/ph/calculator-light';
@@ -346,6 +348,7 @@ import ph_youtube_logo_light from '~icons/ph/youtube-logo-light';
 const icons: IconMap = {
 	'ph:address-book-light': ph_address_book_light,
 	'ph:anchor-light': ph_anchor_light,
+	'ph:app-window-light': ph_app_window_light,
 	'ph:archive-light': ph_archive_light,
 	'ph:armchair-light': ph_armchair_light,
 	'ph:arrow-arc-left-light': ph_arrow_arc_left_light,
@@ -388,6 +391,7 @@ const icons: IconMap = {
 	'ph:books-light': ph_books_light,
 	'ph:brackets-curly-light': ph_brackets_curly_light,
 	'ph:broadcast-light': ph_broadcast_light,
+	'ph:browser-light': ph_browser_light,
 	'ph:bug-light': ph_bug_light,
 	'ph:butterfly-light': ph_butterfly_light,
 	'ph:calculator-light': ph_calculator_light,

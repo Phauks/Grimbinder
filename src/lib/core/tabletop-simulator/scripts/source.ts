@@ -1,6 +1,7 @@
 /** What a table's scripts need of the file they came in, apart from the Lua that runs them. */
 import type { Size } from '../../open-table/pieces.ts';
 import { objects, type Json } from '../save-json.ts';
+import type { RoomPicture } from '../to-table.ts';
 
 /** Only the device that runs the room ever has it. */
 export interface ScriptSource {
@@ -11,6 +12,10 @@ export interface ScriptSource {
 	origin: { x: number; y: number };
 	/** Its far side is at the bottom of ours. */
 	far?: boolean;
+	/** The pictures of its screens that are in the room: each one's file there, by its link. */
+	pictures?: Record<string, string>;
+	/** Those of its pieces, by `PictureCopy.key`, for a piece the scripts make of the same ones. */
+	copies?: Record<string, RoomPicture>;
 }
 
 function* everyObject(json: Json): Generator<Json> {

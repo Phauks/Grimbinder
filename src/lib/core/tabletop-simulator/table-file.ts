@@ -12,6 +12,7 @@ import {
 	CARDS,
 	DECKS,
 	isObject,
+	MAX_DEPTH,
 	objects,
 	pictureLink,
 	text,
@@ -61,8 +62,6 @@ export interface TableFile {
 
 /** Pieces read from one table. The largest mod read while building this has about 8,000. */
 export const MAX_PIECES = 50_000;
-/** Bags inside bags; nothing sensible is deeper. */
-const MAX_DEPTH = 32;
 
 /** Flat pieces with a picture of their own, and what each one most likely is. */
 const FLAT = new Map<string, PictureUse>([

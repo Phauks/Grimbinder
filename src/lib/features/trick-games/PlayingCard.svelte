@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { suitOf, type TrickRules } from '#lib/core/data/ruleset/read-trick.ts';
-	import { PLAYING_CARD } from '#lib/core/open-table/piece-colours.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import CardShape from '#lib/ui/cards/CardShape.svelte';
 	import { cardInk, cardName, cardRank, suitIcon } from './trick-words.ts';
 
 	/**
@@ -20,14 +20,11 @@
 	const name = $derived(card ? cardName(rules, card) : t('trick-games.faceDown'));
 </script>
 
-<span
-	class="card"
-	class:back={!card}
-	role="img"
-	aria-label={zero ? t('trick-games.asZero', { card: name }) : name}
-	data-card={card}
-	style:--card={PLAYING_CARD.card}
-	style:--ink={card && cardInk(rules, card)}
+<CardShape
+	label={zero ? t('trick-games.asZero', { card: name }) : name}
+	back={!card}
+	id={card}
+	ink={card && cardInk(rules, card)}
 >
 	{#if card}
 		{@const icon = suitIcon(rules, suitOf(card))}
@@ -35,28 +32,9 @@
 		<span class="pip">{icon}</span>
 		{#if zero}<span class="zero">0</span>{/if}
 	{/if}
-</span>
+</CardShape>
 
 <style>
-	/* Sizes are shares of the card's own width, so it is one drawing at every size. */
-	.card {
-		box-sizing: border-box;
-		position: relative;
-		display: block;
-		width: 100%;
-		aspect-ratio: 5 / 7;
-		container-type: inline-size;
-		border-radius: 8% / 5.7%;
-		background: var(--card);
-		box-shadow: var(--card-edge), var(--piece-shadow);
-		color: var(--ink);
-	}
-	.back {
-		background: var(--piece-back);
-		box-shadow:
-			inset 0 0 0 0.2rem var(--surface-raised),
-			var(--piece-shadow);
-	}
 	.corner {
 		position: absolute;
 		top: 4cqi;

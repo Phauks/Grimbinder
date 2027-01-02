@@ -5,7 +5,7 @@
  * the list the host sees (`missing`).
  */
 import { SCRIPT_PIECE } from '../../open-table/piece-colours.ts';
-import type { Json } from '../save-json.ts';
+import { isObject, type Json } from '../save-json.ts';
 import { liveItem, UNIT } from '../to-table.ts';
 import {
 	GLOBAL,
@@ -23,9 +23,10 @@ import {
 	QUIET,
 	THING_MISSING
 } from './missing-commands.ts';
-import { colorNamed, isPlace, list, num, place, table, words } from './values.ts';
+import { NOTES } from './notebook.ts';
+import { colorNamed, isPlace, list, num, place, table, words, type Table } from './values.ts';
 import { SEAT_COLORS } from '../lying.ts';
-import type { Seat, Thing } from './world.ts';
+import type { Seat, Thing } from './things.ts';
 import {
 	ref,
 	refs,
@@ -83,6 +84,7 @@ export const PERSON: Record<string, PersonCommand> = {
 	getHandCount: (host, name) => (host.world.hand(name) ? 1 : 0),
 	getHandTransform: handArea,
 	getPlayerHand: handArea,
+	changeColor: (host, name, [to]) => host.reseat(name, words(to)),
 	getSelectedObjects: () => [],
 	getHoldingObjects: () => [],
 	getHoverObject: () => undefined,
@@ -106,7 +108,11 @@ const PERSON_READ: Record<string, (seat: Seat | undefined, name: string) => LuaV
 /* Everything else. */
 
 const everything = (host: CommandHost) =>
-	refs([...host.world.things.values()].filter(({ save }) => save.Name !== 'HandTrigger'));
+	refs(
+		[...host.world.things.values()].filter(
+			(thing) => thing.save.Name !== 'HandTrigger' && !host.world.isTable(thing)
+		)
+	);
 const sayAll =
 	(loud: boolean): Command =>
 	(host, [said]) => {
@@ -177,10 +183,33 @@ function spawn(host: CommandHost, [given]: LuaValue[]): LuaValue {
 	return ref(thing);
 }
 
+/** What is written about an object in a file, put on the table as one of ours. */
+function spawnSaved(host: CommandHost, save: LuaValue, how: Table): LuaValue {
+	const { world } = host;
+	if (!isObject(save)) return undefined;
+	const thing = world.addSaved(plain(save) as Json);
+	if (how.position !== undefined) world.move(thing, place(how.position, thing.at));
+	if (how.rotation !== undefined) world.turn(thing, place(how.rotation, thing.turned));
+	if (isPlace(how.scale)) world.resize(thing, place(how.scale, thing.scale));
+	host.started(thing);
+	after(host, how.callback_function, how.callback_owner, [ref(thing)]);
+	return ref(thing);
+}
+
 /** Runs what `Wait` or `Timer` was given; its problems are the runner's to show. */
 const calling = (host: CommandHost, run: LuaFunction) => () => void host.lua.run(run, []);
 
 export const GLOBALS: Record<string, Command> = {
+	spawnObjectData: (host, [how]) => spawnSaved(host, table(how).data, table(how)),
+	spawnObjectJSON: (host, [how]) => {
+		try {
+			return spawnSaved(host, fromJson(JSON.parse(words(table(how).json))), table(how));
+		} catch {
+			return undefined;
+		}
+	},
+	group: (host, [things]) =>
+		refs(host.world.group(list(things).flatMap((one) => thingIn(host, one) ?? []))),
 	getObjectFromGUID: (host, [guid]) => ref(host.world.things.get(words(guid))),
 	getObjects: everything,
 	getAllObjects: everything,
@@ -215,7 +244,7 @@ export const GLOBALS: Record<string, Command> = {
 	stringColorToRGB: (_host, [name]) => colorNamed(words(name)),
 	getSeatedPlayers: (host) => host.world.seats.map(({ color: name }) => name),
 	getPlayerHandObjects: (host, [name]) => handItems(host, words(name)),
-	getNotes: () => '',
+	...NOTES,
 	...Object.fromEntries(QUIET.global.map((name) => [name, () => true]))
 };
 
@@ -223,6 +252,7 @@ const stopNamed = (host: CommandHost, name: LuaValue) =>
 	host.stopWaiting((waiting) => waiting.name !== undefined && waiting.name === words(name));
 
 export const GROUPED: Record<string, Command> = {
+	...Object.fromEntries(Object.entries(NOTES).map(([name, run]) => [`Notes.${name}`, run])),
 	'Player.getPlayers': people,
 	'Player.getSpectators': () => [],
 	'Player.getColors': () => [...SEAT_COLORS, 'Grey', 'Black'],
@@ -280,6 +310,7 @@ export const GROUPED: Record<string, Command> = {
 	},
 	'Timer.destroy': (host, [name]) => stopNamed(host, name),
 
+	'Tables.getTableObject': (host) => ref(host.world.table),
 	'Hands.getHands': (host) =>
 		refs([...host.world.things.values()].filter(({ save }) => save.Name === 'HandTrigger')),
 	'Turns.getNextTurnColor': (host) => host.world.seats[0]?.color,
@@ -308,7 +339,7 @@ export const KNOWN = {
 	group: [
 		...Object.keys(GROUPED),
 		...GROUPS_MISSING.map((name) => `${name}.enabled?`),
-		...['UI.show', 'UI.hide', 'MusicPlayer.play', 'MusicPlayer.pause', 'Lighting.apply']
+		...['MusicPlayer.play', 'MusicPlayer.pause', 'Lighting.apply']
 	]
 };
 
@@ -353,6 +384,8 @@ export function runCommand(host: CommandHost, name: string, args: LuaValue[]): L
 		host.missing(command);
 		return undefined;
 	}
+	if (kind === 'UI')
+		return isThing(first) ? host.screens.command(first.guid, command, args.slice(1)) : undefined;
 	if (name === 'Player.at') {
 		const colour = words(first);
 		const known = [...SEAT_COLORS, 'Grey', 'Black'].find(
@@ -381,6 +414,7 @@ function globalCommand(host: CommandHost, command: string, args: LuaValue[]): Lu
 	if (['call', 'getVar', 'setVar', 'getTable', 'setTable'].includes(command))
 		return THING[command](host, { guid: GLOBAL } as Thing, args.slice(1));
 	if (command === 'getGUID') return GLOBAL;
+	if (command === 'getObjects') return everything(host);
 	if (command !== 'get' && command !== 'set') host.missing(`Global.${command}`);
 	return undefined;
 }

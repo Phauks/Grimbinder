@@ -36,6 +36,9 @@ describe("a table's Lua", () => {
 		);
 		for (const value of [[1, 'two', true], { a: 1, b: [2] }, { guid: 'abc123' }, { player: 'Red' }])
 			expect(call('same', value as LuaValue)).toEqual(value);
+		// A table that holds itself is read once.
+		const { call: own } = script('function loop() local t = { a = 1 } t.own = t return t end');
+		expect(own('loop')).toEqual({ a: 1, own: undefined });
 		const add = call('f');
 		if (!isLuaFunction(add)) throw new Error('not a function');
 		expect(lua.run(add, [2])).toBe(3);
@@ -98,6 +101,13 @@ describe("a table's Lua", () => {
 		);
 		lua.resume();
 		expect(asked).toEqual([['print', 'true\ttrue']]);
+	});
+
+	it('joins a list up to its first gap', () => {
+		const { call } = script(
+			`function join(from) local all = {} all[2] = 'b' all[3] = 'c' return table.concat(all, '-', from) end`
+		);
+		expect([call('join'), call('join', 2)]).toEqual(['', 'b-c']);
 	});
 
 	it('finds a command written with a capital', () => {
@@ -168,11 +178,26 @@ describe("a table's Lua", () => {
 		expect(() => lua.resume()).toThrow(/too long/);
 	});
 
+	it('tells the date, here and in UTC, and how long ago something was', () => {
+		const { call } = script(
+			`function parts(at) return { os.date('!%Y-%m-%d %H:%M:%S', at), os.date('!*t', at).hour, os.date('%Y', at) } end
+			function back() return os.time(os.date('*t', 86400 * 365)) end
+			function ago() return os.difftime(os.time(), os.time() - 60) end
+			function plain() return #os.date() > 0 and #os.date('%x') > 0 end
+			function late() return os.time() * 1000 > 2 ^ 40 end`
+		);
+		expect(call('parts', 1_700_000_000.5)).toEqual(['2023-11-14 22:13:20', 22, '2023']);
+		expect(call('back')).toBe(86400 * 365);
+		expect(call('ago')).toBe(60);
+		expect(call('plain')).toBe(true);
+		expect(call('late')).toBe(true);
+	});
+
 	it('has no way out of the language', () => {
 		const { call } = script(
-			'function f() return { tostring(io), tostring(require), tostring(package), tostring(debug), tostring(dofile), tostring(js), tostring(os.execute) } end'
+			'function f() return { tostring(io), tostring(require), tostring(package), tostring(debug), tostring(dofile), tostring(js), tostring(os.execute), tostring(os.getenv), tostring(os.exit), tostring(os.remove) } end'
 		);
-		expect(call('f')).toEqual(Array(7).fill('nil'));
+		expect(call('f')).toEqual(Array(10).fill('nil'));
 	});
 
 	it('reads text as code only when it is Lua text', () => {

@@ -3,6 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { namesOnly } from './names-only.ts';
 
 	interface Props {
 		label: string;
@@ -41,6 +42,7 @@
 		descriptionTestid
 	}: Props = $props();
 	const labelId = $props.id();
+	const nameOnly = namesOnly();
 </script>
 
 <!-- One setting: a visible label, an optional hint and its control. Rows are divided by a
@@ -78,7 +80,7 @@
 			{/if}
 		</div>
 		{#if description}<p class="description" data-testid={descriptionTestid}>{description}</p>{/if}
-		<div class="control">{@render control(labelId)}</div>
+		{#if !nameOnly}<div class="control">{@render control(labelId)}</div>{/if}
 	</div>
 </div>
 

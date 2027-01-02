@@ -78,9 +78,9 @@ function clockIn(zone: string, at: number): { day: number; minutes: number } {
 /** Whether an alert is for a game, by its ruleset, its language and when it starts. */
 export function alertWants(
 	alert: GameAlert,
-	game: { id: string; language: PublicLanguage; startsAt: number }
+	game: { id: string | undefined; language: PublicLanguage; startsAt: number }
 ): boolean {
-	if (alert.games.length && !alert.games.includes(game.id)) return false;
+	if (alert.games.length && !(game.id && alert.games.includes(game.id))) return false;
 	if (alert.languages.length && !alert.languages.includes(game.language)) return false;
 	const { day, minutes } = clockIn(alert.zone, game.startsAt);
 	const onDay = (d: number) => alert.days.length === 0 || alert.days.includes(d);

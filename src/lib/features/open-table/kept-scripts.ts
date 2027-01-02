@@ -5,6 +5,7 @@
  * so in IndexedDB; never synced, shared or published.
  */
 import type { Json } from '#lib/core/tabletop-simulator/save-json.ts';
+import type { KeptScreens } from '#lib/core/tabletop-simulator/scripts/screens.ts';
 import { hasScripts, type ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 import { roomIdleMs } from '#lib/core/sync/slow-game.ts';
 import { UNFINISHED_MS } from '#lib/core/sync/unfinished-game.ts';
@@ -24,6 +25,8 @@ export interface KeptScripts {
 	at: number;
 	/** What the scripts themselves keep, by GUID. */
 	saved?: Record<string, string>;
+	/** The screens they changed, as they left them. */
+	screens?: KeptScreens;
 }
 
 /**
