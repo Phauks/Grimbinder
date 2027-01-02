@@ -528,7 +528,7 @@
 								><NoneState
 									as="td"
 									colspan={columns.length}
-									{...none}
+									icon={none.icon}
 									text={part?.none ?? none.text}
 								/></tr
 							>

@@ -57,7 +57,6 @@
 			{
 				value: 'host',
 				label: t('public-games.host'),
-				// eslint-disable-next-line svelte/no-navigation-without-resolve -- hostHref is resolved
 				onSelect: () => void goto(hostHref)
 			},
 			{

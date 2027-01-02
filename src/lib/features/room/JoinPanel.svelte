@@ -1,22 +1,16 @@
 <script lang="ts">
-	import { onMount, untrack, type Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import { normaliseRoomCode, ROOM_CODE_LENGTH, scannedRoom } from '#lib/core/sync/room-code.ts';
+	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { ensureTerms } from '#lib/features/account/guest-terms.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import CodeField from '#lib/ui/primitives/CodeField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
-	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import type { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
-	import { offlineHash, offlineRoomFrom, scannedScriptHash } from '#lib/features/scripts/share.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
@@ -24,25 +18,20 @@
 	import SlowGameTold from './SlowGameTold.svelte';
 	import VoteChoice from './VoteChoice.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import { streamerMode } from '#lib/ui/streamer-mode.ts';
 	import type { RoomPlayer } from './player.svelte.ts';
-	import { forgetRoom, thisPhonesRemovedProbe } from './room-memory.svelte.ts';
+	import { forgetRoom } from './room-memory.svelte.ts';
 	import type { joinRoom } from './join-room.ts';
-	import { acceptRoomRules, termsToAgree } from '#lib/features/join-rules/accepted.svelte.ts';
+	import { acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { refusedText } from './refused-text.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
-	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
-	import SwitchPlace from './move/SwitchPlace.svelte';
 	import { followScript, unfollowRoom } from './followed-script.svelte.ts';
-	import { fetchRoomPreview, streamedText, type GamePreview } from './room-preview.ts';
+	import { fetchRoomPreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import type { JoinTerms } from '#lib/core/sync/room.ts';
 	import { rememberRoom } from './recent-rooms.ts';
 	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import { finalGrimoire } from './final-grimoire.svelte.ts';
-	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
-	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
 	import { seatToPick } from '#lib/core/sync/room-seating-open.ts';
 
 	/**
