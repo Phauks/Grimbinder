@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useSharedWords } from '#lib/features/reference/game-words.svelte.ts';
 	import JoinPanel from '#lib/features/room/JoinPanel.svelte';
 	import { joinRoom } from '#lib/features/room/join-room.ts';
 	import { lastRoom } from '#lib/features/room/room-memory.svelte.ts';
@@ -28,6 +29,8 @@
 	}
 
 	let { initialCode, onCode, onVoting, onRoom, onSeatToPick, selectSeat }: Props = $props();
+	// Any game may be the one joined, until its own screen says which.
+	useSharedWords();
 	// svelte-ignore state_referenced_locally
 	let code = $state(initialCode === undefined ? lastRoom() : (initialCode ?? undefined));
 	const enter = (next: string) => (onCode ? onCode(next) : (code = next));

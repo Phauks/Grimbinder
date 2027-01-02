@@ -73,7 +73,7 @@ test('someone in the Room opens other pages and stays in it, with its call', asy
 	await goTo(cat, 'Help', 'FAQ');
 	await expect(bar(cat)).toContainText('2 people');
 	await closesForEveryone(page, []);
-	await expect(cat.getByText('The Storyteller closed this room.').first()).toBeVisible();
+	await expect(cat.getByText('The host closed this room.').first()).toBeVisible();
 	await expect(bar(cat)).toHaveCount(0);
 	await expect(cat).toHaveURL(/\/faq$/);
 });

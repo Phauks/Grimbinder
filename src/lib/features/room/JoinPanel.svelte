@@ -29,7 +29,6 @@
 	import type { joinRoom } from './join-room.ts';
 	import { acceptRoomRules, termsToAgree } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { refusedText } from './refused-text.ts';
-	import { useSharedWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
 	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
@@ -110,8 +109,6 @@
 		beside,
 		under
 	}: Props = $props();
-	// Any game may be the one joined, until its own screen says which.
-	useSharedWords();
 
 	const valid = $derived(code === undefined ? null : normaliseRoomCode(code));
 	let player = $state.raw<RoomPlayer>();
