@@ -253,6 +253,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/import-table' }
 			},
 			{
+				// A Steam link, or Tabletop Simulator's own folder (Trevor, 2027-01-01).
+				id: 'table-get',
+				icon: 'download',
+				title: 'showcase.tableGet',
+				line: 'showcase.tableGetLine',
+				target: { page: '/import-table' }
+			},
+			{
 				// Collections or Custom, and one Import box (2026-12-22).
 				id: 'import',
 				icon: 'uploadFile',
