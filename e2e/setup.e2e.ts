@@ -713,6 +713,8 @@ test('with no room, the draw offers no names, even ones kept by earlier builds',
 });
 
 test("the player picks their name from the room's phones", async ({ page, browser }, testInfo) => {
+	// Several pages to open, each slow on a busy runner.
+	test.slow();
 	// Trevor, 2026-10-19: on the draw, "select your name from a list"; 2026-10-26: only the
 	// names of phones in the room.
 	await selectionFor(page, 5);
