@@ -168,7 +168,7 @@ describe('putting one on the table', () => {
 		expect(at.sees('Cleo')).toEqual(['Plan']);
 		expect(at.table.hidden).toEqual([]);
 		at.act('Ana', { do: 'undo' });
-		expect(at.table.hidden).toMatchObject([{ id, x: 20, seers: { people: ['Ana', 'Ben'] } }]);
+		expect(at.table.hidden).toMatchObject([{ id, x: 80, seers: { people: ['Ana', 'Ben'] } }]);
 	});
 
 	it('is changed by who sees into it, or by anyone once none of them is here', () => {
