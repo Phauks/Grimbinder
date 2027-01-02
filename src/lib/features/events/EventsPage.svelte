@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { matchesEvent, type EventWhere, type WaitingEvent } from '#lib/core/events/events.ts';
+	import {
+		EVENT_TYPES,
+		matchesEvent,
+		type EventType,
+		type EventWhere,
+		type WaitingEvent
+	} from '#lib/core/events/events.ts';
 	import { calendarFile, googleCalendarUrl } from '#lib/core/schedule/calendar.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
@@ -24,7 +30,7 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import EventDetail from './EventDetail.svelte';
 	import EventRows from './EventRows.svelte';
-	import { countryText, monthOf } from './event-text.ts';
+	import { countryText, monthOf, placeText } from './event-text.ts';
 	import { events, isWaiting, type ListedEvent } from './events.svelte.ts';
 
 	/**
@@ -37,8 +43,9 @@
 	let wide = $state(true);
 	let asked = $state('');
 	let where = $state<EventWhere>('all');
+	let type = $state<EventType | 'all'>('all');
 
-	const found = $derived(events.list.filter((event) => matchesEvent(event, asked, where)));
+	const found = $derived(events.list.filter((event) => matchesEvent(event, asked, where, type)));
 	const months = $derived([...Map.groupBy(found, monthOf)]);
 	const countries = $derived(
 		[...new Set(events.list.flatMap(({ place }) => place?.country ?? []))]
@@ -111,9 +118,7 @@
 		`${location.origin}${resolve('/events/[id]', { id: event.id })}`;
 	const entryOf = (event: ListedEvent) => ({
 		...event,
-		place: event.place
-			? [event.place.venue, event.place.city, countryText(event.place.country)].join(', ')
-			: '',
+		place: event.place ? placeText(event.place) : '',
 		url: urlOf(event)
 	});
 	const calendars = $derived<MenuEntry[]>([
@@ -178,6 +183,17 @@
 		label={t('events.search')}
 		placeholder={wide ? t('events.search') : t('events.searchShort')}
 		bind:value={asked}
+	/>
+	<Select
+		label={t('events.type')}
+		hideLabel
+		value={type}
+		options={[
+			{ value: 'all', label: t('events.allTypes') },
+			...EVENT_TYPES.map((value) => ({ value, label: t(`events.types.${value}`) }))
+		]}
+		onChange={(value) => (type = value)}
+		testid="events-type"
 	/>
 	<Select
 		label={t('events.where')}
