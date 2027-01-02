@@ -13,7 +13,15 @@ export const FITS = {
 	moreScripts: ['connector', 'converter'],
 	rules: ['game-mode', 'special-rule'],
 	extras: ['data-pack', 'info-tokens', 'achievements'],
-	any: ['background', 'theme', 'sound-pack', 'nomination-clock', 'laurel', 'laurel-motion'],
+	any: [
+		'background',
+		'theme',
+		'sound-pack',
+		'nomination-clock',
+		'dice-set',
+		'laurel',
+		'laurel-motion'
+	],
 	/** Holds any of the others. */
 	bundle: ['bundle']
 } as const satisfies Record<string, readonly WorkshopKind[]>;

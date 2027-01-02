@@ -17,9 +17,9 @@
 
 <span class="game-lead">
 	<!-- The app's navigation, on every phone now More's place on the toolbar is free (Trevor,
-	     2026-11-18). A spectator's page has the app's sidebar (Trevor, 2026-10-25), whose own
+	     2026-11-18). The Room has the app's sidebar (Trevor, 2027-01-02), whose own
 	     hamburger heads it. -->
-	{#if !(navDrawer.sidebarMounted && !navDrawer.pageButton)}<NavMenuButton />{/if}
+	{#if !navDrawer.beside}<NavMenuButton />{/if}
 	{@render children?.()}
 </span>
 

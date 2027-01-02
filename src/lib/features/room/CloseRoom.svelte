@@ -5,6 +5,7 @@
 	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { roomHost } from './host.svelte.ts';
+	import { roomNow } from './room-now.svelte.ts';
 
 	/**
 	 * Close room, in the Session of a room with no Storyteller's board (Trevor, 2026-12-24:
@@ -35,6 +36,7 @@
 	danger
 	onConfirm={() => {
 		onClosed?.();
+		roomNow.end();
 		// Off the room's screen first, which would show this device out of it like the others.
 		void goto(resolve('/')).finally(() => host.close());
 	}}

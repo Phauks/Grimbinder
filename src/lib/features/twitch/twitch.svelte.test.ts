@@ -14,6 +14,7 @@ import { prediction } from './prediction.ts';
 import TwitchChoicesList from './TwitchChoices.svelte';
 import { twitch, type TwitchChoices } from './twitch-account.svelte.ts';
 import { ViewerPanel } from './viewer-panel.ts';
+import WhoWonDialog from './WhoWonDialog.svelte';
 
 const LEFT = 'grim-games:twitch-sign-in:v1';
 const KEPT = 'grim-games:twitch:v1';
@@ -26,6 +27,8 @@ class FakeTwitch {
 	/** Keys it no longer takes. */
 	stale = new Set<string>();
 	refuses = false;
+	/** It answers a request for a prediction once this has come. */
+	slow?: Promise<void>;
 	/** What it answers the viewer panel's game with. */
 	panel = 204;
 	/** Its own, so what the last test's panel still had to send isn't taken for this one's. */
@@ -64,6 +67,7 @@ class FakeTwitch {
 			return Response.json({ key: this.panelKey, until: Date.now() + 3_600_000 });
 		if (path === 'users') return Response.json({ data: [{ broadcaster_type: this.channel }] });
 		if (path === 'predictions' && init?.method === 'POST') {
+			await this.slow;
 			const asked = body.outcomes as { title: string }[];
 			const outcomes = asked.map(({ title }) => ({ id: `${title} wins` }));
 			return Response.json({ data: [{ id: 'p1', outcomes }] });
@@ -235,20 +239,127 @@ describe('chat on a streamed game', () => {
 		expect(JSON.stringify(sent)).not.toContain('viewer');
 	});
 
-	it('asks nothing of a game with no board, where nobody need hide', async () => {
-		await connected({ guesses: true, panel: true });
+	it('guesses who will win a game with no board, and answers !game with its name', async () => {
+		await connected({ guesses: true, script: true, panel: true });
 		const { sent, call } = streaming();
-		await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
-		sent.length = 0;
 		call.streamGame = { type: 'stream-game', party: 'Hearts', seats: call.streamGame.seats };
-		await vi.waitFor(() => expect(FakeSocket.all[0].closed).toBe(true));
-		expect(sent).toEqual([]);
+		await vi.waitFor(() => expect(FakeSocket.all.at(-1)?.closed).toBe(false));
+		await vi.waitFor(() =>
+			expect(sent.at(-1)).toMatchObject({ chat: { title: 'Who will win?', voters: 0 } })
+		);
+		const socket = FakeSocket.all.at(-1)!;
+		socket.chat('viewer-1', '!guess dev');
+		socket.chat('viewer-2', '!game');
+		await vi.waitFor(() => expect(sent.at(-1)).toMatchObject({ chat: { seats: { a: 1 } } }), 5000);
+		await vi.waitFor(() => expect(there.bodies('chat/messages')).toHaveLength(1));
+		expect(there.bodies('chat/messages')[0].message).toMatch(/^Hearts: .*\/play$/);
 		await vi.waitFor(async () => {
 			const last = there.bodies('extensions/pubsub').at(-1);
 			const shown = await readPanel(String(last?.message));
-			expect(shown).toMatchObject({ party: 'Hearts', votes: [] });
-			expect(shown?.guess).toBeUndefined();
+			expect(shown).toMatchObject({ party: 'Hearts', votes: [], guess: 'Who will win?' });
 		}, 5000);
+	});
+
+	it('predicts which player wins a game with no board, naming only who said yes', async () => {
+		await connected({ predict: true });
+		const { call } = streaming();
+		const party = { type: 'stream-game' as const, party: '', seats: call.streamGame.seats };
+		call.streamGame = party;
+		await vi.waitFor(() => expect(twitch.login).toBeDefined());
+		expect(there.bodies('predictions')).toEqual([]);
+		const later = Date.now() + 61_000;
+		vi.spyOn(Date, 'now').mockImplementation(() => later);
+		call.streamGame = { ...party };
+		await vi.waitFor(() => expect(there.bodies('predictions')).toHaveLength(1));
+		expect(there.bodies('predictions')[0]).toMatchObject({
+			title: 'Who wins this game?',
+			outcomes: ['Dev', 'Player 2', 'Fay', 'Gus', 'Hal'].map((title) => ({ title }))
+		});
+		// The stream ends with nobody saying who won: everyone gets their points back.
+		await vi.waitFor(() => expect(prediction.runs(call.code)).toBe(true));
+		call.stream = { type: 'stream-status', on: true, game: true };
+		await vi.waitFor(() => expect(there.bodies('predictions')).toHaveLength(2));
+		expect(there.bodies('predictions')[1]).toMatchObject({ id: 'p1', status: 'CANCELED' });
+		vi.restoreAllMocks();
+	});
+
+	it('ends a prediction that names someone who takes their yes back', async () => {
+		await connected({ predict: true });
+		const { call } = streaming();
+		const party = { type: 'stream-game' as const, party: 'Hearts', seats: call.streamGame.seats };
+		call.streamGame = party;
+		await vi.waitFor(() => expect(there.asked.length).toBeGreaterThan(0));
+		const later = Date.now() + 61_000;
+		vi.spyOn(Date, 'now').mockImplementation(() => later);
+		call.streamGame = { ...party };
+		await vi.waitFor(() => expect(prediction.runs(call.code)).toBe(true));
+		call.streamGame = {
+			...party,
+			seats: party.seats.map(({ name, ...seat }) => (name === 'Dev' ? seat : { name, ...seat }))
+		};
+		await vi.waitFor(() => expect(there.bodies('predictions')).toHaveLength(2));
+		expect(there.bodies('predictions')[1]).toMatchObject({ id: 'p1', status: 'CANCELED' });
+		vi.restoreAllMocks();
+	});
+
+	it('ends one left from before a reload once someone it names said no since', async () => {
+		await connected({ predict: true });
+		// The room the next stream gets.
+		await prediction.open(`${room + 1}`, 'Who wins this game?', [
+			{ id: 'a', name: 'Dev', person: true },
+			{ id: 'b', name: 'Player 2' }
+		]);
+		const { call } = streaming();
+		const party = { type: 'stream-game' as const, party: 'Hearts', seats: call.streamGame.seats };
+		call.streamGame = party;
+		await new Promise((done) => setTimeout(done, 100));
+		expect(prediction.runs(call.code)).toBe(true);
+		call.streamGame = {
+			...party,
+			seats: party.seats.map((seat) => ({ ...seat, name: undefined }))
+		};
+		await vi.waitFor(() => expect(there.bodies('predictions')).toHaveLength(2));
+		expect(there.bodies('predictions')[1]).toMatchObject({ id: 'p1', status: 'CANCELED' });
+	});
+
+	it('ends one whose person says no while Twitch is still answering', async () => {
+		await connected({ predict: true });
+		let answer = () => {};
+		there.slow = new Promise((done) => (answer = done));
+		const opened = prediction.open('482915', 'Who wins this game?', [
+			{ id: 'a', name: 'Dev', person: true },
+			{ id: 'b', name: 'Player 2' }
+		]);
+		const kept = prediction.keepNamed('482915', []);
+		await vi.waitFor(() => expect(there.bodies('predictions')).toHaveLength(1));
+		answer();
+		await Promise.all([opened, kept]);
+		expect(there.bodies('predictions')[1]).toMatchObject({ id: 'p1', status: 'CANCELED' });
+		expect(prediction.runs('482915')).toBe(false);
+	});
+
+	it('settles on who the streamer says won as they end the stream', async () => {
+		await connected({ predict: true });
+		await prediction.open('482914', 'Who wins this game?', [
+			{ id: 'a', name: 'Dev' },
+			{ id: 'b', name: 'Player 2' }
+		]);
+		const ended = vi.fn();
+		const seats = [
+			{ seatId: 'a', number: 1, dead: false, name: 'Dev' },
+			{ seatId: 'b', number: 2, dead: false }
+		];
+		const screen = render(WhoWonDialog, { open: true, room: '482914', seats, onend: ended });
+		const end = screen.getByRole('button', { name: 'End stream' });
+		await expect.element(end).toBeDisabled();
+		await screen.getByText('Player 2', { exact: true }).click();
+		await end.click();
+		expect(ended).toHaveBeenCalledOnce();
+		await vi.waitFor(() => expect(there.bodies('predictions')).toHaveLength(2));
+		expect(there.bodies('predictions')[1]).toMatchObject({
+			status: 'RESOLVED',
+			winning_outcome_id: 'Player 2 wins'
+		});
 	});
 
 	it('posts the guesses once the game is over, for a streamer who waits until then', async () => {

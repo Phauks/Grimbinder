@@ -17,14 +17,14 @@
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 	import PlanMarkPill from '#lib/ui/seating/PlanMarkPill.svelte';
 	import { thisPlatform } from './call-media.ts';
-	import DiscordCall from './DiscordCall.svelte';
+	import ExternalCall from './ExternalCall.svelte';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
-	 * Where You Talk, the first part of the Call view: in the app or external, on Discord (Trevor,
+	 * Where You Talk, the first part of the Call view: in the app or external (Trevor,
 	 * 2026-12-30: "Users are confused that discord is a voice option"). In the app, it lists where
 	 * the room's voice and video go (Trevor, 2026-12-26, picked as pictured): our servers, or a
-	 * computer someone in the room offered. External, it says so and shows the link.
+	 * computer someone in the room offered. External, it says so and shows the link, if it has one.
 	 * Everyone sees it; whoever runs the room picks, and a computer's person has to agree.
 	 * Under it is what each person decides for themselves, at any time: offering their computer.
 	 */
@@ -44,7 +44,7 @@
 	const app = { app: BRAND.shortName };
 	/** Everyone it has to carry: who is in the room, and the page of a stream. */
 	const people = $derived(Object.keys(call?.names ?? {}).length + (call?.stream?.on ? 1 : 0));
-	const external = $derived(!!call?.discord);
+	const external = $derived(!!call?.external);
 	const fixed = $derived(!call || offline || !runs);
 
 	const nameOf = (one: OfferedComputer) =>
@@ -84,7 +84,7 @@
 	let told = $state(false);
 
 	async function move(computer?: string): Promise<void> {
-		if (call?.discord) call.control({ type: 'voice-discord' });
+		if (call?.external) call.control({ type: 'voice-discord' });
 		await servers?.pick(computer);
 	}
 	function pick(value: string): Promise<void> | void {
@@ -181,20 +181,22 @@
 				/>
 			</div>
 		</div>
-		{#if call?.discord}
+		{#if call?.external}
 			<div class="part" data-testid="call-external">
-				<p>{t('voice.discord.what')}</p>
+				<p>{t(call.discord ? 'voice.discord.what' : 'voice.discord.whatNoLink')}</p>
 				<div class="outside">
 					<span class="server">
-						<span class="face"><Icon name="siteDiscord" /></span>
+						<span class="face"><Icon name={call.discord ? 'siteDiscord' : 'callOpen'} /></span>
 						<span class="about">
-							<strong>{t('voice.discord.name')}</strong>
-							<span class="what link">{call.discord.replace('https://', '')}</span>
+							{#if call.discord}
+								<strong>{t('voice.discord.name')}</strong>
+								<span class="what link">{call.discord.replace('https://', '')}</span>
+							{:else}<span class="what">{t('voice.discord.noLink')}</span>{/if}
 						</span>
 					</span>
 					{#if runs}<IconButton
-							icon="edit"
-							label={t('voice.discord.change')}
+							icon={call.discord ? 'edit' : 'add'}
+							label={t(call.discord ? 'voice.discord.change' : 'voice.discord.add')}
 							disabled={offline}
 							onclick={() => (linking = true)}
 						/>{/if}
@@ -232,7 +234,7 @@
 		onConfirm={() => void move(telling?.id)}
 	/>
 {/if}
-{#if call}<DiscordCall {call} bind:open={linking} />{/if}
+{#if call}<ExternalCall {call} bind:open={linking} />{/if}
 
 <style>
 	.servers {

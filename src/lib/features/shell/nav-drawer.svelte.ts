@@ -17,7 +17,7 @@ class NavMenu {
 	open = $state(false);
 	/** The wide-screen sidebar was closed; remembered on the device. */
 	hidden = $state(readHidden());
-	/** AppNav is on this page (the app's pages, not game screens). */
+	/** AppNav is on this page (the app's pages and the Room, not game screens). */
 	sidebarMounted = $state(false);
 	wide = $state(globalThis.matchMedia?.(WIDE).matches ?? false);
 
@@ -32,12 +32,17 @@ class NavMenu {
 		return this.sidebarMounted && this.wide;
 	}
 
+	/** The sidebar shows beside the page now, so nothing there needs the hamburger or the logo. */
+	get beside(): boolean {
+		return this.sidebar && !this.hidden;
+	}
+
 	/**
 	 * Whether a page's title row carries the hamburger: the app's pages (not game screens,
 	 * which have their own) while no sidebar is showing. There is no app header.
 	 */
 	get pageButton(): boolean {
-		return this.sidebarMounted && !(this.wide && !this.hidden);
+		return this.sidebarMounted && !this.beside;
 	}
 
 	/** Whether the menu the hamburger controls is showing. */

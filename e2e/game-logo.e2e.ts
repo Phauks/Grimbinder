@@ -83,7 +83,15 @@ test('the logo is the same size and in the same place in a game as in the sideba
 	const sidebar = page.locator('.app-nav .logo svg');
 	await expect(sidebar).toBeVisible();
 	const there = (await sidebar.boundingBox())!;
+	// The Room has the sidebar beside it, and the logo in its own bar once that is closed (M274).
 	await page.goto('/room');
+	await expect(sidebar).toBeVisible();
+	await expect(page.getByTestId('game-logo')).toHaveCount(0);
+	await page
+		.getByRole('dialog', { name: 'Your name' })
+		.getByRole('button', { name: 'Cancel' })
+		.tap();
+	await page.locator('.app-nav').getByRole('button', { name: 'Menu', exact: true }).tap();
 	const bar = page.getByTestId('game-logo').locator('svg').filter({ visible: true });
 	await expect(bar).toBeVisible();
 	const here = (await bar.boundingBox())!;

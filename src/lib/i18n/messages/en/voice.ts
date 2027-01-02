@@ -14,9 +14,13 @@ export const voice = {
 	'voice.discord.change': 'Change link',
 	'voice.discord.what':
 		'Voice and video in the app are off. Everyone gets a button that opens Discord.',
-	'voice.discord.link': 'Discord invite or channel link',
+	'voice.discord.whatNoLink': 'Voice and video in the app are off.',
+	'voice.discord.noLink': 'No link',
+	'voice.discord.add': 'Add link',
+	'voice.discord.link': 'Discord invite or channel link (optional)',
 	'voice.discord.bad': 'That isn’t a Discord invite or channel link.',
-	'voice.discord.note': 'Everyone gets a button that opens Discord. Chat in the app still works.',
+	'voice.discord.note':
+		'With a link, everyone gets a button that opens Discord. Chat in the app still works.',
 	'voice.discord.closes': 'This closes everyone’s voice and video in the app.',
 	// Where the call runs (Trevor, 2026-12-26, picked as pictured): the list in the Call view, and
 	// what each person decides for their own computer and address.

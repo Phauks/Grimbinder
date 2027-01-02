@@ -1,3 +1,4 @@
+import { isDiceColour } from '#lib/core/dice-sets/dice-set-file.ts';
 import { isDiceLook, type DiceLook } from '#lib/core/open-table/dice-looks.ts';
 import { parseSoundTags, type SoundTag } from '#lib/core/sound/sound-tags.ts';
 import type { FontId, MadeFonts } from '#lib/core/data/fonts.ts';
@@ -68,6 +69,13 @@ export interface Preferences {
 	bookLook: BookLook | null;
 	/** What this person's dice are made of on the open table (M249). */
 	diceLook: DiceLook;
+	/** One colour for all of them, and one for their numbers; '' leaves each die its own. */
+	diceColour: string;
+	diceNumbers: string;
+	/** This person's own pictures are on six-sided dice (features/dice-sets/dice-sets.svelte.ts). */
+	dicePictures: boolean;
+	/** The Library's dice set in use in place of all of those, by its id; '' for none. */
+	diceSet: string;
 	/** The colours changed in each look, kept apart so a press on another look loses none. */
 	bookColors: Partial<Record<BookLook, OwnBookColors>>;
 	/**
@@ -442,6 +450,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	styles: {},
 	bookLook: null,
 	diceLook: 'plain',
+	diceColour: '',
+	diceNumbers: '',
+	dicePictures: false,
+	diceSet: '',
 	bookColors: {},
 	fonts: {},
 	creatorFonts: true,
@@ -539,6 +551,10 @@ export function parsePreferences(raw: unknown): Preferences {
 		styles: knownStyles(input.styles),
 		bookLook: isBookLook(input.bookLook) ? input.bookLook : null,
 		diceLook: isDiceLook(input.diceLook) ? input.diceLook : DEFAULT_PREFERENCES.diceLook,
+		diceColour: isDiceColour(input.diceColour) ? input.diceColour : '',
+		diceNumbers: isDiceColour(input.diceNumbers) ? input.diceNumbers : '',
+		dicePictures: input.dicePictures === true,
+		diceSet: typeof input.diceSet === 'string' ? input.diceSet : '',
 		bookColors: parseBookColors(input.bookColors),
 		fonts: parseFonts(input),
 		creatorFonts: input.creatorFonts !== false,

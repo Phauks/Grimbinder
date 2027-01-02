@@ -6,7 +6,7 @@
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import type LibraryBrowser from './LibraryBrowser.svelte';
-	import { characterKey, clockKey, dataKey } from './library-items.ts';
+	import { characterKey, clockKey, dataKey, diceKey } from './library-items.ts';
 
 	/**
 	 * The Library's +, for everything that can go in it and not only files (Trevor, 2026-12-23,
@@ -15,6 +15,7 @@
 	let { browser }: { browser: LibraryBrowser | undefined } = $props();
 	let importer = $state<ImportBox>();
 	let makingClock = $state(false);
+	let makingDice = $state(false);
 	let makingPack = $state(false);
 	let makingCharacter = $state(false);
 
@@ -74,6 +75,12 @@
 			onSelect: () => (makingClock = true)
 		},
 		{
+			value: 'dice',
+			label: t('dice-sets.new'),
+			icon: 'roll',
+			onSelect: () => (makingDice = true)
+		},
+		{
 			value: 'data-pack',
 			label: t('word-games.newPack'),
 			icon: 'hide',
@@ -103,6 +110,12 @@
 		load={() => import('#lib/features/nomination-clock/ClockMaker.svelte')}
 		bind:open={makingClock}
 		onsaved={(id: string) => browser?.openAdded(clockKey(id))}
+	/>{/if}
+
+{#if makingDice}<LazyDialog
+		load={() => import('#lib/features/dice-sets/DiceMaker.svelte')}
+		bind:open={makingDice}
+		onsaved={(id: string) => browser?.openAdded(diceKey(id))}
 	/>{/if}
 
 {#if makingPack}<LazyDialog
