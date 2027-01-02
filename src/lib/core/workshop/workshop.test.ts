@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { allNeeds } from './all-needs.ts';
 import {
-	allNeeds,
 	canonicalJson,
 	fitsKind,
 	itemFacets,

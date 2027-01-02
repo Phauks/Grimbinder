@@ -1,55 +1,66 @@
 <script lang="ts">
-	import { DICE_LOOKS, type DiceLook } from '#lib/core/open-table/dice-looks.ts';
-	import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
+	import { diceSets, myDice } from '#lib/features/dice-sets/dice-sets.svelte.ts';
+	import DiceSetFields from '#lib/features/dice-sets/DiceSetFields.svelte';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
-	import ivory from './dice/look-ivory.webp';
-	import marble from './dice/look-marble.webp';
-	import metal from './dice/look-metal.webp';
-	import plain from './dice/look-plain.webp';
-	import resin from './dice/look-resin.webp';
-	import wood from './dice/look-wood.webp';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 
 	/**
-	 * What this person's dice are made of (plan M249; Trevor, 2027-01-01: "I would enjoy allowing
-	 * theming for dice"), as small pictures. Each die keeps its own colour, and the table beside
-	 * it is the preview.
+	 * The dice this person sees, in any game (plan M249; Trevor, 2027-01-01: "I would enjoy allowing
+	 * theming for dice", "Allow users to create dice sets as well"): a set from the Library, or
+	 * their own, put together here and kept as a set with Save to Library. The table beside it is
+	 * the preview.
 	 */
-	const LOOKS: Record<DiceLook, { name: PlainMessageKey; picture: string }> = {
-		plain: { name: 'settings.theme.dicePlain', picture: plain },
-		resin: { name: 'settings.theme.diceResin', picture: resin },
-		marble: { name: 'settings.theme.diceMarble', picture: marble },
-		wood: { name: 'settings.theme.diceWood', picture: wood },
-		metal: { name: 'settings.theme.diceMetal', picture: metal },
-		ivory: { name: 'settings.theme.diceIvory', picture: ivory }
-	};
+	$effect(() => {
+		void myDice.load();
+	});
+	const OWN = 'own';
+	const PREFIX = 'set:';
+	let saving = $state(false);
+	const draft = $derived(myDice.set ? { ...myDice.set, pictured: !!myDice.set.sides } : myDice.own);
 </script>
 
-<div class="looks">
-	<ChoiceGroup
-		label={t('settings.theme.dice')}
-		hideLabel
-		layout="tiles"
-		value={preferences.current.diceLook}
-		options={DICE_LOOKS.map((value) => ({ value, label: t(LOOKS[value].name) }))}
-		onChange={(diceLook) => preferences.update({ diceLook })}
-		testid="dice-looks"
+<SettingSelect
+	label={t('dice-sets.setting')}
+	value={myDice.set ? `${PREFIX}${myDice.set.id}` : OWN}
+	options={[
+		{ value: OWN, label: t('dice-sets.own') },
+		...diceSets.list.map(({ id, name }) => ({ value: `${PREFIX}${id}`, label: name }))
+	]}
+	defaultValue={OWN}
+	onChange={(choice) =>
+		preferences.update({ diceSet: choice === OWN ? '' : choice.slice(PREFIX.length) })}
+	action={{
+		value: 'find',
+		label: t('dice-sets.find'),
+		run: () => {
+			openSearch('dice-set');
+		}
+	}}
+/>
+<DiceSetFields
+	{draft}
+	disabled={!!myDice.set}
+	onchange={(next) => void myDice.change(next).catch(() => toast(t('dice-sets.problem.not-saved')))}
+/>
+<div class="save">
+	<Button icon="save" disabled={!!myDice.set} onclick={() => (saving = true)}
+		>{t('dice-sets.save')}</Button
 	>
-		{#snippet item({ value, label })}
-			<img src={LOOKS[value].picture} alt="" width="192" height="96" />
-			{label}
-		{/snippet}
-	</ChoiceGroup>
 </div>
+{#if saving}<LazyDialog
+		load={() => import('#lib/features/dice-sets/DiceMaker.svelte')}
+		bind:open={saving}
+		from={myDice.own}
+	/>{/if}
 
 <style>
-	.looks {
-		padding-block: var(--space-2);
-	}
-	img {
-		display: block;
-		width: 100%;
-		height: auto;
+	.save {
+		display: grid;
+		padding-block: var(--space-3);
 	}
 </style>

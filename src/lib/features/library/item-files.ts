@@ -2,7 +2,7 @@
  * The file Download saves for a Library item kept in its own store (everything but scripts,
  * whose file is their listing's): a character's script entry, a collection in the Library's
  * collections format, a mode or rule file, an art pack, an achievements set, a laurel, a laurel motion, an info
- * token set, a theme, a nomination clock, a sound pack, a background, a connector or a collection
+ * token set, a theme, a nomination clock, a dice set, a sound pack, a background, a connector or a collection
  * of Workshop items.
  */
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
@@ -15,6 +15,7 @@ import { backgroundAt, backgroundItems } from './background-items.ts';
 import { bundleAt, bundleItems, bundleJson } from './bundle-items.ts';
 import { cardSetAt, cardSetItems, cardSetJson } from './card-set-items.ts';
 import { clockAt, clockItems, clockJson } from './clock-items.ts';
+import { diceAt, diceItems, diceJson } from './dice-items.ts';
 import { connectorAt, connectorItems } from './connector-items.ts';
 import { converterAt, converterItems } from './converter-items.ts';
 import { emptyCollections } from './library-collections.ts';
@@ -32,6 +33,7 @@ export {
 	bundleAt,
 	cardSetAt,
 	clockAt,
+	diceAt,
 	connectorAt,
 	converterAt,
 	laurelAt,
@@ -53,6 +55,7 @@ export const storeItemAt = (key: string | undefined): boolean =>
 		cardSetAt(key) ||
 		themeAt(key) ||
 		clockAt(key) ||
+		diceAt(key) ||
 		soundAt(key) ||
 		dataAt(key) ||
 		backgroundAt(key) ||
@@ -63,7 +66,7 @@ export const storeItemAt = (key: string | undefined): boolean =>
 
 /**
  * The games, game modes, special rules, art packs, achievements sets, laurels, info token sets,
- * themes, nomination clocks, sound packs, data packs, backgrounds, connectors and collections on this device, as Library items.
+ * themes, nomination clocks, dice sets, sound packs, data packs, backgrounds, connectors and collections on this device, as Library items.
  */
 export const storeItems = () => [
 	...modeItems(),
@@ -74,6 +77,7 @@ export const storeItems = () => [
 	...cardSetItems(),
 	...themeItems(),
 	...clockItems(),
+	...diceItems(),
 	...soundItems(),
 	...dataItems(),
 	...backgroundItems(),
@@ -104,6 +108,8 @@ export function itemJson(key: string): unknown {
 	if (theme) return themeJson(theme);
 	const clock = clockAt(key);
 	if (clock) return clockJson(clock);
+	const dice = diceAt(key);
+	if (dice) return diceJson(dice);
 	const other =
 		soundAt(key) ?? dataAt(key) ?? backgroundAt(key) ?? connectorAt(key)?.file ?? converterAt(key);
 	if (other) return other;

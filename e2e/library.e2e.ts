@@ -302,6 +302,7 @@ test('+ adds anything: a file, a new script, character or game, a folder', async
 		'New laurel',
 		'New collection',
 		'New nomination clock',
+		'New dice set',
 		'New data pack',
 		'New folder'
 	]);
@@ -641,6 +642,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the list starts near
 		'Info token sets',
 		'Themes',
 		'Nomination clocks',
+		'Dice sets',
 		'Sound packs',
 		'Data packs',
 		'Backgrounds',
