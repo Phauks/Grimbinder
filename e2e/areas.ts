@@ -76,6 +76,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'book-looks.e2e.ts',
 			'move-panels.e2e.ts',
 			'pane-window.e2e.ts',
+			'close-sidebar.e2e.ts',
 			'reminder-tray-parity.e2e.ts',
 			'side-scrollbar.e2e.ts',
 			'room-map.e2e.ts',

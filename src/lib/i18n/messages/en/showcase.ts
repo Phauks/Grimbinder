@@ -90,6 +90,8 @@ export const showcase = {
 	'showcase.paneWindow': 'Sidebar in its own window',
 	'showcase.paneWindowLine':
 		'Put the sidebar on a second screen, and give the board the whole window.',
+	'showcase.closeSidebar': 'Close the sidebar',
+	'showcase.closeSidebarLine': 'Leave only its tabs at the edge, and give the board the room.',
 	'showcase.characterFullScreen': 'A character, full screen',
 	'showcase.characterFullScreenLine':
 		"Press the eye in a character's details to fill the screen with it.",

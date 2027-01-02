@@ -488,6 +488,24 @@
 	color: var(--book-letter);
 }
 
+/* ---------- closed: its tabs alone, out of the cover's edge ---------- */
+.subject-pane[data-look='book'][data-shut][data-beside='side'] {
+	--cover: calc(0.5 * var(--u));
+	&::after {
+		display: none;
+	}
+	&::before {
+		inset-inline: 0 auto;
+		width: calc(0.95 * var(--u));
+		border-radius: calc(0.3 * var(--u));
+	}
+	& > .rail-tabs > [data-part='root'] > [data-part='list'] {
+		margin-inline-start: calc(
+			0.05 * var(--u) - var(--reach)
+		); /* overlap-ok: the tabs come out from behind the cover */
+	}
+}
+
 /* ---------- along the top: under the board, and on a phone ---------- */
 .subject-pane[data-look='book']:is([data-beside='under'], :not([data-beside], [data-alone])) {
 	--tabs-out: var(--cover);
