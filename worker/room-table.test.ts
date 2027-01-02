@@ -191,7 +191,11 @@ describe('the open table in a room', () => {
 		for (let deck = 0; deck < 3; deck++) act(ana, { do: 'add-deck', x: 20 + deck * 40, y: 50 });
 		await ana.until(() => changes(ana)[2], 'three decks');
 		const decks = changes(ana).map(({ set }) => set[0].id);
-		for (const id of decks) for (let i = 0; i < 45; i++) act(ana, { do: 'deal', id });
+		// A deck at a time: all 135 are more than a busy machine answers in one wait.
+		for (const [deck, id] of decks.entries()) {
+			for (let i = 0; i < 45; i++) act(ana, { do: 'deal', id });
+			await ana.until(() => changes(ana)[2 + (deck + 1) * 45], `deck ${deck + 1} dealt`);
+		}
 		act(ana, { do: 'collect', x: 50, y: 50 });
 		act(ana, { do: 'undo' });
 		await ana.until(() => changes(ana)[3 + 135 + 1], 'every card back');
