@@ -34,7 +34,17 @@ import {
 } from '../open-table/pieces.ts';
 import { playingCard } from '../open-table/playing-cards.ts';
 import { liveOf } from './dice.ts';
-import { headingOf, liesDown, placeIn, quarterOf, seenFromFar, transformOf } from './lying.ts';
+import {
+	handsOf,
+	headingOf,
+	liesDown,
+	placeIn,
+	quarterOf,
+	seatsIn,
+	seenFromFar,
+	transformOf
+} from './lying.ts';
+import type { Seating } from '../open-table/places.ts';
 import {
 	CARDS,
 	DECKS,
@@ -67,6 +77,8 @@ export interface TableLayout {
 	origin: { x: number; y: number };
 	/** Its far side is at the bottom of ours (`seenFromFar`). */
 	far: boolean;
+	/** A place by each colour's hand, when the file has any. */
+	seating?: Seating;
 }
 
 /** A picture once it is in the room. */
@@ -491,7 +503,21 @@ export function layTable(json: Json, name: string): TableLayout {
 		}));
 	const told = new Set([...kept.map(({ piece }) => piece), ...short]);
 	const leftOut = all.filter((piece) => !told.has(piece) && !isScenery(piece)).length;
-	return { name, size, pieces, leftOut, lostCards, origin, far };
+	const side = far ? -1 : 1;
+	const places = seatsIn(handsOf(json)).map(({ at }) => ({
+		x: place(origin.x + side * at.x * UNIT, size.width),
+		y: place(origin.y - side * at.z * UNIT, size.height)
+	}));
+	return {
+		name,
+		size,
+		pieces,
+		leftOut,
+		lostCards,
+		origin,
+		far,
+		...(places.length ? { seating: { middle: origin, places } } : {})
+	};
 }
 
 const allFaces = ({ pieces }: TableLayout): PieceFace[] =>

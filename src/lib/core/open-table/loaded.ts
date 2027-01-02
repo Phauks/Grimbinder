@@ -25,11 +25,13 @@ import {
 	type PieceSides,
 	type Size
 } from './pieces.ts';
+import { readSeating, type Seating } from './places.ts';
 
 export interface LoadedTable {
 	name: string;
 	size: Size;
 	pieces: Piece[];
+	seating?: Seating;
 }
 
 const MAX_NAME = 60;
@@ -155,7 +157,8 @@ export function readLoadedTable(json: unknown, id: () => string): LoadedTable | 
 	});
 	const sides = pieces.flatMap((p) => [p.pile, ...(p.inside ?? []).map((one) => one.pile)]);
 	if (sides.reduce((sum, pile) => sum + pile.length, 0) > MAX_SIDES) return undefined;
-	return { name: readWords(json.name, MAX_NAME), size, pieces };
+	const seating = readSeating(json.seating, size);
+	return { name: readWords(json.name, MAX_NAME), size, pieces, ...(seating ? { seating } : {}) };
 }
 
 /** The pictures its pieces show, by the names their files have in the room. */

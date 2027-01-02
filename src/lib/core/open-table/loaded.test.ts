@@ -110,6 +110,22 @@ describe('a table sent to the room', () => {
 		expect(read(Array(MAX_SIDES / MAX_PILE + 1).fill(deck))).toBeUndefined();
 	});
 
+	it('keeps the places people sit at, with nobody in them yet', () => {
+		const seating = {
+			middle: { x: 80, y: 50 },
+			places: [{ x: 80, y: 90, who: 'ann' }, { x: 999, y: 5 }, 'x']
+		};
+		expect(read([], { seating })?.seating).toEqual({
+			middle: { x: 80, y: 50 },
+			places: [
+				{ x: 80, y: 90 },
+				{ x: TABLE_SIZE.width, y: 5 }
+			]
+		});
+		for (const none of [undefined, { places: [] }, { ...seating, places: [] }])
+			expect(read([], { seating: none })?.seating).toBeUndefined();
+	});
+
 	it('names every picture it shows, in a bag too', () => {
 		const other = 'b'.repeat(64);
 		const { pieces } = read([

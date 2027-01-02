@@ -157,6 +157,12 @@ export function setWaitingRoom(room: RoomState, on: unknown): RoomState {
 	return typeof on !== 'boolean' || room.waiting?.on === on ? room : withWaiting(room, { on });
 }
 
+/** A resting room's (unfinished-game.ts): on if it was, with nobody in it, and off Public games. */
+export const waitingAtRest = (room: RoomState): RoomWaiting => ({
+	on: waitingOn(room),
+	...(room.waiting?.host && { host: room.waiting.host })
+});
+
 /** The room went on Public games, or came off. */
 export function setListed(room: RoomState, listed: boolean): RoomState {
 	if ((room.waiting?.listed ?? false) === listed) return room;

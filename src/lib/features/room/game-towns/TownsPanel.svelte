@@ -7,6 +7,8 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+	import { townsMode } from '#lib/features/modes/game-towns.ts';
+	import { movePlayers } from '#lib/features/modes/move-players.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -63,6 +65,16 @@
 	const nameOf = (one: StorytellerEntry) =>
 		((one.you && playerName.current.trim()) || one.name || t('day.storyteller')) as PlayerName;
 
+	let moving = $state(false);
+	const mode = $derived(townsMode(game.game.gameId));
+	const open = $derived(towns.flatMap((town) => town.open ?? []));
+	/** Every town's game is here and goes on, and its room, if it has one, can hear of it. */
+	const mayMove = $derived(
+		open.length === games.length &&
+			open.every((town) => !town.viewOnly) &&
+			(!host.code || host.status === 'open')
+	);
+
 	let adding = $state(false);
 	async function add(town: number) {
 		if (await roomTransfer().start(true, town)) adding = true;
@@ -71,6 +83,11 @@
 </script>
 
 <div class="towns" data-testid="towns-panel">
+	{#if !mode?.setup.towns?.samePlayers}
+		<Button icon="swap" variant="accent" disabled={!mayMove} onclick={() => (moving = true)}
+			>{t('modes.towns.move')}</Button
+		>
+	{/if}
 	{#each towns as town, i (town.id)}
 		<Collapsible
 			title={t('modes.towns.town', { number: i + 1 })}
@@ -138,6 +155,15 @@
 	{/each}
 </div>
 
+<LazyDialog
+	load={() => import('#lib/features/modes/MovePlayersDialog.svelte')}
+	bind:open={moving}
+	towns={open}
+	{mode}
+	from={games.indexOf(game.game.gameId)}
+	onmove={(moves) =>
+		movePlayers(open, moves, (moves) => host.send({ type: 'move-between-towns', moves }))}
+/>
 <LazyDialog load={() => import('../storytellers/AddStorytellerDialog.svelte')} bind:open={adding} />
 
 <style>

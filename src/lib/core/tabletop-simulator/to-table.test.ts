@@ -37,6 +37,30 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		expect((near.y + far.y) / 2).toBe(TABLE_SIZE.height / 2);
 	});
 
+	it('has a place by the hand of each colour, in the order colours are given out', () => {
+		const hand = (FogColor: string, posX: number, posZ: number, rotY = 0) => ({
+			Name: 'HandTrigger',
+			FogColor,
+			...at(posX, posZ, { rotY })
+		});
+		const { seating, origin, pieces } = lay(
+			...[token('map'), hand('Blue', 9, -10), hand('White', 0, -10), hand('White', 5, -10)],
+			hand('Black', 1, 1)
+		);
+		expect(seating?.middle).toEqual(origin);
+		const [white, blue] = seating!.places;
+		expect(seating?.places).toHaveLength(2);
+		expect(white.x).toBe(pieces[0].x);
+		expect(white.y).toBeGreaterThan(pieces[0].y);
+		expect(blue.x).toBeGreaterThan(white.x);
+
+		// Seen from the far side, its players are at the foot of ours all the same.
+		const far = lay(hand('White', 0, 10, 180), hand('Blue', 9, 10, 180));
+		expect(far.seating!.places[0].y).toBeGreaterThan(far.origin.y);
+		expect(far.seating!.places[1].x).toBeLessThan(far.seating!.places[0].x);
+		expect(lay(token('map')).seating).toBeUndefined();
+	});
+
 	it('grows for a table wider than ours', () => {
 		const { size, pieces } = lay(token('left', -40), token('right', 40));
 		expect(size.width).toBeGreaterThan(TABLE_SIZE.width);

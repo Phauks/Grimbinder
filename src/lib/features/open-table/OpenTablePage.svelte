@@ -11,6 +11,7 @@
 		type OwnPiece,
 		type PieceShape
 	} from '#lib/core/open-table/pieces.ts';
+	import { placeOf } from '#lib/core/open-table/places.ts';
 	import { canRead, readableOn, type ReadGroup } from '#lib/core/open-table/readable.ts';
 	import { sortedDice } from '#lib/core/open-table/sort-dice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
@@ -137,7 +138,15 @@
 	$effect(() => {
 		if (!room.hosting) return;
 		const own = player?.view?.me.memberId;
-		tableScripts.seat(room.people.map(({ id, name }) => ({ member: id, name, host: id === own })));
+		const seating = table?.seating;
+		const people = room.people.flatMap(({ id, name }) => {
+			const person = { member: id, name, host: id === own };
+			if (!seating) return [person];
+			// Whoever came when every place was taken only watches.
+			const place = placeOf(seating, id);
+			return place < 0 ? [] : [{ ...person, place }];
+		});
+		tableScripts.seat(people);
 	});
 	async function opened(source: ScriptSource | undefined) {
 		if (!lobby?.table) return;

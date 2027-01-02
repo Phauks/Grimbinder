@@ -37,6 +37,9 @@ export const stream = {
 	'stream.lost':
 		'This link was made on another of your devices. Make a new one to stream from here.',
 	'stream.layout': 'Everyone shows',
+	/** Which of a game's towns it shows, in a game with several. */
+	'stream.town': 'Town',
+	'stream.town.mine': 'The town I’m in',
 	'stream.layout.table': 'Around the table',
 	'stream.layout.rows': 'Faces in rows',
 	'stream.end': 'End stream',

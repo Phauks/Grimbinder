@@ -13,7 +13,7 @@ export const fromTown = (device: RoomPhone, type: string) =>
 		(m) => m.type === 'from-game-town' && (m.message as FromRoom).type === type
 	);
 
-/** A Storyteller with two towns, and Ana in the first, Bo in the second. */
+/** A Storyteller with two towns: Ana in the first, at s1, and Bo in the second, at t1. */
 export async function twoTowns() {
 	const { code, host: morgan } = await openRoom();
 	const phones: RoomPhone[] = [];
@@ -26,11 +26,12 @@ export async function twoTowns() {
 	morgan.send({ type: 'game-towns', games: ['one', 'two'] });
 	await morgan.until(() => morgan.last('game-towns'), 'the towns');
 	for (const [town, gameId] of ['one', 'two'].entries()) {
+		const seats = town ? ['t1', 't2'] : ['s1', 's2'];
 		const say = (message: { type: string }) =>
 			morgan.send({ type: 'in-game-town', town, message } as never);
-		say({ type: 'publish', gameId, state: state('s1', 's2') } as never);
+		say({ type: 'publish', gameId, state: state(...seats) } as never);
 		say({ type: 'share-game', id: gameId, gameId, version: 1, log: LOG, desk: {} } as never);
-		say({ type: 'seat', memberId: await memberId(phones[town].key), seatId: 's1' } as never);
+		say({ type: 'seat', memberId: await memberId(phones[town].key), seatId: seats[0] } as never);
 	}
 	for (const [i, phone] of phones.entries())
 		await phone.until(() => view(phone)?.gameId === ['one', 'two'][i] && view(phone)?.me.seatId);

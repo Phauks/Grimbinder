@@ -493,6 +493,7 @@ export const roomsParty = (rules: RoomsRules): RoomsParty => ({
 	act: (state, by, action, _random, now) => act(rules, state, by, action, now),
 	seatView: (state, seat) => seatView(rules, state, seat),
 	tableView: (state, now) => tableView(rules, state, now),
+	over: (state) => state.phase === 'done',
 	waitingOn: (state) => waitingOn(rules, state),
 	// Two real rooms, out of each other's hearing, until every card is shown.
 	places: (state) => (state.phase === 'done' ? undefined : state.rooms)

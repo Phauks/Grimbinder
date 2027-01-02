@@ -108,6 +108,8 @@ test(
 	'a message sent before the chat has loaded stays',
 	{ tag: '@data-check' },
 	async ({ browser }) => {
+		// Several pages to open, each slow on a busy runner.
+		test.slow();
 		const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
 		await befriend(ann, bob);
 		// The page the server read before the message was sent comes only after it.

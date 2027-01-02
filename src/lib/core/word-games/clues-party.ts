@@ -18,6 +18,7 @@ import {
 	gameWinners,
 	guessed,
 	isLastClue,
+	isOver,
 	lineDrawn,
 	nextClues,
 	nextRound,
@@ -400,5 +401,6 @@ export const clueParty = (rules: WordRules): ClueParty => ({
 	act: (table, by, action, random) => clueAct(table, by, action, random),
 	seatView: (table, seat) => clueSeatView(table, seat),
 	tableView: (table) => clueTableView(table),
+	over: ({ game }) => isOver(game),
 	waitingOn: (table) => cluesWaitingOn(table)
 });
