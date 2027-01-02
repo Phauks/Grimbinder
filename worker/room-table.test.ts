@@ -316,6 +316,49 @@ describe('a table opened from a file', () => {
 		expect((await device.fetch(roomTablePicturePath(code, hash))).status).toBe(404);
 	});
 
+	it('has a list of its cards that says nothing of where they are, until the host closes it', async () => {
+		const { code, host, people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		const lists = (phone: RoomPhone) => heard(phone).filter((m) => m.type === 'table-cards');
+		expect(wholes(ana)[0].cards).toBe('none');
+		const { hash } = await picture(code, host.key, bytes('a drawing'));
+		expect((await put(roomTablePath(code), host.key, table(hash))).status).toBe(204);
+		const opened = await ana.until(() => wholes(ana)[1], 'the new table');
+		expect(opened.cards).toEqual({ list: expect.any(String) });
+		const [{ id }] = opened.pieces;
+
+		// Sent only to who asks, without the card's place on the table.
+		say(ana, { type: 'table-cards' });
+		const list = await ana.until(() => lists(ana)[0], 'the list');
+		expect(list).toEqual({
+			type: 'table-cards',
+			part: 0,
+			of: 1,
+			cards: [{ id: 'card-0', shape: 'card', face: { words: 'Murderer', picture: { file: hash } } }]
+		});
+		expect(JSON.stringify(list)).not.toContain(id);
+		expect(lists(ben)).toEqual([]);
+
+		// A card that leaves the table stays on it, so nobody learns which one went.
+		act(ana, { do: 'remove', id });
+		await ana.until(() => changes(ana)[0], 'the card gone');
+		say(ana, { type: 'table-cards' });
+		expect(await ana.until(() => lists(ana)[1], 'the list again')).toEqual(list);
+
+		// Only the host closes it, for everyone.
+		say(ben, { type: 'table-cards-show', on: false });
+		say(host, { type: 'table-cards-show', on: false });
+		const are = (phone: RoomPhone) => heard(phone).filter((m) => m.type === 'table-cards-are');
+		await ben.until(() => are(ben)[0], 'that it is closed');
+		expect(are(ben)).toEqual([{ type: 'table-cards-are', cards: 'hidden' }]);
+		say(ben, { type: 'table-cards' });
+		expect((await come(ben)).cards).toBe('hidden');
+		expect(lists(ben)).toEqual([]);
+		say(host, { type: 'table-cards-show', on: true });
+		await ben.until(() => are(ben)[1], 'that it is open');
+		expect(are(ben)[1].cards).toEqual(opened.cards);
+	});
+
 	it('is taken only from the device that runs the room', async () => {
 		const { code, people } = await atTable('Ana');
 		const [ana] = people;

@@ -25,8 +25,20 @@
 		onact: (act: TableAct) => void;
 		onlook: () => void;
 		onsettings: () => void;
+		/** Opens it up close. */
+		onread: () => void;
 	}
-	let { piece, pieces, me, titled = false, disabled, onact, onlook, onsettings }: Props = $props();
+	let {
+		piece,
+		pieces,
+		me,
+		titled = false,
+		disabled,
+		onact,
+		onlook,
+		onsettings,
+		onread
+	}: Props = $props();
 
 	const id = $derived(piece.id);
 	const live = $derived(!!piece.die || piece.counter !== undefined || !!piece.clock);
@@ -66,7 +78,12 @@
 </script>
 
 <div class="piece" data-testid="piece-actions">
-	<PieceTop {piece} {titled} about={lines.join(' · ') || t(`open-table.shape.${piece.shape}`)}>
+	<PieceTop
+		{onread}
+		{piece}
+		{titled}
+		about={lines.join(' · ') || t(`open-table.shape.${piece.shape}`)}
+	>
 		{#snippet end()}<DeleteButton
 				label={t('open-table.remove')}
 				disabled={disabled || !!piece.locked}

@@ -3,11 +3,13 @@
 	import { PILE_PLACES } from '#lib/core/open-table/pile-use.ts';
 	import { deckFor } from '#lib/core/open-table/piles.ts';
 	import { canHold, type OwnPiece, type ShownPiece } from '#lib/core/open-table/pieces.ts';
+	import { canRead } from '#lib/core/open-table/readable.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import MoveTo from './MoveTo.svelte';
 	import PieceFace from './PieceFace.svelte';
@@ -29,8 +31,10 @@
 		disabled: boolean;
 		onlook: (asked: boolean) => void;
 		onpick: (at: number, to: TakeTo) => void;
+		/** Opens one up close. */
+		onread: (id: string) => void;
 	}
-	let { piece, looking, pieces, me, disabled, onlook, onpick }: Props = $props();
+	let { piece, looking, pieces, me, disabled, onlook, onpick, onread }: Props = $props();
 
 	const PLACES: readonly TakeTo[] = ['hand', 'table', ...PILE_PLACES];
 	const seen = $derived(looking.seen);
@@ -102,7 +106,14 @@
 	{:else}<div class="none">
 			{#if !piece.count}<NoneState icon="deal" text={t('open-table.pileEmpty')} fill />{/if}
 		</div>{/if}
-	<MoveTo places={PLACES} {can} onmove={(to) => card && onpick(Number(card.id), to)} />
+	<MoveTo places={PLACES} {can} onmove={(to) => card && onpick(Number(card.id), to)}
+		>{#snippet end()}<IconButton
+				icon="search"
+				label={t('open-table.readIt')}
+				disabled={!card || !canRead(card)}
+				onclick={() => card && onread(card.id)}
+			/>{/snippet}</MoveTo
+	>
 </div>
 
 <style>

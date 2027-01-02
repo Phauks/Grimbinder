@@ -15,12 +15,14 @@
 		canDraw: boolean;
 		onplay: (down: boolean) => void;
 		onsend: (to: PilePlace) => void;
+		/** Opens it up close. */
+		onread: () => void;
 	}
-	let { piece, titled = false, disabled, canDraw, onplay, onsend }: Props = $props();
+	let { piece, titled = false, disabled, canDraw, onplay, onsend, onread }: Props = $props();
 </script>
 
 <div class="piece" data-testid="hand-actions">
-	<PieceTop {piece} {titled} about={t('open-table.hand')} />
+	<PieceTop {onread} {piece} {titled} about={t('open-table.hand')} />
 	<div class="actions">
 		<Button icon="show" {disabled} onclick={() => onplay(false)}>{t('open-table.playUp')}</Button>
 		<Button icon="hide" {disabled} onclick={() => onplay(true)}>{t('open-table.playDown')}</Button>

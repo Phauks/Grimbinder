@@ -26,6 +26,8 @@
 		settings: boolean;
 		disabled: boolean;
 		onact: (act: TableAct) => void;
+		/** Opens a card up close: the piece itself, or one seen inside it. */
+		onread: (id: string, from: 'table' | 'inside') => void;
 		/** Looks through this pile in place of the one that is open. */
 		onturn: (id: string) => void;
 	}
@@ -38,6 +40,7 @@
 		settings = $bindable(),
 		disabled,
 		onact,
+		onread,
 		onturn
 	}: Props = $props();
 
@@ -97,6 +100,7 @@
 			{disabled}
 			onlook={(asked) => table.look(piece.id, asked)}
 			onpick={(at, to) => table.pick(at, to)}
+			onread={(id) => onread(id, 'inside')}
 		/>
 	</div>
 {:else}<PieceActions
@@ -106,6 +110,7 @@
 		titled={sheet}
 		{disabled}
 		{onact}
+		onread={() => onread(piece.id, 'table')}
 		onlook={() => table.look(piece.id)}
 		onsettings={() => (settings = true)}
 	/>{/if}

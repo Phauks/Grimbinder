@@ -14,6 +14,7 @@
 	} from '#lib/core/open-table/pieces.ts';
 	import { mayLook } from '#lib/core/open-table/pile-use.ts';
 	import { deckFor } from '#lib/core/open-table/piles.ts';
+	import { canRead, readableOn, type ReadGroup } from '#lib/core/open-table/readable.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { roomBefore } from '#lib/features/lobby/room-before.svelte.ts';
 	import RoomNaming from '#lib/features/lobby/RoomNaming.svelte';
@@ -32,7 +33,11 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AddPieceSheet from './AddPieceSheet.svelte';
+	import CardList from './CardList.svelte';
+	import CardPeek from './CardPeek.svelte';
+	import CardReader from './CardReader.svelte';
 	import HandActions from './HandActions.svelte';
+	import HostCards from './HostCards.svelte';
 	import OpeningTable from './OpeningTable.svelte';
 	import { setTableRoom } from './piece-look.ts';
 	import ScriptSwitch from './ScriptSwitch.svelte';
@@ -149,10 +154,13 @@
 	/** The chosen pile's settings are open. */
 	let settings = $state(false);
 	const looking = $derived(!!piece && table?.looking?.id === piece.id);
+	/** What they see on looking through it. */
+	const inside = $derived(looking ? table?.looking?.seen?.pieces : undefined);
 	/** One hand card can go back in a draw pile. */
 	const canDraw = $derived(
 		!!held && !!deckFor({ shape: held.shape, member: me }, [...(table?.pieces?.values() ?? [])])
 	);
+	const title = $derived(piece ? (pileName(piece) ?? pieceName(piece)) : '');
 	const named = $derived(!!player?.view?.me.name);
 	const disabled = $derived(!online || !table?.pieces || !named);
 
@@ -208,6 +216,22 @@
 	function playOut(id: string, down: boolean) {
 		table?.act({ do: 'play', id, ...middle(4 / 5), ...(down ? { down: true } : {}) });
 	}
+	/** The card read up close, and where it was pressed, which the cards beside it come from. */
+	let reading = $state<string>();
+	let among = $state.raw<'table' | 'inside' | ReadGroup[]>('table');
+	function read(id: string, from: typeof among = 'table') {
+		reading = id;
+		among = from;
+	}
+	const readable = $derived.by((): readonly ReadGroup[] => {
+		// The list may have been closed since.
+		if (typeof among === 'object') return table?.cards ? among : [];
+		if (among === 'inside') return [{ name: title, cards: (inside ?? []).filter(canRead) }];
+		return [
+			{ name: t('open-table.hand'), cards: (table?.hand ?? []).filter(canRead) },
+			{ name: t('open-table.onTable'), cards: readableOn(table?.pieces?.values() ?? []) }
+		];
+	});
 	const status = $derived.by(() => {
 		if (room.host.problem && !room.code) return t('room.openFailed');
 		if (!online) return t('room.connecting');
@@ -271,6 +295,7 @@
 			bind:settings
 			{disabled}
 			onact={act}
+			onread={read}
 			onturn={turnTo}
 		/>
 	{:else if held}{@render hand(held, false)}{:else}<NoneState
@@ -285,11 +310,13 @@
 		{titled}
 		{disabled}
 		{canDraw}
+		onread={() => read(card.id)}
 		onplay={(down) => playOut(card.id, down)}
 		onsend={(to) => table?.act({ do: 'send', id: card.id, to })}
 	/>
 {/snippet}
 {#snippet goBack()}<BackButton label={t('common.back')} hideLabel onclick={back} />{/snippet}
+{#snippet cards()}{#if table}<CardList {table} onread={read} />{/if}{/snippet}
 {#snippet log()}<TableLog log={table?.log ?? []} said={table?.said ?? []} />{/snippet}
 {#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
 {#snippet session()}
@@ -301,6 +328,11 @@
 				disabled={disabled || !Object.keys(table?.hands ?? {}).length}
 				onclick={() => table?.act({ do: 'collect', ...middle() })}
 			/>
+			{#if room.hosting && table}<HostCards
+					cards={table.cardsState}
+					disabled={!online}
+					onchange={(on) => room.host.send({ type: 'table-cards-show', on })}
+				/>{/if}
 			<ScriptSwitch disabled={!online} />
 			<ActionRow
 				icon="remove"
@@ -325,7 +357,10 @@
 		{tools}
 		{turn}
 		turnView={{ label: t('open-table.piece'), icon: 'deal' }}
-		views={[{ value: 'log', label: t('open-table.log'), icon: 'history', content: log }]}
+		views={[
+			{ value: 'cards', label: t('open-table.cards'), icon: 'deck', content: cards },
+			{ value: 'log', label: t('open-table.log'), icon: 'history', content: log }
+		]}
 		{people}
 		{session}
 		testid="open-table"
@@ -348,10 +383,12 @@
 	onwrite={(text) => writing !== undefined && table?.press(writing, text)}
 	onclose={() => (writing = undefined)}
 />
+<CardReader groups={readable} bind:reading />
+<CardPeek find={(id) => table?.pieces?.get(id) ?? table?.hand.find((held) => held.id === id)} />
 <AddPieceSheet bind:open={adding} onadd={add} />
 {#if piece && table}<BottomSheet
 		bind:open={() => sheet, closeSheet}
-		title={pileName(piece) ?? pieceName(piece)}
+		{title}
 		lead={looking || settings ? goBack : undefined}
 		><PiecePanel
 			{piece}
@@ -362,6 +399,7 @@
 			bind:settings
 			{disabled}
 			onact={act}
+			onread={read}
 			onturn={turnTo}
 		/></BottomSheet
 	>{:else if held}<BottomSheet bind:open={sheet} title={pieceName(held)}
