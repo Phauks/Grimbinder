@@ -40,7 +40,13 @@
 		<Button icon="home" href={resolve('/')} data-way-back>{t('stream.page.home')}</Button>
 	</main>
 {:else if room?.view}
-	<StreamView view={room.view} code={room.code} media={room.media} stats={() => room?.stats()} />
+	<StreamView
+		view={room.view}
+		table={room.table}
+		code={room.code}
+		media={room.media}
+		stats={() => room?.stats()}
+	/>
 {/if}
 
 <style>

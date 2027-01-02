@@ -3,6 +3,11 @@
  * of the log is a stored value of its own, so a move writes and sends only the piece that moved.
  * A device is sent the side of a piece that is up, never what is under it, and its own hand alone.
  */
+import {
+	streamedTable,
+	streamHands,
+	type StreamTableMessage
+} from '../src/lib/core/stream/stream-table.ts';
 import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import {
 	MAX_BOOKS,
@@ -154,6 +159,10 @@ function handCounts(table: OpenTable): HandCounts {
 	return counts;
 }
 
+/** What the room's table is called, when it was opened from a file. */
+export const tableName = async (storage: DurableObjectStorage): Promise<string | undefined> =>
+	(await storage.get<Head>(HEAD))?.name;
+
 export class RoomTable {
 	readonly #ctx: DurableObjectState;
 	#id: string | undefined;
@@ -230,6 +239,31 @@ export class RoomTable {
 		if (set.length || gone.length) this.#tellScripts({ type: 'change', by, set, gone });
 		// Whoever looked, or took one of those they saw, sees what is in there now.
 		if (act.do === 'look' || act.do === 'pick') this.#tellInside(ws, act.id);
+	}
+
+	/** A page the table is streamed through has opened (room-stream.ts): it is shown the whole of it. */
+	async showPage(ws: WebSocket, room: RoomState): Promise<void> {
+		const id = streamedTable(room);
+		if (!id || (ws.deserializeAttachment() as Attachment | null)?.role !== 'stream') return;
+		await this.#read(id);
+		sendText(ws, JSON.stringify(this.#forPages(id)));
+	}
+
+	#forPages(id: string): StreamTableMessage {
+		const { size, pieces } = this.#table;
+		return {
+			type: 'stream-table',
+			size,
+			pieces: [...pieces.values()].filter(onTheTable).map(shownPiece),
+			hands: streamHands(id, handCounts(this.#table))
+		};
+	}
+
+	#tellPages(message: StreamTableMessage): void {
+		const text = JSON.stringify(message);
+		for (const socket of this.#ctx.getWebSockets())
+			if ((socket.deserializeAttachment() as Attachment | null)?.role === 'stream')
+				sendText(socket, text);
 	}
 
 	/** Gives each of these people a place, when they have none and there is one. */
@@ -317,6 +351,13 @@ export class RoomTable {
 				send(socket, { ...message, hand: handOf(next.pieces.values(), who.memberId) });
 			else sendText(socket, text);
 		}
+		if (this.#id && (message.set.length || message.gone.length || hands.size))
+			this.#tellPages({
+				type: 'stream-table-change',
+				set: message.set,
+				gone: message.gone,
+				...(message.hands ? { hands: streamHands(this.#id, message.hands) } : {})
+			});
 	}
 
 	/* The table's own scripts, on the device that runs the room. */
@@ -640,6 +681,7 @@ export class RoomTable {
 			const who = socket.deserializeAttachment() as Attachment | null;
 			if (who?.role === 'player') this.#tellAll(socket, who.memberId, id);
 		}
+		this.#tellPages(this.#forPages(id));
 		return new Response(null, { status: 204 });
 	}
 
@@ -740,15 +782,9 @@ export class RoomTable {
 		const piece = typeof id === 'string' ? this.#table.pieces.get(id) : undefined;
 		if (!piece || !onTheTable(piece) || piece.locked || !Number.isFinite(x) || !Number.isFinite(y))
 			return;
-		this.#tell(
-			{
-				type: 'table-hold',
-				by,
-				id: piece.id,
-				...onTable(x as number, y as number, this.#table.size)
-			},
-			(_member, socket) => socket !== ws
-		);
+		const held = { id: piece.id, ...onTable(x as number, y as number, this.#table.size) };
+		this.#tell({ type: 'table-hold', by, ...held }, (_member, socket) => socket !== ws);
+		this.#tellPages({ type: 'stream-table-hold', ...held });
 	}
 
 	#tell(

@@ -41,7 +41,8 @@ export function parseStreamChat(raw: unknown): StreamChat | undefined {
 }
 
 /** The game as the streamer's own device is told of it: no more than its page shows. */
-export function streamGame({ seats, board, vote, script, party }: ShownStream): StreamGame {
+export function streamGame(view: ShownStream): StreamGame {
+	const { seats, board, vote, script, party, table } = view;
 	const now = parsePlayersPhase(board?.now);
 	return {
 		type: 'stream-game',
@@ -56,6 +57,7 @@ export function streamGame({ seats, board, vote, script, party }: ShownStream): 
 		...(now && { now }),
 		...(board && { script: script ?? '' }),
 		...(party && { party: party.file?.name ?? party.kind }),
+		...(table && { party: table.name ?? '' }),
 		...(vote && {
 			vote: {
 				nominee: vote.nominee,

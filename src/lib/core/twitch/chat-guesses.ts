@@ -1,6 +1,6 @@
 /**
- * A Twitch chat guesses who is on the hidden team (plan M227): viewers type `!guess` and a name or a seat's number,
- * and each viewer's last guess counts. The streamer's own device reads the chat and counts; only the
+ * A Twitch chat guesses who is on the hidden team, or who will win a game with none (plan M227):
+ * viewers type `!guess` and a name or a seat's number, and each viewer's last guess counts. The streamer's own device reads the chat and counts; only the
  * totals leave it (core/stream), never who said what.
  */
 import { foldForSearch } from '../text/fold.ts';
@@ -12,17 +12,18 @@ export interface ChatSeat {
 	name?: string;
 }
 
-/** What viewers type before a name: `!guess` suits any game's hidden team, and `!evil` still counts. */
+/** What viewers type before a name: `!guess` suits any game, and `!evil` still counts. */
 const GUESS = /^!(?:evil|guess)\s+(.+)$/iu;
-const SCRIPT = /^!script\b/iu;
+/** What is being played: its script, in a game that has one. */
+const GAME = /^!(?:game|script)\b/iu;
 
-export type ChatCommand = { kind: 'guess'; who: string } | { kind: 'script' };
+export type ChatCommand = { kind: 'guess'; who: string } | { kind: 'game' };
 
 export function chatCommand(text: string): ChatCommand | undefined {
 	const line = text.trim();
 	const who = GUESS.exec(line)?.[1];
 	if (who) return { kind: 'guess', who };
-	return SCRIPT.test(line) ? { kind: 'script' } : undefined;
+	return GAME.test(line) ? { kind: 'game' } : undefined;
 }
 
 /** Letters and digits alone, so "@Dev!" and "dev" are the same. */

@@ -3,6 +3,7 @@ import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openPane } from './players.ts';
 import { openTab } from './tabs.ts';
+import { toCall, toTable } from './table-rooms.ts';
 
 // Streaming a game (plan M175): the Storyteller allows it, a player agrees and gets the link for
 // OBS, and everyone else is asked and sees the mark. Which voices the page is sent is tested in
@@ -84,6 +85,59 @@ test('a player streams the game: agreement, link, the question and the mark for 
 	await yours.getByRole('button', { name: 'End stream' }).tap();
 	await expect(phone.getByTestId('live-mark')).toHaveCount(0);
 	await expect(page.getByTestId('live-mark')).toHaveCount(0);
+	await context.close();
+});
+
+test('a card game on the open table streams, without anybody’s cards @data-check', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ana"'));
+	await page.goto('/room');
+	const shown = page.getByTestId('room-code').first();
+	await expect(shown).toHaveText(/^\s*\d{3} \d{3}\s*$/);
+	const code = (await shown.textContent())!.replace(/\s/g, '');
+	await page.getByTestId('room-open-table').tap();
+	await expect(page).toHaveURL(/\/open-table$/);
+
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	await phone.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ben"'));
+	await phone.goto(`/join/${code}`);
+	await expect(phone.getByTestId('open-table-surface')).toBeVisible();
+	const call = await toCall(page);
+	await call.getByText('Voice', { exact: true }).tap();
+	await call.getByText('Streaming', { exact: true }).tap();
+	await toCall(phone);
+	await startStream(phone);
+	const yours = phone.getByRole('dialog', { name: 'Your stream' });
+	await yours.getByRole('button', { name: 'Show link' }).tap();
+	const link = (await yours.getByTestId('stream-link').textContent())!;
+	await expect(page.getByRole('dialog', { name: 'Ben is streaming this game' })).toBeVisible();
+	await page.getByRole('button', { name: 'Done' }).tap();
+
+	const studio = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+	const obs = await studio.newPage();
+	await obs.goto(link);
+	await expect(obs.getByTestId('stream-title')).toHaveText('Open table');
+	await expect(obs.getByTestId('stream-seat')).toHaveText([/Player 1/, /Player 2/]);
+
+	await toTable(page);
+	await page.getByTestId('open-table-add').tap();
+	const sheet = page.getByRole('dialog', { name: 'Add a piece' });
+	await sheet.getByRole('textbox', { name: 'Words on it' }).fill('Queen');
+	await sheet.getByRole('button', { name: 'Add', exact: true }).tap();
+	await expect(obs.getByTestId('stream-piece')).toHaveText('Queen');
+	await page.getByTestId('open-table-surface').getByRole('button', { name: /Queen/ }).tap();
+	await page.getByRole('button', { name: 'To my hand' }).tap();
+	await expect(obs.getByTestId('stream-piece')).toHaveCount(0);
+	await expect(obs.getByTestId('stream-cards')).toHaveText('1');
+	await expect(obs.getByText('Queen')).toHaveCount(0);
+
+	await yours.getByRole('button', { name: 'End stream' }).tap();
+	await expect(obs.getByTestId('stream-over')).toBeVisible();
+	await studio.close();
 	await context.close();
 });
 
