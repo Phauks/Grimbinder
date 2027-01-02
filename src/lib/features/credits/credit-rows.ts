@@ -34,6 +34,7 @@ const GROUP_OF: Record<NonNullable<ReturnType<typeof groupOf>>, RowGroup> = {
 	pictures: 'pictures',
 	layers: 'pictures',
 	clock: 'pictures',
+	dice: 'pictures',
 	characters: 'characters',
 	art: 'characters',
 	sounds: 'sounds'
@@ -55,6 +56,13 @@ const CLOCK_PARTS: Readonly<Record<string, PlainMessageKey>> = {
 	'scene.twoThirds': 'nomination-clock.stage.twoThirds',
 	'scene.enough': 'nomination-clock.stage.enough'
 };
+
+/** Side 1 of 6, for a die's picture, whose place is `dice.6.0`. */
+function sideName(place: string): string | undefined {
+	if (groupOf(place) !== 'dice') return undefined;
+	const [, count, side] = place.split('.');
+	return t('dice-sets.side', { n: Number(side) + 1, count });
+}
 
 /** A part's picture as it shows: what the file holds, or the character's icon. */
 export function partPicture({ picture, character }: CreditablePart): string | undefined {
@@ -100,7 +108,8 @@ export function creditRows(
 		...creditableParts(kind, file).map((part) => {
 			const id = part.place.slice(part.place.indexOf('.') + 1);
 			const clock = groupOf(part.place) === 'clock' ? CLOCK_PARTS[id] : undefined;
-			const named = part.name ?? (clock ? t(clock) : officialName(id)) ?? id;
+			const named =
+				part.name ?? (clock ? t(clock) : (sideName(part.place) ?? officialName(id))) ?? id;
 			return row(part.place, named, partPicture(part), part.people);
 		})
 	];

@@ -100,6 +100,7 @@ import { backgroundBuilder } from '#lib/i18n/messages/en/background-builder.ts';
 import { laurelBuilder } from '#lib/i18n/messages/en/laurel-builder.ts';
 import { layers } from '#lib/i18n/messages/en/layers.ts';
 import { nominationClock } from '#lib/i18n/messages/en/nomination-clock.ts';
+import { diceSets } from '#lib/i18n/messages/en/dice-sets.ts';
 import { themes } from '#lib/i18n/messages/en/themes.ts';
 import { languages } from '#lib/i18n/messages/en/languages.ts';
 import { laurels } from '#lib/i18n/messages/en/laurels.ts';
@@ -224,6 +225,7 @@ export const en = {
 	...laurelBuilder,
 	...layers,
 	...nominationClock,
+	...diceSets,
 	...apiKeys,
 	...twoRooms,
 	...table,

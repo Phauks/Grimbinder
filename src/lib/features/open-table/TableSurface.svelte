@@ -9,7 +9,6 @@
 	} from '#lib/core/open-table/pieces.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
-	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import DiceLayer from './DiceLayer.svelte';
 	import PieceFace from './PieceFace.svelte';
@@ -292,7 +291,6 @@
 		{placeOf}
 		{isHeld}
 		{view}
-		look={preferences.current.diceLook}
 		onsolid={(now) => (solid = now)}
 		onlanded={(landed) => table.settle(landed)}
 		{lined}

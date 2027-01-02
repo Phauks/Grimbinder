@@ -58,6 +58,7 @@ const KIND_TEXT: Readonly<Record<WorkshopKind, KindText>> = {
 	'info-tokens': { icon: 'info', ...CARDS },
 	theme: { icon: 'appearance' },
 	'nomination-clock': { icon: 'timer' },
+	'dice-set': { icon: 'roll' },
 	connector: { icon: 'connector' },
 	converter: { icon: 'convert' }
 };

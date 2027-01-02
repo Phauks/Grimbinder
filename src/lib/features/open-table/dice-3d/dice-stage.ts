@@ -288,6 +288,13 @@ export class DiceStage {
 		this.#redraw();
 	}
 
+	/** What is seen now, as a `data:` address. */
+	picture(): string {
+		cancelAnimationFrame(this.#frame);
+		this.#draw();
+		return this.#renderer.domElement.toDataURL('image/webp');
+	}
+
 	dispose(): void {
 		cancelAnimationFrame(this.#frame);
 		for (const { geometry } of this.#solids.values()) geometry.dispose();

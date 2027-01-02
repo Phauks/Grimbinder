@@ -90,6 +90,7 @@ describe('ITEM_KINDS', () => {
 		'info-tokens': 'info-tokens',
 		theme: 'theme',
 		'nomination-clock': 'clock',
+		'dice-set': 'dice',
 		'sound-pack': 'sound',
 		'data-pack': 'data',
 		background: 'background',

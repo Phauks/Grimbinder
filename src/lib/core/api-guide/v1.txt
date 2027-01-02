@@ -524,6 +524,7 @@ POST /api/v1/workshop/publish · Tags · art-pack: tags
 POST /api/v1/workshop/publish · Tags · background: tags
 POST /api/v1/workshop/publish · Tags · theme: tags
 POST /api/v1/workshop/publish · Tags · nomination-clock: tags
+POST /api/v1/workshop/publish · Tags · dice-set: tags
 POST /api/v1/workshop/publish · The answer · ok: true or false, required
 POST /api/v1/workshop/publish · The answer · id: item ID
 POST /api/v1/workshop/publish · The answer · version: version
