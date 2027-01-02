@@ -15,7 +15,7 @@ import {
 	type ShownPiece,
 	type Size
 } from '#lib/core/open-table/pieces.ts';
-import type { TableBook } from '#lib/core/open-table/books.ts';
+import type { ShownPage, TableBook } from '#lib/core/open-table/books.ts';
 import type { Seating } from '#lib/core/open-table/places.ts';
 import type { CardsState, ListedCard } from '#lib/core/open-table/card-list.ts';
 import { changedButtons, type ScriptButton } from '#lib/core/open-table/script-buttons.ts';
@@ -69,6 +69,8 @@ export class TableLink {
 	cards = $state.raw<readonly ListedCard[]>();
 	/** The game's rulebooks. */
 	books = $state.raw<readonly TableBook[]>([]);
+	/** The page of one that the host shows everyone. */
+	shown = $state.raw<ShownPage>();
 	/** They run now, so the host's device is sent every hand. */
 	scripts = $state(false);
 	/** Hears what they say that nobody is to miss. */
@@ -169,6 +171,7 @@ export class TableLink {
 			this.scripts = !!message.scripts;
 			this.#cardsAre(message.cards);
 			this.books = message.books;
+			this.shown = message.shown;
 			// What was seen inside may be out of date now.
 			this.inside = undefined;
 			return;
@@ -188,6 +191,7 @@ export class TableLink {
 		}
 		if (message.type === 'table-books') {
 			this.books = message.books;
+			this.shown = message.shown;
 			return;
 		}
 		if (message.type === 'table-cards') {

@@ -5,9 +5,12 @@
  */
 import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import {
+	BOOK_PART_BYTES,
 	MAX_BOOKS,
 	readBook,
+	readShownPage,
 	withoutSame,
+	type ShownPage,
 	type TableBook
 } from '../src/lib/core/open-table/books.ts';
 import {
@@ -50,6 +53,7 @@ import {
 	type ScriptFeed
 } from '../src/lib/core/open-table/script-change.ts';
 import { steppedClock } from '../src/lib/core/open-table/live-parts.ts';
+import { RoomBookFiles } from './room-book-files.ts';
 import { actAtTable } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
@@ -108,6 +112,7 @@ interface Head {
 	cardsHidden?: true;
 	/** Its rulebooks. */
 	books?: TableBook[];
+	shown?: ShownPage;
 }
 
 interface CardParts {
@@ -168,9 +173,12 @@ export class RoomTable {
 	#cards: CardParts | undefined;
 	#cardsHidden = false;
 	#books: TableBook[] = [];
+	#shown: ShownPage | undefined;
+	readonly #files: RoomBookFiles;
 
 	constructor(ctx: DurableObjectState) {
 		this.#ctx = ctx;
+		this.#files = new RoomBookFiles(ctx.storage);
 	}
 
 	/** What someone at the table does; nothing when the room has no table, or they no name in it. */
@@ -196,6 +204,11 @@ export class RoomTable {
 			if (who.role !== 'host') return;
 			await this.#read(id);
 			return this.#changeBooks(id, message);
+		}
+		if (message.type === 'table-page-show') {
+			if (who.role !== 'host') return;
+			await this.#read(id);
+			return this.#keepBooks(id, this.#books, readShownPage(message.shown, this.#books));
 		}
 		if (who.role !== 'player') return;
 		await this.#read(id);
@@ -271,9 +284,17 @@ export class RoomTable {
 			? withoutSame([...this.#books, ...(added ? [added] : [])])
 			: this.#books.filter((book) => book.id !== change.id);
 		if (next.length === this.#books.length || next.length > MAX_BOOKS) return;
-		this.#books = next;
+		if (added?.file && !(await this.#files.holds(added.file))) return;
+		await this.#keepBooks(id, next, readShownPage(this.#shown, next));
+		await this.#files.keepOnly(next);
+	}
+
+	/** Its rulebooks, and the page of one the host shows, are these now. */
+	async #keepBooks(id: string, books: TableBook[], shown: ShownPage | undefined): Promise<void> {
+		this.#books = books;
+		this.#shown = shown;
 		await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
-		this.#tell({ type: 'table-books', books: next });
+		this.#tell({ type: 'table-books', books, ...(shown ? { shown } : {}) });
 	}
 
 	async #tellCards(ws: WebSocket): Promise<void> {
@@ -492,6 +513,8 @@ export class RoomTable {
 		this.#cards = undefined;
 		this.#cardsHidden = false;
 		this.#books = [];
+		this.#shown = undefined;
+		await this.#files.keepOnly([]);
 		await this.#clearPieces();
 		await this.#dropPictures(() => true);
 	}
@@ -527,6 +550,7 @@ export class RoomTable {
 		const refuse = (status: number, why: string) => new Response(why, { status });
 		const id = room?.lobby?.open ? room.lobby.table : undefined;
 		if (!room || !id) return refuse(404, 'No such table');
+		if (path.hash && path.book && request.method === 'GET') return this.#files.part(path.hash);
 		if (path.hash && request.method === 'GET') {
 			const picture = await this.picture(path.hash);
 			// Checked as it is sent too, as an admin may have said no to it since it came.
@@ -544,7 +568,11 @@ export class RoomTable {
 			});
 		}
 		if (request.method !== 'PUT') return refuse(405, 'Method not allowed');
-		const most = path.hash ? MAX_TABLE_PICTURE_BYTES : MAX_TABLE_FILE_BYTES;
+		const most = path.book
+			? BOOK_PART_BYTES
+			: path.hash
+				? MAX_TABLE_PICTURE_BYTES
+				: MAX_TABLE_FILE_BYTES;
 		const body = await readCappedBytes(request, most + 130);
 		if (!body) return refuse(413, 'Too large');
 		const upload = splitUpload(body);
@@ -553,6 +581,7 @@ export class RoomTable {
 			return refuse(403, 'Not the device that runs the room');
 		if (upload.image.length > most) return refuse(413, 'Too large');
 		await touch();
+		if (path.hash && path.book) return this.#files.put(path.hash, upload.image);
 		if (path.hash)
 			return this.#keepPicture(
 				path.hash,
@@ -600,6 +629,8 @@ export class RoomTable {
 		await this.#read(id);
 		const { name, size, pieces, seating, books } = loaded;
 		this.#books = books;
+		this.#shown = undefined;
+		await this.#files.keepOnly([]);
 		this.#table = {
 			...(name ? { name } : {}),
 			size,
@@ -653,7 +684,8 @@ export class RoomTable {
 			...(this.#scripts === undefined ? {} : { scripts: this.#scripts, runner: this.#runner }),
 			...(this.#cards ? { cards: this.#cards } : {}),
 			...(this.#cardsHidden ? { cardsHidden: true as const } : {}),
-			...(this.#books.length ? { books: this.#books } : {})
+			...(this.#books.length ? { books: this.#books } : {}),
+			...(this.#shown ? { shown: this.#shown } : {})
 		};
 	}
 
@@ -670,6 +702,7 @@ export class RoomTable {
 		this.#cards = head.cards;
 		this.#cardsHidden = !!head.cardsHidden;
 		this.#books = head.books ?? [];
+		this.#shown = head.shown;
 		this.#buttons = (await this.#ctx.storage.get<ScriptButton[]>(BUTTONS)) ?? [];
 		const pieces = await this.#ctx.storage.list<Piece>({ prefix: PIECE });
 		const lines = await this.#ctx.storage.list<TableDone>({ prefix: LINE });
@@ -730,7 +763,8 @@ export class RoomTable {
 			...(this.#buttons.length ? { buttons: this.#buttons } : {}),
 			...(this.#scripts === undefined ? {} : { scripts: true as const }),
 			cards: this.#cardsState(),
-			books: this.#books
+			books: this.#books,
+			...(this.#shown ? { shown: this.#shown } : {})
 		});
 	}
 
