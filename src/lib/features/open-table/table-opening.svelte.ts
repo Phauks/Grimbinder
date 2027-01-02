@@ -20,6 +20,12 @@ import { importedJson } from './kept-scripts.ts';
 /** A page that is still here this long after it said it was leaving has stayed. */
 const STAYED_MS = 3_000;
 
+/**
+ * How much of it is in before the time left is shown. The largest pictures come first, so a guess
+ * from fewer was up to a minute too long (Deep Regrets at 40 Mbps, 2027-01-02).
+ */
+const SURE_FROM = 0.25;
+
 interface Room {
 	code: string;
 	/** The host's. */
@@ -107,7 +113,7 @@ class TableOpening {
 					if (this.#now !== now) return;
 					this.done = count;
 					const passed = (performance.now() - from) / 1000;
-					const known = passed > 2 && count / wanted.length > 0.1;
+					const known = passed > 2 && count / wanted.length > SURE_FROM;
 					this.left = known ? Math.ceil((passed * (wanted.length - count)) / count) : undefined;
 				}));
 			if (this.#now !== now) return;
