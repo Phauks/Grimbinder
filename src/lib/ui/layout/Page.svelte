@@ -387,6 +387,10 @@
 	.page.full:has(:global([data-side-by-side])) {
 		min-height: calc(24 * var(--u));
 	}
+	/* One that fills the window ends above a bar at the screen's foot, as its height does (.fill). */
+	:global(body:has(.pinned-bottom)) .page.full.fill {
+		min-height: 0;
+	}
 	/* Its parts scroll themselves, so no room is kept for the window's scrollbar. */
 	:global(html:has(.page.full.fill)) {
 		scrollbar-gutter: auto;

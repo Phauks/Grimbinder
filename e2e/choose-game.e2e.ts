@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
 import { openGameTab, showGames } from './new-game.ts';
+import { joins, openRoom } from './room-people.ts';
+import { goTo } from './shell.ts';
+import { closesForEveryone } from './table-rooms.ts';
 
 // New game as a list beside the chosen game's page (plan M272; Trevor, 2027-01-02, picked "A: List
 // beside the game": the screen had "gotten quite verbose in what it does and can do").
@@ -74,4 +77,29 @@ test('a tab stays chosen from one game to the next, to compare them', async ({ p
 	await expect(page.getByTestId('about-tab')).toBeVisible();
 	await line(page, 'Last Orders').tap();
 	await expect(page.getByTestId('script-tab')).toBeVisible();
+});
+
+// The Room's bar (M274) is held at the foot of every other page, over what filled the screen.
+test('from the Room, New game ends above the Room bar', async ({ page, browser }, testInfo) => {
+	test.slow();
+	const code = await openRoom(page, 'Ann');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	await expect(page.getByTestId('room-status')).toHaveText('2 people');
+	// As Play on a script goes there: within the app, so the device stays in the Room.
+	await page.evaluate(() => {
+		const link = Object.assign(document.createElement('a'), { href: '/new-game' });
+		document.body.append(link);
+		link.click();
+		link.remove();
+	});
+	await expect(page).toHaveURL(/\/new-game$/);
+	const bar = page.getByTestId('room-bar');
+	await expect(bar).toContainText('2 people');
+	const foot = async () => {
+		const box = (await create(page).boundingBox())!;
+		return (await bar.boundingBox())!.y - (box.y + box.height);
+	};
+	await expect.poll(foot).toBeGreaterThanOrEqual(0);
+	await goTo(page, 'Play', 'Room');
+	await closesForEveryone(page, [bob]);
 });
