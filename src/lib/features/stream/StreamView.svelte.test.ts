@@ -139,6 +139,6 @@ describe('what viewers of a stream see', () => {
 		await expect.element(shares.last()).toHaveTextContent('14%');
 		await expect.element(shares.first()).toHaveAttribute('data-most');
 		await expect.element(shares.last()).not.toHaveAttribute('data-most');
-		await expect.element(screen.getByTestId('stream-chat')).toHaveTextContent('Type !evil');
+		await expect.element(screen.getByTestId('stream-chat')).toHaveTextContent('Type !guess');
 	});
 });
