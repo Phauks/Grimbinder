@@ -15,6 +15,7 @@ import { isAdmin } from './admins.ts';
 import { fail, json } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
 import { refuseWords } from './stopped-words.ts';
+import { tellWebhooks } from './webhooks/tell.ts';
 import type { WorkshopApi } from './workshop-api.ts';
 import { asAdmin } from './workshop-log.ts';
 import { refuseSuspended, TOO_MANY } from './workshop-refusals.ts';
@@ -81,6 +82,14 @@ export async function handleIssue(
 		return thread ? json(thread) : gone();
 	};
 
+	/** The webhooks of who works on the item, but for whoever wrote this. */
+	const tellWorkers = async (number: number) => {
+		// An older data Worker has no list of them.
+		const workers = await store.workers(id).catch(() => []);
+		const others = workers.filter((worker) => worker !== userId);
+		await tellWebhooks(env, others, 'workshop.issue', { item: id, issue: number });
+	};
+
 	if (n === undefined || action === 'reply') {
 		if (!user.username) return fail(409, 'Choose a username first.');
 		if (!(await allowed(env, env.SHARE_CREATES, userId))) return fail(429, TOO_MANY);
@@ -90,11 +99,15 @@ export async function handleIssue(
 			const issue = readIssue(body);
 			if (!issue) return fail(400, 'This issue can’t be posted.');
 			const opened = await store.openIssue(userId, user.username, id, issue, Date.now());
-			return opened === undefined ? gone() : answer(opened);
+			if (opened === undefined) return gone();
+			await tellWorkers(opened);
+			return answer(opened);
 		}
 		const text = readReply(body);
 		if (!text) return fail(400, 'This reply can’t be posted.');
-		return (await store.reply(userId, user.username, id, n, text, Date.now())) ? answer(n) : gone();
+		if (!(await store.reply(userId, user.username, id, n, text, Date.now()))) return gone();
+		await tellWorkers(n);
+		return answer(n);
 	}
 
 	if (action === 'state') {

@@ -54,6 +54,7 @@ export const PAGE_NAMES = {
 	'/your-gift': 'plans.open.title',
 	'/account': 'account.title',
 	'/account/api-keys': 'api-keys.title',
+	'/account/webhooks': 'webhooks.title',
 	'/sign-in': 'account.switch.signIn',
 	'/recordings': 'voice.recordings.title',
 	'/features': 'showcase.title',

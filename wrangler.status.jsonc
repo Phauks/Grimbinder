@@ -4,7 +4,7 @@
 // deploys it when it changes (scripts/deploy-beside.ts).
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "grim-games-status",
+	"name": "the-midnight-saloon-status",
 	"main": "worker/status/index.ts",
 	"compatibility_date": "2026-10-01",
 	// Its checks go in by the site's front door, past the routes and rules everyone else meets

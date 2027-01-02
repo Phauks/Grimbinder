@@ -22,6 +22,7 @@ const PAGES = {
 	'/rulings': 'Sign in to ask how others would rule, and to answer them.',
 	'/workshop/my-items': 'Sign in to see what you’ve published.',
 	'/account/api-keys': 'Sign in to make API keys for apps, scripts and AI agents.',
+	'/account/webhooks': 'Sign in to tell your own app when something changes.',
 	'/reports': 'Sign in to read reports.',
 	'/accounts': 'Only admins can see accounts.',
 	'/codes': 'Only admins can see codes.',

@@ -52,7 +52,12 @@ async function versions(bucket: R2Bucket): Promise<(AppVersion & { keys: string[
 		const [version, name] = key.slice(PAST.length).split('/');
 		const file = FILES.find((one) => name === `${one}.${APP_FILES[one]}`);
 		if (!file) continue;
-		const one = found.get(version) ?? { version, at: uploaded.toISOString(), files: [], keys: [] };
+		const one = found.get(version) ?? {
+			version,
+			at: customMetadata?.at ?? uploaded.toISOString(),
+			files: [],
+			keys: []
+		};
 		one.files.push({ file, size, hash: customMetadata?.sha256 });
 		one.keys.push(key);
 		found.set(version, one);

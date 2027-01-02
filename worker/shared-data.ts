@@ -1,7 +1,7 @@
 /**
  * Data that production and every preview share (Trevor, 2026-10-19: "I would prefer it all
  * uses the same. Don't mind mixing prod with beta"). Previews get their own empty Durable
- * Objects, so the shared ones live in a second Worker, `grim-games-data`
+ * Objects, so the shared ones live in a second Worker, `the-midnight-saloon-data`
  * (worker/data-service.ts), reached through the `DATA` service binding. A preview's binding
  * always reaches that Worker's production deployment
  * (developers.cloudflare.com/workers/previews/resources/).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitTabs } from './tabs-fit.ts';
+import { fitEvenTabs, fitTabs } from './tabs-fit.ts';
 
 describe('fitTabs', () => {
 	it('keeps every tab when the row has room', () => {
@@ -15,5 +15,22 @@ describe('fitTabs', () => {
 
 	it('always keeps at least one tab', () => {
 		expect(fitTabs([200, 50], 100, 0, 40)).toBe(1);
+	});
+});
+
+describe('fitEvenTabs', () => {
+	it('cuts the row into the shares asked for, whatever the names', () => {
+		expect(fitEvenTabs([25, 48, 40], 600, 0, 44, 6)).toEqual({ shares: 6, scale: 1 });
+	});
+	it('makes the words smaller for a name wider than its share', () => {
+		expect(fitEvenTabs([50, 75], 360, 0, 44, 6)).toEqual({ shares: 6, scale: 0.8 });
+	});
+	it('widens the shares when the words would be too small', () => {
+		expect(fitEvenTabs([50, 100], 360, 0, 44, 6)).toEqual({ shares: 5, scale: 0.72 });
+	});
+	it('moves tabs into ⋯ when even that is too small', () => {
+		const { shares, scale } = fitEvenTabs([100, 100, 100, 100], 200, 0, 44, 4);
+		expect(shares).toBe(2);
+		expect(scale).toBeCloseTo(0.78);
 	});
 });

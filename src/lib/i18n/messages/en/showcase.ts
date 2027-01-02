@@ -433,6 +433,8 @@ export const showcase = {
 	'showcase.downloadsLine': 'Put the app on your Home Screen or computer.',
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine': 'Let apps, scripts and AI agents use your Workshop items and Library.',
+	'showcase.webhooks': 'Webhooks',
+	'showcase.webhooksLine': 'Your own app hears when something changes, such as a game opening.',
 	'showcase.api': 'API for developers',
 	'showcase.apiLine': 'Every call your app, script or site can make, each with an example.',
 	'showcase.extensions': 'Extensions',

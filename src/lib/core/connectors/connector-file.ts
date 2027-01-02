@@ -6,7 +6,7 @@
  */
 import { bloodstarScript, isBloodstarSave } from '#lib/core/data/bloodstar-save.ts';
 import { isObject } from '#lib/core/data/validate.ts';
-import { BRAND } from '#lib/core/brand.ts';
+import { publicAddress } from './public-address.ts';
 import {
 	entryPage,
 	readConnectorFields,
@@ -94,36 +94,9 @@ export const MAX_CONNECTOR_PAGE_BYTES = 6_000_000;
 /** A site's name alone, without `www.`: no link, path or number. */
 const HOST = /^(?=.{4,100}$)(?!www\.)(?:[a-z0-9-]+\.)+[a-z]{2,}$/;
 
-/** Hosts a connector may not reach: our own, and numbers in place of a name. */
-function refusedHost(host: string): boolean {
-	const own = BRAND.domain.toLowerCase();
-	return (
-		host === own ||
-		host.endsWith(`.${own}`) ||
-		host === 'localhost' ||
-		host.endsWith('.localhost') ||
-		/^[\d.]+$/.test(host) ||
-		host.startsWith('[') ||
-		!host.includes('.')
-	);
-}
-
-/** The link cleaned up, when a connector may fetch it: https, the usual port, a named host. */
-export function connectorUrl(raw: unknown): string | undefined {
-	if (typeof raw !== 'string' || raw.length > MAX_CONNECTOR_URL) return undefined;
-	let url: URL;
-	try {
-		url = new URL(raw.trim());
-	} catch {
-		return undefined;
-	}
-	if (url.protocol !== 'https:' || url.port !== '' || url.username || url.password) {
-		return undefined;
-	}
-	if (refusedHost(url.hostname.toLowerCase())) return undefined;
-	url.hash = '';
-	return url.href;
-}
+/** The link cleaned up, when a connector may fetch it. */
+export const connectorUrl = (raw: unknown): string | undefined =>
+	publicAddress(raw, MAX_CONNECTOR_URL);
 
 /** A shared connector file, cleaned up, or what is wrong with it. */
 export function readConnectorFile(

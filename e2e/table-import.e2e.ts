@@ -104,6 +104,15 @@ test("a table's cards are sorted into a draft game, with their pictures", async 
 	await expect(summary(page)).toContainText('1 reminder');
 	await expect(summary(page)).toContainText('1 left out');
 
+	// A card keeps its own shape in its tile, here a square of a picture of the screen.
+	const { width, height } = page.viewportSize()!;
+	await expect
+		.poll(async () => {
+			const shape = await tile(page, 'Landlady').getByTestId('table-picture').boundingBox();
+			return shape ? Math.abs(shape.width / shape.height - width / height) : 1;
+		})
+		.toBeLessThan(0.02);
+
 	await page.getByRole('button', { name: '1 unfinished' }).tap();
 	await fields(page).getByRole('textbox', { name: 'Name' }).fill('Frost');
 	await fields(page).getByRole('combobox', { name: 'Team' }).tap();

@@ -1,9 +1,9 @@
-# Deletes every grim-games Worker Preview except beta's (scripts/delete-old-previews.ts), so
+# Deletes every the-midnight-saloon Worker Preview except beta's (scripts/delete-old-previews.ts), so
 # merged branches' Previews stop holding Durable Object namespaces. The account allows 500
 # namespaces and each Preview takes ten; when they run out, beta's own deploy fails with
 # code 10067 (Oct 27). Workers Builds' branch check (README, Deploying) should stop most
 # branch Previews being made; this deletes the ones that still are (Trevor, 2026-10-29:
-# 231 Durable Objects, e.g. grim-games_claude-project-thread-pyonuq_ScriptMirror).
+# 231 Durable Objects, e.g. the-midnight-saloon_claude-project-thread-pyonuq_ScriptMirror).
 #
 # Needs the repository secret CLOUDFLARE_API_TOKEN (a Cloudflare API token with
 # Workers Scripts: Edit on the account). Without it the job runs and does nothing.

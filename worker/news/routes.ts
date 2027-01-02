@@ -20,6 +20,7 @@ import { getUser, readBody, sameOriginJson, type Env } from '../account/routes.t
 import { isAdmin } from '../admins.ts';
 import { noStore, text } from '../http.ts';
 import { reportBox } from '../report-box.ts';
+import { webhookNews } from '../webhooks/tell.ts';
 import { dropFiles, finishUpload, giveNewsFile, putPart, startUpload } from './files.ts';
 import { changePosts, readPosts } from './posts.ts';
 
@@ -91,6 +92,7 @@ async function admin(request: Request, env: Env & NewsEnv, url: URL): Promise<Re
 		const old = done?.before.find((post) => post.id === id);
 		if (!done || !old) return GONE();
 		await dropFiles(bucket, newsFiles(old));
+		await webhookNews(env).saved(old.id, null);
 		await log('news-removed', old.title);
 		return listed(done.after);
 	}
@@ -102,6 +104,12 @@ async function admin(request: Request, env: Env & NewsEnv, url: URL): Promise<Re
 	const old = done.before.find((post) => post.id === asked.id);
 	const kept = newsFiles(asked);
 	await dropFiles(bucket, old ? newsFiles(old).filter((file) => !kept.includes(file)) : []);
+	// One that was live already has been told of.
+	if (!old || !isLive(old, Date.now())) {
+		const ids = new Set(done.before.map(({ id }) => id));
+		const post = done.after.find(({ id }) => (old ? id === old.id : !ids.has(id)));
+		if (post) await webhookNews(env).saved(post.id, post.at);
+	}
 	await log('news-saved', asked.title);
 	return listed(done.after);
 }

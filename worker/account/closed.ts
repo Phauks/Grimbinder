@@ -15,6 +15,7 @@ import { liveGameIndex } from '../live-games.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
 import { workshop } from '../workshop-api.ts';
 import { lookAgainFor } from '../voice-channel/look.ts';
+import { webhookBook } from '../webhooks/tell.ts';
 import { deleteAccount, leaveRecordings } from './delete.ts';
 import { directoryStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
@@ -22,7 +23,8 @@ import type { Env } from './routes.ts';
 /**
  * Closes it. The account itself comes last, so that when something breaks off before that an
  * admin can press Delete again; every step is safe to repeat. What `readyToGo` (delete.ts) ends,
- * its rulings, its scheduled games, the events it suggested and its devices' notifications don't come back.
+ * its rulings, its scheduled games, the events it suggested, its webhooks and its devices'
+ * notifications don't come back.
  */
 export async function closeAccount(env: Env, id: string, closing: Closing): Promise<void> {
 	const directory = directoryStub(env);
@@ -39,6 +41,7 @@ export async function closeAccount(env: Env, id: string, closing: Closing): Prom
 	await forgetSchedule(env, id);
 	await forgetSuggested(env, id);
 	await liveGameIndex(env).setAlert(id, null);
+	await webhookBook(env, id).forget();
 	await leaveRecordings(env, id);
 	await userStub(env, id).close(closing);
 	await lookAgainFor(env, id);

@@ -3,7 +3,7 @@
 // Cloudflare Workers Builds deploys it from GitHub: `main` -> production, the one branch.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "grim-games",
+	"name": "the-midnight-saloon",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-10-01",
 	// Observability settings supplied by Trevor from the Cloudflare dashboard (2026-10-15).
@@ -84,7 +84,11 @@
 			// Each Workshop item's draft that several people edit at once (worker/drafts/item-draft.ts).
 			{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" },
 			// Groups' voice channels while someone is in one (worker/voice-channel/).
-			{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" }
+			{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" },
+			// Each account's webhooks, and what is on its way to them (worker/webhooks/book.ts).
+			{ "name": "WEBHOOK_BOOKS", "class_name": "WebhookBook" },
+			// Who wants News at a webhook, told as a post goes live (worker/webhooks/news-list.ts).
+			{ "name": "WEBHOOK_NEWS", "class_name": "WebhookNews" }
 		]
 	},
 	"migrations": [
@@ -109,7 +113,8 @@
 		{ "tag": "v17", "deleted_classes": ["ScriptMirror"] },
 		{ "tag": "v18", "new_sqlite_classes": ["AppLine"] },
 		{ "tag": "v19", "new_sqlite_classes": ["ItemDraft"] },
-		{ "tag": "v20", "new_sqlite_classes": ["VoiceChannel"] }
+		{ "tag": "v20", "new_sqlite_classes": ["VoiceChannel"] },
+		{ "tag": "v21", "new_sqlite_classes": ["WebhookBook", "WebhookNews"] }
 	],
 	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
 	// (worker/call-days.ts). Every five minutes: whether the server keeps up
@@ -196,10 +201,10 @@
 	// binding reaches that Worker's production deployment.
 	// The narrator's voice is made and kept by a Worker of its own (wrangler.voice.jsonc).
 	"services": [
-		{ "binding": "DATA", "service": "grim-games-data" },
-		{ "binding": "VOICE", "service": "grim-games-voice" },
+		{ "binding": "DATA", "service": "the-midnight-saloon-data" },
+		{ "binding": "VOICE", "service": "the-midnight-saloon-voice" },
 		// What admins write on the public status page (worker/status/).
-		{ "binding": "STATUS", "service": "grim-games-status", "entrypoint": "StatusDesk" }
+		{ "binding": "STATUS", "service": "the-midnight-saloon-status", "entrypoint": "StatusDesk" }
 	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
@@ -207,8 +212,8 @@
 	// a live stream (worker/stream-notes.ts). The bucket deletes every object after 30 days, as the
 	// privacy policy says: a lifecycle rule set on the bucket itself, not here.
 	"r2_buckets": [
-		{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" },
-		{ "binding": "RECORDINGS", "bucket_name": "grim-games-recordings" }
+		{ "binding": "BUILD_FILES", "bucket_name": "the-midnight-saloon-build-files" },
+		{ "binding": "RECORDINGS", "bucket_name": "the-midnight-saloon-recordings" }
 	],
 	// The site's own state: whether it is closed for maintenance (worker/maintenance.ts). Previews
 	// have none, so a fix can be tried on one meanwhile.
@@ -226,13 +231,15 @@
 		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [
-			{ "binding": "DATA", "service": "grim-games-data" },
-			{ "binding": "VOICE", "service": "grim-games-voice" },
-			{ "binding": "STATUS", "service": "grim-games-status", "entrypoint": "StatusDesk" }
+			{ "binding": "DATA", "service": "the-midnight-saloon-data" },
+			{ "binding": "VOICE", "service": "the-midnight-saloon-voice" },
+			{ "binding": "STATUS", "service": "the-midnight-saloon-status", "entrypoint": "StatusDesk" }
 		],
 		// Test builds keep their recordings and stream notes apart from the live site's, with the same
 		// 30 days.
-		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
+		"r2_buckets": [
+			{ "binding": "RECORDINGS", "bucket_name": "the-midnight-saloon-recordings-preview" }
+		],
 		"durable_objects": {
 			"bindings": [
 				{ "name": "ROOMS", "class_name": "Room" },
@@ -255,7 +262,11 @@
 				{ "name": "APP_LINES", "class_name": "AppLine" },
 				{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" },
 				// Groups' voice channels while someone is in one (worker/voice-channel/).
-				{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" }
+				{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" },
+				// Each account's webhooks, and what is on its way to them (worker/webhooks/book.ts).
+				{ "name": "WEBHOOK_BOOKS", "class_name": "WebhookBook" },
+				// Who wants News at a webhook, told as a post goes live (worker/webhooks/news-list.ts).
+				{ "name": "WEBHOOK_NEWS", "class_name": "WebhookNews" }
 			]
 		},
 		"ratelimits": [

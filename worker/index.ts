@@ -77,6 +77,8 @@ export { DiscordGroup } from './discord/group-posts.ts';
 export { DiscordServerGroups } from './discord/server-groups.ts';
 export { ScheduleRinger } from './schedule-ringer.ts';
 export { VoiceChannel } from './voice-channel/voice-channel.ts';
+export { WebhookBook } from './webhooks/book.ts';
+export { WebhookNews } from './webhooks/news-list.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
 export { FriendGroup } from './friends/group.ts';

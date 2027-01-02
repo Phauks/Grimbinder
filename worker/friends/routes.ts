@@ -52,9 +52,17 @@ import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
 import { endSharing } from './shared-plan.ts';
 import { lookAgainFor, type ChannelsEnv } from '../voice-channel/look.ts';
+import type { WebhooksEnv } from '../webhooks/tell.ts';
 
 export interface FriendsEnv
-	extends AccountEnv, PaymentEnv, PushEnv, DiscordEnv, Pick<ReportBoxEnv, 'REPORTS'>, ChannelsEnv {
+	extends
+		AccountEnv,
+		PaymentEnv,
+		PushEnv,
+		DiscordEnv,
+		Pick<ReportBoxEnv, 'REPORTS'>,
+		ChannelsEnv,
+		WebhooksEnv {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 	/** Groups by join code (plan F6). */
 	FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
