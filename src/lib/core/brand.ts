@@ -42,7 +42,7 @@ export const BRAND = {
 	/** The start of every file the app names for a download, such as an account export. */
 	fileSlug: 'midnight-saloon',
 	/** The public GitHub repository, as owner/name: build links, the changelog and reports. */
-	githubRepo: 'Phauks/Grimbinder',
+	githubRepo: 'Phauks/the-midnight-saloon',
 	/**
 	 * The app icon in each size, under `static/`, drawn from the logo's moons by `npm run
 	 * brand:pictures`. A new icon takes new file names: installed apps and chat apps keep the

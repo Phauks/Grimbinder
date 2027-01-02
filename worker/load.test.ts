@@ -48,7 +48,7 @@ const quiet: LoadAnswer = {
 		{ dimensions: { namespaceId: WORKSHOP }, max: { memoryUsageBytes: 28.2e6 } }
 	],
 	monthRequests: [
-		{ dimensions: { scriptName: 'grim-games' }, sum: { requests: 58_000 } },
+		{ dimensions: { scriptName: 'the-midnight-saloon' }, sum: { requests: 58_000 } },
 		{ dimensions: { scriptName: 'another-project' }, sum: { requests: 7_000_000 } }
 	],
 	monthWrites: [

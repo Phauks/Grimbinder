@@ -5,7 +5,7 @@
 // when its own files change (README, Deploying).
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "grim-games-voice",
+	"name": "the-midnight-saloon-voice",
 	"main": "worker/voice/service.ts",
 	"compatibility_date": "2026-10-01",
 	"workers_dev": false,
@@ -17,6 +17,8 @@
 	},
 	"containers": [
 		{
+			// Made under the Worker's first name; a new name here makes a second one beside it.
+			"name": "grim-games-voice-voicemaker",
 			"class_name": "VoiceMaker",
 			"image": "./worker/voice/container/Dockerfile",
 			// One, and it sleeps when nobody asks: it is billed only while awake.
@@ -27,5 +29,5 @@
 	"durable_objects": { "bindings": [{ "name": "VOICE_MAKER", "class_name": "VoiceMaker" }] },
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["VoiceMaker"] }],
 	// Every phrase made, named by a hash of its words; a rule on the bucket deletes each after 90 days.
-	"r2_buckets": [{ "binding": "LINES", "bucket_name": "grim-games-voice" }]
+	"r2_buckets": [{ "binding": "LINES", "bucket_name": "the-midnight-saloon-voice" }]
 }

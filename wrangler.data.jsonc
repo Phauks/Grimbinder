@@ -4,7 +4,7 @@
 // The app's build deploys it, when it changed (scripts/deploy-beside.ts).
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "grim-games-data",
+	"name": "the-midnight-saloon-data",
 	"main": "worker/data-service.ts",
 	"compatibility_date": "2026-10-01",
 	"workers_dev": false,
@@ -17,12 +17,12 @@
 	// The Workshop's files (Trevor, 2026-12-18: "workshop in R2"): rows stay in its object.
 	// Accounts' pictures and sounds (worker/account/objects/files.ts) are apart: they are private.
 	// The check of pictures people show to others (worker/pictures/check.ts).
-	"services": [{ "binding": "PICTURES", "service": "grim-games-pictures" }],
+	"services": [{ "binding": "PICTURES", "service": "the-midnight-saloon-pictures" }],
 	"r2_buckets": [
-		{ "binding": "WORKSHOP_FILES", "bucket_name": "grim-games-workshop" },
-		{ "binding": "ACCOUNT_FILES", "bucket_name": "grim-games-accounts" },
+		{ "binding": "WORKSHOP_FILES", "bucket_name": "the-midnight-saloon-workshop" },
+		{ "binding": "ACCOUNT_FILES", "bucket_name": "the-midnight-saloon-accounts" },
 		// The nightly copies of everything else, each kept 30 days (worker/copies/).
-		{ "binding": "COPIES", "bucket_name": "grim-games-copies" }
+		{ "binding": "COPIES", "bucket_name": "the-midnight-saloon-copies" }
 	],
 	// 09:00 UTC, the middle of the night in North America.
 	"triggers": { "crons": ["0 9 * * *"] },
