@@ -695,12 +695,17 @@ test('a waiting build that cannot open the game in progress never takes it over 
 test('a waiting build that opens the same games still takes a board over from the background', async ({
 	page
 }) => {
+	// Loads the whole app twice, as the test above: on a slow runner the second load was still
+	// fetching its files when the 10 s and the 30 s ran out (2027-01-02).
+	test.slow();
 	await page.clock.install();
 	await gameOnBoard(page);
 	await fakeTakeOver(page, SAVED_GAME_VERSION);
 	await page.reload();
 	const card = page.getByTestId('update-banner');
-	await expect(card.getByText('Your game is saved and will reopen.')).toBeVisible();
+	await expect(card.getByText('Your game is saved and will reopen.')).toBeVisible({
+		timeout: 20_000
+	});
 
 	await setVisibility(page, 'hidden');
 	const loaded = page.waitForEvent('load');

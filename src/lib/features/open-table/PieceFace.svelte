@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { pieceInk, SCRIPT_PIECE } from '#lib/core/open-table/piece-colours.ts';
-	import { cornersOf, pictureStyle, tableRoomOf } from './piece-look.ts';
-	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
+	import { cornersOf, pictureStyle, tablePicturesOf } from './piece-look.ts';
 	import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ClockFace from './ClockFace.svelte';
@@ -15,8 +14,9 @@
 	 * counter and a clock show what they read.
 	 */
 	interface Props {
-		piece: Pick<ShownPiece, 'shape' | 'face' | 'size' | 'square' | 'die' | 'counter' | 'clock'> & {
+		piece: Pick<ShownPiece, 'shape' | 'face' | 'square' | 'die' | 'counter' | 'clock'> & {
 			count?: number;
+			size?: { width: number };
 		};
 		/** A counter's ends can be pressed here to change it (TableSurface hears them). */
 		steps?: boolean;
@@ -25,7 +25,7 @@
 	}
 	let { piece, steps = false, solid = false }: Props = $props();
 	const { colour, words, ink, picture } = $derived(piece.face);
-	const room = tableRoomOf();
+	const pathOf = tablePicturesOf();
 	const bag = $derived(piece.shape === 'bag');
 
 	/** Of the piece's width: how big its words are by shape, and how wide a letter of them is. */
@@ -51,7 +51,7 @@
 		class="face"
 		data-shape={cornersOf(piece)}
 		data-picture={!!picture || undefined}
-		style={picture && pictureStyle(picture, roomTablePicturePath(room() ?? '', picture.file))}
+		style={picture && pictureStyle(picture, pathOf(picture.file))}
 		data-pile={(!bag && (piece.count ?? 1) > 1) || undefined}
 		data-back={(!colour && !picture) || undefined}
 		style:background-color={colour}

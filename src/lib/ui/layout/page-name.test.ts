@@ -16,6 +16,7 @@ const ONE_THING = [
 	'src/lib/features/public-games/PublicGamePage.svelte',
 	'src/lib/features/room/TownPage.svelte',
 	'src/lib/features/schedule/ScheduledGamePage.svelte',
+	'src/lib/features/table-maker/EditCardsPage.svelte',
 	'src/lib/features/tabletop-simulator/ImportTablePage.svelte',
 	'src/lib/features/voice/recording/RecordingPlayer.svelte',
 	'src/lib/features/workshop/WorkshopItemPage.svelte',

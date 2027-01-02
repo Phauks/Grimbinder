@@ -13,6 +13,7 @@
 		type ShownPiece,
 		type PieceShape
 	} from '#lib/core/open-table/pieces.ts';
+	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import { placeOf } from '#lib/core/open-table/places.ts';
 	import { canRead, readableOn, type ReadGroup } from '#lib/core/open-table/readable.ts';
 	import { blockNamed, blocksOf, type ShownScreen } from '#lib/core/open-table/screen-blocks.ts';
@@ -48,16 +49,19 @@
 	import CardList from './CardList.svelte';
 	import CardPeek from './CardPeek.svelte';
 	import CardReader from './CardReader.svelte';
+	import GiveHand from './GiveHand.svelte';
 	import HandActions from './HandActions.svelte';
+	import type { FileScripts } from './kept-scripts.ts';
 	import HostCards from './HostCards.svelte';
 	import LookSheet from './LookSheet.svelte';
+	import { missingHolders } from './missing-hands.ts';
 	import OpeningTable from './OpeningTable.svelte';
-	import { setTableRoom } from './piece-look.ts';
+	import { setTablePictures, setTableRoom } from './piece-look.ts';
+	import SaveTable from './SaveTable.svelte';
 	import LargeScreens from './screens/LargeScreens.svelte';
 	import ScriptSwitch from './ScriptSwitch.svelte';
 	import ScriptWriting from './ScriptWriting.svelte';
 	import { tableScripts } from './table-scripts.svelte.ts';
-	import type { ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import PieceActions from './PieceActions.svelte';
 	import { pieceName } from './piece-words.ts';
@@ -79,6 +83,7 @@
 	const room = roomBefore(() => joined, { kind: 'table' });
 	const view = new SurfaceView();
 	setTableRoom(() => room.code);
+	setTablePictures((file) => roomTablePicturePath(room.code ?? '', file));
 
 	let naming = $state(false);
 	let adding = $state(false);
@@ -166,10 +171,10 @@
 		if (lobby?.table) tableScripts.putAway(lobby.table);
 		room.host.send({ type: 'lobby-table', table: null });
 	}
-	async function opened(source: ScriptSource | undefined) {
+	async function opened(scripts: FileScripts | undefined) {
 		if (!lobby?.table) return;
-		await tableScripts.opened(room.host, lobby.table, source);
-		asking = !!source;
+		await tableScripts.opened(room.host, lobby.table, scripts);
+		asking = !!scripts;
 	}
 	/** The box that is written in, one of a script's buttons or on a game's own screen. */
 	let writing = $state<string>();
@@ -239,6 +244,23 @@
 	const insideTitle = $derived(looked ? pieceName(looked) : t('open-table.look'));
 	const named = $derived(!!player?.view?.me.name);
 	const disabled = $derived(!online || !table?.pieces || !named);
+
+	/** The host's device alone is told who is here, and gives a missing person's hand away. */
+	const missing = $derived(
+		room.hosting && !room.sample
+			? missingHolders(
+					table?.hands ?? {},
+					room.host.members,
+					room.host.present,
+					t('open-table.whoLeft')
+				)
+			: []
+	);
+	let giving = $state<GiveHand>();
+	function giveHand(from: string, to: string | undefined) {
+		const where = to === undefined ? middle() : { to };
+		room.host.send({ type: 'table-give-hand', from, ...where });
+	}
 
 	/**
 	 * Beside a wide table the pane shows the piece; on a phone a sheet does. A die is picked with
@@ -338,6 +360,7 @@
 {#snippet board(beside: boolean)}
 	<TableStrip
 		people={room.people}
+		{missing}
 		code={room.code}
 		hands={table?.hands ?? {}}
 		acting={table?.acting}
@@ -430,7 +453,12 @@
 		onadd={room.hosting && online ? () => (shelving = true) : undefined}
 	/>{/snippet}
 {#snippet log()}<TableLog log={table?.log ?? []} said={table?.said ?? []} />{/snippet}
-{#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
+{#snippet people()}<RoomPeople
+		{room}
+		onRename={() => (naming = true)}
+		{missing}
+		onGive={(holder) => giving?.ask(holder)}
+	/>{/snippet}
 {#snippet session()}
 	<RoomSession {room} away>
 		<ActionList title={t('room.pane.table')}>
@@ -440,6 +468,14 @@
 				disabled={disabled || !Object.keys(table?.hands ?? {}).length}
 				onclick={() => table?.act({ do: 'collect', ...middle() })}
 			/>
+			{#if room.hosting && room.code && lobby?.table}
+				<SaveTable
+					code={room.code}
+					place={lobby.table}
+					name={table?.name}
+					disabled={disabled || !table?.pieces?.size}
+				/>
+			{/if}
 			{#if room.hosting && table}<HostCards
 					cards={table.cardsState}
 					disabled={!online}
@@ -504,8 +540,9 @@
 
 <OpeningTable
 	code={room.hosting && table?.pieces ? room.code : undefined}
+	place={lobby?.table ?? undefined}
 	taken={!!table?.pieces?.size}
-	onopened={(source) => void opened(source)}
+	onopened={(scripts) => void opened(scripts)}
 />
 <ConfirmDialog
 	bind:open={asking}
@@ -559,6 +596,7 @@
 	onremove={(id) => room.host.send({ type: 'table-book-remove', id })}
 />
 <RoomNaming {room} bind:open={naming} />
+<GiveHand bind:this={giving} people={room.people} me={room.me} {disabled} ongive={giveHand} />
 <ConfirmDialog
 	bind:open={puttingAway}
 	title={t('open-table.putAwayTitle')}

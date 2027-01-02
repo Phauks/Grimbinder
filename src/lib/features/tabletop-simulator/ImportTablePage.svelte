@@ -12,6 +12,8 @@
 		isUnfinished,
 		tablePictures
 	} from '#lib/core/tabletop-simulator/to-game.ts';
+	import { opening } from '#lib/features/open-table/opening.svelte.ts';
+	import { savedTables } from '#lib/features/open-table/saved-tables.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Columns from '#lib/ui/layout/Columns.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -26,7 +28,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SortPicture from './SortPicture.svelte';
 	import GetTable from './GetTable.svelte';
-	import { needsSignIn } from './sheet.ts';
+	import { needsSignIn } from '#lib/features/open-table/sheet.ts';
 	import { copiedPictures } from './table-images.ts';
 	import { tableImport } from './table-import.svelte.ts';
 	import Picture from './TablePicture.svelte';
@@ -92,6 +94,16 @@
 	let replacing = $state(false);
 	let making = $state(false);
 	let copied = $state(0);
+
+	void savedTables.load();
+	async function keep() {
+		const saved = tableImport.saved();
+		try {
+			if (saved) await savedTables.add(saved);
+		} catch {
+			toast(t('table-import.notKept'));
+		}
+	}
 
 	const make = () => (isEmptyDraft(modeDraft.current) ? void draft() : (replacing = true));
 
@@ -159,7 +171,10 @@
 		icon="deal"
 		disabled={!tableImport.layout}
 		onclick={() => {
-			tableImport.toTable();
+			const saved = tableImport.saved();
+			if (!saved) return;
+			const { leftOut, lostCards } = tableImport.layout ?? {};
+			opening.send({ table: saved, leftOut, lostCards });
 			void goto(resolve('/open-table'));
 		}}>{t('table-import.toTable')}</Button
 	>
@@ -185,6 +200,12 @@
 			>{/snippet}
 		{#snippet actions()}
 			<IconButton icon="add" label={t('table-import.another')} onclick={() => (another = true)} />
+			<IconButton
+				icon={tableImport.kept ? 'check' : 'save'}
+				label={t(tableImport.kept ? 'table-import.kept' : 'open-table.save')}
+				disabled={tableImport.kept || !tableImport.layout}
+				onclick={() => void keep()}
+			/>
 			<IconButton
 				icon="notes"
 				label={t('table-import.notes')}

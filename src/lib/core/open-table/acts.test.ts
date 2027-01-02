@@ -282,6 +282,26 @@ describe('decks, bags and hands', () => {
 		expect(JSON.stringify(shownPiece(last))).not.toMatch(/Ace|King|Queen|Jack/);
 	});
 
+	it('deals as many as its maker says, once, and then one each', () => {
+		const t = played();
+		const deck = deckOf(t, ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']);
+		const pieces = t.table.pieces as Map<string, Piece>;
+		pieces.set(deck, { ...pieces.get(deck)!, deal: 2 });
+		expect(t.shown(deck).deal).toBe(2);
+		t.act({ do: 'deal', id: deck });
+		expect([t.hand('Ana'), t.hand('Ben')]).toEqual([
+			['A', 'D'],
+			['B', 'E']
+		]);
+		expect(t.shown(deck)).toMatchObject({ count: 4 });
+		t.act({ do: 'deal', id: deck });
+		expect(t.hand('Cleo')).toEqual(['C', 'F', 'I']);
+		t.act({ do: 'undo' });
+		t.act({ do: 'undo' }, 'Ben');
+		expect(t.hand('Ana')).toEqual([]);
+		expect(t.shown(deck)).toMatchObject({ count: 10, deal: 2 });
+	});
+
 	it('deals a small deck as far as it goes, and undoes it', () => {
 		const t = played();
 		const deck = deckOf(t, ['Ace', 'King']);

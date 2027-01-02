@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookLink, MAX_BOOKS, readBook, readBooks } from './books.ts';
+import { bookLink, MAX_BOOKS, readBook, readBooks, withBook, withoutBook } from './books.ts';
 
 const LINK = 'https://books.example/rules.pdf';
 
@@ -37,5 +37,19 @@ describe('the rulebooks on a table', () => {
 		]);
 		expect(readBooks(many, id)).toHaveLength(MAX_BOOKS);
 		expect(readBooks(undefined, id)).toEqual([]);
+	});
+
+	it('takes one more, once, and lets one go', () => {
+		const book = { id: 'b1', link: LINK };
+		expect(withBook([], book)).toEqual([book]);
+		expect(withBook([book], { ...book, id: 'b2' })).toBeUndefined();
+		expect(withBook([], undefined)).toBeUndefined();
+		const full = Array.from({ length: MAX_BOOKS }, (_, i) => ({
+			id: `${i}`,
+			link: `${LINK}?${i}`
+		}));
+		expect(withBook(full, book)).toBeUndefined();
+		expect(withoutBook([book], 'b1')).toEqual([]);
+		expect(withoutBook([book], 'b2')).toBeUndefined();
 	});
 });

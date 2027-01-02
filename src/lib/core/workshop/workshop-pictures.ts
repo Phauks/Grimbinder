@@ -57,9 +57,10 @@ const STARTS: Readonly<Record<PictureType, readonly (readonly [at: number, bytes
 	]
 };
 
-/** A `data:` URL's picture; undefined when its bytes aren't the type it says, or are too many. */
+/** A `data:` URL's picture; undefined when its bytes aren't the type it says, or over `most`. */
 export function pictureBytes(
-	url: string
+	url: string,
+	most = MAX_PICTURE_BYTES
 ): { type: PictureType; bytes: Uint8Array<ArrayBuffer> } | undefined {
 	const [, type, base64] = DATA_URL.exec(url) ?? [];
 	if (!isRoomImageType(type)) return undefined;
@@ -70,7 +71,7 @@ export function pictureBytes(
 		return undefined;
 	}
 	const starts = STARTS[type].every(([at, bytes]) => text.startsWith(bytes, at));
-	if (!starts || text.length > MAX_PICTURE_BYTES) return undefined;
+	if (!starts || text.length > most) return undefined;
 	return { type, bytes: Uint8Array.from(text, (letter) => letter.charCodeAt(0)) };
 }
 

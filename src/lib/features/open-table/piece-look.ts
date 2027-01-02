@@ -4,6 +4,8 @@ import { sizeOfPiece, type FacePicture, type Piece } from '#lib/core/open-table/
 
 /** The room the table stands in, which its pictures load from; none until it has a code. */
 export const [tableRoomOf, setTableRoom] = createContext<() => string | undefined>();
+/** Where a picture loads from, by what its table calls it: its name in the room, or its link. */
+export const [tablePicturesOf, setTablePictures] = createContext<(file: string) => string>();
 
 /** The picture as a background, over the whole of what it is on: one square of a sheet, or all. */
 export function pictureStyle({ square, over }: FacePicture, path: string): string {

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { drawnOrder, sizeOfPiece } from '#lib/core/open-table/pieces.ts';
 	import type { StreamedTable } from '#lib/core/stream/stream-table.ts';
+	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import PieceFace from '#lib/features/open-table/PieceFace.svelte';
-	import { cornersOf, setTableRoom } from '#lib/features/open-table/piece-look.ts';
+	import { cornersOf, setTablePictures } from '#lib/features/open-table/piece-look.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 
 	/**
@@ -14,7 +15,7 @@
 		code: string;
 	}
 	let { table, code }: Props = $props();
-	setTableRoom(() => code);
+	setTablePictures((file) => roomTablePicturePath(code, file));
 
 	let width = $state(0);
 	let height = $state(0);

@@ -26,9 +26,12 @@
 		/** The label beside the author's name. */
 		authorLabel: string;
 		/** The file's text, as Download saves it; left out, the item has no Download. */
-		text?: () => string;
-		/** What Publish sends: the Workshop kind, the file as the Library saves it, its game. */
-		publish: { kind: WorkshopKind; file: unknown; game?: string };
+		text?: () => string | Promise<string>;
+		/**
+		 * What Publish sends: the Workshop kind, the file as the Library saves it, its game. Left
+		 * out, it is a kind the Workshop doesn't have.
+		 */
+		publish?: { kind: WorkshopKind; file: unknown; game?: string };
 		/** Delete's question; left out, the item has no Delete. */
 		remove?: { confirm: string; body?: string; onConfirm: () => void };
 		/** The one thing it is for (Use on the board), and Edit. */
@@ -60,15 +63,16 @@
 	}: Props = $props();
 	let deleting = $state(false);
 	let publishing = $state(false);
+	async function download(text: () => string | Promise<string>) {
+		const { name, id } = file;
+		downloadFile(fileNameFor(name, id), await text());
+	}
 	const actions = $derived({
 		main,
 		edit,
 		more: [
-			...(text
-				? [entry('download', () => downloadFile(fileNameFor(file.name, file.id), text()))]
-				: []),
-			entry('publish', () => (publishing = true)),
-			languagesEntry(itemKey),
+			...(text ? [entry('download', () => void download(text))] : []),
+			...(publish ? [entry('publish', () => (publishing = true)), languagesEntry(itemKey)] : []),
 			...(remove ? [entry('delete', () => (deleting = true))] : [])
 		]
 	});
@@ -90,7 +94,7 @@
 	</div>
 </ItemPane>
 
-{#if publishing}
+{#if publish && publishing}
 	<PublishDialog
 		bind:open={publishing}
 		kind={publish.kind}

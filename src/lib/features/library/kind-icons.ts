@@ -18,6 +18,7 @@ export const KIND_ICONS: Record<ItemKind | 'folder', IconSlot> = {
 	'info-tokens': 'info',
 	theme: 'appearance',
 	clock: 'timer',
+	table: 'deal',
 	dice: 'roll',
 	sound: 'sound',
 	data: 'hide',

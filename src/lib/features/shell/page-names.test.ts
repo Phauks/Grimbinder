@@ -11,6 +11,7 @@ const NAMED_BY_WHAT_IT_SHOWS: Record<string, string> = {
 	'/': 'the landing page, under the app’s own logo',
 	'/play': 'the script it shows',
 	'/import-table': 'the table it opens',
+	'/game-designer/cards': 'the deck it edits',
 	'/stream': 'what viewers of a stream see, with no heading of the app’s',
 	'/settings': 'opens the Settings dialog over Home',
 	'/settings/notifications': 'opens the Settings dialog over Home'

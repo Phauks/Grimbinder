@@ -14,6 +14,8 @@ const PHOTOS = { resin, marble, wood, metal, ivory: wood } satisfies Partial<
 /** A picture once it has loaded. */
 export async function loadedPicture(url: string): Promise<HTMLImageElement> {
 	const image = new Image();
+	// A graphics card takes none that its site keeps from other pages, as a link in a table file may.
+	image.crossOrigin = 'anonymous';
 	image.src = url;
 	await image.decode();
 	return image;

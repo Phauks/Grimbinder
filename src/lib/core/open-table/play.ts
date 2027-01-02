@@ -7,6 +7,7 @@ import {
 	type TableDeed,
 	type TableDone
 } from './acts.ts';
+import { pilesOf, type TableChance } from './hands.ts';
 import {
 	counted,
 	NEW_CLOCK,
@@ -27,8 +28,8 @@ import {
 	insideTray,
 	MAX_FACES,
 	MAX_PIECES,
-	MAX_PILE,
 	onTable,
+	shuffled,
 	sizeOfPiece,
 	trayUnder,
 	turnsRound,
@@ -43,25 +44,13 @@ import { playingCards } from './playing-cards.ts';
 import { sortDice } from './sort-dice.ts';
 
 /** Who acts, and what the room server gives the table: ids, the time and chance. */
-export interface TableActor {
+export interface TableActor extends TableChance {
 	/** Their member id, which is whose hand is theirs. */
 	member: string;
 	/** Their name, for the log. */
 	name: string;
 	/** Everyone here to be dealt to, by member id. */
 	people: readonly string[];
-	id: () => string;
-	now: number;
-	random: () => number;
-}
-
-function shuffled<T>(items: readonly T[], random: () => number): T[] {
-	const out = [...items];
-	for (let i = out.length - 1; i > 0; i--) {
-		const j = Math.floor(random() * (i + 1));
-		[out[i], out[j]] = [out[j], out[i]];
-	}
-	return out;
 }
 
 /** What is on each side of a new piece: a card has a plain back, the rest are the same colour. */
@@ -240,27 +229,8 @@ export function actAtTable(
 	if (act.do === 'collect') {
 		const held = all.filter((piece) => piece.holder !== undefined);
 		if (!held.length) return undefined;
-		const set: Piece[] = [];
-		for (const shape of ['card', 'token'] as const) {
-			const those = held.filter((piece) => piece.shape === shape);
-			const sides = those.flatMap((piece) => piece.pile);
-			for (let from = 0; from < sides.length; from += MAX_PILE) {
-				// As big as the first of them: a table's cards are mostly one size.
-				const { width } = sizeOfPiece(those[0]);
-				const place = onTable(act.x + set.length * width * 1.1, act.y, table.size);
-				const pile = shuffled(sides.slice(from, from + MAX_PILE), random);
-				set.push({
-					id: id(),
-					shape,
-					...cutOf(those[0]),
-					...place,
-					z: top + set.length,
-					turn: 0,
-					down: true,
-					pile
-				});
-			}
-		}
+		const { x, y } = act;
+		const set = pilesOf(held, { x, y, z: top, table: table.size }, { id, random });
 		return done('collect', undefined, {
 			before: held,
 			set,
@@ -293,7 +263,7 @@ export function actAtTable(
 				shape: held.shape as BagItem['shape'],
 				...(held.down ? { down: true } : {}),
 				...cutOf(held),
-				...(held.guid === undefined ? {} : { guid: held.guid }),
+				...(held.ref === undefined ? {} : { ref: held.ref }),
 				pile: held.pile
 			};
 			return done('put-in', held, {
@@ -469,15 +439,18 @@ export function actAtTable(
 			});
 		case 'deal': {
 			if (piece.shape === 'board' || piece.shape === 'tray') return undefined;
-			const from = places(people.length, true);
-			const { left, out } = without(from);
+			const from = places(people.length * (piece.deal ?? 1), true);
+			const { left: rest, out } = without(from);
+			// The next time it is one each.
+			const { deal: _deal, ...left } = rest ?? {};
+			void _deal;
 			if (!out.length) return undefined;
 			if (!roomFor(out.length)) return 'full';
-			const dealt = out.map((item, i) => inHand(item, people[i], top + i));
+			const dealt = out.map((item, i) => inHand(item, people[i % people.length], top + i));
 			return done('deal', piece, {
 				before,
-				set: left ? [left, ...dealt] : dealt,
-				gone: left ? [] : [piece.id],
+				set: rest ? [left as Piece, ...dealt] : dealt,
+				gone: rest ? [] : [piece.id],
 				added: dealt.map(({ id }) => id),
 				count: dealt.length
 			});

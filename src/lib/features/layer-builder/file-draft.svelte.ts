@@ -7,7 +7,7 @@ import { artPackId } from '#lib/core/art/art-pack.ts';
 import { idbStore, type IdbStore } from '#lib/ui/idb-store.ts';
 
 const KEY = 'draft';
-/** How long after the last change it is written. */
+/** A change is written this soon, also while more keep coming. */
 const WRITE_AFTER = 400;
 
 interface Named {
@@ -109,13 +109,13 @@ export class FileDraft<F extends Named, C> {
 	/** Keeps it on this device a moment after a change. Read in an effect, so each one counts. */
 	keep(): void {
 		this.#waiting = this.#text();
-		clearTimeout(this.#timer);
-		this.#timer = setTimeout(() => void this.keepNow(), WRITE_AFTER);
+		this.#timer ??= setTimeout(() => void this.keepNow(), WRITE_AFTER);
 	}
 
 	/** Writes a change still waiting to be kept, as the page is left. */
 	async keepNow(): Promise<void> {
 		clearTimeout(this.#timer);
+		this.#timer = undefined;
 		const text = this.#waiting;
 		if (text === undefined) return;
 		this.#waiting = undefined;
@@ -132,18 +132,23 @@ export class FileDraft<F extends Named, C> {
 		this.#show('', undefined, this.#kind.start);
 	}
 
+	/** The file of what is here, as Save would write it. Throws what stops it. */
+	file(asNew = false): F {
+		const name = this.name.trim().slice(0, this.#kind.maxName) || this.#kind.unnamed();
+		const old = asNew || this.#saved?.id.startsWith('workshop-') ? undefined : this.#saved;
+		const id = old?.id ?? artPackId(name, Math.random().toString(36).slice(2, 6));
+		return this.#kind.fileOf({ id, name }, this.#kind.now(), old);
+	}
+
 	/**
 	 * Saves it in the Library, over the one it was opened from, or as a new one. One that came
 	 * from the Workshop is always saved as a copy, since its next version would replace changes.
 	 */
 	async save(asNew = false): Promise<F> {
-		const name = this.name.trim().slice(0, this.#kind.maxName) || this.#kind.unnamed();
-		const old = asNew || this.#saved?.id.startsWith('workshop-') ? undefined : this.#saved;
-		const id = old?.id ?? artPackId(name, Math.random().toString(36).slice(2, 6));
-		const file = this.#kind.fileOf({ id, name }, this.#kind.now(), old);
+		const file = this.file(asNew);
 		await this.#kind.library.add(file);
-		this.name = name;
-		this.editing = id;
+		this.name = file.name;
+		this.editing = file.id;
 		// At once: a draft kept from before the save would open as one with changes.
 		this.#waiting = this.#text();
 		await this.keepNow();

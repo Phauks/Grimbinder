@@ -44,6 +44,7 @@
 		{ value: 'info-tokens', label: t('library.kind.info-tokens') },
 		{ value: 'theme', label: t('library.kind.themes') },
 		{ value: 'clock', label: t('library.kind.clocks') },
+		{ value: 'table', label: t('library.kind.tables') },
 		{ value: 'dice', label: t('library.kind.dice') },
 		{ value: 'sound', label: t('library.kind.sounds') },
 		{ value: 'data', label: t('library.kind.data') },

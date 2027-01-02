@@ -42,6 +42,8 @@ export const tableImport = {
 	'table-import.out': '{count} left out',
 	'table-import.unfinished': '{count} unfinished',
 	'table-import.make': 'Make draft',
+	'table-import.kept': 'In your Library',
+	'table-import.notKept': 'Couldn’t save the table on this device.',
 	'table-import.toTable': 'Open on table',
 	'table-import.group.deck': 'Deck',
 	'table-import.group.bag': 'Bag',

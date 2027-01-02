@@ -1,4 +1,4 @@
-import { runInDurableObject } from 'cloudflare:test';
+import { evictDurableObject, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import type { TableAct } from '../src/lib/core/open-table/acts.ts';
@@ -14,6 +14,7 @@ import {
 	MAX_TABLE_PICTURE_BYTES,
 	roomTablePath,
 	roomTablePicturePath,
+	TABLE_IN_HAND_STATUS,
 	type TableScriptFeed,
 	type TableServerMessage
 } from '../src/lib/core/sync/room-table.ts';
@@ -203,6 +204,70 @@ describe('the open table in a room', () => {
 		expect(stored.size).toBe(135 + 3);
 	});
 
+	describe('a hand whose owner is away', () => {
+		const idOf = (phone: RoomPhone) =>
+			(phone.last('player-view') as unknown as { me: { memberId: string } }).me.memberId;
+		const given = (phone: RoomPhone) =>
+			changes(phone).find((m) => m.line?.did === 'give-hand' || m.line?.did === 'put-hand');
+		/** Ana's device runs the room, and Ben holds the Ace. */
+		async function benHolds() {
+			const at = await atTable('Ana', 'Ben', 'Cleo');
+			const [ana, ben, cleo] = at.people;
+			const [anaId, benId, cleoId] = at.people.map(idOf);
+			say(at.host, { type: 'lobby', place: 'online', by: anaId });
+			act(ana, card('Ace'));
+			const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
+			act(ben, { do: 'turn-over', id });
+			act(ben, { do: 'take', id, to: 'hand' });
+			await ana.until(() => changes(ana)[2], 'the card taken');
+			return { ...at, ana, ben, cleo, anaId, benId, cleoId };
+		}
+		const gone = (phone: RoomPhone, left: number) =>
+			phone.until(
+				() =>
+					(phone.last('player-view') as { lobby?: { people: unknown[] } })?.lobby?.people.length ===
+					left,
+				'them gone'
+			);
+
+		it('goes to who the host picks, and only they see it', async () => {
+			const { host, ana, ben, cleo, benId, cleoId } = await benHolds();
+			// Nobody but the host gives it, and never while they are here.
+			say(host, { type: 'table-give-hand', from: benId, to: cleoId });
+			ben.close();
+			await gone(ana, 2);
+			say(cleo, { type: 'table-give-hand', from: benId, to: cleoId });
+			// Nor to someone who isn't here.
+			say(host, { type: 'table-give-hand', from: benId, to: 'nobody' });
+			say(host, { type: 'table-give-hand', from: benId, to: cleoId });
+			const told = await ana.until(() => given(ana), 'the hand given');
+			expect(told).toMatchObject({
+				seq: 4,
+				hands: { [cleoId]: 1 },
+				line: { by: 'Ana', did: 'give-hand', from: 'Ben', to: 'Cleo' }
+			});
+			expect(JSON.stringify(told)).not.toContain('Ace');
+			await cleo.until(() => given(cleo), 'the hand');
+			expect(given(cleo)!.hand).toMatchObject([{ face: { words: 'Ace' } }]);
+		});
+
+		it('goes face down on the table', async () => {
+			const { host, ana, ben, cleo, benId } = await benHolds();
+			ben.close();
+			await gone(ana, 2);
+			say(host, { type: 'table-give-hand', from: benId, x: 'left', y: 3 });
+			say(host, { type: 'table-give-hand', from: benId, x: 30, y: 40 });
+			const told = await cleo.until(() => given(cleo), 'the hand put down');
+			expect(told).toMatchObject({
+				seq: 4,
+				hands: {},
+				set: [{ x: 30, y: 40, down: true, face: {} }],
+				line: { by: 'Ana', did: 'put-hand', from: 'Ben' }
+			});
+			expect(JSON.stringify(told)).not.toContain('Ace');
+		});
+	});
+
 	it('shows what is inside a pile only to who looked', async () => {
 		const { people } = await atTable('Ana', 'Ben');
 		const [ana, ben] = people;
@@ -215,6 +280,27 @@ describe('the open table in a room', () => {
 		const told = await ana.until(() => changes(ana)[2], 'that they looked');
 		expect(told).toMatchObject({ set: [], gone: [], line: { did: 'look' } });
 		expect(heard(ana).some((m) => m.type === 'table-inside')).toBe(false);
+	});
+});
+
+describe('a game left half way', () => {
+	it('is there as it was for whoever comes back, their own hand with them', async () => {
+		const { code, people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		act(ana, card('Secret'));
+		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
+		act(ana, { do: 'take', id, to: 'hand' });
+		await ben.until(() => changes(ben)[1], 'the card in a hand');
+		for (const person of people) person.close();
+		await evictDurableObject(testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code)));
+
+		const back = await RoomPhone.connect(code, 'player', ana.key);
+		expect((await come(back)).hand).toMatchObject([{ face: { words: 'Secret' } }]);
+		const other = await RoomPhone.connect(code, 'player', ben.key);
+		const seen = await come(other);
+		expect(seen.hand).toEqual([]);
+		expect(Object.values(seen.hands)).toEqual([1]);
+		expect(seen.pieces).toEqual([]);
 	});
 });
 
@@ -400,6 +486,34 @@ describe('a table opened from a file', () => {
 		const [ana] = people;
 		expect((await picture(code, ana.key, bytes('mine'))).status).toBe(403);
 		expect((await put(roomTablePath(code), ana.key, table('a'.repeat(64)))).status).toBe(403);
+	});
+
+	it('goes back whole to the device that runs the room, once every hand is empty', async () => {
+		const { code, host, people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		const whole = (key: string) =>
+			device.fetch(roomTablePath(code), { method: 'POST', raw: bytes(key) });
+		act(ana, card('Secret'));
+		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
+		act(ana, { do: 'turn-over', id });
+		await ben.until(() => changes(ben)[1], 'the card turned over');
+		expect((await whole(ana.key)).status).toBe(403);
+		expect(changes(ben)).toHaveLength(2);
+
+		const answer = await whole(host.key);
+		expect(answer.headers.get('Cache-Control')).toBe('no-store');
+		expect(await answer.json()).toMatchObject({
+			pieces: [{ down: true, pile: [{ front: { words: 'Secret' } }] }]
+		});
+		// Everyone is told, and only that.
+		const told = await ben.until(() => changes(ben)[2], 'the line');
+		expect(told).toMatchObject({ set: [], gone: [], line: { did: 'save' } });
+		expect(JSON.stringify(told)).not.toContain('Secret');
+
+		act(ana, { do: 'take', id, to: 'hand' });
+		await ben.until(() => changes(ben)[3], 'a card in a hand');
+		expect((await whole(host.key)).status).toBe(TABLE_IN_HAND_STATUS);
+		expect(changes(ben)).toHaveLength(4);
 	});
 
 	it('refuses a picture the check holds, one too large, and what is no picture', async () => {

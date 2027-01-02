@@ -7,13 +7,12 @@
 	import { onMount, untrack } from 'svelte';
 	import type { PieceFace, ShownPiece } from '#lib/core/open-table/pieces.ts';
 	import { SCRIPT_PIECE } from '#lib/core/open-table/piece-colours.ts';
-	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 	import { dieStyle, picturesOf } from '#lib/features/dice-sets/die-style.ts';
 	import { myDice } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 	import type { Landed } from './dice-3d/dice-stage.ts';
 	import type { DiceTools } from './dice-3d/dice-tools.ts';
-	import { tableRoomOf } from './piece-look.ts';
+	import { tablePicturesOf } from './piece-look.ts';
 	import { pieceName } from './piece-words.ts';
 	import type { SurfaceView } from './surface-view.svelte.ts';
 
@@ -41,7 +40,7 @@
 	}
 	let { pieces, placeOf, isHeld, view, onsolid, onlanded, lined, picked, onpick, onclose }: Props =
 		$props();
-	const room = tableRoomOf();
+	const pathOf = tablePicturesOf();
 
 	let canvas = $state.raw<HTMLCanvasElement>();
 	let tools = $state.raw<DiceTools>();
@@ -103,7 +102,7 @@
 				if (!picture || asked.has(keyOf(picture))) continue;
 				const key = keyOf(picture);
 				asked.add(key);
-				void facePicture(picture, roomTablePicturePath(room() ?? '', picture.file)).then(
+				void facePicture(picture, pathOf(picture.file)).then(
 					(image) => (pictures = new Map([...pictures, [key, image]])),
 					// Asked for again when the table is next drawn.
 					() => asked.delete(key)

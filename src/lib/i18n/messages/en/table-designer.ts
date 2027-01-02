@@ -29,6 +29,8 @@ export const tableDesigner = {
 		'The app runs it: pick out the fake answers, like Fool’s Gold',
 	'table-designer.played.trick': 'Tricks',
 	'table-designer.played.trickAbout': 'The app runs it: follow suit and take tricks, like Hearts',
+	'table-designer.played.table': 'On a table',
+	'table-designer.played.tableAbout': 'People move your cards, tokens and dice by hand',
 	'table-designer.played.rooms': 'Two rooms',
 	'table-designer.played.roomsAbout':
 		'The app runs it: two rooms trade players each round, like Two Cabins',

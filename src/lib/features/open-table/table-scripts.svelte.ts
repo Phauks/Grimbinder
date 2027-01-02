@@ -5,7 +5,6 @@
  */
 import type { ScriptChange } from '#lib/core/open-table/script-change.ts';
 import type { ScriptPerson } from '#lib/core/tabletop-simulator/scripts/runner.ts';
-import type { ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 import type { RoomHost } from '#lib/features/room/host.svelte.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -15,6 +14,7 @@ import {
 	keepScripts,
 	keptScripts,
 	startAgain,
+	type FileScripts,
 	type KeptScripts
 } from './kept-scripts.ts';
 import { openScriptBox, type ScriptBox } from './script-box.ts';
@@ -87,10 +87,10 @@ class TableScripts {
 	}
 
 	/** A table with scripts was just opened; they wait for a yes. */
-	async opened(host: RoomHost, table: string, source: ScriptSource | undefined): Promise<void> {
+	async opened(host: RoomHost, table: string, scripts: FileScripts | undefined): Promise<void> {
 		this.#end();
 		this.#host = host;
-		this.kept = source && { table, source, on: false, at: Date.now() };
+		this.kept = scripts && { ...scripts, table, on: false, at: Date.now() };
 		await (this.kept ? keepScripts(this.kept) : forgetScripts(table));
 		await dropOldScripts();
 	}

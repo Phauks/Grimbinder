@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { changedScreens, type ScreenPart, type TableScreen } from '../../open-table/screens.ts';
 import type { Json } from '../save-json.ts';
 import { screenPictures } from '../screen-pictures.ts';
-import { layTable, withPictures } from '../to-table.ts';
+import { withPictures } from '../../open-table/table-pictures.ts';
+import { layTable } from '../to-table.ts';
 import { ScriptRunner, type ScriptOutput } from './runner.ts';
 import type { KeptScreens } from './screens.ts';
 
@@ -53,7 +54,7 @@ function play(json: Json, screens?: KeptScreens) {
 			{ member: 'bo', name: 'Bo', host: false }
 		]
 	});
-	runner.receive({ type: 'all', turn: 1, pieces: withPictures(layout, new Map()) });
+	runner.receive({ type: 'all', turn: 1, pieces: withPictures(layout.pieces, new Map()) });
 	const shown = () =>
 		out.reduce<TableScreen[]>(
 			(was, o) => (o.type === 'screens' ? changedScreens(was, o) : was),

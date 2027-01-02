@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { picturesOf, readLoadedTable } from './loaded.ts';
 import { PIECE_COLOURS } from './piece-colours.ts';
-import { MAX_ABOUT, MAX_PIECES, MAX_PILE, MAX_SIDES, TABLE_SIZE } from './pieces.ts';
+import { MAX_ABOUT, MAX_PIECES, MAX_PILE, MAX_SIDES, shownPiece, TABLE_SIZE } from './pieces.ts';
 
 const HASH = 'a'.repeat(64);
 const side = { front: { words: 'Map', picture: { file: HASH } }, back: {} };
@@ -10,11 +10,22 @@ const read = (pieces: unknown[], more: object = {}) => {
 	let ids = 0;
 	return readLoadedTable(
 		{ name: ' Inn ', size: TABLE_SIZE, pieces, ...more },
-		() => `new-${++ids}`
+		() => `new-${++ids}`,
+		() => 0
 	);
 };
 
 describe('a table sent to the room', () => {
+	it('shuffles the decks that start shuffled, and tells nobody that they were', () => {
+		const pile = ['1', '2', '3'].map((words) => ({ front: { words }, back: {} }));
+		const deck = { ...piece, name: 'Shops', pile };
+		const [mixed, plain] = read([{ ...deck, shuffled: true }, deck])!.pieces;
+		expect(mixed.pile.map(({ front }) => front.words)).toEqual(['2', '3', '1']);
+		expect(plain.pile.map(({ front }) => front.words)).toEqual(['1', '2', '3']);
+		expect(mixed).not.toHaveProperty('shuffled');
+		expect(shownPiece(mixed)).toMatchObject({ name: 'Shops', count: 3 });
+	});
+
 	it('gives every piece an id of its own, never the one in the file', () => {
 		expect(read([piece, piece])).toMatchObject({
 			name: 'Inn',
@@ -104,7 +115,7 @@ describe('a table sent to the room', () => {
 	});
 
 	it('refuses what is no table, or more than a room keeps', () => {
-		expect(readLoadedTable('table', String)).toBeUndefined();
+		expect(readLoadedTable('table', String, Math.random)).toBeUndefined();
 		expect(read([piece], { size: { width: 5, height: 5 } })).toBeUndefined();
 		const deck = { ...piece, pile: Array(MAX_PILE).fill(side) };
 		expect(read(Array(MAX_SIDES / MAX_PILE + 1).fill(deck))).toBeUndefined();

@@ -2,8 +2,9 @@ import { beforeEach, expect, it } from 'vitest';
 import { UNFINISHED_MS } from '#lib/core/sync/unfinished-game.ts';
 import {
 	dropOldScripts,
+	fileScripts,
 	forgetScripts,
-	keepImported,
+	keepFileScripts,
 	keepScripts,
 	keptScripts,
 	type KeptScripts
@@ -31,10 +32,12 @@ it('keeps what each table’s scripts had, whichever table is out', async () => 
 });
 
 it('lets go of those whose room is gone', async () => {
-	await keepImported({});
+	// A table in the Library keeps its own for as long as it is there.
+	await keepFileScripts('inn', { source: {} as KeptScripts['source'] });
 	await keepScripts(kept('one'));
 	await keepScripts(kept('old', Date.now() - UNFINISHED_MS - 1000));
 	await dropOldScripts();
 	expect(await keptScripts('old')).toBeUndefined();
 	expect(await keptScripts('one')).toBeDefined();
+	expect(await fileScripts('inn')).toBeDefined();
 });

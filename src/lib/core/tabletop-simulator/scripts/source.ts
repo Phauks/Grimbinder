@@ -1,7 +1,7 @@
 /** What a table's scripts need of the file they came in, apart from the Lua that runs them. */
 import type { Size } from '../../open-table/pieces.ts';
 import { objects, type Json } from '../save-json.ts';
-import type { RoomPicture } from '../to-table.ts';
+import type { RoomPicture } from '../../open-table/table-pictures.ts';
 
 /** Only the device that runs the room ever has it. */
 export interface ScriptSource {

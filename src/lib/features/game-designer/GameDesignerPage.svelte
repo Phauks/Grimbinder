@@ -53,7 +53,8 @@
 	import HowItPlays from './HowItPlays.svelte';
 	import OpenGameFile from './OpenGameFile.svelte';
 	import { ROUND, showScreen } from './rounds/round-sections.ts';
-	import { Designer } from './designer.svelte.ts';
+	import { making } from '#lib/features/table-maker/making.svelte.ts';
+	import { Designer, NEW_GAME } from './designer.svelte.ts';
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
 	import ChangesStrip from './steps/ChangesStrip.svelte';
 	import { cardOf, stepAt, stepOfCard, stepSection, STEPS } from './steps/steps.ts';
@@ -90,6 +91,13 @@
 			})
 			.catch((e) => reportError(e, { area: 'modes' }));
 	});
+
+	// Chosen on the table this page took the place of; a mode or rule begun here stays as it is.
+	const way = making.takeWay();
+	if (way && (designer.kind === 'game' || isEmptyDraft(designer.draft))) {
+		if (designer.kind !== 'game') designer.chooseGame(NEW_GAME);
+		designer.playAs(designer.startOf(way));
+	}
 
 	const draft = $derived(designer.draft);
 	const file = $derived(designer.file);

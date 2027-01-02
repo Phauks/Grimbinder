@@ -90,7 +90,7 @@
 		onclick={() => onact({ do: 'shuffle', id })}>{t('open-table.shuffle')}</Button
 	>
 	<Button icon="deal" disabled={disabled || !holdsMore} onclick={() => onact({ do: 'deal', id })}
-		>{t('open-table.deal')}</Button
+		>{piece.deal ? t('open-table.dealEach', { count: piece.deal }) : t('open-table.deal')}</Button
 	>
 	<Button icon="show" disabled={disabled || !hidden} onclick={() => onact({ do: 'look', id })}
 		>{t('open-table.look')}</Button
