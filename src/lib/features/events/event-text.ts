@@ -1,11 +1,14 @@
-import type { EventContent, EventDay, EventPart } from '#lib/core/events/events.ts';
+import type { EventContent, EventDay, EventPart, EventPlace } from '#lib/core/events/events.ts';
 import type { ProfileLink } from '#lib/core/profile/links.ts';
 import { linkFacts } from '#lib/core/profile/links.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 
 type Days = Pick<EventContent, 'from' | 'to'>;
 
-/** A day is the event's own, so it reads the same in every time zone. */
+/**
+ * A day is the event's own, so it reads the same in every time zone. Its month is always written
+ * in full (Trevor, 2027-01-02).
+ */
 const day = (at: EventDay, format: Intl.DateTimeFormatOptions) =>
 	intl.date(Date.parse(at), { ...format, timeZone: 'UTC' });
 
@@ -30,17 +33,17 @@ export const editedText = (parts: readonly EventPart[]) =>
 export const monthOf = ({ from }: Days) => day(from, { month: 'long', year: 'numeric' });
 
 export const dayNumber = (at: EventDay) => day(at, { day: 'numeric' });
-export const shortDay = (at: EventDay) => day(at, { month: 'short', day: 'numeric' });
+export const monthDay = (at: EventDay) => day(at, { month: 'long', day: 'numeric' });
 export const sameMonth = ({ from, to }: Days) => from.slice(0, 7) === to.slice(0, 7);
 
-/** "Jul 9 to 11, 2027". */
+/** "July 9 to 11, 2027". */
 export function daysText({ from, to }: Days): string {
 	const year = from.slice(0, 4);
-	const last = day(to, { month: 'short', day: 'numeric', year: 'numeric' });
+	const last = day(to, { month: 'long', day: 'numeric', year: 'numeric' });
 	if (from === to) return last;
 	if (from.slice(0, 7) === to.slice(0, 7))
-		return `${t('events.days', { from: shortDay(from), to: dayNumber(to) })}, ${year}`;
-	return t('events.days', { from: shortDay(from), to: last });
+		return `${t('events.days', { from: monthDay(from), to: dayNumber(to) })}, ${year}`;
+	return t('events.days', { from: monthDay(from), to: last });
 }
 
 /** "Friday to Sunday", or "Fri to Sun" in a list. */
@@ -51,7 +54,11 @@ export function weekdaysText({ from, to }: Days, weekday: 'long' | 'short'): str
 
 export const countryText = (code: string) => intl.region(code.toUpperCase());
 
+/** "Town Hall, Galway, Ireland". */
+export const placeText = ({ venue, city, country }: EventPlace) =>
+	[venue, city, countryText(country)].join(', ');
+
 export const checkedText = (at: number) =>
-	t('events.checked', { date: intl.date(at, { month: 'short', day: 'numeric', year: 'numeric' }) });
+	t('events.checked', { date: intl.date(at, { month: 'long', day: 'numeric', year: 'numeric' }) });
 
 export const siteText = (site: ProfileLink) => linkFacts(site).host;

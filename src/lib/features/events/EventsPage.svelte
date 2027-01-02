@@ -24,7 +24,7 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import EventDetail from './EventDetail.svelte';
 	import EventRows from './EventRows.svelte';
-	import { countryText, monthOf } from './event-text.ts';
+	import { countryText, monthOf, placeText } from './event-text.ts';
 	import { events, isWaiting, type ListedEvent } from './events.svelte.ts';
 
 	/**
@@ -111,9 +111,7 @@
 		`${location.origin}${resolve('/events/[id]', { id: event.id })}`;
 	const entryOf = (event: ListedEvent) => ({
 		...event,
-		place: event.place
-			? [event.place.venue, event.place.city, countryText(event.place.country)].join(', ')
-			: '',
+		place: event.place ? placeText(event.place) : '',
 		url: urlOf(event)
 	});
 	const calendars = $derived<MenuEntry[]>([

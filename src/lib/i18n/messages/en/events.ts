@@ -29,6 +29,7 @@ export const events = {
 	'events.days': '{from} to {to}',
 	'events.toDay': 'to {to}',
 	'events.when': 'When',
+	'events.openMap': 'Open in Google Maps',
 	'events.tickets': 'Tickets',
 	'events.ages': 'Ages',
 	'events.notGiven': 'Not given',

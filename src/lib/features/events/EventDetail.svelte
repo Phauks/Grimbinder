@@ -1,11 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { eventPicturePath } from '#lib/core/events/events.ts';
+	import { eventPicturePath, mapUrl } from '#lib/core/events/events.ts';
 	import { paragraphs } from '#lib/core/news/news.ts';
 	import ProfileLinks from '#lib/features/player/ProfileLinks.svelte';
 	import PictureGallery from '#lib/features/workshop/PictureGallery.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import WebText from '#lib/ui/primitives/WebText.svelte';
 	import { isWaiting, type ListedEvent } from './events.svelte.ts';
@@ -14,6 +15,7 @@
 		countryText,
 		daysText,
 		editedText,
+		placeText,
 		siteText,
 		weekdaysText
 	} from './event-text.ts';
@@ -76,8 +78,12 @@
 	{#if named || logo}
 		<header>
 			{#if logo}<img src={logo} alt="" onerror={() => lost.add(logo)} />{/if}
-			{#if named}<h2 class="sign-title">{event.name}</h2>{/if}
-			{#if tools}<div class="tools">{@render tools()}</div>{/if}
+			{#if named}
+				<div class="line">
+					<h2 class="sign-title">{event.name}</h2>
+					{#if tools}<div class="tools">{@render tools()}</div>{/if}
+				</div>
+			{/if}
 		</header>
 	{/if}
 	{#if isWaiting(event)}
@@ -111,9 +117,19 @@
 			<dt>{t('events.where')}</dt>
 			<dd>
 				{#if event.place}
-					<strong>{event.place.venue}</strong><span
-						>{event.place.city}, {countryText(event.place.country)}</span
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- Google Maps -->
+					<a
+						class="map"
+						href={mapUrl(placeText(event.place))}
+						title={t('events.openMap')}
+						target="_blank"
+						rel="noopener noreferrer"
 					>
+						<strong
+							><u>{event.place.venue}</u><i class="out"><Icon name="openInNewTab" /></i></strong
+						><span>{event.place.city}, {countryText(event.place.country)}</span>
+					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{:else}<strong>{t('events.online')}</strong>{/if}
 			</dd>
 		</div>
@@ -168,6 +184,14 @@
 		background: var(--artwork-ground);
 		object-fit: contain;
 	}
+	/* Its name and buttons on one row (Trevor, 2027-01-02): a long name wraps beside them. */
+	.line {
+		display: flex;
+		flex: 1;
+		align-items: start;
+		gap: var(--space-4);
+		min-width: 0;
+	}
 	.sign-title {
 		flex: 1;
 		min-width: 0;
@@ -176,11 +200,14 @@
 		overflow-wrap: anywhere;
 		text-wrap: balance;
 	}
+	/* Its first line level with the buttons; the capitals sit high on theirs (base.css). */
+	.line .sign-title {
+		--spare: calc((var(--tap-target) - 1lh) / 2);
+		padding-block: calc(var(--spare) + 0.1em) calc(var(--spare) - 0.1em);
+	}
 	.tools {
 		display: flex;
 		flex: none;
-		align-self: start;
-		margin-inline-start: auto;
 	}
 	p {
 		margin: 0;
@@ -226,6 +253,26 @@
 		gap: 0.2em;
 		margin: 0;
 		overflow-wrap: anywhere;
+	}
+	.map {
+		display: grid;
+		gap: 0.2em;
+		align-content: start;
+		min-height: var(--tap-target);
+		color: inherit;
+		text-decoration: none;
+	}
+	.map u {
+		text-decoration-color: var(--on-surface-muted);
+		text-underline-offset: 0.2em;
+	}
+	.map:hover u {
+		text-decoration-color: currentcolor;
+	}
+	.out {
+		margin-inline-start: 0.35em;
+		color: var(--on-surface-muted);
+		font-size: 0.85em;
 	}
 	dd strong {
 		font-size: 1.1rem;
@@ -288,13 +335,7 @@
 		font-size: 0.9rem;
 	}
 	@container (max-width: 44rem) {
-		/* Its name under its logo and buttons, at full width. */
-		header:has(img, .tools) {
-			flex-wrap: wrap;
-		}
 		.sign-title {
-			flex: 1 0 100%;
-			order: 1;
 			font-size: 1.7rem;
 		}
 		/* One a line, its label beside it. */
@@ -316,6 +357,24 @@
 		}
 		section {
 			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@container (max-width: 34rem) {
+		.sign-title {
+			font-size: 1.4rem;
+		}
+		/* No room for all three: its name goes under its logo and buttons. */
+		header:has(img) {
+			flex-wrap: wrap;
+			justify-content: space-between;
+		}
+		header:has(img) .line {
+			display: contents;
+		}
+		header:has(img) .sign-title {
+			flex: 1 0 100%;
+			order: 1;
+			padding-block: 0.2em 0;
 		}
 	}
 	@media (max-width: 44rem) {

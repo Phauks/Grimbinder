@@ -5,6 +5,7 @@ import {
 	daysFit,
 	isDone,
 	isOver,
+	mapUrl,
 	matchesEvent,
 	MAX_WAITING_EACH,
 	parseEventPicture,
@@ -129,4 +130,10 @@ it('is found by its words and place, the next first', () => {
 it('names a picture by its event and hash', () => {
 	expect(parseEventPicture(`/api/events/dice/picture/${HASH}`)).toEqual({ id: 'dice', hash: HASH });
 	expect(parseEventPicture('/api/events/dice/picture/events.json')).toBeUndefined();
+});
+
+it('searches Google Maps for a place, whatever letters its name has', () => {
+	expect(mapUrl('Aztec Hotel & Spa, Bristol')).toBe(
+		'https://www.google.com/maps/search/?api=1&query=Aztec+Hotel+%26+Spa%2C+Bristol'
+	);
 });

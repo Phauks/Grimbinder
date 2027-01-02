@@ -93,9 +93,13 @@ test('someone suggests an event, an admin adds it, and anyone reads it', async (
 
 	await reader.reload();
 	const facts = event(reader);
-	await expect(facts).toContainText(`Jul 9 to 11, ${YEAR}`);
+	await expect(facts).toContainText(`July 9 to 11, ${YEAR}`);
 	await expect(facts).toContainText('Town Hall');
 	await expect(facts).toContainText('Galway, Ireland');
+	await expect(facts.getByRole('link', { name: /Town Hall/ })).toHaveAttribute(
+		'href',
+		/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Town\+Hall%2C\+Galway%2C\+Ireland$/
+	);
 	await expect(facts).toContainText('From €20');
 	await expect(facts.getByRole('link', { name: 'Visit example.com' })).toHaveAttribute(
 		'href',

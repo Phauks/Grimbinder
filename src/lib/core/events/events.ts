@@ -162,6 +162,13 @@ export interface KeyedEvent {
 	id: string;
 }
 
+/**
+ * A place in Google Maps (Trevor, 2027-01-02), opened only when someone presses it. Its own search
+ * address, which needs no key: developers.google.com/maps/documentation/urls/get-started.
+ */
+export const mapUrl = (place: string): string =>
+	`https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: place })}`;
+
 export const eventPicturePath = (id: string, hash: string): string =>
 	`${EVENTS_API}/${id}/picture/${hash}`;
 
