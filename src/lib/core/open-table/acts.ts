@@ -20,6 +20,7 @@ import {
 	type PieceShape,
 	type Size
 } from './pieces.ts';
+import { readAreaShape, type HiddenArea } from './hidden-areas.ts';
 import type { Seating } from './places.ts';
 
 /** Where a piece taken out of a pile or a bag goes: beside it, or into the hand of who took it. */
@@ -32,6 +33,9 @@ export interface SettledDie {
 	x: number;
 	y: number;
 }
+
+/** Where a hidden area is, and how big. */
+type AreaShape = Omit<HiddenArea, 'id' | 'seers'>;
 
 export type TableAct =
 	| {
@@ -79,6 +83,14 @@ export type TableAct =
 	| { do: 'clock'; id: string; step: ClockStep }
 	| { do: 'lock'; id: string; on: boolean }
 	| { do: 'remove'; id: string }
+	/** Hides a part of the table from everyone but these people, by member id. */
+	| ({ do: 'area-add'; people: string[] } & AreaShape)
+	/** Moves one or makes it another size. */
+	| ({ do: 'area-move'; id: string } & AreaShape)
+	/** Lets these people see into one, and nobody else. */
+	| { do: 'area-show'; id: string; people: string[] }
+	/** Takes one away, so everyone sees what was in it. */
+	| { do: 'area-remove'; id: string }
 	/** Takes back the last thing anyone did. */
 	| { do: 'undo' };
 
@@ -112,7 +124,12 @@ export interface TableLine {
 export interface TableDone extends TableLine {
 	before: Piece[];
 	added: string[];
+	/** The hidden areas as they were, when it changed them. */
+	hidden?: readonly HiddenArea[];
 }
+
+/** The most people an area is shown to by name. */
+const MAX_SEERS = 50;
 
 /** The lines the log keeps, so also how far back Undo goes. */
 export const MAX_LOG = 40;
@@ -123,6 +140,8 @@ export interface OpenTable {
 	size: Size;
 	/** Where people sit, on a table with places for them. */
 	seating?: Seating;
+	/** The parts of it that only some see into. */
+	hidden?: readonly HiddenArea[];
 	/** Counts the changes, so a device knows when it missed one. */
 	seq: number;
 	pieces: ReadonlyMap<string, Piece>;
@@ -135,6 +154,8 @@ export interface TableChange {
 	/** The pieces as they are now, on the table or in a hand. */
 	set: Piece[];
 	gone: string[];
+	/** Every hidden area as they are now, when it changed them. */
+	hidden?: readonly HiddenArea[];
 	/** The line it wrote, and the one an undo took out or that its own takes the place of. */
 	line?: TableDone;
 	undone?: string;
@@ -191,6 +212,13 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 		return place && { do: 'add', ...piece, ...place };
 	}
 	if (act.do === 'add-deck' || act.do === 'collect') return place && { do: act.do, ...place };
+	const people = Array.isArray(act.people)
+		? act.people.slice(0, MAX_SEERS).filter(isId)
+		: undefined;
+	if (act.do === 'area-add') {
+		const shape = readAreaShape(act, size);
+		return shape && people && { do: 'area-add', ...shape, people };
+	}
 	if (!isId(act.id)) return undefined;
 	const { id } = act;
 	const onto = isId(act.onto) ? { onto: act.onto } : {};
@@ -226,6 +254,13 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 			const step = readClockStep(act.step);
 			return step && { do: 'clock', id, step };
 		}
+		case 'area-move': {
+			const shape = readAreaShape(act, size);
+			return shape && { do: 'area-move', id, ...shape };
+		}
+		case 'area-show':
+			return people && { do: 'area-show', id, people };
+		case 'area-remove':
 		case 'turn-over':
 		case 'rotate':
 		case 'look':
@@ -250,7 +285,8 @@ export function changedTable(table: OpenTable, change: TableChange): OpenTable {
 				: line
 		);
 	const log = change.line ? [...kept, change.line].slice(-MAX_LOG) : kept;
-	return { ...table, seq: table.seq + 1, pieces, log };
+	const { hidden = table.hidden } = change;
+	return { ...table, ...(hidden ? { hidden } : {}), seq: table.seq + 1, pieces, log };
 }
 
 /** The line without what undoes it, which holds the hidden sides of its pieces. */

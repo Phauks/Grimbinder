@@ -9,6 +9,7 @@ import type { ButtonChange, ScriptButton } from '../open-table/script-buttons.ts
 import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
 import type { CardsState, ListedCard } from '../open-table/card-list.ts';
 import type { OwnPiece, ShownPiece, Size } from '../open-table/pieces.ts';
+import type { HiddenArea } from '../open-table/hidden-areas.ts';
 import type { Seating } from '../open-table/places.ts';
 
 /** From a device at the table, every field unchecked. */
@@ -56,6 +57,8 @@ export type TableServerMessage =
 			name?: string;
 			size: Size;
 			seating?: Seating;
+			/** Where each part that only some see into is, and who does: everyone is told that much. */
+			hidden?: readonly HiddenArea[];
 			pieces: ShownPiece[];
 			log: TableLine[];
 			hands: HandCounts;
@@ -78,7 +81,8 @@ export type TableServerMessage =
 	| { type: 'table-said'; words: string; loud?: true }
 	/**
 	 * One change by member `by`; `undone` is the line it took back. `hands` and `hand` are there
-	 * whole when it changed them, and a piece going into a hand or out of one is `gone` or `set`.
+	 * whole when it changed them. A piece going into a hand, or into a hidden area this person doesn't
+	 * see into, is `gone`, and `set` as it comes out.
 	 */
 	| {
 			type: 'table-change';

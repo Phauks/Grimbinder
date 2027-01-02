@@ -131,6 +131,10 @@ export interface Piece extends LiveParts {
 	rev?: number;
 }
 
+/** What tells where a piece is, and that it is in no hand. */
+export type PlacedPiece = Pick<Piece, 'x' | 'y' | 'holder'>;
+export const onTheTable = ({ holder }: Pick<Piece, 'holder'>): boolean => holder === undefined;
+
 /** A piece as every device at the table sees it: the side that is up, and how many are under it. */
 export interface ShownPiece extends Omit<
 	Piece,

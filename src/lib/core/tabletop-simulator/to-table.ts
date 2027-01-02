@@ -1,7 +1,8 @@
 /**
  * Lays a Tabletop Simulator table out as pieces of the open table (core/open-table), where its
  * maker put them: its cards, decks, tokens, boards and bags with their pictures, and a labelled
- * piece for each 3D one. Its zones, scenery and scripts stay behind.
+ * piece for each 3D one. Its hidden zones are hidden areas; its other zones, scenery and scripts
+ * stay behind.
  *
  * Its places are in its own units, from the middle, with the far side of the table up the z axis,
  * and a turn of 180 degrees faces the near side
@@ -28,6 +29,7 @@ import {
 	type Size
 } from '../open-table/pieces.ts';
 import { liveOf } from './dice.ts';
+import { hiddenZones } from './hidden-zones.ts';
 import {
 	handsOf,
 	headingOf,
@@ -38,6 +40,7 @@ import {
 	seenFromFar,
 	transformOf
 } from './lying.ts';
+import type { HiddenArea } from '../open-table/hidden-areas.ts';
 import type { Seating } from '../open-table/places.ts';
 import {
 	CARDS,
@@ -67,6 +70,8 @@ export interface TableLayout {
 	far: boolean;
 	/** A place by each colour's hand, when the file has any. */
 	seating?: Seating;
+	/** Its hidden zones; the room gives each an id. */
+	hidden?: Omit<HiddenArea, 'id'>[];
 }
 
 /** A picture once it is in the room. */
@@ -341,7 +346,13 @@ export function layTable(json: Json, name: string): TableLayout {
 		low: Math.min(...values, 0),
 		high: Math.max(...values, 0)
 	});
-	const [across, along] = [span(kept.map(({ x }) => x)), span(kept.map(({ z }) => z))];
+	const side = far ? -1 : 1;
+	const zones = hiddenZones(json).filter(
+		({ at }) => Math.abs(at.x) <= half.x && Math.abs(at.z) <= half.z
+	);
+	// Something may be put in an empty one later, so there is room for it.
+	const middles = [...kept, ...zones.map(({ at }) => ({ x: side * at.x, z: side * at.z }))];
+	const [across, along] = [span(middles.map(({ x }) => x)), span(middles.map(({ z }) => z))];
 	const EDGE = 12;
 	const fit = ({ low, high }: { low: number; high: number }, least: number, most: number) =>
 		Math.round(Math.min(Math.max((high - low) * UNIT + 2 * EDGE, least), most));
@@ -369,10 +380,17 @@ export function layTable(json: Json, name: string): TableLayout {
 			turn: turnsRound(item.shape) ? quarterOf(heading, far) : 0,
 			...(piece.Locked === true ? { locked: true as const } : {})
 		}));
-	const side = far ? -1 : 1;
-	const places = seatsIn(handsOf(json)).map(({ at }) => ({
+	const spot = (at: { x: number; z: number }) => ({
 		x: place(origin.x + side * at.x * UNIT, size.width),
 		y: place(origin.y - side * at.z * UNIT, size.height)
+	});
+	const places = seatsIn(handsOf(json)).map(({ at }) => spot(at));
+	const hidden = zones.map(({ at, width, depth, angle, seers }) => ({
+		...spot(at),
+		width: round(width * UNIT),
+		height: round(depth * UNIT),
+		...(angle ? { angle } : {}),
+		seers
 	}));
 	const pieceCount = all.filter((piece) => !NOT_PIECES.test(String(piece.Name ?? ''))).length;
 	return {
@@ -382,7 +400,8 @@ export function layTable(json: Json, name: string): TableLayout {
 		leftOut: Math.max(0, pieceCount - pieces.length),
 		origin,
 		far,
-		...(places.length ? { seating: { middle: origin, places } } : {})
+		...(places.length ? { seating: { middle: origin, places } } : {}),
+		...(hidden.length ? { hidden } : {})
 	};
 }
 

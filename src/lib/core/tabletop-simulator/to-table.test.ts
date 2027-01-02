@@ -53,6 +53,41 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		expect(lay(token('map')).seating).toBeUndefined();
 	});
 
+	it('makes hidden areas of its hidden zones, seen from the place of their colour', () => {
+		const zone = (FogColor: string, posX: number, posZ: number, more: object = {}, own = {}) => ({
+			...{ Name: 'FogOfWarTrigger', FogColor, FogReverseHiding: false, ...own },
+			...at(posX, posZ, { posY: 3, rotY: 0, scaleX: 8, scaleY: 5, scaleZ: 4, ...more })
+		});
+		const hand = (FogColor: string, posX: number, more: object = {}) => ({
+			Name: 'HandTrigger',
+			FogColor,
+			...at(posX, -10, { rotY: 0, scaleX: 10, scaleY: 5, scaleZ: 4, ...more })
+		});
+		const hands = [hand('Blue', 9), hand('White', -9)];
+		const { hidden, pieces, size } = lay(
+			...[
+				...hands,
+				token('behind', 9, -4),
+				zone('Blue', 9, -4),
+				zone('White', -9, -4, { rotY: 90 })
+			],
+			...[zone('Grey', 0, 30, { rotY: 205 }), zone('White', 0, 0, {}, { FogReverseHiding: true })],
+			// Under the table, over its colour's own hand, and hiding from nobody.
+			...[zone('Blue', 0, 0, { posY: -4 }), zone('Blue', 9, -10)],
+			zone('Grey', 0, 0, {}, { FogReverseHiding: true })
+		);
+		const [{ x, y }] = pieces;
+		expect(hidden).toEqual([
+			{ x, y, width: 36, height: 18, seers: { places: [1] } },
+			{ x: expect.any(Number), y, width: 18, height: 36, seers: { places: [0] } },
+			expect.objectContaining({ angle: 25, seers: {} }),
+			expect.objectContaining({ seers: { places: [0], but: true } })
+		]);
+		// An empty one far from every piece is on the table too.
+		expect(hidden![2].y).toBeGreaterThan(0);
+		expect(size.height).toBeGreaterThan(TABLE_SIZE.height);
+	});
+
 	it('grows for a table wider than ours', () => {
 		const { size, pieces } = lay(token('left', -40), token('right', 40));
 		expect(size.width).toBeGreaterThan(TABLE_SIZE.width);

@@ -61,6 +61,15 @@ export function handsOf(json: Json): HandArea[] {
 	}));
 }
 
+/** Whether a place is inside a zone, whichever way that is turned. */
+export function within(at: Place, zone: { at: Place; turned: number; scale: Place }): boolean {
+	const angle = (zone.turned * Math.PI) / 180;
+	const [x, z] = [at.x - zone.at.x, at.z - zone.at.z];
+	const across = x * Math.cos(angle) - z * Math.sin(angle);
+	const along = x * Math.sin(angle) + z * Math.cos(angle);
+	return Math.abs(across) <= zone.scale.x / 2 && Math.abs(along) <= zone.scale.z / 2;
+}
+
 /**
  * Whether nearly all its players look from the far side. Everyone in a room sees the table one way
  * up, so this one is shown from there. People round a circle are on both sides, a few more on one.

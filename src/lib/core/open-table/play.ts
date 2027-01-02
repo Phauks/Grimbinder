@@ -17,6 +17,14 @@ import {
 	type LiveParts
 } from './live-parts.ts';
 import {
+	areasOf,
+	inHiding,
+	keptFrom,
+	MAX_HIDDEN_AREAS,
+	mayChangeArea,
+	type HiddenArea
+} from './hidden-areas.ts';
+import {
 	canHold,
 	canStack,
 	countOf,
@@ -90,12 +98,47 @@ function turnedOver<T extends Pick<Piece, 'pile' | 'down'>>(piece: T): T {
 
 const sizeOf = (piece: Piece) => ({ id: piece.id, shape: piece.shape, count: countOf(piece) });
 
-/** The place beside a piece, on whichever side there is room. */
-function beside(piece: Piece, table: Size): { x: number; y: number } {
+/**
+ * The place beside a piece, on whichever side there is room: in the same hidden areas, or half on
+ * it where there is no room in them, so what is taken from a pile in one is never shown by it.
+ */
+function beside(piece: Piece, table: OpenTable): { x: number; y: number } {
 	const { x, y } = piece;
 	const { width } = sizeOfPiece(piece);
-	const right = onTable(x + width * 1.1, y, table);
-	return right.x - x < width ? onTable(x - width * 1.1, y, table) : right;
+	const at = (widths: number) => onTable(x + width * widths, y, table.size);
+	const [right, left] = [at(1.1), at(-1.1)];
+	const sides = right.x - x < width ? [left, right] : [right, left];
+	const areas = areasOf(table, piece);
+	const alike = (place: { x: number; y: number }) => sameAreas(areas, areasOf(table, place));
+	return [...sides, at(0.5), at(-0.5), at(0.1), at(-0.1)].find(alike) ?? { x, y };
+}
+
+const sameAreas = (some: readonly HiddenArea[], others: readonly HiddenArea[]) =>
+	some.length === others.length && some.every((area) => others.includes(area));
+
+/**
+ * A piece that comes out of a hidden area has another id from then on, as a card played from a
+ * hand has, so a device that never saw into it can't tell which of those that went in it was.
+ */
+function outOfHiding(table: OpenTable, change: TableChange, id: () => string): TableChange {
+	const { line } = change;
+	if (!line || !table.hidden?.length) return change;
+	const renamed = new Map<string, string>();
+	const set = change.set.map((piece) => {
+		const was = line.before.find((before) => before.id === piece.id);
+		if (!was || !inHiding(table, was) || piece.holder !== undefined) return piece;
+		const now = areasOf(table, piece);
+		if (areasOf(table, was).every((area) => now.includes(area))) return piece;
+		renamed.set(piece.id, id());
+		return { ...piece, id: renamed.get(piece.id)! };
+	});
+	if (!renamed.size) return change;
+	return {
+		...change,
+		set,
+		gone: [...change.gone, ...renamed.keys()],
+		line: { ...line, added: [...line.added, ...renamed.values()] }
+	};
 }
 
 /**
@@ -105,12 +148,29 @@ function beside(piece: Piece, table: Size): { x: number; y: number } {
 export function actAtTable(
 	table: OpenTable,
 	act: TableAct,
+	actor: TableActor
+): TableChange | undefined {
+	const change = changeOf(table, act, actor);
+	return change && outOfHiding(table, change, actor.id);
+}
+
+function changeOf(
+	table: OpenTable,
+	act: TableAct,
 	{ member, name, people, id, now, random }: TableActor
 ): TableChange | undefined {
+	const { hidden: areas = [], seating } = table;
+	const mayChange = (area: HiddenArea) => mayChangeArea(area, member, people, seating);
 	if (act.do === 'undo') {
-		const last = table.log.findLast(canUndo);
-		return last && { set: last.before, gone: last.added, undone: last.id };
+		// What hides something from this person isn't theirs to take back.
+		const own = ({ hidden }: TableDone) =>
+			!hidden || areas.every((area) => hidden.includes(area) || mayChange(area));
+		const last = table.log.findLast((line) => canUndo(line) && own(line));
+		if (!last) return undefined;
+		const { before, added, hidden } = last;
+		return { set: before, gone: added, undone: last.id, ...(hidden ? { hidden } : {}) };
 	}
+	const unseen = keptFrom(table, member);
 	const all = [...table.pieces.values()];
 	const top = Math.max(0, ...all.map((p) => p.z)) + 1;
 	const rev = table.seq + 1;
@@ -127,10 +187,15 @@ export function actAtTable(
 			added = [],
 			reads,
 			undone,
+			secret = [...before, ...set].some((piece) => inHiding(table, piece)),
 			count = of?.shape === 'bag' ? 1 : (of?.pile.length ?? 1)
-		}: Partial<TableChange> & Partial<Pick<TableDone, 'before' | 'added' | 'count' | 'reads'>>
+		}: Partial<TableChange> &
+			Partial<Pick<TableDone, 'before' | 'added' | 'count' | 'reads'>> & {
+				/** It was done in a hidden area, so the log, which everyone reads, tells no more than what. */
+				secret?: boolean;
+			}
 	): TableChange => {
-		const words = of && faceUp(of).words;
+		const words = of && !secret && faceUp(of).words;
 		const line: TableDone = {
 			id: id(),
 			by: name,
@@ -138,33 +203,48 @@ export function actAtTable(
 			did,
 			...(of ? { shape: of.shape } : {}),
 			...(words ? { words } : {}),
-			...(count > 1 ? { count } : {}),
-			...(reads === undefined ? {} : { reads }),
+			...(count > 1 && !secret ? { count } : {}),
+			...(reads === undefined || secret ? {} : { reads }),
 			before,
 			added
 		};
 		return { set, gone, line, ...(undone === undefined ? {} : { undone }) };
 	};
 
+	/** Changes the hidden areas, with a line everyone reads. */
+	const hide = (did: TableDeed, next: readonly HiddenArea[]): TableChange => {
+		const { line, ...change } = done(did, undefined, {});
+		return { ...change, hidden: next, line: { ...line!, hidden: areas } };
+	};
+
 	/** Rolls these, as one line with every side that came up. */
 	const roll = (dice: readonly Piece[], big?: boolean): TableChange | undefined => {
 		if (!dice.length) return undefined;
 		const set = dice.map((piece) => ({ ...piece, die: rolled(piece.die!, random, big), rev }));
-		const reads = set.map(({ die }) => upWords(die)).join(', ');
-		return done('roll', set[0], { before: [...dice], set, count: set.length, reads });
+		// The log tells of those everyone sees, when there are any.
+		const open = set.filter((piece) => !inHiding(table, piece));
+		const told = open.length ? open : set;
+		const reads = told.map(({ die }) => upWords(die!)).join(', ');
+		const secret = !open.length;
+		return done('roll', told[0], { before: [...dice], set, count: told.length, reads, secret });
 	};
 	/** Those of these on the table that can be moved, or every one, from left to right. */
 	const looseDice = (ids?: readonly string[]) =>
 		all
 			.filter(
-				({ id, die, holder, locked }) =>
-					die && holder === undefined && !locked && (!ids || ids.includes(id))
+				(piece) =>
+					piece.die &&
+					piece.holder === undefined &&
+					!piece.locked &&
+					(!ids || ids.includes(piece.id)) &&
+					!unseen(piece)
 			)
 			.sort((a, b) => a.x - b.x);
 	if (act.do === 'roll') return roll(looseDice(act.ids), act.big);
 
 	if (act.do === 'sort') {
-		const before = looseDice(act.ids);
+		// Lined up, those in a hidden area could end outside it.
+		const before = looseDice(act.ids).filter((piece) => !inHiding(table, piece));
 		const asLying = (piece: Piece) => ({ ...piece, width: sizeOfPiece(piece).width });
 		const trayOf = (piece: Piece) => trayUnder(piece, all);
 		const set = [...Map.groupBy(before, trayOf)].flatMap(([tray, dice]) => {
@@ -191,6 +271,8 @@ export function actAtTable(
 		const set = act.dice.flatMap(({ id, rolls, x, y }): Piece[] => {
 			const piece = table.pieces.get(id);
 			if (piece?.die?.rolls !== rolls || piece.holder !== undefined || piece.locked) return [];
+			// A die neither rolls out of a hidden area nor into one.
+			if (!sameAreas(areasOf(table, piece), areasOf(table, { x, y }))) return [];
 			return [{ ...piece, x, y }];
 		});
 		return set.length ? { set, gone: [] } : undefined;
@@ -264,8 +346,26 @@ export function actAtTable(
 		});
 	}
 
+	if (act.do === 'area-add') {
+		if (areas.length >= MAX_HIDDEN_AREAS) return undefined;
+		const { do: did, people: seen, ...shape } = act;
+		return hide(did, [...areas, { ...shape, id: id(), seers: { people: seen } }]);
+	}
+	if (act.do === 'area-move' || act.do === 'area-show' || act.do === 'area-remove') {
+		const area = areas.find((one) => one.id === act.id);
+		if (!area || !mayChange(area)) return undefined;
+		const others = areas.filter((one) => one !== area);
+		if (act.do === 'area-remove') return hide(act.do, others);
+		const { do: did, ...what } = act;
+		const { id: _id, seers } = area;
+		void _id;
+		const next =
+			'people' in what ? { ...area, seers: { people: what.people } } : { ...what, seers };
+		return hide(did, [...others, next]);
+	}
+
 	const piece = table.pieces.get(act.id);
-	if (!piece) return undefined;
+	if (!piece || unseen(piece)) return undefined;
 	const before = [piece];
 
 	/** Lets go of a piece on `ontoId`, or at this place when it can't join that one. */
@@ -276,7 +376,7 @@ export function actAtTable(
 		{ gone, added }: { gone: string[]; added: string[] }
 	): TableChange => {
 		const onto = ontoId === undefined ? undefined : table.pieces.get(ontoId);
-		if (!onto || onto.holder !== undefined || !canStack(sizeOf(held), sizeOf(onto)))
+		if (!onto || onto.holder !== undefined || unseen(onto) || !canStack(sizeOf(held), sizeOf(onto)))
 			return done(alone, held, { before, set: [{ ...held, x, y, z: top }], gone, added });
 		if (onto.shape === 'bag') {
 			const item: BagItem = {
@@ -360,7 +460,7 @@ export function actAtTable(
 		const one: Piece =
 			to === 'hand'
 				? inHand(item, member, top)
-				: { ...item, id: id(), ...beside(piece, table.size), z: top, turn: piece.turn };
+				: { ...item, id: id(), ...beside(piece, table), z: top, turn: piece.turn };
 		// Nobody but who drew it saw what came out of a bag, or from under a pile's top.
 		const seen =
 			to === 'table' || (piece.shape !== 'bag' && at === piece.pile.length - 1)
@@ -450,7 +550,9 @@ export function actAtTable(
 			return takeOut(act.at, act.to);
 		}
 		case 'look':
-			return countOf(piece) ? done('look', piece, { count: countOf(piece) }) : undefined;
+			return countOf(piece)
+				? done('look', piece, { count: countOf(piece), secret: inHiding(table, piece) })
+				: undefined;
 		case 'shuffle':
 			if (piece.shape === 'bag' || piece.pile.length < 2) return undefined;
 			return done('shuffle', piece, {

@@ -218,6 +218,96 @@ describe('the open table in a room', () => {
 	});
 });
 
+describe('a hidden area on the table', () => {
+	const shape = { x: 30, y: 50, width: 40, height: 40 };
+	const idOf = (phone: RoomPhone) =>
+		(phone.last('player-view') as unknown as { me: { memberId: string } }).me.memberId;
+	/** Ana's own hidden area, with Ana and Ben told of it. */
+	async function hiding() {
+		const { host, people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		act(ana, { do: 'area-add', ...shape, people: [idOf(ana)] });
+		const [toAna, toBen] = await Promise.all(
+			people.map((phone) => phone.until(() => wholes(phone)[1], 'the hidden area'))
+		);
+		expect(toBen.hidden).toEqual(toAna.hidden);
+		return { host, ana, ben, area: toBen.hidden![0].id };
+	}
+
+	it('sends nothing of what is in it to who doesn’t see into it', async () => {
+		const { ana, ben, area } = await hiding();
+		act(ana, card('Spy', 30));
+		const put = await ana.until(() => changes(ana)[0], 'the card');
+		expect(put.set).toMatchObject([{ face: { words: 'Spy' } }]);
+		const [{ id }] = put.set;
+		// Ben is told that something was added, so that his table stays up to date, and no more.
+		const told = await ben.until(() => changes(ben)[0], 'that something was done');
+		expect(told).toMatchObject({ seq: put.seq, set: [], gone: [], line: { did: 'add' } });
+		say(ana, { type: 'table-hold', id, x: 35, y: 50 });
+		act(ana, { do: 'rotate', id });
+		act(ana, { do: 'look', id });
+		// He can neither ask for it by name nor take it.
+		act(ben, { do: 'take', id, to: 'hand' });
+		const refused = await ben.until(() => wholes(ben)[2], 'the whole table');
+		expect(refused.pieces).toEqual([]);
+		const sent = JSON.stringify(ben.messages);
+		expect(sent).not.toContain('Spy');
+		expect(sent).not.toContain(id);
+		expect(heard(ben).some(({ type }) => type === 'table-hold')).toBe(false);
+
+		// Shown to him, it is there; and hidden again, gone.
+		act(ana, { do: 'area-show', id: area, people: [idOf(ana), idOf(ben)] });
+		const open = await ben.until(() => wholes(ben)[3], 'the area open to him');
+		expect(open.pieces).toMatchObject([{ id, face: { words: 'Spy' } }]);
+		act(ana, { do: 'undo' });
+		const closed = await ben.until(() => wholes(ben)[4], 'the area closed again');
+		expect(closed.pieces).toEqual([]);
+	});
+
+	it('takes a piece out of sight as it goes in, and shows another as it comes out', async () => {
+		const { ana, ben } = await hiding();
+		act(ana, card('Map', 120));
+		const [{ id }] = (await ben.until(() => changes(ben)[0], 'the card')).set;
+		const holds = () => heard(ben).filter((m) => m.type === 'table-hold');
+		say(ana, { type: 'table-hold', id, x: 100, y: 50 });
+		say(ana, { type: 'table-hold', id, x: 30, y: 50 });
+		act(ana, { do: 'move', id, x: 30, y: 50 });
+		const went = await ben.until(() => changes(ben)[1], 'the card going in');
+		expect(went).toMatchObject({ set: [], gone: [id] });
+		expect(went.line).not.toHaveProperty('words');
+		expect(holds()).toMatchObject([{ id, x: 100 }]);
+
+		act(ana, { do: 'move', id, x: 120, y: 50 });
+		const came = await ben.until(() => changes(ben)[2], 'the card coming out');
+		expect(came).toMatchObject({ gone: [], set: [{ face: { words: 'Map' } }] });
+		expect(came.set[0].id).not.toBe(id);
+		expect(await ana.until(() => changes(ana)[2], 'the same for Ana')).toMatchObject({
+			gone: [id],
+			set: came.set
+		});
+	});
+
+	it('keeps the buttons its scripts put on a piece in it from them too', async () => {
+		const { host, ana, ben } = await hiding();
+		act(ana, card('Spy', 120));
+		const [{ id }] = (await ben.until(() => changes(ben)[0], 'the card')).set;
+		say(host, { type: 'table-script-start' });
+		await ben.until(() => changes(ben)[1], 'that the scripts run');
+		const look = { kind: 'button', x: 0, y: 0, width: 10, height: 5, turn: 0, size: 2 };
+		const button = (label: string) => ({ ...look, id: `${id}:own:0`, on: id, label });
+		say(host, { type: 'table-script-buttons', set: [button('Secret 1')], gone: [] });
+		const buttons = (phone: RoomPhone) => heard(phone).filter((m) => m.type === 'table-buttons');
+		await ben.until(() => buttons(ben)[0], 'the button');
+		act(ana, { do: 'move', id, x: 30, y: 50 });
+		const gone = await ben.until(() => buttons(ben)[1], 'the button gone');
+		expect(gone).toMatchObject({ set: [], gone: [`${id}:own:0`] });
+		say(host, { type: 'table-script-buttons', set: [button('Secret 2')], gone: [] });
+		await ana.until(() => buttons(ana)[1], 'the button changed for Ana');
+		expect((await come(ben)).buttons).toBeUndefined();
+		expect(JSON.stringify(ben.messages)).not.toContain('Secret 2');
+	});
+});
+
 describe('a table opened from a file', () => {
 	const device = new Device();
 	const bytes = (text: string) => new TextEncoder().encode(text);
@@ -323,6 +413,43 @@ describe('a table opened from a file', () => {
 		);
 		const now = heardOf.seating.places.map(({ who }) => who);
 		expect(now.filter((who) => sitting.includes(who))).toHaveLength(1);
+	});
+
+	it('keeps a place whose hidden area has something in it for who left it', async () => {
+		const { code, host, people } = await atTable('Ana');
+		const [ana] = people;
+		const places = [{ x: 80, y: 90 }];
+		const file = (pieces: unknown[]) => ({
+			...{ name: '', size: { width: 160, height: 100 }, pieces },
+			seating: { middle: { x: 80, y: 50 }, places },
+			hidden: [{ x: 80, y: 80, width: 40, height: 30, seers: { places: [0] } }]
+		});
+		const spy = { shape: 'card', x: 80, y: 80, turn: 0, pile: [{ front: { words: 'Spy' } }] };
+		const open = (what: unknown) => put(roomTablePath(code), host.key, bytes(JSON.stringify(what)));
+		expect((await open(file([spy]))).status).toBe(204);
+		const opened = await ana.until(() => wholes(ana)[1], 'the new table');
+		expect(opened.pieces).toMatchObject([{ face: { words: 'Spy' } }]);
+
+		ana.close();
+		const cat = await sit(code, 'Cat');
+		await cat.until(
+			() =>
+				(cat.last('player-view') as { lobby?: { people: unknown[] } })?.lobby?.people.length === 1,
+			'Ana gone'
+		);
+		// Nor do its scripts start before Ana has been told that they see what is in there.
+		say(host, { type: 'table-script-start' });
+		const feeds = () =>
+			(host.messages as unknown as TableScriptFeed[]).filter((m) => m.type === 'table-script');
+		await host.until(() => feeds()[0], 'who it waits for');
+		expect(feeds().map(({ feed }) => feed)).toEqual([{ type: 'waiting', names: ['Ana'] }]);
+		const now = await come(cat);
+		expect(now.seating?.places).toEqual(opened.seating?.places);
+		expect(now.pieces).toEqual([]);
+		// With nothing in there, the place is Cat's.
+		expect((await open(file([]))).status).toBe(204);
+		const empty = await cat.until(() => wholes(cat)[1], 'the empty table');
+		expect(empty.seating?.places).not.toEqual(opened.seating?.places);
 	});
 
 	it('has a list of its cards that says nothing of where they are, until the host closes it', async () => {

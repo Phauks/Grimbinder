@@ -33,6 +33,7 @@ import {
 	SEAT_COLORS,
 	seatsIn,
 	transformOf as transform,
+	within,
 	wrap,
 	type HandArea,
 	type Place
@@ -72,15 +73,6 @@ export type Happening =
 
 /** How near its middle a card comes down on another to join it, in that game's units. */
 const JOINS = 0.3;
-
-/** Whether a place is inside a zone, whichever way that is turned. */
-function within(at: Place, zone: { at: Place; turned: number; scale: Place }): boolean {
-	const angle = (zone.turned * Math.PI) / 180;
-	const [x, z] = [at.x - zone.at.x, at.z - zone.at.z];
-	const across = x * Math.cos(angle) - z * Math.sin(angle);
-	const along = x * Math.sin(angle) + z * Math.cos(angle);
-	return Math.abs(across) <= zone.scale.x / 2 && Math.abs(along) <= zone.scale.z / 2;
-}
 
 export class World {
 	readonly things = new Map<string, Thing>();
