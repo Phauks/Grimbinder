@@ -114,6 +114,11 @@ describe("a table's own screens", () => {
 		]);
 	});
 
+	it('leave no mark behind, however they are put inside each other', () => {
+		const { part } = play({ XmlUI: `<Text text="Go &lt;b&lt;b&gt;&gt;now&lt;/b&gt;"/>` });
+		expect(part('Go now')).toBeDefined();
+	});
+
 	it('lie on their object the right way up, however their maker turned them', () => {
 		const text = (rotation: string) =>
 			`<Text width="100" height="40" position="30 20 -10" rotation="${rotation}">Hi</Text>`;

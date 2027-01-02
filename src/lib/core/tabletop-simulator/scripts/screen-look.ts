@@ -141,11 +141,17 @@ const CHANGES = new Set(['toggle', 'togglebutton', 'slider', 'dropdown', 'inputf
 /** Where its maker gave none. */
 const FONT_SIZE = 14;
 
-/** Its words, without the marks that colour or size a part of them. */
-const wordsOf = (look: Look, node: XmlNode): string =>
-	text(
-		(look.text ?? node.text).replace(/<\/?(?:color|size|b|i|material|quad)\b[^<>]*>/gi, '')
-	).slice(0, MAX_SCREEN_WORDS);
+const MARKS = /<\/?(?:color|size|b|i|material|quad)\b[^<>]*>/gi;
+/** Its words, without the marks that colour or size a part of them, or one left by taking those. */
+function wordsOf(look: Look, node: XmlNode): string {
+	let words = (look.text ?? node.text).slice(0, 4 * MAX_SCREEN_WORDS);
+	let before: string;
+	do {
+		before = words;
+		words = words.replace(MARKS, '');
+	} while (words !== before);
+	return text(words).slice(0, MAX_SCREEN_WORDS);
+}
 
 /** What is called when it is pressed, moved, switched or written in, as the XML names it. */
 export const handlersOf = (tag: string, look: Look): string[] =>
