@@ -255,6 +255,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'two-storytellers.e2e.ts',
 			'two-towns.e2e.ts',
 			'slow-games.e2e.ts',
+			'unfinished-games.e2e.ts',
 			'slow-new-game.e2e.ts',
 			'slow-news.e2e.ts',
 			'scheduled-games.e2e.ts',

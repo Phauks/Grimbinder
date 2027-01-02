@@ -10,6 +10,7 @@ import type { RoomHost } from '#lib/features/room/host.svelte.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import {
+	dropOldScripts,
 	forgetScripts,
 	keepScripts,
 	keptScripts,
@@ -52,9 +53,12 @@ class TableScripts {
 		if (this.kept?.table === table) return this.#settle();
 		this.#end();
 		this.kept = undefined;
-		const kept = await keptScripts();
-		if (kept && kept.table !== table) await forgetScripts();
-		else this.kept = kept;
+		if (!table) return this.#settle();
+		const turn = this.#start;
+		const kept = await keptScripts(table);
+		// Another table was opened while these were read.
+		if (turn !== this.#start) return;
+		this.kept = kept;
 		if (this.kept && startAgain(this.kept)) await this.start();
 		else this.#settle();
 	}
@@ -70,7 +74,15 @@ class TableScripts {
 		this.#end();
 		this.#host = host;
 		this.kept = source && { table, source, on: false, at: Date.now() };
-		await (this.kept ? keepScripts(this.kept) : forgetScripts());
+		await (this.kept ? keepScripts(this.kept) : forgetScripts(table));
+		await dropOldScripts();
+	}
+
+	/** The table was put away, and is nowhere to come back to. */
+	putAway(table: string): void {
+		this.#end();
+		this.kept = undefined;
+		void forgetScripts(table);
 	}
 
 	async start(): Promise<void> {

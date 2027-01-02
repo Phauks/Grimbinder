@@ -17,6 +17,7 @@ import { roomHost } from './host.svelte.ts';
 import { roomSetup } from './room-setup.svelte.ts';
 import { ownRoom } from './own-room.svelte.ts';
 import { roomHref } from './party-route.ts';
+import { resumeRoom } from './unfinished-room.ts';
 
 export interface PartyRoom<Table, Mine> {
 	/** This device opened the room, so it starts the game. */
@@ -67,6 +68,7 @@ export function partyRoom<Table, Mine>(
 	own: () => PartyFile | undefined
 ): PartyRoom<Table, Mine> {
 	const host = roomHost();
+	resumeRoom(host, untrack(joined), { kind: 'party', id: kind });
 	const hosting = $derived(!joined() || joined() === host.code);
 	const code = $derived(joined() ?? host.code);
 

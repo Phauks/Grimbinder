@@ -64,6 +64,8 @@ import { HostLinked } from './host-linked.ts';
 import { HostNightInfo } from './host-night-info.svelte.ts';
 import type { SlowVotes } from '#lib/core/sync/slow-votes.ts';
 import { HostWaiting } from './host-waiting.svelte.ts';
+import { deviceKey } from './room-memory.svelte.ts';
+import { useOf, useOnly, type RoomGame } from './unfinished-room.ts';
 import { RolesShown } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
 import { boardPlaces, grantSit, SeatedPhones } from './host-seating.ts';
@@ -150,7 +152,29 @@ export class RoomHost {
 	 */
 	useRoomOf(gameId: GameId | undefined): void {
 		const slowGame = gameId && gameSettings.of(gameId).slow ? gameId : undefined;
-		if (this.framed || slowGame === hostRoom.slowGame) return;
+		if (this.framed) return;
+		// A game left half way keeps its room when another is opened, and has it back once it is.
+		let moves = slowGame !== hostRoom.slowGame;
+		if (gameId && !slowGame) {
+			if (hostRoom.leaveUnfinished({ kind: 'game', id: gameId })) moves = true;
+			if (hostRoom.bringBack({ gameId })) moves = true;
+		}
+		if (moves) this.#goTo(slowGame);
+	}
+
+	/** Something but `next` is about to be started: a game left half way keeps its room (M259). */
+	leaveUnfinished(next?: RoomGame): void {
+		if (!this.framed && hostRoom.slowGame === undefined && hostRoom.leaveUnfinished(next))
+			this.#goTo(undefined);
+	}
+
+	/** Opens room `code` again, if this device put it by with its game half way. */
+	bringBack(code: string): void {
+		if (!this.framed && hostRoom.slowGame === undefined && hostRoom.bringBack({ code }))
+			this.#goTo(undefined);
+	}
+
+	#goTo(slowGame: GameId | undefined): void {
 		// Neither room is told of the other's game.
 		this.clearGame();
 		this.#leave();
@@ -373,6 +397,18 @@ export class RoomHost {
 		this.#connect({ code, key }, game);
 	}
 
+	/** Notes what goes on in the room and who is here, for when something else is started. */
+	async #noteUse(view: Extract<ServerMessage, { type: 'host-view' }>): Promise<void> {
+		const { code } = this;
+		if (!code) return;
+		const own = (await sha256Hex(deviceKey(code))).slice(0, 24);
+		const room = hostRoom.read();
+		if (room?.code !== code) return;
+		const use = useOf(room, view, { own, onBoard: this.table.goesOn, now: Date.now() });
+		if (JSON.stringify(use) === JSON.stringify(useOnly(room))) return;
+		hostRoom.write({ ...room, playing: undefined, ...use });
+	}
+
 	#receive(message: ServerMessage): void {
 		this.onMessage?.(message);
 		if (this.waiting.receive(message) || this.gameTowns.receive(message)) return;
@@ -405,6 +441,7 @@ export class RoomHost {
 			this.rolesSeen = message.rolesSeen ?? [];
 			this.inbox.receive(message);
 			this.spectators.receive(message);
+			void this.#noteUse(message);
 			this.#linked.viewed = true;
 			this.#linked.run(this.code, this.table.game);
 			// Saved with the ended game, as the room forgets it once a game runs again.

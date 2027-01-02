@@ -43,6 +43,16 @@ export class HostTable {
 		{ gameId: GameId; ended: { winner?: Alignment; reason?: string } | undefined } | undefined;
 	#result: { gameId: GameId; result: string } | undefined;
 	#stopWatching: (() => void) | undefined;
+	/**
+	 * The game on the board while it goes on, by its id; null while that hasn't begun or is over,
+	 * and undefined with none there.
+	 */
+	get goesOn(): string | null | undefined {
+		if (!this.#published) return undefined;
+		const { gameId, state } = this.#published;
+		const over = this.#ended?.gameId === gameId && !!this.#ended.ended;
+		return state.now && state.now.kind !== 'setup' && !over ? gameId : null;
+	}
 	/** Names the room the Workshop items the game uses again (host-offers.svelte.ts). */
 	#resendNeeds = (): void => {};
 	#host: RoomHost;

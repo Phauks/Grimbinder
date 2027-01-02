@@ -357,6 +357,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="new-game-pace"]'
 			},
 			{
+				// The room's server keeps them for 30 days, with nothing to press (plan M259).
+				id: 'unfinished-games',
+				icon: 'undo',
+				title: 'showcase.unfinishedGames',
+				line: 'showcase.unfinishedGamesLine',
+				target: { page: '/join-game' }
+			},
+			{
 				// The players choose who goes on with it (plan M232).
 				id: 'storyteller-away',
 				icon: 'transfer',

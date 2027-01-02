@@ -218,6 +218,8 @@ export const showcase = {
 	'showcase.movePlayersLine': 'Choose the exact place a player gets in another town.',
 	'showcase.slowGames': 'Slow games',
 	'showcase.slowGamesLine': 'Play by text over weeks, with days that last up to three days.',
+	'showcase.unfinishedGames': 'Come back to a game',
+	'showcase.unfinishedGamesLine': 'Stop half way and pick it up within 30 days.',
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a time for a game and see who’s going, with co-hosts, a waiting list and reminders.',

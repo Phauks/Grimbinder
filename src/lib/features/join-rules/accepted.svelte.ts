@@ -12,7 +12,7 @@ import { parseJoinRules, type JoinRules } from '#lib/core/join-rules/join-rules.
 import type { JoinTerms } from '#lib/core/sync/room.ts';
 import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 import { agreesToSlow, type SlowTerms } from '#lib/core/sync/slow-game.ts';
-import { MAX_RECENT_ROOMS, MAX_SLOW_ROOMS } from '#lib/features/room/recent-rooms.ts';
+import { MAX_RECENT_ROOMS, MAX_GOING_ROOMS } from '#lib/features/room/recent-rooms.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:room-rules:v1';
@@ -56,7 +56,7 @@ function parseAccepted(raw: unknown): Accepted[] {
 let accepted = $state.raw<readonly Accepted[]>(readParsed(KEY, parseAccepted));
 
 function keep(next: readonly Accepted[]): void {
-	const slow = next.filter((a) => a.slow).slice(0, MAX_SLOW_ROOMS);
+	const slow = next.filter((a) => a.slow).slice(0, MAX_GOING_ROOMS);
 	accepted = [...slow, ...next.filter((a) => !a.slow).slice(0, MAX_RECENT_ROOMS)];
 	writeStored(KEY, accepted.length ? accepted : undefined);
 }
