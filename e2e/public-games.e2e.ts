@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
+import { expectAccessible } from './accessible.ts';
 import { adult, liveRoom, sayAdult, signedIn } from './friends.ts';
 import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
@@ -150,6 +151,50 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 });
 
 // Other sites and apps read the public games as schema.org Events (plan M199; Trevor, 2026-12-23).
+// Trevor, 2027-01-02, picked "Yes, ask everyone inside".
+test('people already in a room that goes public sign in and say they are 18 to go back in', async ({
+	browser
+}) => {
+	test.slow();
+	const host = await signedIn(browser, 'turnspublic');
+	await adult(host.page);
+	const { board, code } = await liveRoom(host.page);
+	await host.page.goto(board);
+	const bob = await signedIn(browser, 'insideyoung');
+	const cat = await signedIn(browser, 'insideadult');
+	await adult(cat.page);
+	const guest = await browser.newContext({ ...test.info().project.use });
+	const dan = await guest.newPage();
+	for (const phone of [bob.page, cat.page, dan]) {
+		await phone.goto(`/join/${code}`);
+		await expectInRoom(phone);
+	}
+
+	const listing = await openListing(host.page);
+	await listing.getByText('Listed in Public games', { exact: true }).tap();
+	await listing.getByLabel('Name').fill(`Turned ${code}`);
+	await listing.getByRole('button', { name: 'Save' }).tap();
+	await expect(listing).toBeHidden();
+
+	// Cat may be in a public room, so she stays and hears of it.
+	await expect(cat.page.getByText('This Room is now public')).toBeVisible();
+	await expectInRoom(cat.page);
+
+	// Bob is asked his age, and comes back past the waiting room, as he was let in before.
+	await expect(bob.page.getByRole('alert')).toContainText('This Room is now public');
+	await expect(bob.page).toHaveURL(new RegExp(`/join/${code}$`));
+	await expectAccessible(bob.page);
+	await bob.page.getByRole('button', { name: 'Go back in' }).tap();
+	await sayAdult(bob.page);
+	await expectInRoom(bob.page);
+
+	// Dan has no account, so he is asked for one.
+	await expect(dan.getByRole('alert')).toContainText('This Room is now public');
+	await dan.getByRole('button', { name: 'Go back in' }).tap();
+	await expect(dan.getByTestId('sign-in')).toBeVisible();
+	await guest.close();
+});
+
 test(
 	'another site can read the public games',
 	{ tag: '@data-check' },

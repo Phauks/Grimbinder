@@ -341,6 +341,10 @@ export const room = {
 	// A game listed in Public games takes newcomers who are signed in.
 	'room.signInPublic': 'You need an account to join a public game.',
 	'room.adultPublic': 'Public games are for people {age} or over. Confirm your age to join.',
+	'room.nowPublic':
+		'This Room is now public. To go back in, sign in and confirm you’re {age} or over.',
+	'room.nowPublicHeard': 'This Room is now public, so anyone can ask to join.',
+	'room.goBackIn': 'Go back in',
 	'room.suspendedPublic': 'You can’t join public games while your account is suspended.',
 	'room.rulesToAccept': 'This game has rules to accept before you join.',
 	'room.termsToAccept': 'Accept the Terms and Privacy policy to join.',
