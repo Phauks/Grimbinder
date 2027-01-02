@@ -109,11 +109,8 @@
 		{/each}
 	</ul>
 	<div class="add">
-		<Button
-			icon="add"
-			data-testid="add-storyteller"
-			disabled={!addsStoryteller(host)}
-			onclick={add}>{t('co-storytellers.add')}</Button
+		<Button icon="add" data-testid="add-storyteller" disabled={!addsStoryteller(host)} onclick={add}
+			>{t('co-storytellers.add')}</Button
 		>
 	</div>
 </Collapsible>
