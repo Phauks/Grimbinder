@@ -20,6 +20,7 @@ import {
 	type PieceShape,
 	type Size
 } from './pieces.ts';
+import type { Seating } from './places.ts';
 
 /** Where a piece taken out of a pile or a bag goes: beside it, or into the hand of who took it. */
 export type TakeTo = 'table' | 'hand';
@@ -120,6 +121,8 @@ export interface OpenTable {
 	/** What it was opened from, when it was. */
 	name?: string;
 	size: Size;
+	/** Where people sit, on a table with places for them. */
+	seating?: Seating;
 	/** Counts the changes, so a device knows when it missed one. */
 	seq: number;
 	pieces: ReadonlyMap<string, Piece>;
