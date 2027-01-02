@@ -1,4 +1,12 @@
-import { devices, expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import {
+	devices,
+	expect,
+	test,
+	type Browser,
+	type Page,
+	type TestInfo,
+	type WebSocketRoute
+} from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
 import { joinCall } from './call-service.ts';
 import { chooseScript, toBoard } from './new-game.ts';
@@ -130,6 +138,52 @@ const colour = (page: Page) =>
 			return g > 100 && r < 80 && b < 80 ? 'green' : `${r} ${g} ${b}`;
 		});
 
+/** Sends a quick emoji from the top or bottom bar. */
+async function react(page: Page, emoji: string) {
+	await page.getByTestId('call-react').tap();
+	await page.getByTestId('chat-reactions').getByRole('button', { name: emoji }).tap();
+}
+
+/** A game on `page`, and its room's code. */
+async function newRoom(page: Page): Promise<string> {
+	await page.goto('/new-game');
+	await chooseScript(page, 'First Round');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await page.goto(board);
+	return code;
+}
+
+/** Only a computer can share its screen, whatever the Storyteller plays on. */
+async function laptop(browser: Browser, testInfo: TestInfo, permissions: string[]): Promise<Page> {
+	const context = await browser.newContext({
+		...devices['Desktop Chrome'],
+		hasTouch: true,
+		viewport: { width: 1366, height: 768 },
+		permissions,
+		baseURL: testInfo.project.use.baseURL
+	});
+	const page = await context.newPage();
+	page.setDefaultTimeout(8_000);
+	// The browser's own picker can't be used from a test: a green picture is what was chosen.
+	await page.addInitScript(() => {
+		navigator.mediaDevices.getDisplayMedia = async () => {
+			const canvas = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
+			const draw = canvas.getContext('2d')!;
+			setInterval(() => {
+				draw.fillStyle = '#00a000';
+				draw.fillRect(0, 0, canvas.width, canvas.height);
+			}, 100);
+			return canvas.captureStream(5);
+		};
+	});
+	return page;
+}
+
 test('a player shares their screen, and it takes the place of the board', async ({
 	page,
 	browser
@@ -140,15 +194,7 @@ test('a player shares their screen, and it takes the place of the board', async 
 	await page.context().grantPermissions(['microphone', 'camera']);
 	await connect(page, 'watcher');
 
-	await page.goto('/new-game');
-	await chooseScript(page, 'First Round');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await toBoard(page);
-	const board = new URL(page.url()).pathname;
-	await page.goto(`${board}/room`);
-	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
-	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.goto(board);
+	const code = await newRoom(page);
 	const call = await openPane(page, 'Call');
 	for (const name of ['Voice', 'Video', 'Screen sharing']) {
 		const choice = call.getByRole('checkbox', { name, exact: true });
@@ -160,29 +206,8 @@ test('a player shares their screen, and it takes the place of the board', async 
 	}
 	await closePane(page);
 
-	// Only a computer can share its screen, whatever the Storyteller plays on.
-	const laptop = await browser.newContext({
-		...devices['Desktop Chrome'],
-		hasTouch: true,
-		viewport: { width: 1366, height: 768 },
-		permissions: ['microphone', 'camera'],
-		baseURL: testInfo.project.use.baseURL
-	});
-	const ann = await laptop.newPage();
-	ann.setDefaultTimeout(8_000);
+	const ann = await laptop(browser, testInfo, ['microphone', 'camera']);
 	await connect(ann, 'sharer');
-	// The browser's own picker can't be used from a test: a green picture is what was chosen.
-	await ann.addInitScript(() => {
-		navigator.mediaDevices.getDisplayMedia = async () => {
-			const canvas = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
-			const draw = canvas.getContext('2d')!;
-			setInterval(() => {
-				draw.fillStyle = '#00a000';
-				draw.fillRect(0, 0, canvas.width, canvas.height);
-			}, 100);
-			return canvas.captureStream(5);
-		};
-	});
 	await ann.goto(`/join/${code}`);
 	await takeFirstSeat(ann, 'Ann');
 	await joinCall(ann);
@@ -226,5 +251,63 @@ test('a player shares their screen, and it takes the place of the board', async 
 	await expect(shown).toHaveCount(0);
 	await expect(ann.getByTestId('shared-screen')).toHaveCount(0);
 	await expect(share).toHaveText('Share your screen');
-	await laptop.close();
+	await ann.context().close();
+});
+
+// Trevor, 2027-01-02: "video sharing and reactions should be able to be used without having the
+// webcam enabled or on".
+test('a screen and quick emoji are shared with voice and video off, and no microphone asked for', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(60_000);
+	page.setDefaultTimeout(8_000);
+	const connect = await callService(await (await browser.newContext()).newPage());
+	await connect(page, 'watcher');
+	const code = await newRoom(page);
+	const call = await openPane(page, 'Call');
+	for (const name of ['Reactions', 'Screen sharing']) {
+		const choice = call.getByRole('checkbox', { name, exact: true });
+		await expect(choice).not.toBeChecked();
+		await call.getByText(name, { exact: true }).tap();
+		await expect(choice).toBeChecked();
+	}
+	for (const name of ['Voice', 'Video'])
+		await expect(call.getByRole('checkbox', { name, exact: true })).not.toBeChecked();
+	await closePane(page);
+
+	const ann = await laptop(browser, testInfo, []);
+	await connect(ann, 'sharer');
+	await ann.goto(`/join/${code}`);
+	await takeFirstSeat(ann, 'Ann');
+	await openTab(ann, 'Call');
+	const share = ann.getByTestId('share-screen');
+	await expect(share).toBeEnabled();
+	for (const device of [page, ann]) {
+		await expect(device.getByTestId('call-setup')).toHaveCount(0);
+		await expect(device.getByTestId('call-mic')).toHaveCount(0);
+		await expect(device.getByTestId('call-camera')).toHaveCount(0);
+	}
+
+	// The Storyteller has no seat and no face, so their emoji comes with their name.
+	await react(page, '👍');
+	for (const device of [page, ann])
+		await expect(device.getByTestId('loose-reactions')).toContainText('Storyteller');
+	await ann.screenshot({ path: `test-results/react-no-call-${testInfo.project.name}.png` });
+
+	// Nobody has asked them their age, as a call's set-up does.
+	await share.tap();
+	await ann.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(share).toHaveText('Stop sharing');
+	const shown = page.getByTestId('shared-screen');
+	await expect(shown.getByRole('heading', { name: "Ann's screen" })).toBeVisible();
+	await expect.poll(() => colour(page), { timeout: 15_000 }).toBe('green');
+
+	// Over the shared screen too, which covers the seats.
+	await react(ann, '👍');
+	await expect(page.getByTestId('loose-reactions')).toContainText('Ann');
+	await page.screenshot({ path: `test-results/screen-no-call-${testInfo.project.name}.png` });
+	await share.tap();
+	await expect(shown).toHaveCount(0);
+	await ann.context().close();
 });

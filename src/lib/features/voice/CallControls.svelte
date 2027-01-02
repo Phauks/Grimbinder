@@ -26,11 +26,13 @@
 	 * microphone has a green ring while this device is heard, as a talking face.
 	 *
 	 * Beside them, React sends a quick emoji (Trevor, 2026-12-23), shown on this person's face and
-	 * seat for a moment; off while they may not be seen, as at night.
+	 * seat for a moment; off while they may not be seen, as at night. It needs neither a microphone
+	 * nor a camera, so it is here with both off for the room (Trevor, 2027-01-02).
 	 *
 	 * With push to talk on, the microphone is held to talk instead.
 	 *
-	 * While the room talks on Discord (Servers), one button that opens it takes their place.
+	 * While the room talks on Discord (Servers), one button that opens it takes the
+	 * microphone's and camera's place.
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -54,7 +56,7 @@
 		call.on &&
 			!call.moderation.removed &&
 			((call.status === 'ready' && (!gameCall?.channel || toSetUp)) ||
-				// In the call with no microphone (refused, or none): listening only.
+				// In the call, but for a spectator who only listens.
 				(inCall && call.camera))
 	);
 	/** A voice channel starts with both off, whatever games were last left at. */
@@ -79,11 +81,13 @@
 
 	const waiting = $derived(callWaiting(call));
 
-	/** Set up whatever the room has on, and before its call is on (a waiting room), both keep their place. */
+	/** A waiting room's call is on only while the Storyteller is there. */
+	const waits = $derived(call.waitingRoom && !call.on);
+	/** Set up whatever the room has on; before a waiting room's call is on, all keep their place. */
 	const has = $derived({
-		audio: only ? only === 'audio' : !call.on || call.room.voice,
-		video: only ? only === 'video' : !call.on || call.room.video,
-		react: !only && react && call.reactions.on
+		audio: only ? only === 'audio' : waits || call.room.voice,
+		video: only ? only === 'video' : waits || call.room.video,
+		react: !only && react && (waits || call.reactions.on)
 	});
 	interface Control {
 		/** Turned off by this person. */
@@ -185,8 +189,8 @@
 	{:else}
 		{#if has.audio}{@render control('audio', mic)}{/if}
 		{#if has.video}{@render control('video', camera)}{/if}
-		{#if has.react}<ReactButton {call} {bar} />{/if}
 	{/if}
+	{#if has.react}<ReactButton {call} {bar} />{/if}
 </span>
 
 <style>

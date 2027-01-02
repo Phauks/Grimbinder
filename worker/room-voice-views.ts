@@ -1,6 +1,6 @@
 /** What each device in a room's call is told of it: who is where, and what it may send. */
 import { cantSend, voiceView, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
-import { canReact } from '../src/lib/core/sync/room-reactions.ts';
+import { canReact, reactionsOn } from '../src/lib/core/sync/room-reactions.ts';
 import { withTalksView } from '../src/lib/core/sync/room-voice-talks.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
@@ -50,7 +50,7 @@ export async function tellViews(
 			you: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
 			...(canReact(voice, roster, speaker) && { react: true as const }),
-			...(voice.noReactions && { noReactions: true as const }),
+			...(!reactionsOn(voice) && { noReactions: true as const }),
 			...screenView(voice, roster, mod, speaker),
 			...(voice.noVoice && { noVoice: true as const }),
 			...(voice.noVideo && { noVideo: true as const }),

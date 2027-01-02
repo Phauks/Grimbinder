@@ -33,7 +33,7 @@ import {
 } from '../src/lib/core/sync/room-voice-pulls.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import {
-	hasMedia,
+	carriesPeople,
 	STORYTELLER,
 	type MediaKind,
 	type VoiceState
@@ -321,7 +321,7 @@ export async function tellPages(
 	ctx: DurableObjectState,
 	room: RoomState,
 	voice: VoiceState | undefined,
-	call = hasMedia(voice)
+	call = carriesPeople(voice)
 ): Promise<void> {
 	// Its phones have left a call that is off, and a new one sends everything afresh.
 	if (!call) await ctx.storage.delete(PAGES_KEY);

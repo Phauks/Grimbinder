@@ -11,13 +11,18 @@ export interface ShownReaction {
 export class CallReactions {
 	/** This device may send one now, as the room last said. */
 	allowed = $state(false);
-	/** The room has them, whoever may send one now: off, no device has the button. */
-	on = $state(true);
+	/** The room has them, with a call or without, whoever may send one now: off, no device has the button. */
+	on = $state(false);
 	#shown = $state.raw<Readonly<Record<string, ShownReaction>>>({});
 	#count = 0;
 
 	of(who: string): ShownReaction | undefined {
 		return this.#shown[who];
+	}
+
+	/** Everyone whose reaction shows now, by speaker id. */
+	get from(): readonly string[] {
+		return Object.keys(this.#shown);
 	}
 
 	/** `who` sent `emoji`: in place of their last one, until it has shown for its time. */

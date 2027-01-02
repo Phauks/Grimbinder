@@ -1,6 +1,5 @@
 /** The room's part in sharing a screen in the call (core/sync/room-screens.ts has the rules). */
 import {
-	allowScreens,
 	mayShareScreen,
 	screenOf,
 	settleScreen,
@@ -19,10 +18,10 @@ import {
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
 
-type ScreenMessage = Extract<VoiceClientMessage, { type: 'voice-screen' | 'voice-screens' }>;
+type ScreenMessage = Extract<VoiceClientMessage, { type: 'voice-screen' }>;
 
 export const isScreenMessage = (message: VoiceClientMessage): message is ScreenMessage =>
-	message.type === 'voice-screen' || message.type === 'voice-screens';
+	message.type === 'voice-screen';
 
 /** The Storyteller turned off their camera or took them out of the call: no screen of theirs either. */
 const heldBack = (mod: VoiceModeration | undefined, who: string) =>
@@ -68,15 +67,22 @@ export function screenChange(
 	message: ScreenMessage
 ): VoiceState | undefined {
 	const next = changed(voice, roster, mod, pubs, speaker, message);
-	if (!next) return undefined;
-	for (const [who, pub] of Object.entries(pubs)) {
-		if (next.screen !== who) delete pub.screenOn;
+	if (next) markScreen(pubs, next.screen);
+	return next;
+}
+
+/** Marks in `pubs` that `who` sends their screen and nobody else does. */
+export function markScreen(
+	pubs: Readonly<Record<string, Publication>>,
+	who: string | undefined
+): void {
+	for (const [id, pub] of Object.entries(pubs)) {
+		if (id !== who) delete pub.screenOn;
 		else {
 			pub.screenOn = true;
 			delete pub.empty?.[SCREEN];
 		}
 	}
-	return next;
 }
 
 function changed(
@@ -87,7 +93,6 @@ function changed(
 	speaker: string,
 	message: ScreenMessage
 ): VoiceState | undefined {
-	if (message.type === 'voice-screens') return allowScreens(voice, message.on);
 	const who = message.member ?? speaker;
 	// Only whoever runs the room acts on someone else's, and only to stop it.
 	if (who !== speaker && (!isStoryteller(speaker) || message.on)) return undefined;

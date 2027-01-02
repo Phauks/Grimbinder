@@ -10,6 +10,7 @@
 	import CallFaceView from './CallFaceView.svelte';
 	import ReportCameraButton from './moderation/ReportCameraButton.svelte';
 	import { screenTitle, sharerOf } from './screen-name.ts';
+	import LooseReactions from './LooseReactions.svelte';
 	import ScreenPicture from './ScreenPicture.svelte';
 	import { watchFace } from './watch-face.ts';
 	import { marksOf } from '#lib/core/sync/room-voice-moderation.ts';
@@ -77,17 +78,19 @@
 			</div>
 		</header>
 		<ScreenPicture {screen} />
-		<ul>
-			{#each faces as face (face.id)}
-				<li {@attach watchFace(call, face.id)}>
-					<CallFaceView
-						{face}
-						speaking={call.speaking.includes(face.id)}
-						{...marksOf(call.moderation, face.id)}
-					/>
-				</li>
-			{/each}
-		</ul>
+		<!-- With voice and video off, nobody has a face to show. -->
+		{#if call.on}<ul>
+				{#each faces as face (face.id)}
+					<li {@attach watchFace(call, face.id)}>
+						<CallFaceView
+							{face}
+							speaking={call.speaking.includes(face.id)}
+							{...marksOf(call.moderation, face.id)}
+						/>
+					</li>
+				{/each}
+			</ul>{/if}
+		<LooseReactions {call} covered />
 	{/if}
 </section>
 
@@ -96,6 +99,7 @@
 		display: none;
 	}
 	.stage.open {
+		position: relative;
 		display: grid;
 		flex: 1;
 		grid-template-rows: auto minmax(0, 1fr) auto;

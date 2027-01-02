@@ -37,9 +37,9 @@
 	let { gameCall, open = $bindable(false) }: Props = $props();
 	const call = $derived(gameCall.call);
 
-	/** Joining failed, or it has no microphone and only listens: the button joins again. */
+	/** Joining failed, or it got no microphone: the button joins again. */
 	const again = $derived(
-		!!call && (call.status === 'failed' || (call.status === 'in' && call.maySend && !call.camera))
+		!!call && (call.status === 'failed' || (call.status === 'in' && call.maySend && call.noMic))
 	);
 
 	/** This device isn't in its first call yet, so the button joins it. */
@@ -61,7 +61,7 @@
 	}
 </script>
 
-{#if call?.on}
+{#if call?.linked}
 	<Dialog
 		bind:open={() => open, (now) => (now ? (open = true) : close())}
 		title={t('voice.setup.title')}

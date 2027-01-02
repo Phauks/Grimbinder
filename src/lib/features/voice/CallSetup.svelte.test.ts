@@ -8,6 +8,11 @@ import CallSetupTest from './CallSetup.test-support.svelte';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
+vi.mock('./call-media.ts', async (original) => ({
+	...(await original<typeof import('./call-media.ts')>()),
+	// There is no way out of here to look for.
+	gathered: () => Promise.resolve()
+}));
 // Another test's age or closed set-up may still be stored in this browser (CaptionsStrip); both are read on import.
 vi.hoisted(() => {
 	localStorage.removeItem('grim-games:age-said:v1');

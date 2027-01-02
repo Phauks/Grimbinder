@@ -445,6 +445,10 @@
 	.board {
 		--board-room: var(--panel-room);
 	}
+	/* What lies over the board, such as a quick emoji in its middle (voice/LooseReactions). */
+	.grim {
+		position: relative;
+	}
 	.board:has(> :global(.game-toolbar)) > .grim {
 		--panel-room: calc(var(--board-room) - var(--board-toolbar-height));
 	}

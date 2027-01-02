@@ -91,6 +91,8 @@ export interface VoiceState extends VoiceTowns {
 	noChat?: true;
 	/** Whoever runs the room turned quick emoji off (Trevor, 2026-12-28): nobody sends one. */
 	noReactions?: true;
+	/** They turned quick emoji on, so they stay with voice and video off (room-reactions.ts). */
+	reactions?: true;
 	/**
 	 * The room talks on Discord instead (call-link.ts): this link is on every phone, and voice and
 	 * video are off here while it is. Chat stays the Storyteller's choice.
@@ -186,9 +188,17 @@ export function carries(voice: VoiceState, kind: MediaKind): boolean {
 	return kind === 'audio' ? !voice.noVoice : !voice.noVideo;
 }
 
-/** Whether phones connect for voice or video now: not when only chat is on. */
-export function hasMedia(voice: VoiceState | undefined): voice is VoiceState {
+/** Whether people may be heard or seen in the call now: its voice or its video is on. */
+export function carriesPeople(voice: VoiceState | undefined): voice is VoiceState {
 	return !!voice && (carries(voice, 'audio') || carries(voice, 'video'));
+}
+
+/**
+ * Whether devices connect now: for voice, video, or a shared screen alone (Trevor, 2027-01-02:
+ * "without having the webcam enabled or on"). Not when only chat or quick emoji are on.
+ */
+export function hasMedia(voice: VoiceState | undefined): voice is VoiceState {
+	return !!voice && (voice.screens === true || carriesPeople(voice));
 }
 
 /** Whether typed chat is on now. */
@@ -198,10 +208,25 @@ export function chatOn(voice: VoiceState | undefined): boolean {
 
 const FLAGS = { audio: 'noVoice', video: 'noVideo', chat: 'noChat' } as const;
 
+/** A call with nothing on yet, for the one thing that is turned on first. */
+export const nothingOn = (): VoiceState => ({
+	...newVoiceState(),
+	noVoice: true,
+	noVideo: true,
+	noChat: true
+});
+
+/** `voice` while anything of it is on, here or on Discord; `undefined` once nothing is. */
+export function whileOn(voice: VoiceState): VoiceState | undefined {
+	if (chatOn(voice) || voice.reactions || voice.discord) return voice;
+	return hasMedia(voice) ? voice : undefined;
+}
+
 /**
  * The room's online table after the Storyteller turns voice, video or chat (`part`) on or off,
- * or all of them with no `part`. It is on while any one is, or the call is on Discord;
- * `undefined` is none. Voice or video back on brings the call back from Discord.
+ * or all of them with no `part`. It is on while any one is, or screen sharing or quick emoji are,
+ * or the call is on Discord; `undefined` is none. Voice or video back on brings the call back from
+ * Discord.
  */
 export function switchCall(
 	voice: VoiceState | undefined,
@@ -209,14 +234,12 @@ export function switchCall(
 	part?: CallPart
 ): VoiceState | undefined {
 	if (!part) return on ? (voice ?? newVoiceState()) : undefined;
-	const next: VoiceState = voice
-		? { ...voice }
-		: { ...newVoiceState(), noVoice: true, noVideo: true, noChat: true };
+	const next: VoiceState = voice ? { ...voice } : nothingOn();
 	if (on) {
 		delete next[FLAGS[part]];
 		if (part !== 'chat') delete next.discord;
 	} else next[FLAGS[part]] = true;
-	return next.noVoice && next.noVideo && next.noChat && !next.discord ? undefined : next;
+	return whileOn(next);
 }
 
 /** The room's call moves to Discord at `link`, or back into the app with none. Chat stays as it is. */
@@ -226,6 +249,10 @@ export function callOnDiscord(voice: VoiceState | undefined, link?: string): Voi
 	delete next.noVideo;
 	delete next.discord;
 	if (!link) return next;
+	// Everyone was told that this closes the video here. Screens can be turned on again after.
+	delete next.screens;
+	delete next.screen;
+	delete next.screenAt;
 	return { ...next, noVoice: true, noVideo: true, discord: link };
 }
 
