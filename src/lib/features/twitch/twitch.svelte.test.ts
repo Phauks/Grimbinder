@@ -28,6 +28,8 @@ class FakeTwitch {
 	refuses = false;
 	/** What it answers the viewer panel's game with. */
 	panel = 204;
+	/** Its own, so what the last test's panel still had to send isn't taken for this one's. */
+	readonly panelKey = crypto.randomUUID();
 	scopes = [
 		'user:read:chat',
 		'user:write:chat',
@@ -45,8 +47,10 @@ class FakeTwitch {
 				: raw
 					? (JSON.parse(String(raw)) as Record<string, unknown>)
 					: {};
-		this.asked.push({ path, body });
 		const key = new Headers(init?.headers).get('Authorization')?.split(' ')[1];
+		if (path.startsWith('extensions/') && key !== this.panelKey)
+			return new Response(null, { status: 204 });
+		this.asked.push({ path, body });
 		if (key && this.stale.has(key)) return new Response('{}', { status: 401 });
 		if (path === 'validate')
 			return Response.json({ user_id: '42', login: 'morgan_tells', scopes: this.scopes });
@@ -57,7 +61,7 @@ class FakeTwitch {
 		if (path === 'extensions/pubsub' || path === 'extensions/configurations')
 			return new Response(null, { status: this.panel });
 		if (url.pathname === PANEL_KEY_API)
-			return Response.json({ key: 'panel-key', until: Date.now() + 3_600_000 });
+			return Response.json({ key: this.panelKey, until: Date.now() + 3_600_000 });
 		if (path === 'users') return Response.json({ data: [{ broadcaster_type: this.channel }] });
 		if (path === 'predictions' && init?.method === 'POST') {
 			const asked = body.outcomes as { title: string }[];
@@ -183,12 +187,15 @@ describe('reading the chat', () => {
 	});
 });
 
+/** A new one for each game streamed: the app goes on with the last one in the same room. */
+let room = 482_900;
+
 /** This device streams a game, as its call tells it. */
 function streaming() {
 	const sent: StreamClientMessage[] = [];
 	const call = $state({
 		you: 'me',
-		code: '482913',
+		code: `${++room}`,
 		stream: {
 			type: 'stream-status',
 			on: true,
@@ -270,7 +277,7 @@ describe('chat on a streamed game', () => {
 			outcomes: [{ title: 'Good' }, { title: 'Evil' }]
 		});
 		call.streamGame = { ...call.streamGame, now: { kind: 'day', number: 2 } };
-		await vi.waitFor(() => expect(prediction.runs('482913')).toBe(true));
+		await vi.waitFor(() => expect(prediction.runs(String(room))).toBe(true));
 		call.stream = { over: { winner: 'evil' as never } };
 		await vi.waitFor(() => expect(there.bodies('predictions')).toHaveLength(2));
 		expect(there.bodies('predictions')[1]).toMatchObject({
@@ -278,7 +285,7 @@ describe('chat on a streamed game', () => {
 			status: 'RESOLVED',
 			winning_outcome_id: 'Evil wins'
 		});
-		expect(prediction.runs('482913')).toBe(false);
+		expect(prediction.runs(String(room))).toBe(false);
 	});
 
 	it('says nothing after the game once the stream was ended before it', async () => {
