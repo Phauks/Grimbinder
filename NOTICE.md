@@ -1,6 +1,6 @@
 # What the licence covers
 
-The Midnight Saloon, tools for running and playing social deduction games.
+The Midnight Saloon, tools for hosting and playing games.
 Copyright (C) 2026 The Midnight Saloon contributors
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License, version 3 only, as published by the Free Software Foundation. The full text is in [LICENSE](LICENSE).

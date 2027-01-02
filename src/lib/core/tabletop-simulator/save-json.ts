@@ -1,4 +1,5 @@
 /** Reading the JSON of a Tabletop Simulator table, whatever is in it: every field is unchecked. */
+import { driveFileId } from '../data/drive-file.ts';
 
 export type Json = Record<string, unknown>;
 
@@ -37,6 +38,21 @@ export function text(value: unknown): string {
 const OLD_HOST = 'cloud-3.steamusercontent.com';
 const NEW_HOST = 'steamusercontent-a.akamaihd.net';
 
+/**
+ * Where the same picture lets a browser read it: Google Drive, Dropbox and Imgur's pages send a
+ * browser on without leave to (tried 2027-01-01). Google promises nothing of the Drive one.
+ */
+function readable(url: URL): string {
+	const drive = driveFileId(url.href);
+	// `=s0` is the picture as it was uploaded; without it Google sends a smaller one.
+	if (drive) return `https://lh3.googleusercontent.com/d/${drive}=s0`;
+	const site = url.hostname.replace(/^www\./, '');
+	if (site === 'dropbox.com') url.hostname = 'dl.dropboxusercontent.com';
+	// Without a file's name at the end it is a page, which has no picture at that address.
+	if (site === 'imgur.com' && /^\/\w+\.\w+$/.test(url.pathname)) url.hostname = 'i.imgur.com';
+	return url.href;
+}
+
 /** The https link of a picture, or nothing for one a browser can't open. */
 export function pictureLink(value: unknown): string | undefined {
 	if (typeof value !== 'string') return undefined;
@@ -48,7 +64,7 @@ export function pictureLink(value: unknown): string | undefined {
 	if (url.username || url.password) return undefined;
 	if (url.hostname === OLD_HOST) url.hostname = NEW_HOST;
 	url.protocol = 'https:';
-	return url.href;
+	return readable(url);
 }
 
 export const CARDS = new Set(['Card', 'CardCustom']);

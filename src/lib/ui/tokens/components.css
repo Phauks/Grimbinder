@@ -340,6 +340,18 @@
 	--print-muted: dimgray;
 	--print-rule: silver;
 	--print-accent: rgb(107 74 16);
+	/* A card printed from a game (PrintCard): the same whatever theme it was exported in. */
+	--print-card: rgb(251 247 236);
+	--print-card-ink: rgb(29 26 22);
+	--print-card-good: rgb(47 111 176);
+	--print-card-evil: rgb(176 58 52);
+	--print-card-other: rgb(74 90 106);
+	--print-back: rgb(63 109 114);
+	--print-back-middle: rgb(31 61 70);
+	--print-back-ink: rgb(243 230 196);
+	/* Where a card is cut, and where its words stay inside. */
+	--print-cut: rgb(224 50 44);
+	--print-safe: rgb(31 127 214);
 
 	/* A printed gift card's own colours, the same whatever theme an admin uses (GiftCard). */
 	--gift-card-light: rgb(250 240 215);

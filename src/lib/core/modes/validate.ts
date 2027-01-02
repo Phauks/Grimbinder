@@ -467,6 +467,7 @@ const FILE_FIELDS: readonly string[] = [
 	'sources',
 	'authors',
 	'ai',
+	'imported',
 	'unconfirmed',
 	'conflictsWith',
 	'setup',
@@ -525,6 +526,8 @@ function checkHeader(
 	}
 	if (value.about !== undefined && typeof value.about !== 'string') add('about', 'must be text');
 	if (value.ai !== undefined && typeof value.ai !== 'boolean') add('ai', 'must be true or false');
+	if (value.imported !== undefined && typeof value.imported !== 'boolean')
+		add('imported', 'must be true or false');
 	if (value.revision !== undefined && !Number.isInteger(value.revision))
 		add('revision', 'must be a whole number');
 	// A mode of one's own may have none (Trevor, 2026-10-19: no notes as a source).

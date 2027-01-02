@@ -38,6 +38,8 @@ let sorting = $state(readParsed(KEY, parse));
 type Offered = Omit<Sorting, 'unsaved'> & { json: Json };
 let waiting = $state.raw<Offered>();
 let opening = $state.raw<TableLayout>();
+/** A Steam link given to Import elsewhere, for this page to look up. */
+let asked = $state<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function save() {
@@ -88,6 +90,18 @@ export const tableImport = {
 		const layout = opening;
 		opening = undefined;
 		return layout;
+	},
+	/** Looks a Steam link up on the page, which its caller opens. */
+	ask(link: string) {
+		asked = link;
+	},
+	get asked(): string | undefined {
+		return asked;
+	},
+	takeAsked(): string | undefined {
+		const link = asked;
+		asked = undefined;
+		return link;
 	},
 	answer(replace: boolean) {
 		if (replace && waiting) open(waiting);

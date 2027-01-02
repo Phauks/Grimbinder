@@ -90,6 +90,7 @@ describe('account keys', () => {
 			'friends.friends:read',
 			'friends.requests:read',
 			'friends.groups:read',
+			'friends.profiles:read',
 			'friends.friends:write',
 			'friends.requests:write',
 			'history.games:read',
