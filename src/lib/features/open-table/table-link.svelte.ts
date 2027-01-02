@@ -11,6 +11,7 @@ import {
 	type Size
 } from '#lib/core/open-table/pieces.ts';
 import type { Seating } from '#lib/core/open-table/places.ts';
+import type { CardsState, ListedCard } from '#lib/core/open-table/card-list.ts';
 import { changedButtons, type ScriptButton } from '#lib/core/open-table/script-buttons.ts';
 import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
@@ -57,12 +58,17 @@ export class TableLink {
 	/** What the scripts of an imported table put out, and what they said, the oldest first. */
 	buttons = $state.raw<readonly ScriptButton[]>([]);
 	said = $state.raw<readonly TableSaid[]>([]);
+	/** Whether this table has a list of its cards to read, and the list once it was asked for. */
+	cardsState = $state<CardsState>('none');
+	cards = $state.raw<readonly ListedCard[]>();
 	/** They run now, so the host's device is sent every hand. */
 	scripts = $state(false);
 	/** Hears what they say that nobody is to miss. */
 	onSaid: ((words: string) => void) | undefined;
 	/** Who did something just now, by member id. */
 	acting = $state<string>();
+	/** The parts of that list that have come so far. */
+	#parts: ListedCard[][] | undefined;
 	#seq = 0;
 	#saidCount = 0;
 	#heldAt = 0;
@@ -77,6 +83,21 @@ export class TableLink {
 	/** Asks the room for the whole table: on coming to it, and each time the connection is back. */
 	load(): void {
 		this.#player.send({ type: 'table-get' });
+	}
+
+	/** Asks for the list of the game's cards, once for each table. */
+	readCards(): void {
+		if (typeof this.cardsState === 'string' || this.#parts) return;
+		if (this.#player.send({ type: 'table-cards' })) this.#parts = [];
+	}
+
+	#cardsAre(now: CardsState): void {
+		const before = this.cardsState;
+		const same = typeof now === 'object' && typeof before === 'object' && now.list === before.list;
+		this.cardsState = now;
+		if (same && this.cards) return;
+		// Another file's cards, closed now, or an answer that was lost with the connection.
+		this.#parts = this.cards = undefined;
 	}
 
 	stop(): void {
@@ -122,6 +143,7 @@ export class TableLink {
 			this.held = {};
 			this.buttons = message.buttons ?? [];
 			this.scripts = !!message.scripts;
+			this.#cardsAre(message.cards);
 			// What was seen inside may be out of date now.
 			this.inside = undefined;
 			return;
@@ -133,6 +155,16 @@ export class TableLink {
 		}
 		if (message.type === 'table-seating') {
 			this.seating = message.seating;
+			return;
+		}
+		if (message.type === 'table-cards-are') {
+			this.#cardsAre(message.cards);
+			return;
+		}
+		if (message.type === 'table-cards') {
+			if (!this.#parts || message.part !== this.#parts.length) return;
+			this.#parts.push(message.cards);
+			if (this.#parts.length === message.of) this.cards = this.#parts.flat();
 			return;
 		}
 		if (message.type === 'table-buttons') {

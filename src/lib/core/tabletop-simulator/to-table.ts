@@ -12,11 +12,12 @@
 import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import {
 	facesOf,
+	MAX_ABOUT,
+	MAX_NAME_WORDS,
 	MAX_PIECES,
 	MAX_PILE,
 	MAX_SQUARES,
 	MAX_TABLE_SIZE,
-	MAX_WORDS,
 	TABLE_SIZE,
 	turnsRound,
 	type BagItem,
@@ -138,8 +139,14 @@ const guidOf = (piece: Json): { guid?: string } =>
 	typeof piece.GUID === 'string' && /^[\w-]{1,20}$/.test(piece.GUID) ? { guid: piece.GUID } : {};
 
 const named = (value: unknown): { words?: string } => {
-	const words = text(value).replace(/\s+/g, ' ').slice(0, MAX_WORDS).trim();
+	const words = text(value).replace(/\s+/g, ' ').slice(0, MAX_NAME_WORDS).trim();
 	return words ? { words } : {};
+};
+
+/** What its maker wrote about it, a line each. */
+const aboutOf = (value: unknown): { about?: string } => {
+	const about = text(value).slice(0, MAX_ABOUT).trim();
+	return about ? { about } : {};
 };
 
 /** One card's two sides, from the sheets it or its deck names. */
@@ -158,7 +165,11 @@ function cardSides(card: Json, sheets: Json, deckName: unknown): PieceSides | un
 	const square = columns * rows > 1 ? { square: { columns, rows, at } } : {};
 	return {
 		...guidOf(card),
-		front: { ...named(card.Nickname), picture: { file: front, ...square } },
+		front: {
+			...named(card.Nickname),
+			...aboutOf(card.Description),
+			picture: { file: front, ...square }
+		},
 		back: {
 			...named(deckName),
 			// Each card has a back of its own when its maker says so, on a sheet like the fronts'.
@@ -253,7 +264,11 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 		const image = isObject(piece.CustomImage) ? piece.CustomImage : {};
 		const file = pictureLink(image.ImageURL);
 		if (!file) return undefined;
-		const front: PieceFace = { ...named(piece.Nickname), picture: { file } };
+		const front: PieceFace = {
+			...named(piece.Nickname),
+			...aboutOf(piece.Description),
+			picture: { file }
+		};
 		const other = pictureLink(image.ImageSecondaryURL);
 		const back: PieceFace = other ? { picture: { file: other } } : front;
 		const width = (kind === 'Custom_Board' ? BOARD_WIDTH : FLAT_WIDTH) * wide;
