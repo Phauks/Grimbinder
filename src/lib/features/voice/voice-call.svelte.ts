@@ -12,7 +12,6 @@ import {
 	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { SCREEN } from '#lib/core/sync/room-voice-pulls.ts';
-import { discordLink } from '#lib/core/sync/call-link.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { CallNotices } from './call-notices.svelte.ts';
 import type {
@@ -134,9 +133,9 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	/** The screen someone shares in the call, or this device does. */
 	readonly screen: CallScreen;
 
-	/** There is something to press: a microphone and camera (off for now in a waiting room), or Discord. */
+	/** There is something to press: a microphone and camera (off for now in a waiting room), or an external call to show. */
 	get reachable(): boolean {
-		return this.on || !!this.discord || this.waitingRoom;
+		return this.on || this.external || this.waitingRoom;
 	}
 
 	/** The others' voices and cameras this device has now. */
@@ -720,8 +719,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 				}
 				this.on = media;
 				this.room = { voice: media && !message.noVoice, video: media && !message.noVideo };
-				// Checked again here: the button opens only Discord, whatever the server says.
-				this.discord = discordLink(message.discord);
+				this.outside(message);
 				this.view = message.view;
 				this.names = this.noStoryteller ? withoutStoryteller(message.names) : message.names;
 				this.colours = message.colours ?? {};
