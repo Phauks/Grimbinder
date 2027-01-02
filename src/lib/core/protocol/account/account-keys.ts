@@ -22,7 +22,7 @@ export const KEY_AREAS = {
 	settings: ['app', 'language', 'sounds', 'games'],
 	scheduled: ['posted', 'going'],
 	events: ['suggested'],
-	friends: ['friends', 'requests', 'groups'],
+	friends: ['friends', 'requests', 'groups', 'profiles'],
 	history: ['games', 'feedback'],
 	admin: ['server', 'games', 'feedback']
 } as const;
@@ -47,6 +47,7 @@ export type KeyAccess = 'read' | 'write';
  * - friends.friends: your friends' usernames (read); remove one (write);
  * - friends.requests: friend requests waiting, by username (read); ask, answer and cancel (write);
  * - friends.groups: your groups' names and codes (read);
+ * - friends.profiles: anyone's public profile, by exact username (read, `keyedProfile`);
  * - history.games: the games you played in, without anyone's name (read);
  * - history.feedback: what players said of the games you ran, without their names (read);
  * - profile.*, settings.*: the account's own Profile and choices (`NAMED_DOCS`);
@@ -228,6 +229,7 @@ export const UNSERVED_SCOPES: readonly KeyScope[] = [
 	'friends:read',
 	'friends:write',
 	'friends.groups:write',
+	'friends.profiles:write',
 	'history:read',
 	// Each part is granted by name, so a part added later never opens to a key made before it.
 	'admin:read',
