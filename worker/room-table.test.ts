@@ -216,6 +216,37 @@ describe('the open table in a room', () => {
 		expect(told).toMatchObject({ set: [], gone: [], line: { did: 'look' } });
 		expect(heard(ana).some((m) => m.type === 'table-inside')).toBe(false);
 	});
+
+	it("sends a draw pile's cards sorted, and its order only to who asked for it out loud", async () => {
+		const { people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		act(ana, { do: 'add-deck', x: 50, y: 50 });
+		const { id } = (await ben.until(() => changes(ben)[0], 'the deck')).set[0];
+		const looks = () => heard(ben).filter((m) => m.type === 'table-inside');
+		const words = (at: number) => looks()[at].pieces.map(({ face }) => face.words!);
+		act(ben, { do: 'look', id });
+		const seen = await ben.until(() => looks()[0], 'a look');
+		expect(seen.order).toBe(false);
+		const sorted = words(0);
+		expect(sorted).toEqual(sorted.toSorted(new Intl.Collator('en', { numeric: true }).compare));
+
+		// Asking for a place of the real order without having seen it gives nothing.
+		const { rev } = seen;
+		act(ben, { do: 'pick', id, at: 51, rev, order: true, to: 'hand' });
+		await ben.until(() => wholes(ben)[1], 'the whole table again');
+		expect(looks()).toHaveLength(1);
+
+		act(ben, { do: 'pick', id, at: 0, rev, to: 'hand' });
+		const left = await ben.until(() => looks()[1], 'what is left');
+		expect(words(1)).toEqual(sorted.slice(1));
+		act(ben, { do: 'look', id, order: true });
+		const told = await ana.until(() => changes(ana)[3], 'that they saw the order');
+		expect(told.line).toMatchObject({ did: 'look-order', as: 'draw' });
+		const ordered = await ben.until(() => looks()[2], 'the order');
+		expect(ordered).toMatchObject({ order: true, rev: left.rev });
+		expect(words(2)).not.toEqual(words(1));
+		expect(words(2).toSorted()).toEqual(words(1).toSorted());
+	});
 });
 
 describe('a table opened from a file', () => {

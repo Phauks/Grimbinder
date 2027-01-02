@@ -505,6 +505,10 @@
 	.middle.screen {
 		width: min(100%, calc((var(--centre-height) - 2 * var(--tap-target)) * 16 / 9));
 	}
+	/* A turn with a list of its own that scrolls takes the pane's height. */
+	.turn:has(> :global([data-fills])) {
+		height: 100%;
+	}
 	.turn.under {
 		flex: none;
 		padding: 0 var(--space-3) var(--space-3);

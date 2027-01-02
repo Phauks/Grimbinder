@@ -10,6 +10,13 @@ import {
 	type DieSides
 } from './live-parts.ts';
 import {
+	PILE_PLACES,
+	readPileUse,
+	type PileJob,
+	type PilePlace,
+	type PileUse
+} from './pile-use.ts';
+import {
 	MAX_COPIES,
 	MAX_WORDS,
 	onTable,
@@ -20,8 +27,11 @@ import {
 	type Size
 } from './pieces.ts';
 
-/** Where a piece taken out of a pile or a bag goes: beside it, or into the hand of who took it. */
-export type TakeTo = 'table' | 'hand';
+/**
+ * Where a piece taken out of a pile or a bag goes: beside it, into the hand of who took it, or to
+ * the draw, discard or removed pile that goes with it (piles.ts).
+ */
+export type TakeTo = 'table' | 'hand' | PilePlace;
 
 export type TableAct =
 	| {
@@ -47,11 +57,20 @@ export type TableAct =
 	| { do: 'rotate'; id: string }
 	/** Takes the top one off a pile, or any one out of a bag, unseen. */
 	| { do: 'take'; id: string; to: TakeTo }
-	/** Sees everything in a pile or a bag; everyone is told that they looked. */
-	| { do: 'look'; id: string }
+	/**
+	 * Sees everything in a pile or a bag; everyone is told that they looked. `order` shows a pile's
+	 * order where that is hidden, and everyone is told that too.
+	 */
+	| { do: 'look'; id: string; order?: true }
 	/** Takes the one at `at` out of what they saw, while it is still as they saw it (`rev`). */
-	| { do: 'pick'; id: string; at: number; rev: number; to: TakeTo }
+	| { do: 'pick'; id: string; at: number; rev: number; order?: true; to: TakeTo }
+	/** Puts a card of this person's hand, or a pile on the table, in the pile that goes with it. */
+	| { do: 'send'; id: string; to: PilePlace }
+	/** Says what a pile is for; none makes it a plain one. */
+	| { do: 'use'; id: string; use?: PileUse }
 	| { do: 'shuffle'; id: string }
+	/** The discards back into the draw pile that `id` is, or that it goes with. */
+	| { do: 'shuffle-in'; id: string }
 	/** One to the hand of everyone here, until there are none left. */
 	| { do: 'deal'; id: string }
 	/** Every hand back on the table, face down, a pile for the cards and one for the tokens. */
@@ -70,7 +89,9 @@ export type TableAct =
 	| { do: 'undo' };
 
 export type TableDeed =
-	| Exclude<TableAct['do'], 'undo' | 'pick' | 'add-deck' | 'roll-all' | 'clock'>
+	| Exclude<TableAct['do'], 'undo' | 'pick' | 'add-deck' | 'roll-all' | 'clock' | 'send'>
+	| PilePlace
+	| 'look-order'
 	| ('clock-set' | 'clock-go' | 'clock-pause')
 	| ('stack' | 'put-in' | 'draw' | 'unlock')
 	/** Nobody's act: an imported table's scripts were let run, which see every hand, or stopped. */
@@ -85,12 +106,16 @@ export interface TableLine {
 	did: TableDeed;
 	/** None for every hand at once. */
 	shape?: PieceShape;
+	/** What the pile it was done to is for. */
+	as?: PileJob;
 	/** The words on the side everyone could see; none for a piece face down, or with none on it. */
 	words?: string;
 	/** How many it was of, when more than one. */
 	count?: number;
 	/** What it reads now: the sides dice came up, or a counter's number. */
 	reads?: string;
+	/** The draw pile had run out, so the discards were shuffled into it first. */
+	refilled?: true;
 	/** The table's scripts have changed its pieces since, so it can't be undone. */
 	final?: true;
 }
@@ -164,7 +189,9 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 	if (!isId(act.id)) return undefined;
 	const { id } = act;
 	const onto = isId(act.onto) ? { onto: act.onto } : {};
-	const to = act.to === 'hand' || act.to === 'table' ? act.to : undefined;
+	const inPile = PILE_PLACES.find((one) => one === act.to);
+	const to = act.to === 'hand' || act.to === 'table' ? act.to : inPile;
+	const order = act.order === true ? { order: true as const } : {};
 	switch (act.do) {
 		case 'move':
 			return place && { do: 'move', id, ...place, ...onto };
@@ -182,7 +209,15 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 			return to && { do: 'take', id, to };
 		case 'pick':
 			if (!to || !Number.isInteger(act.at) || !Number.isInteger(act.rev)) return undefined;
-			return { do: 'pick', id, at: act.at as number, rev: act.rev as number, to };
+			return { do: 'pick', id, at: act.at as number, rev: act.rev as number, ...order, to };
+		case 'send':
+			return inPile && { do: 'send', id, to: inPile };
+		case 'look':
+			return { do: 'look', id, ...order };
+		case 'use': {
+			const use = readPileUse(act.use);
+			return use || act.use === undefined ? { do: 'use', id, ...(use ? { use } : {}) } : undefined;
+		}
 		case 'lock':
 			return typeof act.on === 'boolean' ? { do: 'lock', id, on: act.on } : undefined;
 		case 'side':
@@ -199,8 +234,8 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 		case 'roll':
 		case 'turn-over':
 		case 'rotate':
-		case 'look':
 		case 'shuffle':
+		case 'shuffle-in':
 		case 'deal':
 		case 'remove':
 			return { do: act.do, id };
@@ -226,19 +261,22 @@ export function changedTable(table: OpenTable, change: TableChange): OpenTable {
 
 /** The line without what undoes it, which holds the hidden sides of its pieces. */
 export function shownLine(line: TableDone): TableLine {
-	const { id, by, at, did, shape, words, count, reads, final } = line;
+	const { id, by, at, did, shape, as, words, count, reads, refilled, final } = line;
 	return {
 		id,
 		by,
 		at,
 		did,
 		...(shape ? { shape } : {}),
+		...(as ? { as } : {}),
 		...(words ? { words } : {}),
 		...(count ? { count } : {}),
 		...(reads ? { reads } : {}),
+		...(refilled ? { refilled } : {}),
 		...(final ? { final } : {})
 	};
 }
 
 /** Whether Undo has something to take back: a look inside leaves nothing to. */
-export const canUndo = (line: TableLine): boolean => line.did !== 'look' && !line.final;
+export const canUndo = (line: TableLine): boolean =>
+	line.did !== 'look' && line.did !== 'look-order' && !line.final;

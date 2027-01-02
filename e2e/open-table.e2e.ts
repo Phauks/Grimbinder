@@ -213,7 +213,7 @@ test('cards are dealt into hands only their owners see, and played from them', a
 	await page.getByRole('option', { name: 'Deck', exact: true }).tap();
 	await sheet.getByRole('button', { name: 'Add', exact: true }).tap();
 
-	const actions = await choose(page, '52 cards');
+	const actions = await choose(page, 'Draw pile');
 	await actions.getByRole('button', { name: 'Deal to all' }).tap();
 	const held = (device: Page) => device.getByTestId('open-table-held');
 	for (const device of [page, bob]) {
@@ -224,12 +224,12 @@ test('cards are dealt into hands only their owners see, and played from them', a
 	expect(await held(page).getAttribute('aria-label')).not.toBe(card);
 
 	// Only who looks inside sees what is there.
-	await actions.getByRole('button', { name: 'Look inside' }).tap();
+	await actions.getByRole('button', { name: 'Look through' }).tap();
 	const look = page.getByTestId('open-table-look');
 	await expect(look.getByRole('listitem')).toHaveCount(50);
 	await expectAccessible(page);
-	await look.getByRole('button').first().tap();
-	await look.getByRole('button', { name: 'To my hand' }).tap();
+	await look.getByRole('listitem').getByRole('button').first().tap();
+	await look.getByRole('button', { name: 'Hand', exact: true }).tap();
 	await expect(held(page)).toHaveCount(2);
 	await expect(bob.getByTestId('open-table-look')).toHaveCount(0);
 	await closeSheet(page);
@@ -306,4 +306,73 @@ test('dice are rolled, a counter counts and a clock runs for everyone', async ({
 	await expect(piece(bob, /^Raid, \d$/)).toHaveCount(2);
 	await openTableView(bob, 'Log');
 	await expect(bob.getByTestId('open-table-log')).toContainText(/rolled \d/);
+});
+
+test('cards are discarded, looked through and shuffled back in, and removed ones stay out', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openTable(page, 'Ann');
+	const bob = await comes(browser, testInfo, code, 'Bob');
+	await expect(bob).toHaveURL(new RegExp(`/open-table#${code}$`));
+	await page.getByTestId('open-table-add').tap();
+	const sheet = page.getByRole('dialog', { name: 'Add a piece' });
+	await sheet.getByTestId('open-table-shape').tap();
+	await page.getByRole('option', { name: 'Deck', exact: true }).tap();
+	await sheet.getByRole('button', { name: 'Add', exact: true }).tap();
+
+	// The first discard makes the pile beside the deck, for everyone.
+	let actions = await choose(page, 'Draw pile');
+	await actions.getByRole('button', { name: 'Discard one' }).tap();
+	await actions.getByRole('button', { name: 'Discard one' }).tap();
+	await actions.getByRole('button', { name: 'Remove one' }).tap();
+	await expect(piece(bob, /^Discard pile, /)).toContainText('×2');
+	await expect(piece(bob, /^Removed cards, /)).toBeVisible();
+
+	// The draw pile says what is left in it, and its order only when asked for.
+	await actions.getByRole('button', { name: 'Look through' }).tap();
+	const look = page.getByTestId('open-table-look');
+	const cards = look.getByRole('listitem');
+	await expect(cards).toHaveCount(49);
+	await expect(look).toContainText('Order hidden');
+	await expectAccessible(page);
+	const first = (await cards.first().getByRole('button').getAttribute('aria-label'))!;
+	await look.getByRole('button', { name: 'Show order' }).tap();
+	await expect(look).toContainText('Top card first');
+	await expect(cards.first().getByRole('button')).toHaveAccessibleName(/, number 1$/);
+	await look.getByRole('button', { name: 'Hide order' }).tap();
+	await expect(cards.first().getByRole('button')).toHaveAccessibleName(first);
+
+	// Another pile: on the table beside the sidebar, or in the phone's own sheet.
+	const tab = page.getByRole('tab', { name: /^Discard/ });
+	if (await tab.count()) await tab.tap();
+	else await piece(page, /^Discard pile, /).tap();
+	await expect(cards).toHaveCount(2);
+	await cards.last().getByRole('button').tap();
+	await look.getByRole('button', { name: 'Read it' }).tap();
+	const reader = page.getByRole('dialog').filter({ has: page.getByTestId('card-reader') });
+	await expect(reader).toContainText('Discard pile');
+	await reader.getByRole('button', { name: 'Close' }).tap();
+	await expect(reader).toBeHidden();
+	await expect(look.getByRole('button', { name: 'Discard', exact: true })).toBeDisabled();
+	await look.getByRole('button', { name: 'Draw, top' }).tap();
+	await expect(cards).toHaveCount(1);
+	await page.getByRole('button', { name: 'Back', exact: true }).tap();
+	await closeSheet(page);
+
+	// Shuffled back in, the discard pile keeps its place and the removed card stays where it is.
+	actions = await choose(page, 'Draw pile');
+	await actions.getByRole('button', { name: 'Discards in' }).tap();
+	await expect(piece(bob, 'Draw pile')).toContainText('×51');
+	await expect(piece(bob, 'Discard pile')).toHaveText('Discard');
+	await expect(piece(bob, /^Removed cards, /)).toBeVisible();
+
+	// Its settings decide what looking through it shows.
+	await actions.getByRole('button', { name: 'Settings' }).tap();
+	await expectAccessible(page);
+	await page.getByTestId('pile-looking').tap();
+	await page.getByRole('option', { name: 'Only how many' }).tap();
+	await page.getByRole('button', { name: 'Back', exact: true }).tap();
+	await expect(actions.getByRole('button', { name: 'Look through' })).toBeDisabled();
 });

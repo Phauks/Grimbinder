@@ -321,6 +321,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="room-open-table"]'
 			},
 			{
+				// Draw, discard and removed piles on that table (plan M257).
+				id: 'table-piles',
+				icon: 'bundle',
+				title: 'showcase.tablePiles',
+				line: 'showcase.tablePilesLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// On the open table; its Cards tab lists an imported game's (plan M250).
 				id: 'card-reader',
 				icon: 'deck',

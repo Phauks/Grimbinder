@@ -47,7 +47,12 @@ export function readScriptChange(raw: unknown, size: Size): ScriptChange | undef
 	for (const one of raw.set.slice(0, MAX_PIECES)) {
 		if (!isObject(one) || !isObject(one.piece) || !isId(one.piece.id)) return undefined;
 		const { id, z, rev, holder } = one.piece;
-		const piece = readPiece(one.piece, size, id);
+		// A card in a hand is in no pile of the table any more.
+		const piece = readPiece(
+			{ ...one.piece, ...(isId(holder) ? { use: undefined } : {}) },
+			size,
+			id
+		);
 		if (!piece || !Number.isSafeInteger(z)) return undefined;
 		change.set.push({
 			piece: {

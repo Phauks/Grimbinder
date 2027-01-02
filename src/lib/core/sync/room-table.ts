@@ -89,8 +89,11 @@ export type TableServerMessage =
 			hands?: HandCounts;
 			hand?: OwnPiece[];
 	  }
-	/** What this device's person saw on looking inside a pile or a bag, as it was at `rev`. */
-	| { type: 'table-inside'; id: string; rev: number; pieces: OwnPiece[] }
+	/**
+	 * What this device's person saw on looking inside a pile or a bag, as it was at `rev`; without
+	 * `order` a pile's cards are sorted, so they say nothing of the order they are in.
+	 */
+	| { type: 'table-inside'; id: string; rev: number; order: boolean; pieces: OwnPiece[] }
 	| { type: 'table-hold'; by: string; id: string; x: number; y: number };
 
 const FOR_THE_TABLE = {

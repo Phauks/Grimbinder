@@ -32,6 +32,9 @@ export const showcase = {
 	'showcase.campaignsLine': 'Several games joined into one, each changed by the last.',
 	'showcase.towns': 'Several towns',
 	'showcase.townsLine': 'Split a big group into towns that play side by side.',
+	'showcase.tablePiles': 'Draw and discard piles',
+	'showcase.tablePilesLine':
+		'Look through a pile on the open table, with its order shown or hidden.',
 	'showcase.openTable': 'Open table',
 	'showcase.openTableLine':
 		'Put cards, dice and counters on a table everyone in the room can move.',

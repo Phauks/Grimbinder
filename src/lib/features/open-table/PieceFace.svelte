@@ -3,6 +3,7 @@
 	import { cornersOf, pictureStyle, tableRoomOf } from './piece-look.ts';
 	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ClockFace from './ClockFace.svelte';
 	import CounterFace from './CounterFace.svelte';
@@ -11,10 +12,10 @@
 	/**
 	 * A piece of the open table with the side that is up, as wide as its host (`--piece-width`):
 	 * its words on its colour, or a card's plain back. A pile shows an edge under it. A die, a
-	 * counter and a clock show what they read.
+	 * counter and a clock show what they read, and the place of an empty pile its name.
 	 */
 	interface Props {
-		piece: Pick<ShownPiece, 'shape' | 'face' | 'square' | 'die' | 'counter' | 'clock'> & {
+		piece: Pick<ShownPiece, 'shape' | 'face' | 'square' | 'use' | 'die' | 'counter' | 'clock'> & {
 			count?: number;
 		};
 		/** A counter's ends can be pressed here to change it (TableSurface hears them). */
@@ -39,10 +40,13 @@
 	});
 </script>
 
-{#if piece.die}<DieFace die={piece.die} colour={colour ?? SCRIPT_PIECE} />
+{#if piece.use && piece.count === 0}<span class="spot" data-shape={cornersOf(piece)}
+		>{t(`open-table.place.${piece.use.as}`)}</span
+	>{:else if piece.die}<DieFace die={piece.die} colour={colour ?? SCRIPT_PIECE} />
 {:else}<span
 		class="face"
 		data-shape={cornersOf(piece)}
+		data-use={piece.use?.as}
 		data-picture={!!picture || undefined}
 		style={picture && pictureStyle(picture, roomTablePicturePath(room() ?? '', picture.file))}
 		data-pile={(!bag && (piece.count ?? 1) > 1) || undefined}
@@ -111,6 +115,21 @@
 	}
 	[data-pile] {
 		box-shadow: var(--piece-pile-shadow);
+	}
+	/* Where a pile goes that has nothing in it now. */
+	.spot {
+		box-sizing: border-box;
+		display: grid;
+		place-items: center;
+		height: 100%;
+		border: calc(0.15 * var(--u)) dashed var(--border);
+		border-radius: calc(var(--piece-width) * 0.08);
+		color: var(--on-surface-muted);
+		font-size: calc(var(--piece-width) * 0.19);
+	}
+	/* Cards out of the game are there to look at, and not in play. */
+	.face[data-use='removed'] {
+		filter: grayscale(0.85) brightness(0.6);
 	}
 	.words {
 		max-width: 100%;

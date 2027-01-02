@@ -18,6 +18,7 @@ describe('what can be read up close', () => {
 	it('is a card with its front up, and a token or board with something on it', () => {
 		expect(canRead(piece('a'))).toBe(true);
 		expect(canRead(piece('a', { down: true }))).toBe(false);
+		expect(canRead(piece('a', { count: 0, use: { as: 'discard' } }))).toBe(false);
 		expect(canRead({ id: 'held', shape: 'card', face: {} })).toBe(true);
 		expect(canRead(piece('a', { shape: 'token', face: { words: '3' } }))).toBe(false);
 		expect(canRead(piece('a', { shape: 'board', face: { about: 'Move twice.' } }))).toBe(true);

@@ -9,6 +9,7 @@ import {
 	readTableAct,
 	shownLine,
 	type OpenTable,
+	type TableAct,
 	type TableChange,
 	type TableDone
 } from '../src/lib/core/open-table/acts.ts';
@@ -17,6 +18,7 @@ import {
 	insideOf,
 	onTable,
 	shownPiece,
+	showsOrder,
 	TABLE_SIZE,
 	type Piece,
 	type Size
@@ -190,6 +192,8 @@ export class RoomTable {
 		if (message.type === 'table-hold') return this.#hold(ws, by, message);
 		if (message.type === 'table-press') return this.#press(by, message);
 		const act = readTableAct(message.act, this.#table.size);
+		// Only what they were shown, as they were shown it: a guess would show them what is there.
+		if (act?.do === 'pick' && !this.#seen(ws, act)) return this.#tellAll(ws, by, id);
 		const present = presentMembers(this.#ctx);
 		const named = room.members.filter((m) => m.name && present.has(m.memberId));
 		const before = this.#table;
@@ -211,7 +215,7 @@ export class RoomTable {
 		const { set, gone } = change;
 		if (set.length || gone.length) this.#tellScripts({ type: 'change', by, set, gone });
 		// Whoever looked, or took one of those they saw, sees what is in there now.
-		if (act.do === 'look' || act.do === 'pick') this.#tellInside(ws, act.id);
+		if (act.do === 'look' || act.do === 'pick') this.#tellInside(ws, act.id, act.order);
 	}
 
 	/* The list of the game's cards (core/open-table/card-list.ts). */
@@ -387,10 +391,29 @@ export class RoomTable {
 		}
 	}
 
-	#tellInside(ws: WebSocket, id: string): void {
+	/** With a pile's order hidden, they are sent its cards sorted, and nothing of that order. */
+	#tellInside(ws: WebSocket, id: string, asked = false): void {
 		const piece = this.#table.pieces.get(id);
-		const pieces = piece ? insideOf(piece) : [];
-		send(ws, { type: 'table-inside', id, rev: piece?.rev ?? 0, pieces });
+		const rev = piece?.rev ?? 0;
+		const order = !!piece && (asked || showsOrder(piece));
+		const who = ws.deserializeAttachment() as Extract<Attachment, { role: 'player' }>;
+		const looking = piece && { id, rev, order };
+		ws.serializeAttachment({ ...who, looking } satisfies Attachment);
+		const pieces = piece ? insideOf(piece, order) : [];
+		send(ws, { type: 'table-inside', id, rev, order, pieces });
+	}
+
+	/** Whether this is a card they see now, on looking through that pile. */
+	#seen(ws: WebSocket, { id, rev, order }: Extract<TableAct, { do: 'pick' }>): boolean {
+		const who = ws.deserializeAttachment() as Attachment | null;
+		const looking = who?.role === 'player' ? who.looking : undefined;
+		const piece = this.#table.pieces.get(id);
+		return (
+			!!piece &&
+			looking?.id === id &&
+			looking.rev === rev &&
+			looking.order === (!!order || showsOrder(piece))
+		);
 	}
 
 	/** The room is this now: the pieces of any other table go, and scripts of a host it had before. */
