@@ -55,7 +55,8 @@ type Shape =
 	| { kind: 'integer' }
 	/** A length of time in seconds, 0 to `most`, parts of a second too; `offers` in a drop-down. */
 	| { kind: 'seconds'; most: number; offers: readonly number[] }
-	| { kind: 'string' }
+	/** Text; `picture`: a picture's link, or one of the app's own. */
+	| { kind: 'string'; picture?: true }
 	/** One of the character's own reminders. */
 	| { kind: 'token' }
 	/**
@@ -127,6 +128,8 @@ export const secondsOf = (most: number, offers: readonly number[]): Spec<number>
 	offers
 });
 export const STR: Spec<string> = { kind: 'string' };
+/** A picture: a link, one of the app's own (`/data/icons/…`), or one kept in the file (`data:`). */
+export const PICTURE: Spec<string> = { kind: 'string', picture: true };
 export const TOKEN: Spec<ReminderLabel> = { kind: 'token' };
 export const TOKENS: Spec<readonly ReminderLabel[]> = { kind: 'tokens' };
 export const STRS: Spec<readonly string[]> = { kind: 'strings' };

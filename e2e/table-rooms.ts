@@ -117,10 +117,13 @@ export async function playElectionShared(page: Page): Promise<void> {
 	}).toPass();
 }
 
-/** Back to the table: a phone's own tab, or the pane's Room or Turn beside a wide one. */
+/**
+ * Back to the table: a phone's own tab, or the pane's first view beside a wide one (Room, Turn,
+ * or History where the turn is under the table).
+ */
 export const toTable = (device: Page): Promise<void> =>
 	device
-		.getByRole('tab', { name: /^(Table|Room|Turn)$/ })
+		.getByRole('tab', { name: /^(Table|Room|Turn|History)$/ })
 		.first()
 		.tap();
 

@@ -56,6 +56,7 @@
 	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
+	import type { MiddlePart } from '#lib/ui/seating/ring-room.ts';
 	import SeatRing from '#lib/ui/seating/SeatRing.svelte';
 	import { whenChanged } from '#lib/ui/when-changed.svelte.ts';
 
@@ -105,6 +106,12 @@
 		 * scrolls, and the turn is then only the pane's, beside a wide one.
 		 */
 		hand?: Snippet<[wide: boolean]>;
+		/** On a phone, between the ring and the hand: a board too wide for the ring's middle. */
+		under?: Snippet;
+		/** What lies at a seat's corner (SeatRing's `corner`). */
+		corner?: Snippet<[seat: number, small: boolean]>;
+		/** What the middle is made of at a width (SeatRing's `centreFit`), told as `centre` is. */
+		centreFit?: (width: number, wide: boolean) => readonly MiddlePart[];
 		/** What a seat has put down in front of it, and how wide (SeatRing's `down`). */
 		down?: Snippet<[seat: number]>;
 		downWide?: number;
@@ -141,6 +148,9 @@
 		stage,
 		board,
 		hand,
+		under,
+		corner,
+		centreFit,
 		down,
 		downWide,
 		tools,
@@ -395,6 +405,8 @@
 									face={faces ? seatFace : undefined}
 									{down}
 									{downWide}
+									{corner}
+									centreFit={centreFit && ((room) => centreFit(room, wide))}
 									testid="table-seat"
 								>
 									{#if call && screenInCentre && gameCall?.screenInMiddle}
@@ -406,6 +418,7 @@
 							</CallBeside>
 						</div>
 					{/if}
+					{#if under && !wide}<div class="hand">{@render under()}</div>{/if}
 					{#if hand}<div class="hand">{@render hand(beside)}</div>
 					{:else if !beside && !board}<div class="turn under words">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>

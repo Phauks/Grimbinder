@@ -70,6 +70,7 @@ test('Dry County: a truck is voted for and plays its cards, a Bootlegger only De
 	for (let i = 0; i < 5; i++) {
 		await takeTurn(page, 'election-yes');
 		await page.getByTestId('election-yes').tap();
+		await page.getByTestId('election-vote').tap();
 	}
 
 	// Each seat on the team plays face down; the Bootlegger can't play Busted.

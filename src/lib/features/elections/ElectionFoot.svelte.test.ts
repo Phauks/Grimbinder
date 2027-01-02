@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { seatView, startGame, tableView, type ElectionGame } from '#lib/core/elections/game.ts';
 import { electionRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
-import ElectionTurn from './ElectionTurn.svelte';
+import ElectionFoot from './ElectionFoot.svelte';
 
 const rules = electionRules('dry-county');
 const picks = new SeatPicks();
@@ -17,12 +17,12 @@ const shown = (game: ElectionGame) => ({
 	onact: () => {}
 });
 
-describe('ElectionTurn', () => {
+describe('ElectionFoot', () => {
 	it('keeps the card a player picked while others on the quest play theirs', async () => {
 		const names = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
 		const start = startGame(rules, names, () => 0.5);
 		const quest: ElectionGame = { ...start, phase: 'quest', leader: 0, nominated: [0, 1] };
-		const screen = render(ElectionTurn, shown(quest));
+		const screen = render(ElectionFoot, shown(quest));
 		const card = screen.getByTestId('election-card-0');
 		await card.click();
 		await expect.element(card).toHaveAttribute('aria-pressed', 'true');
