@@ -25,7 +25,9 @@ import {
 	closeParty,
 	openParty,
 	partyAct,
+	partyAfter,
 	partyHostMessage,
+	partyHostView,
 	partySeats,
 	PARTY_COMMUNICATION,
 	startParty
@@ -53,6 +55,20 @@ const started = () =>
 	);
 
 describe('party games in the room', () => {
+	it('waits with its clock while nobody is there', () => {
+		const ready = started();
+		// Nothing runs yet.
+		expect(partyAfter(ready, 1000, 9000)).toBe(ready);
+		const on = partyAct(ready, 'host', { type: 'begin' }, random, 1000);
+		const left = (r: RoomState, now: number) =>
+			(partyHostView(r, now)!.table as { clock: { left: number } }).clock.left;
+		const was = left(on, 31_000);
+		expect(was).toBe(150_000);
+		const back = partyAfter(on, 31_000, 5_000_000);
+		expect(left(back, 5_000_000)).toBe(was);
+		expect(left(back, 5_010_000)).toBe(was - 10_000);
+	});
+
 	it('opens a lobby that lists the named phones', () => {
 		const r = lobby();
 		expect(playerView(r, 'm0').party).toMatchObject({

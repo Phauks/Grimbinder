@@ -118,6 +118,24 @@ export function partyWithoutLeavers({ party, members }: RoomState): RoomParty | 
 }
 
 /**
+ * The room with its party's clocks as they stood at `left`, when the last of its people went, and
+ * going on from `now`: each game's clock says how long is `left` on it `since` when.
+ */
+export function partyAfter(room: RoomState, left: number, now: number): RoomState {
+	const { party } = room;
+	if (!party?.game) return room;
+	let moved = false;
+	const waited = (_key: string, value: unknown): unknown => {
+		const clock = value as { left?: unknown; since?: unknown } | null;
+		if (typeof clock?.left !== 'number' || typeof clock.since !== 'number') return value;
+		moved = true;
+		return { ...clock, since: clock.since + now - Math.max(left, clock.since) };
+	};
+	const state: unknown = JSON.parse(JSON.stringify(party.game.state, waited));
+	return moved ? { ...room, party: { ...party, game: { ...party.game, state } } } : room;
+}
+
+/**
  * Who plays the party, by member id, as the room's call needs them (Trevor, 2026-12-22: "We want
  * video and Audio for all games"): each player's seat number, and where the game has them when it
  * keeps players apart. In the lobby everyone named is in, with no seat yet. None with no party.

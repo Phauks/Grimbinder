@@ -60,7 +60,9 @@ export function roomPreview(
 	const preview: RoomPreview = { open: true };
 	if (removed) preview.removed = true;
 	if (joinRules) preview.joinRules = joinRules;
-	if (script) {
+	// A game with no script, whatever one before it in the room left: the open table has no name.
+	if (room.party) preview.script = { name: room.party.file.name, official: false };
+	else if (script && !room.lobby?.table) {
 		const { name = '', author, logo, ruleset } = script.meta ?? {};
 		preview.script = {
 			name,

@@ -62,7 +62,7 @@
 	 * room's code in the hash, and goes back to the Room when it is put away.
 	 */
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);
-	const room = roomBefore(() => joined);
+	const room = roomBefore(() => joined, { kind: 'table' });
 	const view = new SurfaceView();
 	setTableRoom(() => room.code);
 
@@ -147,6 +147,10 @@
 		});
 		tableScripts.seat(people);
 	});
+	function putAway() {
+		if (lobby?.table) tableScripts.putAway(lobby.table);
+		room.host.send({ type: 'lobby-table', table: null });
+	}
 	async function opened(source: ScriptSource | undefined) {
 		if (!lobby?.table) return;
 		await tableScripts.opened(room.host, lobby.table, source);
@@ -428,5 +432,5 @@
 	title={t('open-table.putAwayTitle')}
 	description={t('open-table.putAwayText')}
 	danger
-	onConfirm={() => room.host.send({ type: 'lobby-table', table: null })}
+	onConfirm={putAway}
 />

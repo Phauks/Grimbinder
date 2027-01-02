@@ -46,7 +46,7 @@
 				{@const game = previews.of(room.code)}
 				<li>
 					<ResumeGameRow
-						name={game?.name ?? room.script}
+						name={game?.name || room.script}
 						logo={game?.logo}
 						empty={t('room.noGameYet')}
 						line={game?.storyteller

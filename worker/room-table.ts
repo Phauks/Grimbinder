@@ -43,6 +43,7 @@ import {
 	scriptChange,
 	type ScriptFeed
 } from '../src/lib/core/open-table/script-change.ts';
+import { steppedClock } from '../src/lib/core/open-table/live-parts.ts';
 import { actAtTable } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
@@ -431,6 +432,19 @@ export class RoomTable {
 		const final = this.#table.log.filter(left).map((line) => line.id);
 		const log = this.#table.log.map((line) => (left(line) ? { ...line, by: '' } : line));
 		await this.#store(id, { ...this.#table, log }, { set: [], gone: [], final });
+	}
+
+	/** Stops the table's clocks as they stood at `at`, when the last of its people left. */
+	async pauseClocks(room: RoomState, at: number): Promise<void> {
+		const id = room.lobby?.table;
+		await this.#read(id);
+		if (!id) return;
+		const set = [...this.#table.pieces.values()].flatMap((piece) => {
+			const clock = piece.clock && steppedClock(piece.clock, { to: 'pause' }, at);
+			return clock && clock !== piece.clock ? [{ ...piece, clock }] : [];
+		});
+		const change: TableChange = { set, gone: [] };
+		if (set.length) await this.#store(id, changedTable(this.#table, change), change);
 	}
 
 	/** The room is this now: the pieces of any other table go, and scripts of a host it had before. */

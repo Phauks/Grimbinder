@@ -14,6 +14,7 @@ import { probeNames } from '../src/lib/core/sync/room-removed.ts';
 import { loadRoomState } from '../src/lib/core/sync/room-state.ts';
 import { atRest, UNFINISHED_MS } from '../src/lib/core/sync/unfinished-game.ts';
 import { townPrefix } from './town-context.ts';
+import { LEFT_AT } from './room-away.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
 import { forgetChat } from './room-kept-chat.ts';
 import { LISTING_KEY, WAS_LISTED_KEY } from './room-listing.ts';
@@ -47,6 +48,7 @@ const STAYS = [
 	KEEPS_GAME,
 	// The game's start, for its line in the admins' history as it ends (room-ledger.ts).
 	'ledger-game',
+	LEFT_AT,
 	RESTING,
 	'script',
 	'sounds:',
@@ -99,6 +101,8 @@ export async function rest(
 	// First, so a room cut off half way through goes on with it as its alarm rings again.
 	await storage.put(RESTING, { room: atRest(room), usedAt } satisfies Resting);
 	if ((await storage.get(LISTING_KEY)) !== undefined) await storage.put(WAS_LISTED_KEY, true);
+	// A device that was left open in the room, and let go as it rests, wasn't playing since.
+	await storage.put(LEFT_AT, Math.max((await storage.get<number>(LEFT_AT)) ?? 0, usedAt));
 	forgetChat({ ctx });
 	const own = Object.entries((await storage.get<Record<string, string>>('avatars')) ?? {});
 	for (const [memberId, hash] of own) await dropAvatarPicture(storage, hash, memberId);

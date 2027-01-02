@@ -1,6 +1,7 @@
-import { runDurableObjectAlarm } from 'cloudflare:test';
+import { evictDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import type { TableAct } from '../src/lib/core/open-table/acts.ts';
+import type { Piece } from '../src/lib/core/open-table/pieces.ts';
 import type { SeatId } from '../src/lib/core/model/index.ts';
 import { roomTablePath, type TableServerMessage } from '../src/lib/core/sync/room-table.ts';
 import { REMOVED_PROBE_HEADER, removedProbe } from '../src/lib/core/sync/room-removed.ts';
@@ -149,6 +150,46 @@ describe('a game left half way', () => {
 		runs.send({ type: 'close' });
 		await runs.until(() => runs.closed, 'closing');
 		await expect.poll(() => keysIn(code)).toEqual([]);
+	});
+
+	it('has its clocks stopped from when the last of them left', async () => {
+		const { code, host, ana } = await tableLeft();
+		const add = { do: 'add', shape: 'clock', count: 1, x: 50, y: 20, words: '' } as const;
+		act(ana, { ...add, colour: '#c0392b' });
+		const seen = (phone: RoomPhone) =>
+			(phone.messages as unknown as TableServerMessage[])
+				.flatMap((m) => (m.type === 'table-change' ? m.set : []))
+				.findLast((piece) => piece.clock);
+		const { id } = await ana.until(() => seen(ana), 'the clock');
+		act(ana, { do: 'clock', id, step: { to: 'down', seconds: 600 } });
+		act(ana, { do: 'clock', id, step: { to: 'go' } });
+		await ana.until(() => seen(ana)?.clock?.startedAt, 'the clock running');
+		ana.close();
+		host.close();
+		const left = () => inRoom(code, (storage) => storage.get<number>('left-at'));
+		await expect.poll(left).toBeDefined();
+
+		// Two minutes on the clock, then an hour away.
+		const now = Date.now();
+		const HOUR = 60 * 60 * 1000;
+		const ran = async (gone: number) =>
+			inRoom(code, async (storage) => {
+				const key = `table:piece:${id}`;
+				const piece = (await storage.get<Piece>(key))!;
+				const startedAt = now - gone - 120_000;
+				await storage.put(key, { ...piece, clock: { ...piece.clock!, startedAt } });
+				await storage.put('left-at', now - gone);
+			});
+		await ran(HOUR);
+		// As the room wakes from its sleep, with nothing in memory.
+		await evictDurableObject(roomObject(code));
+		const back = await RoomPhone.connect(code, 'player', ana.key);
+		const { pieces } = await seesTable(back);
+		expect(pieces.find((piece) => piece.id === id)?.clock).toEqual({
+			mode: 'down',
+			durationMs: 600_000,
+			elapsedMs: 120_000
+		});
 	});
 
 	it('has nobody’s name left in it once they leave, from afar too', async () => {
@@ -325,6 +366,7 @@ describe('what stays of a room whose game isn’t finished', () => {
 			'images',
 			'keeps-game',
 			'ledger-game',
+			'left-at',
 			'resting',
 			'script',
 			'sounds:one',
