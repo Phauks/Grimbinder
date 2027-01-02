@@ -58,6 +58,7 @@ import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
 import { handleSpeed, type SpeedEnv } from './speed.ts';
+import { handleSteamGame } from './steam-game.ts';
 import { handleTwitchPanel, type TwitchPanelEnv } from './twitch-panel.ts';
 import { endOldData } from './time-limits.ts';
 import type { MessagesRoutesEnv } from './messages/lines.ts';
@@ -107,7 +108,10 @@ export interface Env
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts) and the news (news/); previews have none. */
 	BUILD_FILES?: R2Bucket;
-	/** What a caller may have Workshop connectors ask their sites (`workshop-connector.ts`). */
+	/**
+	 * What a caller may have Workshop connectors ask their sites (`workshop-connector.ts`), and
+	 * Steam about a game (`steam-game.ts`).
+	 */
 	CONNECTOR_ASKS: RateLimit;
 	CLOSE_UPS: RateLimit;
 	/** "off" only in the local e2e server, like SHARE_LIMITS: no route here asks another site. */
@@ -196,6 +200,8 @@ async function route(
 	if (env.OTHER_SITES === 'off' && OTHER_SITE_ROUTES.test(url.pathname)) {
 		return new Response('Other sites are off', { status: 503 });
 	}
+	const steamGame = await handleSteamGame(request, env, url);
+	if (steamGame) return steamGame;
 	if (url.pathname.startsWith('/api/homebrew-wiki/')) {
 		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 		return handleHomebrewWiki(url);

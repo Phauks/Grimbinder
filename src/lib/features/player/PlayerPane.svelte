@@ -33,6 +33,7 @@
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 	import PanelMoveButton from '#lib/ui/layout/PanelMoveButton.svelte';
+	import PaneShutButton from '#lib/ui/layout/PaneShutButton.svelte';
 	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
@@ -204,6 +205,7 @@
 	}
 	function widen() {
 		wide = !widened;
+		choice.layout.shut = false;
 		tab = current();
 	}
 
@@ -318,7 +320,7 @@
 							onclick={widen}
 						/>{#if !inDialog}<PanelMoveButton {choice} /><PaneWindowButton
 								own={choice.own}
-							/>{/if}{/if}
+							/><PaneShutButton {choice} />{/if}{/if}
 				</GameToolbar>
 			{/if}
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use (overTop). -->

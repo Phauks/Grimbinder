@@ -74,6 +74,10 @@
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
+				Which folder you chose for Tabletop Simulator, if your browser can remember it, until you
+				press Forget (IndexedDB).
+			</li>
+			<li>
 				While you are signed in, a copy of your account's scripts, Library folders, tags and names,
 				character collections, characters, info tokens, saved games, game history, player notes,
 				Profile and settings, and any changes still waiting to reach it, so they work offline

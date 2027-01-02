@@ -167,6 +167,25 @@ export default defineConfig(
 		}
 	},
 	{
+		// The open table is the app's own (Trevor, 2027-01-01): the Tabletop Simulator import
+		// turns a file into its pieces, and it never depends on the import.
+		files: ['src/lib/core/open-table/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						...CORE_IMPORT_PATTERNS,
+						{
+							regex: '/tabletop-simulator/',
+							message: 'Make it a part of our own table here, and let the import fill it in.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
 		files: ['src/lib/core/data/**/*.ts'],
 		ignores: ['**/*.test.ts', '**/*.test-support.ts'],
 		rules: {

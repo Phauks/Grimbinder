@@ -85,6 +85,7 @@ import { twitch } from '#lib/i18n/messages/en/twitch.ts';
 import { notifications } from '#lib/i18n/messages/en/notifications.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
+import { printExport } from '#lib/i18n/messages/en/print-export.ts';
 import { tableExport } from '#lib/i18n/messages/en/table-export.ts';
 import { tableImport } from '#lib/i18n/messages/en/table-import.ts';
 import { pictures } from '#lib/i18n/messages/en/pictures.ts';
@@ -206,6 +207,7 @@ export const en = {
 	...besideCall,
 	...voiceChannels,
 	...stream,
+	...printExport,
 	...tableExport,
 	...tableImport,
 	...pictures,
