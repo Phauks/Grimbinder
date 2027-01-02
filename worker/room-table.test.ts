@@ -9,6 +9,7 @@ import {
 	type PictureDecision
 } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import type { ReportList } from '../src/lib/core/protocol/reports/reports-protocol.ts';
+import { NO_PICTURE_COLOUR } from '../src/lib/core/open-table/piece-colours.ts';
 import type { ClientMessage } from '../src/lib/core/sync/room.ts';
 import {
 	MAX_TABLE_PICTURE_BYTES,
@@ -335,9 +336,28 @@ describe('a table opened from a file', () => {
 		expect((await put(roomTablePath(code), ana.key, table('a'.repeat(64)))).status).toBe(403);
 	});
 
-	it('refuses a picture the check holds, one too large, and what is no picture', async () => {
-		const { code, host } = await atTable('Ana');
+	it('never shows a picture the check holds, and its pieces show their words instead', async () => {
+		const { code, host, people } = await atTable('Ana');
+		const [ana] = people;
+		// Taken before it is checked, so a table of a hundred pictures is out at once.
+		const { hash, status } = await picture(code, host.key, bytes(HELD_MARK));
+		expect(status).toBe(204);
+		const shown = JSON.parse(new TextDecoder().decode(table(hash)));
+		delete shown.pieces[0].down;
+		const file = bytes(JSON.stringify(shown));
+		expect((await put(roomTablePath(code), host.key, file)).status).toBe(204);
+		expect((await device.fetch(roomTablePicturePath(code, hash))).status).toBe(404);
+		const face = { words: 'Murderer', colour: NO_PICTURE_COLOUR };
+		await expect.poll(async () => (await come(ana)).pieces[0].face).toEqual(face);
+		say(ana, { type: 'table-cards' });
+		const listed = await ana.until(() => ana.last('table-cards'), 'the list');
+		expect(listed).toMatchObject({ cards: [{ face }] });
+		// The room knows it now, so it doesn't take it again.
 		expect((await picture(code, host.key, bytes(HELD_MARK))).status).toBe(PICTURE_HELD_STATUS);
+	});
+
+	it('refuses a picture that is too large, and what is no picture', async () => {
+		const { code, host } = await atTable('Ana');
 		expect((await picture(code, host.key, bytes('<svg/>'), 'image/svg+xml')).status).toBe(415);
 		const large = new Uint8Array(MAX_TABLE_PICTURE_BYTES + 200);
 		expect((await picture(code, host.key, large)).status).toBe(413);

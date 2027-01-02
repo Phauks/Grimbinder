@@ -20,6 +20,7 @@ import {
 	type SheetPart,
 	type TableLayout
 } from '#lib/core/tabletop-simulator/to-table.ts';
+import { atMost } from '#lib/core/sync/at-most.ts';
 import { shrinkImage } from '#lib/features/board/backgrounds.ts';
 import { uploadRoomFile } from '#lib/features/room/room-file.ts';
 import { cutOut, loadedPicture } from './sheet.ts';
@@ -48,8 +49,15 @@ class Share {
 		this.#pictures--;
 	}
 }
-/** Unpacked, a sheet can take a quarter of a gigabyte, so only a few at a time. */
-const AT_ONCE = 3;
+/**
+ * Fetching a picture, making its copies and sending them go on side by side, so none of them waits
+ * for the connection while another could work. Unpacked, a sheet can take a quarter of a gigabyte,
+ * so only a few are at a time.
+ */
+const FETCHED_AT_ONCE = 6;
+const UNPACKED_AT_ONCE = 3;
+const DRAWN_AT_ONCE = 4;
+const SENT_AT_ONCE = 8;
 
 type Room = { code: string; key: string };
 
@@ -58,6 +66,8 @@ const blobOf = (canvas: HTMLCanvasElement, type: string, quality: number) =>
 		canvas.toBlob((blob) => resolve(blob ?? undefined), type, quality)
 	);
 
+const drawing = atMost(DRAWN_AT_ONCE);
+
 /** The parts of one sheet, in order; none for one that couldn't be written. */
 async function cutUp(
 	original: Blob,
@@ -65,18 +75,23 @@ async function cutUp(
 	share: Share
 ): Promise<(Blob | undefined)[]> {
 	const sheet = await createImageBitmap(original);
-	const cut: (Blob | undefined)[] = [];
-	for (const part of parts) {
-		let picture: Blob | undefined;
-		for (const side of PART_SIDES) {
-			picture = await written(cutOut(sheet, part, side));
-			if (picture && picture.size <= share.most) break;
-		}
-		share.took(picture?.size ?? 0);
-		cut.push(picture);
+	try {
+		return await Promise.all(
+			parts.map((part) =>
+				drawing(async () => {
+					let picture: Blob | undefined;
+					for (const side of PART_SIDES) {
+						picture = await written(cutOut(sheet, part, side));
+						if (picture && picture.size <= share.most) break;
+					}
+					share.took(picture?.size ?? 0);
+					return picture;
+				})
+			)
+		);
+	} finally {
+		sheet.close();
 	}
-	sheet.close();
-	return cut;
 }
 
 async function written(canvas: HTMLCanvasElement): Promise<Blob | undefined> {
@@ -107,25 +122,22 @@ async function sizeOf(picture: Blob): Promise<{ width: number; height: number }>
 	return { width, height };
 }
 
-/** Copies what is wanted of the picture at one link; `onCopy` hears of each, copied or not. */
-async function copyLink(
-	link: string,
+/** What is wanted of the picture at one link, in the same order; none for one that can't be made. */
+async function copiesOf(
+	original: Blob,
 	copies: readonly PictureCopy[],
-	room: Room,
-	share: Share,
-	onCopy: (copy: PictureCopy, picture: RoomPicture | undefined) => void
-): Promise<void> {
-	const original = await loadedPicture(link);
+	share: Share
+): Promise<(Blob | undefined)[]> {
 	const parts = copies.flatMap(({ part }) => part ?? []);
 	// Not a picture after all, or too large for this device to unpack.
-	const cut = original && parts.length ? await cutUp(original, parts, share).catch(() => []) : [];
-	for (const copy of copies) {
-		const made = copy.part
-			? cut[parts.indexOf(copy.part)]
-			: original && (await shrunk(original).catch(() => undefined));
-		if (!copy.part || !cut.length) share.took(made?.size ?? 0);
-		onCopy(copy, made && (await put(made, room).catch(() => undefined)));
+	const cut = parts.length ? await cutUp(original, parts, share).catch(() => []) : [];
+	const made: (Blob | undefined)[] = [];
+	for (const { part } of copies) {
+		const copy = part ? cut[parts.indexOf(part)] : await shrunk(original).catch(() => undefined);
+		if (!part || !cut.length) share.took(copy?.size ?? 0);
+		made.push(copy);
 	}
+	return made;
 }
 
 /** Every copy a table needs, its own screens' pictures first: nothing stands in for those. */
@@ -146,28 +158,46 @@ export interface OpenedTable {
 
 /**
  * Puts the table in the room, its pictures first, with those at the `screens` links. Nothing when
- * the room didn't take the table. `onDone` hears how many copies are finished.
+ * the room didn't take the table, or `signal` stopped it. `onDone` hears how many copies are
+ * finished.
  */
 export async function openInRoom(
 	layout: TableLayout,
 	screens: readonly string[],
 	room: Room,
+	signal: AbortSignal,
 	onDone: (done: number) => void
 ): Promise<OpenedTable | undefined> {
 	const copies = tableCopies(layout, screens);
 	const wanted = copies.slice(0, MAX_TABLE_PICTURES);
-	const waiting = [...Map.groupBy(wanted, ({ link }) => link)];
 	const pictures = new Map<string, RoomPicture>();
 	const share = new Share(wanted.length);
 	let done = copies.length - wanted.length;
-	const work = async () => {
-		for (let next = waiting.shift(); next; next = waiting.shift())
-			await copyLink(...next, room, share, ({ key }, picture) => {
-				if (picture) pictures.set(key, picture);
-				onDone(++done);
-			});
+	const fetching = atMost(FETCHED_AT_ONCE);
+	const unpacking = atMost(UNPACKED_AT_ONCE);
+	const sending = atMost(SENT_AT_ONCE);
+	const copyLink = async (link: string, these: readonly PictureCopy[]) => {
+		const made = await fetching(async () => {
+			const original = signal.aborted ? undefined : await loadedPicture(link);
+			if (original) return unpacking(() => copiesOf(original, these, share));
+			for (const _ of these) share.took(0);
+			return [];
+		});
+		await Promise.all(
+			these.map(({ key }, at) =>
+				sending(async () => {
+					const copy = signal.aborted ? undefined : made[at];
+					const picture = copy && (await put(copy, room).catch(() => undefined));
+					if (picture) pictures.set(key, picture);
+					onDone(++done);
+				})
+			)
+		);
 	};
-	await Promise.all(Array.from({ length: AT_ONCE }, work));
+	await Promise.all(
+		[...Map.groupBy(wanted, ({ link }) => link)].map((group) => copyLink(...group))
+	);
+	if (signal.aborted) return undefined;
 	const { name, size } = layout;
 	const files = screens.flatMap((link): [string, string][] => {
 		const picture = pictures.get(SCREEN_KEY + link);

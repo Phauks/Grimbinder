@@ -38,9 +38,29 @@ let sorting = $state(readParsed(KEY, parse));
 type Offered = Omit<Sorting, 'unsaved'> & { json: Json };
 let waiting = $state.raw<Offered>();
 let opening = $state.raw<TableLayout>();
+/** The one the open table took, until its loading ends. */
+let loading: Sorting | undefined;
+/** The room it is being loaded into, kept for the tab, so a reload of the page starts it again. */
+const LOADING_KEY = 'grim-games:table-loading';
 /** A Steam link given to Import elsewhere, for this page to look up. */
 let asked = $state<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
+
+function markLoading(code: string | undefined) {
+	try {
+		if (code) sessionStorage.setItem(LOADING_KEY, code);
+		else sessionStorage.removeItem(LOADING_KEY);
+	} catch {
+		// Storage is blocked: a reload then ends it.
+	}
+}
+function markedLoading(): string | null {
+	try {
+		return sessionStorage.getItem(LOADING_KEY);
+	} catch {
+		return null;
+	}
+}
 
 function save() {
 	clearTimeout(timer);
@@ -51,6 +71,8 @@ function save() {
 
 function open({ table, layout, json }: Offered) {
 	sorting = { table, layout, unsaved: false };
+	// What was loading before a reload is no longer the table that is here.
+	if (!loading) markLoading(undefined);
 	waiting = undefined;
 	void keepImported(json);
 	save();
@@ -79,9 +101,12 @@ export const tableImport = {
 	get layout(): TableLayout | undefined {
 		return sorting?.layout.pieces.length ? sorting.layout : undefined;
 	},
-	/** On its way to the open table, which takes it once the room is ready for it. */
+	/**
+	 * On its way to the open table, which takes it once the room is ready for it. One that is being
+	 * loaded there already goes on as it was.
+	 */
 	toTable() {
-		if (sorting) opening = $state.snapshot(sorting.layout) as TableLayout;
+		if (sorting && sorting !== loading) opening = $state.snapshot(sorting.layout) as TableLayout;
 	},
 	get opening(): TableLayout | undefined {
 		return opening;
@@ -90,6 +115,19 @@ export const tableImport = {
 		const layout = opening;
 		opening = undefined;
 		return layout;
+	},
+	/** Loading it into the room with this code has begun. */
+	loadingIn(code: string) {
+		loading = sorting;
+		markLoading(code);
+	},
+	loaded() {
+		loading = undefined;
+		markLoading(undefined);
+	},
+	/** Opens it again where a reload of the page cut its loading short. */
+	resume(code: string) {
+		if (!loading && !opening && markedLoading() === code) tableImport.toTable();
 	},
 	/** Looks a Steam link up on the page, which its caller opens. */
 	ask(link: string) {

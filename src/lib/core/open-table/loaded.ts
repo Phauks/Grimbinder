@@ -4,6 +4,7 @@
  */
 import { stoppedIn } from '../words/stopped-words.ts';
 import { readLiveParts } from './live-parts.ts';
+import { NO_PICTURE_COLOUR } from './piece-colours.ts';
 import {
 	canHold,
 	facesOf,
@@ -174,3 +175,26 @@ export const picturesOf = (pieces: readonly Piece[]): Set<string> =>
 			.flatMap((piece) => [piece, ...(piece.inside ?? [])].flatMap(facesOf))
 			.flatMap(({ picture }) => picture?.file ?? [])
 	);
+
+/**
+ * A piece, or a card in the list of them, without this picture: a side that showed it is a plain
+ * one with its words. None when it isn't on it.
+ */
+export function withoutPicture<T extends object>(from: T, file: string): T | undefined {
+	let found = false;
+	const without = (value: unknown, onDie: boolean): unknown => {
+		if (Array.isArray(value)) return value.map((one) => without(one, onDie));
+		if (!isObject(value)) return value;
+		const { picture, ...rest } = value;
+		if (isObject(picture) && picture.file === file) {
+			found = true;
+			// A die's own colour shows on a side with none.
+			return onDie ? rest : { colour: NO_PICTURE_COLOUR, ...rest };
+		}
+		return Object.fromEntries(
+			Object.entries(value).map(([key, one]) => [key, without(one, onDie || key === 'die')])
+		);
+	};
+	const made = without(from, false) as T;
+	return found ? made : undefined;
+}

@@ -155,8 +155,8 @@
 		// Pictures checked as they are chosen (worker/pictures/routes.ts), per address.
 		{ "name": "PICTURE_CHECKS", "namespace_id": "1016", "simple": { "limit": 30, "period": 60 } },
 		// The pictures and pieces of a table opened from a file (worker/room-table.ts), per address:
-		// one table is up to 241 requests.
-		{ "name": "TABLE_PICTURES", "namespace_id": "1021", "simple": { "limit": 300, "period": 60 } },
+		// one table is up to 241 requests, and someone may open another within the minute.
+		{ "name": "TABLE_PICTURES", "namespace_id": "1021", "simple": { "limit": 600, "period": 60 } },
 		// Codes an admin handed out, looked up signed in or not (worker/promo/).
 		{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } },
 		// Pictures of Workshop items in use (worker/workshop-close-up.ts), a page of them at a time.
@@ -283,7 +283,7 @@
 			{
 				"name": "TABLE_PICTURES",
 				"namespace_id": "1021",
-				"simple": { "limit": 300, "period": 60 }
+				"simple": { "limit": 600, "period": 60 }
 			},
 			{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } },
 			{ "name": "CLOSE_UPS", "namespace_id": "1024", "simple": { "limit": 240, "period": 60 } },
