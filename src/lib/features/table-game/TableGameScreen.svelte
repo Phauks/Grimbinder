@@ -8,7 +8,10 @@
 		value: string;
 		label: string;
 		icon: IconSlot;
-		content: Snippet;
+		/** Told whether the pane is beside the board, in a column that can be wider. */
+		content: Snippet<[beside: boolean]>;
+		/** It shows a page to read, from edge to edge; `wide` gives it a page's width too. */
+		page?: 'usual' | 'wide';
 		/** Only beside a wide table; a phone shows it under the ring instead. */
 		wideOnly?: boolean;
 		/** Only on a phone; beside a wide table it is part of the turn. */
@@ -181,6 +184,11 @@
 	$effect.pre(() => {
 		choice.beside = placement;
 	});
+	// A page to read has a width of its own, for as long as it shows.
+	$effect(() => {
+		const page = views.find((view) => view.page === 'wide' && choice.shows(view.value));
+		return page && choice.layout.readPage(page.value);
+	});
 	// A new phase asks something new, so the pane shows it, whatever it was turned to.
 	whenChanged(
 		() => phase,
@@ -205,6 +213,7 @@
 
 	/** The table fits its room, and nothing on it scrolls. */
 	const fits = $derived(!!board || !!hand);
+	const isPage = (view: string) => !!views.find(({ value }) => value === view)?.page;
 	const shownViews = $derived(views.filter((v) => (wide ? !v.phoneOnly : !v.wideOnly)));
 
 	/** Chat lines this device hasn't read. */
@@ -305,8 +314,9 @@
 				<div
 					class="view"
 					{@attach moreGlow}
-					class:fills={view === 'chat' || view === 'transcript'}
-					class:words={!['theme', 'people', 'chat', 'transcript', 'call'].includes(view)}
+					class:fills={view === 'chat' || view === 'transcript' || isPage(view)}
+					class:words={!['theme', 'people', 'chat', 'transcript', 'call'].includes(view) &&
+						!isPage(view)}
 					data-testid="{testid}-view-{view}"
 				>
 					{#if view === 'turn'}
@@ -338,7 +348,9 @@
 							<CallView offline={!!gameCall?.holdsSwitches && host.status !== 'open'} />
 						{/await}
 					{:else}
-						{@render views.find((v) => v.value === view)?.content()}
+						{@render views
+							.find((v) => v.value === view)
+							?.content(choice.layout.offered && !choice.own.out)}
 					{/if}
 				</div>
 			{/snippet}

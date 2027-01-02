@@ -3,6 +3,7 @@
  * and only what a piece may have is kept, since everyone in the room is then sent it.
  */
 import { stoppedIn } from '../words/stopped-words.ts';
+import { readBooks, type TableBook } from './books.ts';
 import { readLiveParts } from './live-parts.ts';
 import {
 	canHold,
@@ -29,6 +30,7 @@ export interface LoadedTable {
 	name: string;
 	size: Size;
 	pieces: Piece[];
+	books: TableBook[];
 	seating?: Seating;
 }
 
@@ -159,8 +161,10 @@ export function readLoadedTable(json: unknown, id: () => string): LoadedTable | 
 	});
 	const sides = pieces.flatMap((p) => [p.pile, ...(p.inside ?? []).map((one) => one.pile)]);
 	if (sides.reduce((sum, pile) => sum + pile.length, 0) > MAX_SIDES) return undefined;
+	const books = readBooks(json.books, id);
 	const seating = readSeating(json.seating, size);
-	return { name: readWords(json.name, MAX_NAME), size, pieces, ...(seating ? { seating } : {}) };
+	const name = readWords(json.name, MAX_NAME);
+	return { name, size, pieces, books, ...(seating ? { seating } : {}) };
 }
 
 /** The pictures its pieces show, by the names their files have in the room. */

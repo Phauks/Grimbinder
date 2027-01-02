@@ -368,6 +368,33 @@ describe('a table opened from a file', () => {
 		expect(are(ben)[1].cards).toEqual(opened.cards);
 	});
 
+	it('has rulebooks everyone is told of, which only the host adds to', async () => {
+		const { code, host, people } = await atTable('Ana');
+		const [ana] = people;
+		const books = () => heard(ana).filter((m) => m.type === 'table-books');
+		const rules = { name: 'Rules', link: 'https://books.test/rules.pdf', page: 3 };
+		const more = { name: 'More', link: 'https://books.test/more.pdf' };
+		const file = JSON.stringify({
+			name: 'The Inn',
+			size: { width: 300, height: 200 },
+			pieces: [],
+			books: [rules, rules, { name: 'Open', link: 'http://books.test/open.pdf' }]
+		});
+		expect((await put(roomTablePath(code), host.key, bytes(file))).status).toBe(204);
+		const opened = await ana.until(() => wholes(ana)[1], 'the new table');
+		expect(opened.books).toEqual([{ id: expect.any(String), ...rules }]);
+
+		say(ana, { type: 'table-book-add', book: { name: 'Not hers', link: more.link } });
+		say(host, { type: 'table-book-add', book: more });
+		const both = await ana.until(() => books()[0], 'the second book');
+		expect(both.books).toMatchObject([rules, more]);
+		say(ana, { type: 'table-book-remove', id: both.books[0].id });
+		say(host, { type: 'table-book-remove', id: both.books[1].id });
+		const one = await ana.until(() => books()[1], 'the book gone');
+		expect(one.books).toMatchObject([rules]);
+		expect((await come(ana)).books).toEqual(one.books);
+	});
+
 	it('is taken only from the device that runs the room', async () => {
 		const { code, people } = await atTable('Ana');
 		const [ana] = people;

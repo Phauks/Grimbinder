@@ -40,6 +40,8 @@ export const showcase = {
 	'showcase.cardReader': 'Read any card',
 	'showcase.cardReaderLine':
 		'Open a card up close, or hold Alt over it. Cards lists every card in an imported game.',
+	'showcase.rulebooks': 'Rulebooks',
+	'showcase.rulebooksLine': "Read and search a game's PDF rulebook beside the open table.",
 	'showcase.roomVote': 'Room vote',
 	'showcase.roomVoteLine': 'Everyone in the room votes on what to play next.',
 	'showcase.ownScreen': 'Your own screen',

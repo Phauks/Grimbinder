@@ -151,9 +151,9 @@ export async function openInRoom(
 			});
 	};
 	await Promise.all(Array.from({ length: AT_ONCE }, work));
-	const { name, size, seating } = layout;
+	const { name, size, seating, books } = layout;
 	const pieces = withPictures(layout, pictures);
-	const file = JSON.stringify({ name, size, seating, pieces });
+	const file = JSON.stringify({ name, size, seating, pieces, books });
 	const taken = await uploadRoomFile(
 		roomTablePath(room.code),
 		room.key,

@@ -22,6 +22,8 @@ html {
 	/* A coding font, the device's own monospace, not a theme's choice: the Game designer, where
 	   every setting is a key of a JSON file (Trevor, 2026-11-01: "like a coding font"). */
 	--font-code: ui-monospace, 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+	/* Unseen words over a picture of them, to select (ui/pdf/PdfPage.svelte): measured in run-stretch.ts. */
+	--font-unseen: sans-serif;
 }
 
 html,

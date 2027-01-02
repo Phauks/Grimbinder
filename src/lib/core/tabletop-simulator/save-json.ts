@@ -35,8 +35,8 @@ function readable(url: URL): string {
 	return url.href;
 }
 
-/** The https link of a picture, or nothing for one a browser can't open. */
-export function pictureLink(value: unknown): string | undefined {
+/** Where a file the table names is now, over https; nothing for one a browser can't open. */
+function fileAt(value: unknown): URL | undefined {
 	if (typeof value !== 'string') return undefined;
 	// Tabletop Simulator marks a link it must fetch anew with this.
 	const link = value.replace(/\{verifycache\}/gi, '').trim();
@@ -46,7 +46,16 @@ export function pictureLink(value: unknown): string | undefined {
 	if (url.username || url.password) return undefined;
 	if (url.hostname === OLD_HOST) url.hostname = NEW_HOST;
 	url.protocol = 'https:';
-	return readable(url);
+	return url;
+}
+
+/** The https link of a file other than a picture, or nothing for one a browser can't open. */
+export const fileLink = (value: unknown): string | undefined => fileAt(value)?.href;
+
+/** The https link of a picture, or nothing for one a browser can't open. */
+export function pictureLink(value: unknown): string | undefined {
+	const url = fileAt(value);
+	return url && readable(url);
 }
 
 export const CARDS = new Set(['Card', 'CardCustom']);

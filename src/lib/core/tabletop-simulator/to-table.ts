@@ -9,6 +9,7 @@
  * is shown from there (`seenFromFar`). How big a piece is there isn't written down anywhere, so the
  * sizes here are worked out from how far apart makers put their pieces.
  */
+import type { TableBook } from '../open-table/books.ts';
 import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import {
 	facesOf,
@@ -59,6 +60,8 @@ export interface TableLayout {
 	name: string;
 	size: Size;
 	pieces: (Omit<Laid<Piece>, 'inside'> & { inside?: Laid<BagItem>[] })[];
+	/** Its rulebooks (rulebooks.ts). */
+	books?: Omit<TableBook, 'id'>[];
 	/** Pieces the open table has no place for. */
 	leftOut: number;
 	/** Where the middle of its own table is on ours. */
