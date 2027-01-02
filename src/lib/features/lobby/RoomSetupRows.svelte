@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { NEED_PLAYERS_MS } from '#lib/core/protocol/friends/friends-protocol.ts';
-	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { resolve } from '$app/paths';
+	import RoomVisibility from '#lib/features/public-games/RoomVisibility.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
@@ -18,7 +17,8 @@
 	 * What the Room is getting ready for (Trevor, 2026-12-22): its game, who the Storyteller is,
 	 * whether people talk in the app or on Discord, and on the device that runs it whether they sit
 	 * at random. That device's Location comes first, as it decides what the rest can do (Trevor,
-	 * 2027-01-01). Beside the table on a wide screen, under it on a phone.
+	 * 2027-01-01), and it says whether the Room is public or private (Trevor, 2027-01-02). Beside
+	 * the table on a wide screen, under it on a phone.
 	 */
 	interface Props {
 		room: RoomBefore;
@@ -31,18 +31,6 @@
 
 	let ending = $state(false);
 	let placing = $state(false);
-	let asking = $state(false);
-	/** Asked a moment ago: the room may ask again once the groups stop showing it. */
-	let asked = $state(false);
-	let askedTimer: ReturnType<typeof setTimeout> | undefined;
-	function onAsked(): void {
-		asked = true;
-		clearTimeout(askedTimer);
-		askedTimer = setTimeout(() => (asked = false), NEED_PLAYERS_MS);
-	}
-	async function askForMore(): Promise<void> {
-		if (await ensureSignedIn(t('room.ask.signInBody'))) asking = true;
-	}
 	const call = $derived(room.gameCall.call);
 	const storyteller = $derived(room.people.find((p) => p.id === room.storyteller));
 	const mine = $derived(!!room.storyteller && room.storyteller === room.me);
@@ -112,17 +100,7 @@
 			>{/if}
 	</div>
 	{#if room.runs}
-		<div class="row">
-			<span class="what">{t('room.ask.players')}</span>
-			<span class="value">{t('room.ask.here', { count: room.people.length })}</span>
-			<Button
-				variant="quiet"
-				icon="players"
-				disabled={asked || !room.hosting || room.host.status !== 'open'}
-				onclick={askForMore}
-				data-testid="room-ask">{asked ? t('room.ask.asked') : t('room.ask.more')}</Button
-			>
-		</div>
+		<RoomVisibility disabled={!room.hosting || room.host.status !== 'open'} />
 	{/if}
 	<div class="row">
 		<span class="what">{t('voice.call.title')}</span>
@@ -175,16 +153,6 @@
 		runs={room.runs}
 		bind:open={placing}
 	/>{/if}
-
-{#if room.code}
-	<LazyDialog
-		load={() => import('./AskForMoreDialog.svelte')}
-		bind:open={asking}
-		code={room.code}
-		title={game ?? ''}
-		{onAsked}
-	/>
-{/if}
 
 <ConfirmDialog
 	bind:open={ending}

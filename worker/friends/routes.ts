@@ -41,7 +41,6 @@ import type { Room } from '../room.ts';
 import type { GamePlayer } from '../../src/lib/core/protocol/friends/friend-rules.ts';
 import type { BookEntry, FriendBook, RecentEntry } from './book.ts';
 import type { FriendGroup } from './group.ts';
-import { handleAsk } from './ask.ts';
 import { handleGroups, leaveGroups, requestsToAnswer } from './groups.ts';
 import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
@@ -459,9 +458,6 @@ export async function handleFriends(
 
 	const invites = await handleInvites(request, env, path, accountId);
 	if (invites) return invites;
-
-	const ask = await handleAsk(request, env, path, accountId);
-	if (ask) return ask;
 
 	const push = await handleInvitePush(request, env, path, accountId, auth.sessionId);
 	if (push) return push;
