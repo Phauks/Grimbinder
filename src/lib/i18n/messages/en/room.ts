@@ -176,6 +176,8 @@ export const room = {
 	'room.pane.history': 'History',
 	'room.pane.session': 'Session',
 	'room.pane.window': 'Sidebar',
+	'room.pane.shut': 'Close sidebar',
+	'room.pane.open': 'Open sidebar',
 	'room.pane.popOut': 'Sidebar in its own window',
 	'room.pane.popBack': 'Bring sidebar back',
 	'room.pane.blocked': 'Your browser blocked the window',

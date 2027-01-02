@@ -39,6 +39,7 @@
 	import { isConverterFile, readConverterFile } from '#lib/core/converters/converter-file.ts';
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
+	import { steamItem } from '#lib/core/tabletop-simulator/steam-game.ts';
 	import { isTableFile } from '#lib/core/tabletop-simulator/table-file.ts';
 	import { isBackgroundFile, readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
@@ -433,6 +434,15 @@
 		return { text: typed, source: { kind: 'paste' } };
 	}
 
+	/** Adds what was typed, pasted or dropped; a game on Steam is looked up on its own page. */
+	async function add(typed: string, held?: string): Promise<void> {
+		if (onloaded || !steamItem(typed)) return run(() => fromText(typed), held);
+		const { tableImport } = await import('#lib/features/tabletop-simulator/table-import.svelte.ts');
+		tableImport.ask(typed);
+		addOpen = false;
+		await goto(resolve('/import-table'));
+	}
+
 	async function pasteFromClipboard() {
 		clearError();
 		try {
@@ -466,7 +476,7 @@
 	 * box; when it can't be added, the box opens holding it with the reason.
 	 */
 	export async function importText(typed: string): Promise<void> {
-		await run(() => fromText(typed), typed);
+		await add(typed, typed);
 	}
 
 	/** Chooses a file, or takes a photo, from buttons the page draws itself. */
@@ -531,7 +541,7 @@
 			return;
 		}
 		const dropped = data.getData('text/uri-list').split('\n')[0] || data.getData('text/plain');
-		if (dropped.trim()) void run(() => fromText(dropped));
+		if (dropped.trim()) void add(dropped);
 	}
 </script>
 
@@ -635,7 +645,7 @@
 	{#snippet actions()}
 		<ModalActions
 			onCancel={() => (addOpen = false)}
-			onConfirm={() => void run(() => fromText(text))}
+			onConfirm={() => void add(text)}
 			disabled={busy || text.trim() === ''}
 		/>
 	{/snippet}

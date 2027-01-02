@@ -36,6 +36,8 @@ export interface Band {
 export interface ScreenshotOptions {
 	/** Pixels per CSS pixel; at least MIN_SCALE. */
 	scale?: number;
+	/** Exactly `scale`, whatever the screen: a printer asks for a picture of one size. */
+	exact?: boolean;
 	/** What shows through the element; the page's own background otherwise. */
 	backgroundColor?: string;
 	/** Only these parts of the element, one under the other (screenshotParts). */
@@ -50,7 +52,10 @@ export async function screenshot(
 	// Loaded when asked, so the library stays out of the app's first download.
 	const { domToCanvas } = await import('modern-screenshot');
 	await document.fonts?.ready;
-	const scale = Math.max(MIN_SCALE, options.scale ?? 0, devicePixelRatio || 1);
+	const scale =
+		options.exact && options.scale
+			? options.scale
+			: Math.max(MIN_SCALE, options.scale ?? 0, devicePixelRatio || 1);
 	const drawn = await domToCanvas(element, {
 		scale,
 		// The page's own background, under a board that lets it show through.
@@ -67,6 +72,25 @@ export async function screenshot(
 			type,
 			0.85
 		)
+	);
+}
+
+/**
+ * Waits for every picture in `element`, or for the one that takes the place of one that fails,
+ * before a screenshot of something drawn off screen.
+ */
+export async function picturesLoaded(element: HTMLElement): Promise<void> {
+	await Promise.all(
+		[...element.querySelectorAll('img')].map(async (image) => {
+			// Off screen, a picture that loads lazily never would.
+			image.loading = 'eager';
+			for (let tries = 0; tries < 2 && !image.complete; tries++) {
+				await new Promise((resolve) => {
+					image.addEventListener('load', resolve, { once: true });
+					image.addEventListener('error', resolve, { once: true });
+				});
+			}
+		})
 	);
 }
 

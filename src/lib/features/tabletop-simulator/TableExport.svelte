@@ -2,7 +2,6 @@
 	import { onDestroy, tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { Character } from '#lib/core/data/index.ts';
-	import { gameFileRuleset } from '#lib/core/modes/games.ts';
 	import type { GameFile } from '#lib/core/modes/types.ts';
 	import { tableCharacters, tableFromGame } from '#lib/core/tabletop-simulator/from-game.ts';
 	import { tableSave } from '#lib/core/tabletop-simulator/save-file.ts';
@@ -10,16 +9,15 @@
 	import BoardReminder from '#lib/features/board/BoardReminder.svelte';
 	import { iconsColoured } from '#lib/features/characters/coloured-icon.svelte.ts';
 	import { heldPicture } from '#lib/features/pictures/held-picture.svelte.ts';
-	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import Meter from '#lib/ui/primitives/Meter.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import { tableWords } from '#lib/features/print-export/rules-text.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { screenshot } from '#lib/ui/screenshot.ts';
+	import { picturesLoaded, screenshot } from '#lib/ui/screenshot.ts';
 	import {
 		AccountFullError,
 		deleteTablePictures,
@@ -31,13 +29,10 @@
 	/**
 	 * Saves a game as a table for Tabletop Simulator (Trevor, 2026-12-25). Its cards and reminder
 	 * tokens are drawn here as the app draws them, off screen, and their pictures put online,
-	 * since Tabletop Simulator loads pictures from links only. Mount it only while open: it reads
-	 * the page in the game's own words.
+	 * since Tabletop Simulator loads pictures from links only. One choice of the window that
+	 * exports a game (`print-export/ExportDialog.svelte`), which reads in the game's own words.
 	 */
-	let { open = $bindable(), game }: { open?: boolean; game: GameFile } = $props();
-
-	const ruleset = $derived(gameFileRuleset(game));
-	useGameWords(() => ruleset);
+	let { game, onClose }: { game: GameFile; onClose: () => void } = $props();
 
 	interface Piece {
 		key: string;
@@ -74,18 +69,6 @@
 	const shown = (character: Character): Character =>
 		plain.has(character.id) ? { ...character, id: '', image: undefined } : character;
 
-	/** Waits for an icon, or for the generic one that takes the place of one that fails. */
-	async function imageLoaded(image: HTMLImageElement): Promise<void> {
-		// Off screen, a picture that loads lazily never would.
-		image.loading = 'eager';
-		for (let tries = 0; tries < 2 && !image.complete; tries++) {
-			await new Promise((resolve) => {
-				image.addEventListener('load', resolve, { once: true });
-				image.addEventListener('error', resolve, { once: true });
-			});
-		}
-	}
-
 	async function picture(piece: Piece): Promise<Blob> {
 		await tick();
 		await iconsColoured();
@@ -93,7 +76,7 @@
 		const element = root?.querySelector<HTMLElement>(`[data-piece="${CSS.escape(piece.key)}"]`);
 		if (!element) throw new Error('The card is not drawn');
 		// The box round the piece, as the pictured element's own background is replaced.
-		await Promise.all([...element.querySelectorAll('img')].map(imageLoaded));
+		await picturesLoaded(element);
 		return piece.words === undefined
 			? screenshot(element, 'image/jpeg')
 			: screenshot(element, 'image/png', { backgroundColor: 'transparent' });
@@ -145,14 +128,7 @@
 					face: (character) => link(cardKey(character)),
 					reminder: (character, words) => link(tokenKey(character, words))
 				},
-				{
-					about: t('table-export.about'),
-					players: t('table-export.players'),
-					firstNight: t('table-export.firstNight'),
-					otherNights: t('table-export.otherNights'),
-					roles: t('table-export.roles'),
-					playerCount: (count) => t('table-export.playerCount', { count })
-				}
+				tableWords()
 			);
 			downloadFile(fileNameFor(game.name, 'table'), JSON.stringify(tableSave(table), null, 2));
 			toast(t('table-export.saved'));
@@ -178,38 +154,36 @@
 	}
 </script>
 
-<Dialog bind:open title={t('table-export.title')}>
-	<div class="export" data-testid="table-export">
-		<p>{t('table-export.what')}</p>
-		<div class="online">
-			<p>{t('table-export.online')}</p>
-			<DeleteButton
-				label={t('table-export.forget')}
-				disabled={drawing}
-				onclick={() => (forgetting = true)}
-			/>
-		</div>
-		<h3>{t('table-export.opening')}</h3>
-		<ol>
-			<li>{t('table-export.step1')}</li>
-			<li>{t('table-export.step2')}</li>
-		</ol>
-		<!-- Always there, so nothing moves as it starts, ends or fails. -->
-		<div class="progress">
-			<Meter have={drawing ? done : 0} of={pieces.length} />
-			<p role="status" data-testid="table-export-status">
-				{failure || (drawing ? t('table-export.drawing', { done, all: pieces.length }) : ' ')}
-			</p>
-		</div>
-		<ModalActions
-			onCancel={() => (open = false)}
-			onConfirm={() => void save()}
+<div class="export" data-testid="table-export">
+	<p>{t('table-export.what')}</p>
+	<div class="online">
+		<p>{t('table-export.online')}</p>
+		<DeleteButton
+			label={t('table-export.forget')}
 			disabled={drawing}
-			confirmLabel={t('library.action.download')}
-			confirmIcon="download"
+			onclick={() => (forgetting = true)}
 		/>
 	</div>
-</Dialog>
+	<h3>{t('table-export.opening')}</h3>
+	<ol>
+		<li>{t('table-export.step1')}</li>
+		<li>{t('table-export.step2')}</li>
+	</ol>
+	<!-- Always there, so nothing moves as it starts, ends or fails. -->
+	<div class="progress">
+		<Meter have={drawing ? done : 0} of={pieces.length} />
+		<p role="status" data-testid="table-export-status">
+			{failure || (drawing ? t('table-export.drawing', { done, all: pieces.length }) : ' ')}
+		</p>
+	</div>
+	<ModalActions
+		onCancel={onClose}
+		onConfirm={() => void save()}
+		disabled={drawing}
+		confirmLabel={t('library.action.download')}
+		confirmIcon="download"
+	/>
+</div>
 <ConfirmDialog
 	bind:open={forgetting}
 	title={t('table-export.forgetAsk')}

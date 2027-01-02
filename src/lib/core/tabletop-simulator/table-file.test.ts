@@ -152,6 +152,21 @@ describe('pictureLink', () => {
 			'https://steamusercontent-a.akamaihd.net/ugc/1/AB/'
 		);
 	});
+	it('asks Google Drive, Dropbox and Imgur where a browser may read the picture', () => {
+		const drive = 'https://lh3.googleusercontent.com/d/1Hvr3tUZpWWxBZ=s0';
+		const moved = {
+			'https://drive.google.com/uc?export=download&id=1Hvr3tUZpWWxBZ': drive,
+			'http://drive.google.com/file/d/1Hvr3tUZpWWxBZ/view': drive,
+			'https://www.dropbox.com/s/0ynjqad5/card.png?dl=1':
+				'https://dl.dropboxusercontent.com/s/0ynjqad5/card.png?dl=1',
+			'http://imgur.com/riRi11M.jpg': 'https://i.imgur.com/riRi11M.jpg'
+		};
+		for (const [link, there] of Object.entries(moved)) expect(pictureLink(link)).toBe(there);
+	});
+	it('leaves every other link as it is', () => {
+		for (const link of ['https://imgur.com/a/riRi11M', 'https://notdropbox.com/s/a.png'])
+			expect(pictureLink(link)).toBe(link);
+	});
 	it('refuses a link that is no web page', () => {
 		for (const link of ['javascript:alert(1)', 'data:image/png;base64,AA', 'x', '', 4])
 			expect(pictureLink(link)).toBeUndefined();

@@ -6,7 +6,14 @@
 import { ADMIN_CALLS } from './admin.ts';
 import { EVENT_PICTURE_CALL, EVENTS_CALL, SUGGEST_CALL, TAKE_BACK_CALL } from './events.ts';
 import type { ApiCall, ApiCallGroup } from './guide.ts';
-import { ANSWER_CALL, ASK_CALL, FRIENDS_CALL, REMOVE_CALL, REQUESTS_CALL } from './friends.ts';
+import {
+	ANSWER_CALL,
+	ASK_CALL,
+	FRIENDS_CALL,
+	PROFILE_CALL,
+	REMOVE_CALL,
+	REQUESTS_CALL
+} from './friends.ts';
 import { FEEDBACK_CALL, HISTORY_CALL } from './history.ts';
 import { ISSUE_CALL, ISSUE_STATE_CALL, OPEN_ISSUE_CALL, REPLY_CALL } from './issues.ts';
 import {
@@ -84,7 +91,15 @@ export const API_CALLS: readonly ApiCallGroup[] = [
 	{ id: 'events', calls: [SUGGEST_CALL, TAKE_BACK_CALL] },
 	{
 		id: 'friends',
-		calls: [GROUPS_CALL, FRIENDS_CALL, REMOVE_CALL, REQUESTS_CALL, ASK_CALL, ANSWER_CALL]
+		calls: [
+			GROUPS_CALL,
+			FRIENDS_CALL,
+			REMOVE_CALL,
+			REQUESTS_CALL,
+			ASK_CALL,
+			ANSWER_CALL,
+			PROFILE_CALL
+		]
 	},
 	{ id: 'history', calls: [HISTORY_CALL, FEEDBACK_CALL] },
 	{
