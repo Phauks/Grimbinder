@@ -4,9 +4,9 @@
  * recent commit subjects as `/build-notes.json` (vite.config.ts); the prompt fetches the new
  * build's file and lists the commits it has that the running build does not.
  *
- * Cloudflare's build checks out only the newest commit, so its notes may not reach back to the
- * running build. Then the prompt asks GitHub's compare API (the repository is public) for the
- * commits between the two builds.
+ * The notes hold the last 100 commits, so they may not reach back to the running build. Then the
+ * prompt reads every change from `/change-history.json` (changelog.ts `changesBetween`), and asks
+ * GitHub's compare API (the repository is public) only when that doesn't name both builds.
  */
 
 import { BRAND } from '#lib/core/brand.ts';
