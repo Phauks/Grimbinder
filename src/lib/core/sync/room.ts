@@ -369,8 +369,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>, since =
 	const secretChoice = secretChoiceHostView(room);
 	if (secretChoice) view.secretChoice = secretChoice;
 	if (room.transfer) {
-		const { endsAt, tries, asking, offeredTo, together } = room.transfer;
-		view.transfer = { endsAt, tries, ...(together && { together }) };
+		const { endsAt, tries, asking, offeredTo } = room.transfer;
+		view.transfer = { endsAt, tries };
 		if (offeredTo) view.transfer.offered = offeredTo;
 		if (asking) {
 			const check = transferCheck(asking.keyHash);

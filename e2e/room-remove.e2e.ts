@@ -154,7 +154,7 @@ test('a player removed from the room loses their seat, and the code lets them ba
 		'Remove from room',
 		'Block',
 		'Grim view',
-		'Make Storyteller'
+		'Hand over the game'
 	]);
 	await page.screenshot({ path: `test-results/player-menu-${testInfo.project.name}.png` });
 	await page.getByRole('menuitem', { name: 'Remove from room' }).tap();
