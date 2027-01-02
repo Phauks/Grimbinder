@@ -10,6 +10,7 @@ import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import { parseVoiceMessage, storytellerOnly } from '../src/lib/core/sync/room-voice-protocol.ts';
 import {
+	askEveryone,
 	blockWaiting,
 	changeWaiting,
 	dropWaiting,
@@ -41,7 +42,13 @@ import {
 	sendText,
 	type Attachment
 } from './room-sockets.ts';
-import { LISTING_KEY, WAS_LISTED_KEY } from './room-listing.ts';
+import {
+	adultsInside,
+	LISTING_KEY,
+	tellNowPublic,
+	WAS_LISTED_KEY,
+	type ListingChange
+} from './room-listing.ts';
 import type { TransferRoom } from './room-transfer.ts';
 import * as voice from './room-voice.ts';
 import { welcomePlayers } from './room-welcome.ts';
@@ -163,8 +170,15 @@ export async function waitingHostMessage(
 }
 
 /** The room went on Public games or came off, which turns the waiting room on or off with it. */
-export function followListing(host: WaitingRoom, room: RoomState, listed: boolean): Promise<void> {
-	return settle(host, room, setListed(room, listed));
+export async function followListing(host: WaitingRoom, change: ListingChange): Promise<void> {
+	const adults = change === 'public' ? await adultsInside(host) : undefined;
+	const room = await host.load();
+	if (!room) return;
+	const next = setListed(room, change !== 'off');
+	if (!adults) return settle(host, room, next);
+	const asking = askEveryone(next, adults);
+	await settle(host, room, asking);
+	tellNowPublic(host.ctx, asking);
 }
 
 /** Saves a change to the waiting room itself; once it is off, everyone waiting comes in. */

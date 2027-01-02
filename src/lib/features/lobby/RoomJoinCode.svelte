@@ -9,6 +9,7 @@
 	import { streamerMode } from '#lib/ui/streamer-mode.ts';
 	import ShareCode from '#lib/ui/share/ShareCode.svelte';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
+	import InviteFriends from '#lib/features/friends/InviteFriends.svelte';
 	import { roomJoinLink } from '#lib/features/room/join-link.ts';
 
 	/**
@@ -24,10 +25,15 @@
 		wide: boolean;
 		/** What Share is named after: the Room, or the game gathering its players. */
 		title: string;
+		/**
+		 * What friends are invited to, empty before a game is chosen; given on the device that runs
+		 * the room, whose Share has its friends and groups too, as a game's (Trevor, 2027-01-02).
+		 */
+		invite?: string;
 		/** A line is under a phone's ring for now, such as your name: the ring is that much lower. */
 		low?: boolean;
 	}
-	let { code, wide, title, low = false }: Props = $props();
+	let { code, wide, title, invite, low = false }: Props = $props();
 	let sharing = $state(false);
 
 	/** Under this many rem a QR code is too small to scan. */
@@ -84,6 +90,7 @@
 		code={{ label: t('room.joinCode'), value: code && formatRoomCode(code) }}
 		text={code && t('room.shareText', { code: formatRoomCode(code) })}
 	/>
+	{#if invite !== undefined}<InviteFriends {code} title={invite} />{/if}
 </Dialog>
 
 <style>

@@ -59,6 +59,7 @@ export function panelGame(
 	const phase = phaseOf(game);
 	return {
 		...(phase && { phase }),
+		...(game.party !== undefined && { party: game.party }),
 		seats: game.seats.map(({ seatId, number, name, dead }) => ({
 			number,
 			...(name && { name }),

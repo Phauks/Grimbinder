@@ -1,4 +1,5 @@
 import { stoppedIn } from '../words/stopped-words.ts';
+import { keyedChanged, readGone, type KeyedChange } from './keyed-change.ts';
 
 /** A button a table's script puts out, as every device at the table draws it. */
 export interface ScriptButton {
@@ -32,35 +33,13 @@ export const MAX_BUTTON_WORDS = 120;
 /** The most a script says at once. */
 export const MAX_SAID = 300;
 
-/** What changed among them, as a clock's own label does each second; `all` starts afresh. */
-export interface ButtonChange {
-	set: ScriptButton[];
-	gone: string[];
-	all?: true;
-}
+/** What changed among them, as a clock's own label does each second. */
+export type ButtonChange = KeyedChange<ScriptButton>;
 
-/** What makes `now` out of `was`, or none when they are the same; with no `was`, all of it. */
-export function buttonChange(
-	was: readonly ScriptButton[] | undefined,
-	now: readonly ScriptButton[]
-): ButtonChange | undefined {
-	if (!was) return { set: [...now], gone: [], all: true };
-	const before = new Map(was.map((button) => [button.id, JSON.stringify(button)]));
-	const set = now.filter((button) => before.get(button.id) !== JSON.stringify(button));
-	for (const { id } of now) before.delete(id);
-	const gone = [...before.keys()];
-	return set.length || gone.length ? { set, gone } : undefined;
-}
-
-export function changedButtons(
+export const changedButtons = (
 	was: readonly ScriptButton[],
-	{ set, gone, all }: ButtonChange
-): ScriptButton[] {
-	const next = new Map(all ? [] : was.map((button) => [button.id, button]));
-	for (const id of gone) next.delete(id);
-	for (const button of set) next.set(button.id, button);
-	return [...next.values()].slice(0, MAX_BUTTONS);
-}
+	change: ButtonChange
+): ScriptButton[] => keyedChanged(was, change, MAX_BUTTONS);
 
 const number = (value: unknown, most: number): number | undefined =>
 	typeof value === 'number' && Math.abs(value) <= most ? value : undefined;
@@ -103,15 +82,12 @@ export function readScriptButtons(raw: unknown): ScriptButton[] {
 	});
 }
 
-export function readButtonChange(raw: {
+export const readButtonChange = (raw: {
 	set: unknown;
 	gone: unknown;
 	all?: unknown;
-}): ButtonChange {
-	const gone = Array.isArray(raw.gone) ? raw.gone.slice(0, MAX_BUTTONS) : [];
-	return {
-		set: readScriptButtons(raw.set),
-		gone: gone.filter((id) => typeof id === 'string'),
-		...(raw.all === true ? { all: true } : {})
-	};
-}
+}): ButtonChange => ({
+	set: readScriptButtons(raw.set),
+	gone: readGone(raw.gone, MAX_BUTTONS),
+	...(raw.all === true ? { all: true } : {})
+});

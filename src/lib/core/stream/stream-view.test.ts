@@ -16,6 +16,7 @@ import {
 	type StreamState
 } from './stream-rules.ts';
 import { streamView } from './stream-view.ts';
+import { streamGame } from './stream-chat.ts';
 
 const call = switchCall(undefined, true)!;
 const YES = { voice: true, camera: false, adult: true };
@@ -127,5 +128,10 @@ describe('what the page is sent', () => {
 		expect(view.storyteller).toBeUndefined();
 		expect(view.election).toMatchObject({ round: 1, failed: 0 });
 		expect(JSON.stringify(view)).not.toMatch(/Name[1-5]/);
+		// Nor to Twitch, which is told what game it is and that it has no script.
+		const told = streamGame(view);
+		expect(told).toMatchObject({ party: CROOKED_COUNCIL.name });
+		expect(told.script).toBeUndefined();
+		expect(JSON.stringify(told)).not.toMatch(/Name[1-5]/);
 	});
 });

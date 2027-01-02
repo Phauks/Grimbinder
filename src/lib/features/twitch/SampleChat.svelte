@@ -7,7 +7,7 @@
 	/** A picture of a chat playing along, on Twitch's page: made-up viewers, nothing to press. */
 	const GOOD = 62;
 	const lines: { who: string; said: string; host?: true }[] = $derived([
-		{ who: 'pixel_pat', said: '!evil Dev' },
+		{ who: 'pixel_pat', said: '!guess Dev' },
 		{ who: 'mothlamp', said: t('twitch.sample.talk') },
 		{ who: 'gooseking', said: '!script' },
 		{
@@ -15,7 +15,7 @@
 			said: t('twitch.said.script', { name: 'Dry County', link: `${BRAND.domain}/play` }),
 			host: true
 		},
-		{ who: 'tea_and_dice', said: '!evil 7' }
+		{ who: 'tea_and_dice', said: '!guess 7' }
 	]);
 </script>
 

@@ -94,14 +94,22 @@ test('two Storytellers run one game, each on their own device', async ({
 	const players = await openPlayers(morgan);
 	await players.getByTestId('add-storyteller').tap();
 	const add = morgan.getByRole('dialog', { name: 'Add a Storyteller' });
-	await expect(add).toContainText(
-		'They’ll see and change everything here, your earlier notes too.'
+	await expect(add).toContainText('They’ll see and change everything, your earlier notes too.');
+	// Anyone else joins with the room's own code: no transfer code, which reads as giving the game
+	// away (Trevor, 2027-01-02).
+	await expect(add.getByTestId('add-storyteller-code')).toHaveText(
+		`${code.slice(0, 3)} ${code.slice(3)}`
 	);
+	await expect(add).not.toContainText('Transfer');
 	await add
 		.getByTestId('ask-storyteller')
 		.filter({ hasText: 'Riley' })
 		.getByRole('button', { name: 'Ask' })
 		.tap();
+	// Closed and opened again, Riley is still asked.
+	await add.getByRole('button', { name: 'Close' }).tap();
+	await players.getByTestId('add-storyteller').tap();
+	await expect(add.getByTestId('ask-storyteller').getByRole('button')).toHaveText('Asked');
 	const join = riley.getByRole('dialog', { name: 'Run this game together?' });
 	await expect(join).toContainText('You’ll both see, change and keep everything');
 	await join.getByRole('button', { name: 'Join them' }).tap();

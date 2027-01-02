@@ -1,5 +1,5 @@
 /**
- * A Twitch chat guesses who is evil (plan M227): viewers type `!evil` and a name or a seat's number,
+ * A Twitch chat guesses who is on the hidden team (plan M227): viewers type `!guess` and a name or a seat's number,
  * and each viewer's last guess counts. The streamer's own device reads the chat and counts; only the
  * totals leave it (core/stream), never who said what.
  */
@@ -12,7 +12,7 @@ export interface ChatSeat {
 	name?: string;
 }
 
-/** What viewers type before a name: the second suits a game whose hidden team isn't "evil". */
+/** What viewers type before a name: `!guess` suits any game's hidden team, and `!evil` still counts. */
 const GUESS = /^!(?:evil|guess)\s+(.+)$/iu;
 const SCRIPT = /^!script\b/iu;
 

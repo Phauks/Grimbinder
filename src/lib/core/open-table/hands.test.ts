@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { changedTable, shownLine, type OpenTable } from './acts.ts';
+import { changedTable, shownLine, type OpenTable, type TableChange } from './acts.ts';
 import { giveHand, type HandGiven } from './hands.ts';
 import { handOf, shownPiece, TABLE_SIZE, type Piece } from './pieces.ts';
 import { actAtTable } from './play.ts';
@@ -32,11 +32,10 @@ let ids = 0;
 const chance = { id: () => `id-${++ids}`, now: 1000, random: () => 0 };
 const give = (to: HandGiven['to'], from = { member: 'bo', name: 'Bo' }) =>
 	giveHand(table, { by: 'Ana', from, to }, chance);
-const undone = (after: OpenTable) =>
-	changedTable(
-		after,
-		actAtTable(after, { do: 'undo' }, { member: 'ana', name: 'Ana', people: [], ...chance })!
-	);
+function undone(after: OpenTable): OpenTable {
+	const ana = { member: 'ana', name: 'Ana', people: [], ...chance };
+	return changedTable(after, actAtTable(after, { do: 'undo' }, ana) as TableChange);
+}
 const hand = ({ pieces }: OpenTable, who: string) =>
 	handOf(pieces.values(), who).map(({ face }) => face.words);
 

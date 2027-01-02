@@ -32,6 +32,23 @@ export interface ScriptProblem {
 	problem: string;
 }
 
+/** A change too large for one message, in parts to be made one after the other. */
+function inParts<T extends { set: readonly unknown[]; gone: readonly unknown[] }>(change: T): T[] {
+	const sets: unknown[][] = [[]];
+	let length = 0;
+	for (const one of change.set) {
+		const more = JSON.stringify(one).length;
+		if (length && length + more > MAX_CHANGE) {
+			sets.push([]);
+			length = 0;
+		}
+		sets.at(-1)!.push(one);
+		length += more;
+	}
+	const [first, ...rest] = sets;
+	return [{ ...change, set: first }, ...rest.map((set) => ({ set, gone: [] }) as unknown as T)];
+}
+
 class TableScripts {
 	/** The scripts of the table that is out, when it has any. */
 	kept = $state.raw<KeptScripts>();
@@ -96,7 +113,7 @@ class TableScripts {
 			const box = await openScriptBox((message) => this.#hear(message));
 			if (start !== this.#start) return box.close();
 			this.#box = box;
-			box.send({ type: 'start', source: kept.source, saved: kept.saved });
+			box.send({ type: 'start', source: kept.source, saved: kept.saved, screens: kept.screens });
 			box.send({ type: 'people', people: this.#people });
 			const host = this.#host!;
 			const ask = () => host.send({ type: 'table-script-start' });
@@ -180,6 +197,9 @@ class TableScripts {
 			}
 			case 'buttons':
 				return this.#send({ ...message, type: 'table-script-buttons' });
+			case 'screens':
+				for (const part of inParts(message)) this.#send({ ...part, type: 'table-script-screens' });
+				return;
 			case 'missing':
 				this.missing = [...this.missing, message.name].slice(0, 200);
 				return;
@@ -190,25 +210,16 @@ class TableScripts {
 				return;
 			}
 			case 'saved':
-				this.#keep({ saved: message.saved });
+				this.#keep({ saved: message.saved, screens: message.screens });
 		}
 	}
 
-	/** Large ones go in parts; the room says it has made the change once it has the last. */
+	/** The room says it has made the change once it has the last part. */
 	#change(turn: number, n: number, { set, gone }: ScriptChange): void {
-		let part: ScriptChange = { set: [], gone };
-		let length = 0;
-		for (const one of set) {
-			const more = JSON.stringify(one).length;
-			if (length && length + more > MAX_CHANGE) {
-				this.#send({ type: 'table-script-change', turn, change: part });
-				part = { set: [], gone: [] };
-				length = 0;
-			}
-			part.set.push(one);
-			length += more;
-		}
-		this.#send({ type: 'table-script-change', turn, n, change: part });
+		const parts = inParts({ set, gone });
+		const last = parts.length - 1;
+		for (const [at, change] of parts.entries())
+			this.#send({ type: 'table-script-change', turn, ...(at === last ? { n } : {}), change });
 	}
 
 	#send(message: Parameters<RoomHost['send']>[0]): void {

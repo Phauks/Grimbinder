@@ -85,7 +85,11 @@
 		box-sizing: border-box;
 		width: min(46rem, 100% - var(--bar-start));
 		height: calc(var(--tap-target) + 2 * var(--menu-inset));
-		padding-inline-end: var(--page-gutter);
+		/* Its round end is where the icon's circle was. */
+		padding-inline-end: var(--bar-end);
 		background: var(--dialog-background, var(--surface));
+	}
+	.strip :global(.search-field) {
+		height: var(--tap-target);
 	}
 </style>

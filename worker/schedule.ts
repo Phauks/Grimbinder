@@ -632,10 +632,7 @@ export class ScheduledGame extends DurableObject {
 }
 
 /** One list of scheduled games' ids, with when each was added. */
-/**
- * How many times a day one account's news may notify its groups (plan M242): a game it
- * scheduled, or a room asking for more players.
- */
+/** How many of one poster's games a day may notify their groups (plan M242). */
 export const MAX_GAME_NOTICES_A_DAY = 5;
 
 export class ScheduleList extends DurableObject {
@@ -645,7 +642,7 @@ export class ScheduleList extends DurableObject {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
 		this.sql.exec('CREATE TABLE IF NOT EXISTS entry (id TEXT PRIMARY KEY, at INTEGER NOT NULL)');
-		// On an account's list: when its news went to groups.
+		// On an account's list: when its games' news last went to groups.
 		this.sql.exec('CREATE TABLE IF NOT EXISTS notice (at INTEGER NOT NULL)');
 	}
 

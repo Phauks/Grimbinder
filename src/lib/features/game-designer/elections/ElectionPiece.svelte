@@ -21,6 +21,22 @@
 	const MOST_PLAYERS = 20;
 
 	const game = $derived(designer.electionParts);
+	/** The powers' pictures are for a game with a deck. */
+	const POWER_PICTURES = ['investigate', 'specialElection', 'peek', 'execute'];
+	const pictures = $derived(
+		fieldsAt(ELECTION_GUIDE, 'game.election.pictures').filter(
+			({ name }) => !game.election.quests || !POWER_PICTURES.includes(name)
+		)
+	);
+	const pictured = $derived(
+		(game.election.pictures ?? {}) as Readonly<Record<string, string | undefined>>
+	);
+	/** One picture; taken out with the last of them, the group goes too. */
+	function setPicture(name: string, value: unknown) {
+		const next = { ...pictured, [name]: typeof value === 'string' ? value : undefined };
+		if (next[name] === undefined) delete next[name];
+		designer.set(['game', 'election', 'pictures'], Object.keys(next).length ? next : undefined);
+	}
 	const words = $derived(game.election.words as Readonly<Record<string, unknown>>);
 </script>
 
@@ -43,7 +59,7 @@
 				label: one || id,
 				locked: game.types.length < 2
 			}))}
-			fields={['one', 'many', 'alignment', 'sees', 'seesAs', 'seesUpTo']}
+			fields={['one', 'many', 'alignment', 'image', 'sees', 'seesAs', 'seesUpTo']}
 			choices={{ alignment: teamChoices(game), sees: roleChoices(game) }}
 			onRemove={(id) => designer.changeElection((g) => withoutRole(g, id))}
 			add={{
@@ -91,6 +107,15 @@
 				path="game.election.{name}"
 				value={game.election[name]}
 				onChange={(v) => designer.set(['game', 'election', name], v)}
+			/>
+		{/each}
+		{#each pictures as field (field.name)}
+			<BuilderField
+				{field}
+				parent="pictures"
+				path="game.election.pictures.{field.name}"
+				value={pictured[field.name]}
+				onChange={(v) => setPicture(field.name, v)}
 			/>
 		{/each}
 	{:else if section.id === 'game.wins'}

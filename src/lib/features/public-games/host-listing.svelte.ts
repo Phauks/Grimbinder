@@ -13,11 +13,16 @@ export class HostListing {
 	current = $state.raw<PublicListing | null>();
 	/** Why the room turned the last listing down. */
 	refused = $state<ListingMessage['refused']>();
-	#pending: PublicListing | null | undefined;
+	#pending = $state.raw<PublicListing | null>();
 	readonly #send: (message: ClientMessage) => boolean;
 
 	constructor(send: (message: ClientMessage) => boolean) {
 		this.#send = send;
+	}
+
+	/** The listing as last set here, before the room has answered, else as the room has it. */
+	get shown(): PublicListing | null {
+		return (this.#pending === undefined ? this.current : this.#pending) ?? null;
 	}
 
 	/** Lists the room with `listing`, or takes it off the list (null). False while offline. */

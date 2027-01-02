@@ -30,7 +30,8 @@
 	let active = $state<string>();
 	/** Shown while typing, on a page with a box of its own until something else is pressed. */
 	let typing = $state(false);
-	const shown = $derived(inline || (typing && value.trim() !== ''));
+	/** The icon's has its results ready from the start, so the first letter waits for nothing. */
+	const shown = $derived(inline || !!onclose || (typing && value.trim() !== ''));
 
 	onMount(() => {
 		if (onclose) field?.focus();

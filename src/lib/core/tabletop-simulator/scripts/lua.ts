@@ -45,8 +45,10 @@ export const NUMBERED = '\u0001';
 const LONGEST_MS = 4000;
 /** How many of Lua's steps go by between looks at the clock. */
 const STEPS = 100_000;
-/** How deep a table in a table is read, so one that holds itself ends. */
-const DEEPEST = 12;
+/** How deep a table in a table is read: a screen's has two for each part that is in another. */
+const DEEPEST = 60;
+/** How many tables are read of one value, so many that hold each other end. */
+const MOST_TABLES = 200_000;
 
 const has = (value: object, key: string) => Object.hasOwn(value, key);
 export const isLuaFunction = (value: LuaValue): value is LuaFunction =>
@@ -61,6 +63,27 @@ export const isPlayer = (value: LuaValue): value is PlayerRef =>
 	!Array.isArray(value) &&
 	has(value, 'player') &&
 	Object.keys(value).length === 1;
+
+/**
+ * What a script may use of Lua's `os`: the clock and the calendar, and no way out to the device.
+ * Times are never whole numbers here, as those only go up to two thousand million.
+ */
+const CLOCK = String.raw`
+local all, now = ...
+os = {
+	clock = now,
+	difftime = all.difftime,
+	time = function(at) return at and all.time(at) + 0.0 or now() end,
+	date = function(form, at)
+		form, at = form or '%c', math.floor(at or now())
+		-- In UTC: its library knows that only for the parts in a table.
+		if form:match('^!') and form ~= '!*t' then
+			form, at = form:sub(2), all.time(all.date('!*t', at))
+		end
+		return all.date(form, at)
+	end
+}
+`;
 
 export class LuaProblem extends Error {}
 
@@ -129,16 +152,13 @@ export class Lua {
 		this.#until = Date.now() + this.#longest;
 		this.#must(lua.lua_pcall(L, 2, 1, 0));
 		this.#ways = lauxlib.luaL_ref(L, lua.LUA_REGISTRYINDEX);
+		this.#must(lauxlib.luaL_loadstring(L, to_luastring(CLOCK)));
+		lualib.luaopen_os(L);
 		lua.lua_pushcfunction(L, (from: LuaState) => {
 			lua.lua_pushnumber(from, Math.floor(Date.now() / 1000));
 			return 1;
 		});
-		lua.lua_createtable(L, 0, 2);
-		lua.lua_insert(L, -2);
-		lua.lua_pushvalue(L, -1);
-		lua.lua_setfield(L, -3, to_luastring('time'));
-		lua.lua_setfield(L, -2, to_luastring('clock'));
-		lua.lua_setglobal(L, to_luastring('os'));
+		this.#must(lua.lua_pcall(L, 2, 0, 0));
 	}
 
 	/** Reads a script and runs it, so its functions are there to be called. */
@@ -265,6 +285,10 @@ export class Lua {
 		lua.lua_call(L, 1, 1);
 	}
 
+	/** The tables being read now, and how many this value had so far. */
+	readonly #within = new Set<unknown>();
+	#tables = 0;
+
 	#read(L: LuaState, at: number, depth = 0): LuaValue {
 		switch (lua.lua_type(L, at)) {
 			case lua.LUA_TBOOLEAN:
@@ -284,7 +308,19 @@ export class Lua {
 	}
 
 	#readTable(L: LuaState, at: number, depth: number): LuaValue {
-		if (depth > DEEPEST) return undefined;
+		if (!depth) this.#tables = 0;
+		const self = lua.lua_topointer(L, at);
+		// One that holds itself is read once.
+		if (depth > DEEPEST || ++this.#tables > MOST_TABLES || this.#within.has(self)) return undefined;
+		this.#within.add(self);
+		try {
+			return this.#readFields(L, at, depth);
+		} finally {
+			this.#within.delete(self);
+		}
+	}
+
+	#readFields(L: LuaState, at: number, depth: number): LuaValue {
 		lauxlib.luaL_checkstack(L, 8, null);
 		const raw = (name: string): LuaValue => {
 			lua.lua_pushstring(L, to_luastring(name));

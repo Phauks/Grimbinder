@@ -4,7 +4,7 @@ import type { Piece } from '../../open-table/pieces.ts';
 import { changedButtons, type ScriptButton } from '../../open-table/script-buttons.ts';
 import type { Json } from '../save-json.ts';
 import { layTable, withPictures } from '../to-table.ts';
-import { ScriptRunner, type ScriptOutput } from './runner.ts';
+import { ScriptRunner, type ScriptOutput, type ScriptPerson } from './runner.ts';
 import { hasScripts } from './source.ts';
 
 const at = (posX: number, posZ: number, more: Json = {}) => ({
@@ -88,9 +88,9 @@ function play(LuaScript: string, ObjectStates: Json[] = [DECK, BLOCK], saved = {
 				(was, o) => (o.type === 'buttons' ? changedButtons(was, o) : was),
 				[]
 			),
-		wait: (ms: number) => {
+		wait: (ms: number, step = 50) => {
 			for (const end = time + ms; time < end;) {
-				time += 50;
+				time += step;
 				runner.receive({ type: 'tick' });
 			}
 		}
@@ -123,6 +123,60 @@ describe("a table's scripts", () => {
 		wait(ROLL_MS + 100);
 		expect(said().slice(3)).toEqual(['shaken by Red', 'true', '3']);
 		expect([...pieces.values()][0].die).toMatchObject({ sides: 6, up: 2, rolls: 1 });
+	});
+
+	it('do a second of frames before a second is over, however slow the device', () => {
+		const { runner, said, wait } = play(`
+			local frames = 0
+			local function frame() frames = frames + 1; if frames < 8 then Wait.frames(frame, 1) end end
+			function onLoad()
+				Wait.time(function() printToAll('after ' .. frames .. ' frames') end, 1)
+				Wait.frames(frame, 1)
+			end`);
+		wait(5000, 1000);
+		expect(said()).toEqual([]);
+		wait(5000, 1000);
+		expect(said()).toEqual(['after 8 frames']);
+		expect(runner.now).toBe(1000);
+	});
+
+	it('do what is due in the order of its time, when many frames are over at once', () => {
+		const { said, wait } = play(`
+			function onLoad()
+				Wait.frames(function() printToAll('fifth') end, 5)
+				Wait.frames(function()
+					printToAll('first')
+					Wait.frames(function() printToAll('second') end, 1)
+				end, 1)
+			end`);
+		wait(100, 100);
+		expect(said()).toEqual(['first', 'second', 'fifth']);
+	});
+
+	it('have the table ready before what is on it, and tell an object from its GUID', () => {
+		const own = `function onLoad() printToAll(Global.call('kindOf', { self }) .. ' ' .. type('x')) end`;
+		const { said } = play(
+			`
+			function onLoad() board = getObjectFromGUID('block1') end
+			function kindOf(given) return type(board) .. ' ' .. type(given[1]) .. ' ' .. type(given) end`,
+			[{ ...BLOCK, LuaScript: own }]
+		);
+		expect(said()).toEqual(['userdata userdata table string']);
+	});
+
+	it('find where things fall into place on a board', () => {
+		const Position = { x: 0.5, y: 0.2, z: -1 };
+		const board = { ...BLOCK, AttachedSnapPoints: [{ Position, Tags: ['Event'] }] };
+		const { said } = play(
+			`
+			function onLoad()
+				local points = getObjectFromGUID('block1').getSnapPoints()
+				printToAll(#points .. ' ' .. points[1].position.x .. ' ' .. points[1].position[3])
+				printToAll(points[1].tags[1] .. ' ' .. tostring(points[1].rotation_snap))
+			end`,
+			[board]
+		);
+		expect(said()).toEqual(['1 0.5 -1', 'Event false']);
 	});
 
 	it('hear of a die somebody rolled', () => {
@@ -368,6 +422,39 @@ describe("a table's scripts", () => {
 		expect(play(lua, [], saved).said()).toEqual([`had ${saved!['-1']}`]);
 	});
 
+	it('put buttons on the table itself, which is none of its objects', () => {
+		const { buttons, said, runner } = play(
+			`function onLoad()
+				local count = #getObjects()
+				local top = Tables.getTableObject()
+				top.createButton({ click_function = 'deal', label = 'Deal', width = 500, height = 500,
+					position = { 6, 1, 0 }, rotation = { 0, 180, 0 } })
+				printToAll(tostring(top == Tables.getTableObject()) .. #top.getButtons() .. #getObjects() - count)
+			end
+			function deal(on) printToAll('dealt ' .. tostring(on == Tables.getTableObject())) end`
+		);
+		const [button] = buttons();
+		expect(button).toMatchObject({ label: 'Deal', turn: 0 });
+		expect(button).not.toHaveProperty('on');
+		runner.receive({ type: 'press', by: 'ann', id: button.id });
+		expect(said()).toEqual(['true10', 'dealt true']);
+	});
+
+	it('take an object away by its own command, or another named to it', () => {
+		const { pieces, said } = play(
+			`function onLoad()
+				local block, deck = getObjectFromGUID('block1'), getObjectFromGUID('deck01')
+				deck.destroyObject(block)
+				deck.destroyObject(block)
+				printToAll(tostring(block.isDestroyed()) .. tostring(deck.isDestroyed()))
+				deck:destroyObject()
+				printToAll(tostring(deck.isDestroyed()))
+			end`
+		);
+		expect(said()).toEqual(['truefalse', 'true']);
+		expect(pieces.size).toBe(0);
+	});
+
 	it('go on past a mistake and past commands that do nothing here, and the host is told', () => {
 		const { out, said } = play(
 			`function onLoad()
@@ -382,7 +469,6 @@ describe("a table's scripts", () => {
 		);
 		expect(said()).toEqual(['here', expect.stringMatching(/^Global:8: /)]);
 		expect(out.flatMap((o) => (o.type === 'missing' ? [o.name] : []))).toEqual([
-			'UI.setAttribute',
 			'Lighting.setAmbientColor',
 			'setInvisibleTo',
 			'WebRequest.get'
@@ -429,6 +515,102 @@ describe("a table's scripts", () => {
 				end
 			end`);
 		expect(said()).toEqual(['White true', 'Red true']);
+	});
+
+	it('take what a script names by its GUID alone out of a bag', () => {
+		const bag = { Name: 'Bag', GUID: 'bag001', Transform: at(0, 0) };
+		const { said } = play(
+			`function onLoad()
+				print(getObjectFromGUID('bag001').takeObject({ guid = 'card01' }).getName())
+			end`,
+			[{ ...bag, ContainedObjects: [card(1), card(2), card(3)] }]
+		);
+		expect(said()).toEqual(['Card 1']);
+	});
+
+	it('make an object of what is written about it, and read the notebook', () => {
+		const { said, pieces, wait } = play(
+			`function onLoad()
+				Notes.addNotebookTab({ title = 'Config', body = 'easy' })
+				Notes.editNotebookTab({ index = 0, body = 'hard' })
+				for _, tab in ipairs(Notes.getNotebookTabs()) do print(tab.title .. tab.body) end
+				local data = getObjectFromGUID('deck01').getData()
+				data.Nickname = 'Another'
+				spawnObjectData({ data = data, position = { 3, 1, 3 }, callback_function = function(o)
+					print(o.getName() .. #o.getObjects() .. tostring(o.guid ~= 'deck01'))
+				end })
+				local json = '{"Name":"BlockSquare","GUID":"made01","Nickname":"Made"}'
+				print(spawnObjectJSON({ json = json }).guid)
+			end`
+		);
+		wait(200);
+		expect(said()).toEqual(['Confighard', 'made01', 'Another3true']);
+		expect(pieces.size).toBe(4);
+	});
+
+	it('group cards into a deck, and drop what they let go over a bag into it', () => {
+		const bag = { Name: 'Bag', GUID: 'bag001', Transform: at(-20, 0) };
+		const spread = [1, 2, 3].map((n) => card(n, { Transform: at(n * 5, 0, { rotZ: 180 }) }));
+		const { said, wait } = play(
+			`local all = {}
+			function onLoad()
+				for n = 1, 3 do all[n] = getObjectFromGUID('card0' .. n) end
+				local deck = group(all)[1]
+				print(deck.type .. #deck.getObjects() .. deck.getObjects()[1].name)
+				getObjectFromGUID('block1').setPosition({ -20, 4, 0 })
+			end
+			function onObjectEnterContainer(box, thing)
+				if box.guid ~= 'bag001' then return end
+				print(#box.getObjects()) box.reset() print(#box.getObjects())
+			end`,
+			[...spread, bag, BLOCK]
+		);
+		wait(1500);
+		expect(said()).toEqual(['Deck3Card 3', '1', '0']);
+	});
+
+	it('keep face down what lies in the hand of a colour nobody plays', () => {
+		const { said, pieces } = play(
+			`function onLoad()
+				for n = 1, 2 do getObjectFromGUID('card0' .. n).setPosition({ 31 - n / 2, 1, -20 }) end
+				local held = Player.Black.getHandObjects(1)
+				print(#held .. held[1].getName() .. #Player.Pink.getHandObjects())
+				held[1].setPosition({ 0, 1, 0 })
+				print(#Player.Black.getHandObjects())
+			end`,
+			[card(1), card(2, { Transform: at(5, 0) }), hand('Black', 30)]
+		);
+		expect(said()).toEqual(['2Card 10', '1']);
+		expect([...pieces.values()].map((piece) => !!piece.down).toSorted()).toEqual([false, true]);
+	});
+
+	it('give someone another colour that is free', () => {
+		const { said, wait } = play(`
+			function onPlayerChangeColor(color) printToAll(color .. ' ' .. Player[color].steam_name) end
+			function onLoad()
+				printToAll(tostring(Player.White.changeColor('Red')))
+				printToAll(tostring(Player.White.changeColor('green')) .. tostring(Player.White.seated))
+			end`);
+		wait(200);
+		expect(said()).toEqual(['false', 'truefalse', 'Green Ann']);
+	});
+
+	it('keep the colour a script gave someone for as long as they keep their place', () => {
+		const { runner, said } = play(`
+			function onPlayerConnect(who)
+				Player.White.changeColor('Green')
+				printToAll(tostring(Player.Green.steam_name) .. ' ' .. who.color)
+			end`);
+		const [ann] = PEOPLE;
+		const cat = { member: 'cat', name: 'Cat', host: false };
+		const sit = (...people: ScriptPerson[]) => runner.receive({ type: 'people', people });
+		sit({ ...ann, place: 0 });
+		sit({ ...ann, place: 0 }, { ...cat, place: 1 });
+		sit({ ...ann, place: 0 });
+		sit({ ...ann, place: 0 }, { ...cat, place: 1 });
+		sit({ ...ann, place: 1 });
+		sit({ ...ann, place: 1 }, { ...cat, place: 0 });
+		expect(said()).toEqual(['Ann Red', 'Ann Red', 'Cat White']);
 	});
 
 	it('lay a card on its face about either axis', () => {

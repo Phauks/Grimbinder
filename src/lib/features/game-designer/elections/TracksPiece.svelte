@@ -230,7 +230,7 @@
 	{designer}
 	path="{PATH}.cards"
 	entries={policies.cards.map((card) => ({ id: card.id, label: card.name || card.id }))}
-	fields={['name', 'alignment']}
+	fields={['name', 'alignment', 'image']}
 	choices={{ alignment: teamChoices(game) }}
 	onRemove={(id) => designer.changeElection((g) => withoutCard(g, id))}
 	add={{

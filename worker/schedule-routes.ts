@@ -325,11 +325,6 @@ async function checkVisibility(
 	return out;
 }
 
-/** Counts one more of `account`'s notifications to groups, unless the day's are used up. */
-export async function mayNotifyGroups(env: Env, account: string): Promise<boolean> {
-	return !!(await list(env, accountList(account))?.mayNotify(Date.now()));
-}
-
 /**
  * A game newly showing in the groups `codes`: their members' webhooks, and those who asked to hear
  * of games there, are told, once each, however many of the groups they are in. A group hears of a game once,
@@ -344,7 +339,7 @@ async function tellMembers(
 	try {
 		const fresh = await scheduledGame(env, game.id)?.tellGroups(codes);
 		if (!fresh?.length) return;
-		if (!(await mayNotifyGroups(env, poster))) return;
+		if (!(await list(env, accountList(poster))?.mayNotify(Date.now()))) return;
 		const apart = new Set([poster, ...(await friendBook(env, poster).apart())]);
 		const members = await Promise.all(fresh.map((code) => friendGroup(env, code).members()));
 		const others = members.flat().filter((member) => !apart.has(member));

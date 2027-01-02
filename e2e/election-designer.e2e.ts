@@ -30,6 +30,15 @@ test('a track is changed on the board players see, and the game is saved and pic
 	await panel.getByRole('checkbox', { name: 'Veto opens here' }).check({ force: true });
 	await expect(third).toContainText('Veto opens');
 
+	// The pictures on its table are picked as a character's icon is (Trevor, 2027-01-02).
+	await page.getByRole('button', { name: 'Choose, Picture: card backs' }).tap();
+	const window = page.getByRole('dialog', { name: 'Picture: card backs' });
+	await window.getByRole('searchbox', { name: 'Search emoji' }).fill('scroll');
+	await window.getByRole('img', { name: 'scroll', exact: true }).tap();
+	await window.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(window).toBeHidden();
+	expect(await readJson(page)).toContain('"back": "/data/icons/emoji/scroll.svg"');
+
 	// The last space wins the game, so its settings are off, in place.
 	const last = track.getByRole('button').filter({ hasText: 'win' }).last();
 	await last.tap();

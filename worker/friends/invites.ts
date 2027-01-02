@@ -75,23 +75,12 @@ async function invite(
 	if (!friendIds.has(other)) return { here, outcome: 'unavailable' };
 	if (here.includes(other)) return { here, outcome: 'here' };
 	const title = typeof body?.title === 'string' ? body.title.trim().slice(0, MAX_INVITE_TITLE) : '';
-	return { here, outcome: await sendInvite(env, accountId, other, code, title) };
-}
-
-/** Sends the friend `other` an invite to room `code`, counted against the day's invites. */
-export async function sendInvite(
-	env: FriendsEnv,
-	accountId: string,
-	other: string,
-	code: string,
-	title: string
-): Promise<'sent' | 'limit' | 'unavailable'> {
-	if (!(await friendBook(env, accountId).spendInvite(Date.now()))) return 'limit';
+	if (!(await mine.spendInvite(Date.now()))) return { here, outcome: 'limit' };
 	// Read before the invite is kept, so one sent again renews it without notifying twice (F8).
 	const push = await invitePushTargets(env, other, accountId, code);
 	const sent = await friendBook(env, other).receiveInvite(accountId, { code, title }, Date.now());
 	if (sent) await pushInvite(env, other, accountId, title, push);
-	return sent ? 'sent' : 'unavailable';
+	return { here, outcome: sent ? 'sent' : 'unavailable' };
 }
 
 /** Handles the invite paths for `accountId`; undefined for any other path. */
