@@ -1,4 +1,5 @@
 import { PLAY_FIRST_ROUND } from './main-game.ts';
+import { openGameTab } from './new-game.ts';
 import { openNotes, openTab, expectOnGrim, playerFrame } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
@@ -75,31 +76,31 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// the first screen. It just changes the options later", and players-only games "show up
 	// differently in the resume game area" (2026-11-05).
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	const host = page.getByRole('combobox', { name: 'Host' });
 	await expect(host).toHaveText(/Storyteller/);
 	// A line under Host says when to use each (Trevor, 2026-11-06), and nothing moves with it.
 	const hint = page.getByTestId('host-hint');
 	await expect(hint).toHaveText(/You run the game here/);
-	// Host sits below the Game card's three lines (2026-12-18), so it is scrolled to first:
-	// tapping it would scroll the page and move Modes and rules on its own.
-	await host.scrollIntoViewIfNeeded();
-	const picks = page.getByTestId('modes-and-rules');
-	// The app's own font, once in, wraps the game's description differently.
+	const keep = page.getByText('Keep seats', { exact: true });
+	// The app's own font, once in, wraps the hint differently.
 	await page.waitForFunction(
 		() =>
 			document.fonts.status === 'loaded' &&
 			[...document.fonts].some((face) => face.status === 'loaded')
 	);
-	const modeTop = (await picks.boundingBox())!.y;
+	const keepTop = (await keep.boundingBox())!.y;
 	await host.tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await expect(hint).toHaveText(/The Storyteller isn’t using the app/);
 	// Within a pixel: the line box rounds differently with other words in it.
-	expect((await picks.boundingBox())!.y).toBeCloseTo(modeTop, 0);
-	// The same screen: Modes and rules, Room vote and the script preview all stay.
-	await expect(picks).toBeVisible();
+	expect((await keep.boundingBox())!.y).toBeCloseTo(keepTop, 0);
+	// The same screen: Room vote, the script preview, and Modes and rules all stay.
 	await expect(page.getByRole('link', { name: 'Room vote' })).toBeVisible();
+	await openGameTab(page, 'Script');
 	await expect(page.getByTestId('script-preview')).toBeVisible();
+	await openGameTab(page, 'Modes and rules');
+	await expect(page.getByTestId('modes-and-rules')).toBeVisible();
 	await page.getByRole('button', { name: 'Create game' }).tap();
 
 	// Straight to the player screen's Grim tab, where the town is set up.
@@ -142,6 +143,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// A new game on the same script starts on a clear board (Trevor, 2026-11-10: the old
 	// town stayed "not even making a new game").
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	await page.getByRole('combobox', { name: 'Host' }).tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();

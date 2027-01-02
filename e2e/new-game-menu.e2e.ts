@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
-import { chooseGameCategory, pickScript, toBoard } from './new-game.ts';
+import { chooseGameCategory, pickScript, showGames, toBoard } from './new-game.ts';
 import { closePane, openPane, storytellerPane } from './players.ts';
 import { dealToEveryone } from './deal.ts';
 import { buildBag, openStep, setPlayers } from './bag-steps.ts';
@@ -128,12 +128,14 @@ test('New game finds a game by its name, from any category', async ({ page }) =>
 	await games.getByText('Dry County').tap();
 	await expect(page.getByTestId('new-game-game')).toHaveText('Dry County');
 
+	await showGames(page);
 	await search.fill('no such game');
 	await expect(games.getByText('No games')).toBeVisible();
 	// Enter picks the first one found.
 	await search.fill('crooked');
 	await search.press('Enter');
 	await expect(page.getByTestId('new-game-game')).toHaveText('Crooked Council');
+	await showGames(page);
 	await search.fill('');
 	await expect(games.getByText('Last Orders')).toBeAttached();
 });

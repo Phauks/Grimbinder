@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { chooseScript, toBoard } from './new-game.ts';
+import { chooseScript, toBoard, openGameTab } from './new-game.ts';
 import { openPane, paneIsSheet } from './players.ts';
 import { pageAction } from './page-actions.ts';
 
@@ -142,6 +142,7 @@ test('a seat spot and a blocker stay in the room, and seat 1 sits on its spot in
 
 /** Picks `name` in New game's Room drop-down, open on the page. */
 async function pickRoom(page: Page, name: string) {
+	await openGameTab(page, 'Settings');
 	await page.getByRole('main').getByRole('combobox', { name: 'Space', exact: true }).tap();
 	await page.getByRole('option', { name }).tap();
 }
@@ -158,6 +159,7 @@ test('a room arranged in a game is offered in New game, which can start with Non
 }) => {
 	// With no room built yet, Room is None and can't be opened.
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	const room = page.getByRole('main').getByRole('combobox', { name: 'Space', exact: true });
 	await expect(room).toBeDisabled();
 	await expect(room).toContainText('None');
@@ -170,6 +172,7 @@ test('a room arranged in a game is offered in New game, which can start with Non
 
 	// The game's map became a room, offered first; None starts the next game without it.
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	await expect(room).toBeEnabled();
 	await expect(room).toContainText('Space 1');
 	await pickRoom(page, 'None');
@@ -178,6 +181,7 @@ test('a room arranged in a game is offered in New game, which can start with Non
 	await expect(blockers(page)).toHaveCount(0);
 	// None stays picked for the next one.
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	await expect(room).toBeEnabled();
 	await expect(room).toContainText('None');
 });
@@ -275,6 +279,7 @@ test('Spaces holds several rooms, each with its own name, seats and map, and New
 
 	// New game offers the first room built; the other one is picked for this game.
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	const room = page.getByRole('main').getByRole('combobox', { name: 'Space', exact: true });
 	await expect(room).toContainText('Living room');
 	await pickRoom(page, 'Pub back room');

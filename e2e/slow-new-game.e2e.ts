@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseScript } from './new-game.ts';
+import { chooseScript, openGameTab } from './new-game.ts';
 import { demoRoom, join } from './demo-room.ts';
 
 // New game's Pace card (plan M198; Trevor, 2026-12-25, "Build all seven steps").
@@ -21,6 +21,7 @@ test('New game starts a slow game with everyone in the room, and Back keeps it a
 
 	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
+	await openGameTab(page, 'Settings');
 	const slow = page.getByRole('checkbox', { name: 'Slow game' });
 	const standIn = page.getByRole('checkbox', { name: 'Someone can run it if you’re away' });
 	const card = pace(page);
@@ -66,6 +67,7 @@ test('New game starts a slow game with everyone in the room, and Back keeps it a
 	const bar = page.getByRole('navigation', { name: 'Setup', exact: true });
 	await bar.getByRole('button', { name: 'New game' }).tap();
 	await expect(page).toHaveURL(/\/new-game#back$/);
+	await openGameTab(page, 'Settings');
 	await expect(slow).toBeChecked();
 	await expect(page.getByRole('combobox', { name: 'A day lasts' })).toContainText('3 days');
 	expect(await room()).toEqual([code, undefined]);
@@ -75,9 +77,9 @@ test('New game starts a slow game with everyone in the room, and Back keeps it a
 
 test('a game nobody hosts says why it can’t be slow', { tag: '@data-check' }, async ({ page }) => {
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	const slow = page.getByRole('checkbox', { name: 'Slow game' });
 	await expect(slow).toBeEnabled();
-	await page.getByTestId('host-hint').scrollIntoViewIfNeeded();
 	await choose(page, 'Host', 'Local');
 	await expect(slow).toBeDisabled();
 	await expect(pace(page).getByText('Played on one device')).toBeVisible();

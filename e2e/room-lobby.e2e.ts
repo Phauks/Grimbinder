@@ -11,7 +11,7 @@ import { addGameFiles } from './game-files.ts';
 import { closesForEveryone, toCall } from './table-rooms.ts';
 import { expectAccessible } from './accessible.ts';
 import { startRoomCall, toRoomCall } from './call-service.ts';
-import { chooseScript, toBoard } from './new-game.ts';
+import { chooseScript, toBoard, chooseGame, openGameTab } from './new-game.ts';
 import { closePane, openPlayers } from './players.ts';
 import { nameSeat } from './seat-name.ts';
 
@@ -372,8 +372,7 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	// A game keeps it.
 	await page.getByTestId('room-choose-game').tap();
 	const choose = dialog(page, 'Choose game');
-	await choose.getByTestId('new-game-category').tap();
-	await page.getByRole('option', { name: 'Party games' }).tap();
+	await chooseGame(choose, 'Two Cabins');
 	await choose.getByTestId('create-game').tap();
 	await expect(bob).toHaveURL(new RegExp(`/two-rooms/wildheart-two-cabins#${code}$`));
 	for (const device of [page, bob])
@@ -445,8 +444,7 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	// No Storyteller asked for: the app runs it.
 	await page.getByTestId('room-choose-game').tap();
 	const choose = dialog(page, 'Choose game');
-	await choose.getByTestId('new-game-category').tap();
-	await page.getByRole('option', { name: 'Party games' }).tap();
+	await chooseGame(choose, 'Two Cabins');
 	await choose.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/two-rooms\/wildheart-two-cabins$/);
 	await expect(bob).toHaveURL(new RegExp(`/two-rooms/wildheart-two-cabins#${code}$`));
@@ -487,8 +485,7 @@ test('a game on its own screen goes back to the Room, with it still picked', asy
 	await openRoom(page, 'Ann');
 	await page.getByTestId('room-choose-game').tap();
 	const choose = dialog(page, 'Choose game');
-	await choose.getByTestId('new-game-category').tap();
-	await page.getByRole('option', { name: 'Party games' }).tap();
+	await chooseGame(choose, 'Two Cabins');
 	await choose.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/two-rooms\/wildheart-two-cabins$/);
 	await page
@@ -496,7 +493,7 @@ test('a game on its own screen goes back to the Room, with it still picked', asy
 		.getByRole('button', { name: 'Room' })
 		.tap();
 	await expect(page).toHaveURL(/\/room$/);
-	await expect(choose.getByTestId('new-game-category')).toContainText('Party games');
+	await expect(choose.getByTestId('new-game-game')).toHaveText('Two Cabins');
 	await choose.getByRole('button', { name: 'Close' }).tap();
 	await expect(page.getByTestId('room-status')).toHaveText('1 person');
 });
@@ -532,6 +529,6 @@ test('Create game stays in reach in Choose game, which says how many play each g
 	// Three people are enough for one and too few for the other.
 	await expect(line('Imposter')).not.toHaveClass(/too-few/);
 	await expect(line('Leading Question')).toHaveClass(/too-few/);
-	await choose.getByRole('heading', { name: 'Script' }).first().scrollIntoViewIfNeeded();
+	await openGameTab(choose, 'Script');
 	await expect(choose.getByTestId('create-game')).toBeInViewport({ ratio: 1 });
 });

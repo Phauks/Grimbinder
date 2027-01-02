@@ -37,9 +37,12 @@
 	import { currentScript, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import PlayerCountSheet from '#lib/features/setup/PlayerCountSheet.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Columns from '#lib/ui/layout/Columns.svelte';
 	import CreateGame from './CreateGame.svelte';
+	import type { GameTab } from './game-tab.ts';
+	import GameTabPanel from './GameTabPanel.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
@@ -77,8 +80,8 @@
 	import { modeWins } from './how-to-win.ts';
 
 	/**
-	 * New game's Game modes area (Trevor, 2026-10-17: modes are their own area because they
-	 * differ so much). Each mode shows only what it needs: a script where it plays one, a
+	 * A game's Script tab and its Modes and rules tab on New game (Trevor, 2026-10-17: modes are
+	 * their own area because they differ so much; plan M272: on tabs). Each mode shows only what it needs: a script where it plays one, a
 	 * script per town where the Storyteller picks them, its own scripts where it has them, and
 	 * none where it plays every character. Special rules stack on any mode, Standard too.
 	 */
@@ -107,8 +110,8 @@
 		modeId?: string;
 		/** The special rules chosen, in order; New game sets them when the room votes on them. */
 		ruleIds?: string[];
-		/** Above Game mode, in the settings' column: New game's Host (Storyteller or Local). */
-		top?: Snippet;
+		/** The tab of the game's page that is open; this draws two of them (GamePage). */
+		tab: GameTab;
 		/**
 		 * A Local game (plan M55): Create game opens the mode's script on the player
 		 * screen instead of the Storyteller's setup. Every setting stays (Trevor, 2026-11-06:
@@ -140,7 +143,7 @@
 		standardPlayers,
 		modeId = $bindable(STANDARD.id),
 		ruleIds = $bindable([]),
-		top,
+		tab,
 		local,
 		ownGame,
 		beforeStart,
@@ -212,6 +215,11 @@
 		if (draft.townPlayers) townPlayers = draft.townPlayers;
 		if (draft.draftChoices) draftChoices = draft.draftChoices;
 	});
+
+	/** From this wide, in rem, the script's settings and its preview fit side by side. */
+	const BESIDE_REM = 42;
+	const font = watchRootFont();
+	let scriptWidth = $state(0);
 
 	const storyteller = $derived(storytellerName.current);
 	let importer = $state<ImportBoxLater>();
@@ -534,20 +542,73 @@
 	}
 </script>
 
-<!-- The settings, and the script preview beside them on a computer window, under them on a
-	phone (Trevor, 2026-10-22), each scrolling on its own. -->
-<!-- Game mode, About, Game mode settings and Script each sit under the one PageSection
-	header (Trevor, 2026-10-19: "should all share the common header"). -->
-<Columns
-	template="minmax(0, 1fr) minmax(0, 1fr)"
-	end={preview}
-	endLabel={t('modes.preview')}
-	endTestid="script-preview"
-	endCard
+<!-- The script, and how it reads beside it where there is room, under it on a phone (Trevor,
+	2026-10-22), each scrolling on its own. -->
+<GameTabPanel
+	label={t('modes.script')}
+	shown={tab === 'script'}
+	testid="script-tab"
+	bind:width={scriptWidth}
 >
+	<Columns
+		template="minmax(14rem, 1fr) minmax(0, 2fr)"
+		on={scriptWidth >= BESIDE_REM * font.current}
+		end={preview}
+		endLabel={t('modes.preview')}
+		endTestid="script-preview"
+		endCard
+	>
+		<Panel first>
+			{#if isStandard}
+				{@render standard(use)}
+			{:else if continuing}
+				<!-- The campaign's saved version is its script, chosen with the campaign. -->
+				<PageSection title={t('modes.script')} card>
+					<p class="muted">{versions.find((v) => v.value === versionValue)?.label}</p>
+				</PageSection>
+			{:else}
+				<PageSection title={t('modes.script')} card>
+					{#if scriptKind === 'one'}
+						<ScriptPicker
+							label={t('modes.script')}
+							value={script}
+							onChange={(choice) => onimported({ kind: 'script', choice })}
+							{game}
+							onimported={use}
+							list
+						/>
+					{:else if scriptKind === 'per-town'}
+						{#each eachTown((i) => i) as i (i)}
+							<Select
+								label={t('modes.townScript', { number: i + 1 })}
+								value={townScript(i)}
+								options={choices.map((c) => ({
+									value: c.value,
+									label: c.label,
+									...(c.author || c.version ? { description: byline(c) } : {})
+								}))}
+								onChange={(v) => (townScripts = eachTown((j) => (j === i ? v : townScript(j))))}
+							/>
+						{/each}
+					{:else if scriptKind === 'fixed' && pool?.kind === 'per-town'}
+						<dl class="fixed">
+							{#each pool.scripts as link, i (link.url)}
+								<dt>{t('modes.townScript', { number: i + 1 })}</dt>
+								<dd><ModeValue field="script" value={link} /></dd>
+							{/each}
+						</dl>
+					{:else}
+						<p class="muted">{t('modes.everyCharacter')}</p>
+					{/if}
+				</PageSection>
+			{/if}
+		</Panel>
+	</Columns>
+</GameTabPanel>
+
+<GameTabPanel label={t('modes.modesAndRules')} shown={tab === 'rules'} testid="rules-tab">
 	<div class="modes">
 		<Panel first>
-			{@render top?.()}
 			<ModesAndRulesCard
 				names={pickedNames}
 				count={modeIds.length + picks.ids.length}
@@ -559,9 +620,7 @@
 				<ModeAbout mode={isStandard ? standardFor(ruleset) : mode} compact />
 			</ModesAndRulesCard>
 
-			{#if isStandard}
-				{@render standard(use)}
-			{:else}
+			{#if !isStandard}
 				<div data-testid="mode-settings">
 					<PageSection title={t('modes.settings')} card>
 						<CampaignChoice
@@ -584,45 +643,6 @@
 						</div>
 					</PageSection>
 				</div>
-
-				{#if continuing}
-					<!-- The campaign's saved version is its script. -->
-				{:else}
-					<PageSection title={t('modes.script')} card>
-						{#if scriptKind === 'one'}
-							<ScriptPicker
-								label={t('modes.script')}
-								value={script}
-								onChange={(choice) => onimported({ kind: 'script', choice })}
-								{game}
-								onimported={use}
-								list
-							/>
-						{:else if scriptKind === 'per-town'}
-							{#each eachTown((i) => i) as i (i)}
-								<Select
-									label={t('modes.townScript', { number: i + 1 })}
-									value={townScript(i)}
-									options={choices.map((c) => ({
-										value: c.value,
-										label: c.label,
-										...(c.author || c.version ? { description: byline(c) } : {})
-									}))}
-									onChange={(v) => (townScripts = eachTown((j) => (j === i ? v : townScript(j))))}
-								/>
-							{/each}
-						{:else if scriptKind === 'fixed' && pool?.kind === 'per-town'}
-							<dl class="fixed">
-								{#each pool.scripts as link, i (link.url)}
-									<dt>{t('modes.townScript', { number: i + 1 })}</dt>
-									<dd><ModeValue field="script" value={link} /></dd>
-								{/each}
-							</dl>
-						{:else}
-							<p class="muted">{t('modes.everyCharacter')}</p>
-						{/if}
-					</PageSection>
-				{/if}
 
 				<!-- The same count and setup sheet as Standard (Trevor, 2026-10-18), once per town
 				when the towns have their own players. -->
@@ -649,28 +669,26 @@
 			{/if}
 		</Panel>
 
-		{#if isStandard}
-			{@render standardStart(rules, startKeepingDraft, picks.played)}
-		{:else}
-			{#if sizes}
-				<!-- The warning's line is kept, so the page doesn't move when it shows. -->
-				<p
-					class="warn"
-					class:shown={uneven !== undefined}
-					role="status"
-					data-testid="town-sizes-warning"
-				>
-					{t('modes.townsUneven', { count: uneven ?? 0 })}
-				</p>
-			{/if}
-
-			<CreateGame
-				disabled={starting || (!!local && scriptKind !== 'one')}
-				onclick={() => (local ? local(script) : startKeepingDraft(start))}
-			/>
+		{#if sizes && !isStandard}
+			<!-- The warning's line is kept, so the page doesn't move when it shows. -->
+			<p
+				class="warn"
+				class:shown={uneven !== undefined}
+				role="status"
+				data-testid="town-sizes-warning"
+			>
+				{t('modes.townsUneven', { count: uneven ?? 0 })}
+			</p>
 		{/if}
 	</div>
-</Columns>
+</GameTabPanel>
+
+{#if isStandard}{@render standardStart(rules, startKeepingDraft, picks.played)}{:else}
+	<CreateGame
+		disabled={starting || (!!local && scriptKind !== 'one')}
+		onclick={() => (local ? local(script) : startKeepingDraft(start))}
+	/>
+{/if}
 
 <!-- Always open, never collapsed; it scrolls on its own beside the settings. -->
 {#snippet preview()}
@@ -730,9 +748,7 @@
 		display: grid;
 		gap: var(--space-1);
 		padding-block: var(--space-3);
-	}
-	/* The thin line between settings, as SettingRow draws it; none under the heading. */
-	.setting {
+		/* The thin line between settings, as SettingRow draws it; none under the heading. */
 		border-top: 1px solid var(--border);
 	}
 	.setting:first-child {
@@ -754,7 +770,7 @@
 		padding-top: var(--space-2);
 		border-top: 1px solid var(--border);
 	}
-	/* Only names the rows above; its card is the column's own (Columns' endCard). */
+	/* Its card is the column's own (Columns' endCard). */
 	.preview {
 		display: contents;
 	}

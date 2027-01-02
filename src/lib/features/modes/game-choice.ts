@@ -10,7 +10,7 @@ import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { playerRange } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { LoadedScript } from '#lib/core/data/index.ts';
-import { gameFileRuleset } from '#lib/core/modes/index.ts';
+import { gameFileRuleset, type AnyGameFile } from '#lib/core/modes/index.ts';
 import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
 import { itemOfGame } from '#lib/features/workshop/game-item.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -142,12 +142,30 @@ export function tooFewFor(game: string, people: number): boolean {
 /** From this many people on, a Room is a group choosing what to play. */
 const GATHERED = 3;
 
-/** The category New game shows for a game: Favourites when starred, its first, else Other games. */
-export function categoryOfGame(game: string): string {
-	if (favouriteGames.has(game)) return FAVOURITES;
-	const found = listedGames().find((g) => g.value === game);
-	if (!found) return ALL_GAMES;
-	return found.categories.length ? key(found.categories[0]) : OTHER;
+/** The categories a game is listed under, in its author's words. */
+export const categoriesOf = (game: string): readonly string[] =>
+	listedGames().find((g) => g.value === game)?.categories ?? [];
+
+/**
+ * The games to compare one with, on its page: those that share its first category, which is
+ * named, else any others.
+ */
+export function gamesLike(game: string): {
+	category?: string;
+	games: { value: string; label: string }[];
+} {
+	const [category] = categoriesOf(game);
+	const others = (list: { value: string; label: string }[]) => list.filter((g) => g.value !== game);
+	const alike = category === undefined ? [] : others(gameOptions(key(category)));
+	return alike.length
+		? { category: category.trim(), games: alike }
+		: { games: others(gameOptions()) };
+}
+
+/** A game's file, whether it is played on the board or the app runs it. */
+export function gameFile(game: string): AnyGameFile | undefined {
+	const id = ownGameIdOf(game);
+	return [...customGames.playable, ...customGames.tables].find((g) => g.id === id);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { chooseScript, toBoard } from './new-game.ts';
+import { chooseScript, toBoard, openGameTab } from './new-game.ts';
 import { openPane } from './players.ts';
 
 // Trevor (2026-12-23): "bit strange that the scrollbar for the left side was on the right", then
@@ -110,7 +110,7 @@ test.describe('on a laptop', () => {
 
 	test('a window too short for the columns scrolls as a page', async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 320 });
-		await page.goto('/new-game');
+		await page.goto('/script-builder');
 		await expect(columns(page)).toHaveCount(2);
 		expect(await pageScroll(page)).toBeGreaterThan(0);
 		await wheel(page, { x: 700, y: 20 }, 500);
@@ -125,22 +125,21 @@ test.describe('on a laptop', () => {
 		await page.getByRole('main').getByRole('link', { name: 'Create room' }).tap();
 		await page.getByTestId('room-choose-game').tap();
 		const dialog = page.getByRole('dialog', { name: 'Choose game' });
+		await openGameTab(dialog, 'Script');
 		await expect(dialog.getByTestId('script-preview').getByRole('listitem').first()).toBeVisible();
 		const body = dialog.locator('> .body, .body').first();
 		expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
-		const settings = dialog.locator('.column').first();
 		const card = dialog.locator('[data-testid="script-preview"] [data-column-scroll]');
-		await wheel(page, await middle(settings.getByRole('heading', { name: 'Game' }).first()), 200);
-		const moved = await scrolled(settings);
-		expect(await top(card)).toBe(0);
-		// Over the preview's own heading, its card scrolls.
+		const games = dialog.getByTestId('new-game-list');
+		const place = await games.boundingBox();
+		// Over the preview's own heading, its card scrolls, and the list of games stays.
 		await wheel(page, await middle(dialog.getByRole('heading', { name: 'Script preview' })), 200);
 		await scrolled(card);
-		expect(await top(settings)).toBe(moved);
+		expect(await games.boundingBox()).toEqual(place);
 	});
 
 	for (const [name, path] of [
-		['New game', '/new-game'],
+		['New game', '/new-game#script'],
 		['Script builder', '/script-builder'],
 		['Character builder', '/character-builder'],
 		['Game designer', '/game-designer'],
@@ -173,8 +172,8 @@ test.describe('on a laptop', () => {
 test('one under the other, the page scrolls them together', async ({ page }) => {
 	const size = page.viewportSize()!;
 	test.skip(size.width >= 1200, 'side by side');
-	await page.goto('/new-game');
-	await expect(page.getByTestId('script-preview')).toBeAttached();
+	await page.goto('/script-builder');
+	await expect(page.getByTestId('character-picker')).toBeVisible();
 	await expect(page.locator('[data-side-by-side]')).toHaveCount(0);
 	expect(await pageScroll(page)).toBeGreaterThan(size.height / 2);
 });

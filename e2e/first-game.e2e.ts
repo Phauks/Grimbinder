@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openStep } from './bag-steps.ts';
 import { join } from './demo-room.ts';
-import { chooseScript, toBoard } from './new-game.ts';
+import { chooseScript, toBoard, chooseCustom } from './new-game.ts';
 import { openTab } from './tabs.ts';
 
 // Trevor (2026-12-26): Last Orders is the main game. It comes with the app, so nobody adds it
@@ -34,7 +34,7 @@ test('New game opens on Last Orders, which a player joins with nothing to add', 
 
 test('a script that names no game plays Last Orders', async ({ page }) => {
 	await page.goto('/new-game');
-	await page.getByTestId('script-side').getByText('Custom', { exact: true }).tap();
+	await chooseCustom(page);
 	await page
 		.getByTestId('script-import')
 		.fill(
@@ -53,7 +53,6 @@ test('a script that names no game plays Last Orders', async ({ page }) => {
 
 test('the setup checks name its characters, not their ids', async ({ page }) => {
 	await page.goto('/new-game');
-	await expect(page.getByTestId('script-list')).toBeVisible();
 	await chooseScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

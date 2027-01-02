@@ -20,8 +20,9 @@
 {#each scripts as script, i (i)}
 	{#if scripts.length > 1}<h3>{t('modes.townScript', { number: i + 1 })}</h3>{/if}
 	<!-- New game already shows the player counts beside the settings. -->
-	<!-- The name above the author, as players see it (Trevor, 2026-10-24). -->
-	<ScriptCopy {script} {players} showBreakdown={false} title {rules}>
+	<!-- The name above the author, as players see it (Trevor, 2026-10-24). The sheet's background
+	     is every script's, so it is chosen in Settings and on a script's own page, not here. -->
+	<ScriptCopy {script} {players} showBreakdown={false} title backgroundChoice={false} {rules}>
 		{#snippet lead()}<HowToWin {script} {ruleset} {modeWins} />{/snippet}
 	</ScriptCopy>
 {/each}
