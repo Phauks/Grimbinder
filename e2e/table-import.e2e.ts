@@ -285,6 +285,8 @@ test("a table's own scripts run once the host says so, and people press their bu
 	page,
 	browser
 }, testInfo) => {
+	// 15 s alone, and over 30 beside other tests.
+	test.slow();
 	const block = { Name: 'BlockSquare', GUID: 'b10c00', Nickname: 'Dealer' };
 	await importTable(page, {
 		...table,
