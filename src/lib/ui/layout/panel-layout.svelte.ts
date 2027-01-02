@@ -2,6 +2,7 @@ import { getContext, setContext, type Snippet } from 'svelte';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import {
+	PAGE,
 	SIDEBAR,
 	USUAL_SIZES,
 	VIDEOS,
@@ -10,6 +11,7 @@ import {
 	isUsual,
 	keepPanels,
 	movePanel,
+	pageSizes,
 	panelsIn,
 	placeOf,
 	readArrangement,
@@ -180,8 +182,31 @@ export class PanelLayout<V extends string> {
 		return [this.#sizes.widths, this.#sizes.shares].some((sizes) => Object.keys(sizes).length);
 	}
 
+	#page = $state<V>();
+	/**
+	 * Gives the column that shows `view`, its own or the sidebar's, a width to read a page at
+	 * (a rulebook's, plan M262), apart from the one it has for everything else. Returns what
+	 * puts it back.
+	 */
+	readPage(view: V): () => void {
+		this.#page = view;
+		return () => {
+			if (this.#page === view) this.#page = undefined;
+		};
+	}
+
+	#showsPage(column: Column<V>): boolean {
+		const view = this.#page;
+		return view !== undefined && column.flat().includes(this.holds(view) ? view : SIDEBAR);
+	}
+
+	/** The sizes the columns have now: as chosen, or a page's width for the one that shows it. */
+	readonly #now = $derived.by(() => {
+		const column = [...this.shown.left, ...this.shown.right].find((each) => this.#showsPage(each));
+		return column ? pageSizes(this.#sizes, column) : this.#sizes;
+	});
 	readonly #widths = $derived(
-		this.room ? columnWidths(this.shown, this.room, this.#sizes) : undefined
+		this.room ? columnWidths(this.shown, this.room, this.#now) : undefined
 	);
 
 	/** The width in rem of a side's column on the screen; undefined where it is the usual one. */
@@ -191,7 +216,7 @@ export class PanelLayout<V extends string> {
 
 	/** How wide a column is now, and can be. */
 	limits(side: Side, at: number): { now: number; least: number; most: number } {
-		return widthLimits(this.shown, this.#place(side, at), this.room, this.#sizes);
+		return widthLimits(this.shown, this.#place(side, at), this.room, this.#now);
 	}
 
 	#place(side: Side, at: number): number {
@@ -209,7 +234,7 @@ export class PanelLayout<V extends string> {
 		const column = this.shown[side][at];
 		this.#sizes = resizeColumn(
 			this.#sizes,
-			column,
+			this.#showsPage(column) ? [[PAGE as V]] : column,
 			width === undefined ? undefined : Math.min(most, Math.max(least, width))
 		);
 	}
