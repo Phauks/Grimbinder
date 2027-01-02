@@ -29,8 +29,9 @@ export const printExport = {
 	'print-export.blurry': 'Downloaded. These may print blurry: {names}.',
 	'print-export.wordsCut': 'Downloaded. Words don’t fit on: {names}. Try a bigger card.',
 	'print-export.andMore': '{names} and {count} more',
-	'print-export.notMaker': 'Only its maker can print this game.',
-	'print-export.imported': 'This came from Tabletop Simulator, so its pictures can’t be printed.',
+	'print-export.not.notMaker': 'Only its maker can print this game.',
+	'print-export.not.imported':
+		'This came from Tabletop Simulator, so its pictures can’t be printed.',
 	'print-export.credits': 'Credits',
 	'print-export.by': 'Made by {names}',
 	'print-export.icons':

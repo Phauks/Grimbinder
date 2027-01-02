@@ -126,9 +126,11 @@ export function t<K extends MessageKey>(key: K, ...args: ParamsArg<K>): string {
 
 /** Words for a `Message` returned by core. */
 export function say(message: Message): string {
-	if (locale.awaits(message.key)) return '';
-	const { params = {} } = message as { params?: object };
-	return (locale.translate as (key: MessageKey, params: object) => string)(message.key, params);
+	// Read as one plain shape: asking `'params' in message` has TypeScript join the values of every
+	// message in the app, which it refuses past about 12,500 of them.
+	const { key, params = {} }: { key: MessageKey; params?: object } = message;
+	if (locale.awaits(key)) return '';
+	return (locale.translate as (key: MessageKey, params: object) => string)(key, params);
 }
 
 /** `Intl` formatters for the current language, for numbers, lists, dates and sorting. */

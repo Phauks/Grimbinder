@@ -60,7 +60,7 @@
 			}))}
 			onChange={(next) => (picked = next)}
 		/>
-		{#if refused}<p>{t(`print-export.${refused}`)}</p>{/if}
+		{#if refused}<p>{t(`print-export.not.${refused}`)}</p>{/if}
 		{#if to === 'table'}
 			<TableExport {game} onClose={close} />
 		{:else}
