@@ -56,7 +56,7 @@ import { SentVoice } from './sent-voice.svelte.ts';
 import { PlacedFaces } from './placed-faces.svelte.ts';
 import { UnseenFaces } from './unseen-faces.ts';
 import { camerasHere, sendMedia, stopCopies, type Senders } from './send-media.ts';
-import { holdMedia, keepsMic, letGoOfMedia } from './held-media.ts';
+import { holdMedia, keepsMic, letGoOfAll, letGoOfMedia } from './held-media.ts';
 import { SentCamera } from './sent-camera.ts';
 
 /** What the call needs of a room socket. */
@@ -617,8 +617,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 		this.#pc = undefined;
 		stopCopies(this.#senders.video);
 		if (!keep) {
-			for (const track of this.local?.getTracks() ?? []) track.stop();
-			this.local = undefined;
+			letGoOfAll(this);
 			this.camera = false;
 			this.voice.stop();
 		}
