@@ -507,6 +507,11 @@ export const THING: Record<string, ThingCommand> = {
 		return true;
 	},
 	destroy: (host, thing) => THING.destruct(host, thing, []),
+	// The thing named, or with none the one it is called on.
+	destroyObject: (host, thing, [other]) => {
+		const gone = other === undefined ? thing : thingIn(host, other);
+		return gone ? THING.destruct(host, gone, []) : false;
+	},
 	clone,
 	reload: (host, thing) => {
 		host.started(thing);

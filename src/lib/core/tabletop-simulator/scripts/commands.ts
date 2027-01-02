@@ -105,7 +105,11 @@ const PERSON_READ: Record<string, (seat: Seat | undefined, name: string) => LuaV
 /* Everything else. */
 
 const everything = (host: CommandHost) =>
-	refs([...host.world.things.values()].filter(({ save }) => save.Name !== 'HandTrigger'));
+	refs(
+		[...host.world.things.values()].filter(
+			(thing) => thing.save.Name !== 'HandTrigger' && !host.world.isTable(thing)
+		)
+	);
 const sayAll =
 	(loud: boolean): Command =>
 	(host, [said]) => {
@@ -283,6 +287,7 @@ export const GROUPED: Record<string, Command> = {
 	},
 	'Timer.destroy': (host, [name]) => stopNamed(host, name),
 
+	'Tables.getTableObject': (host) => ref(host.world.table),
 	'Hands.getHands': (host) =>
 		refs([...host.world.things.values()].filter(({ save }) => save.Name === 'HandTrigger')),
 	'Turns.getNextTurnColor': (host) => host.world.seats[0]?.color,
