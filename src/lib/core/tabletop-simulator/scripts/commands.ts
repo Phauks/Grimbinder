@@ -16,6 +16,13 @@ import {
 	type LuaFunction,
 	type LuaValue
 } from './lua.ts';
+import {
+	GLOBALS_MISSING,
+	GROUPS_MISSING,
+	PERSON_MISSING,
+	QUIET,
+	THING_MISSING
+} from './missing-commands.ts';
 import { NOTES } from './notebook.ts';
 import { colorNamed, isPlace, list, num, place, table, words, type Table } from './values.ts';
 import { SEAT_COLORS } from '../lying.ts';
@@ -35,7 +42,6 @@ import {
 	THING,
 	READ,
 	WRITE,
-	THING_MISSING,
 	type CommandHost,
 	type Command
 } from './thing-commands.ts';
@@ -84,12 +90,7 @@ export const PERSON: Record<string, PersonCommand> = {
 	getHoverObject: () => undefined,
 	getPointerPosition: (host, name) => vector(host.world.hand(name)?.at ?? NONE),
 	getPointerRotation: () => 0,
-	...Object.fromEntries(
-		[
-			...['lookAt', 'pingTable', 'setCameraMode', 'attachCameraToObject', 'clearSelectedObjects'],
-			...['promote', 'mute', 'blind', 'setUITheme', 'showInfoDialog']
-		].map((name) => [name, () => true])
-	)
+	...Object.fromEntries(QUIET.person.map((name) => [name, () => true]))
 };
 const PERSON_READ: Record<string, (seat: Seat | undefined, name: string) => LuaValue> = {
 	color: (_seat, name) => name,
@@ -244,11 +245,7 @@ export const GLOBALS: Record<string, Command> = {
 	getSeatedPlayers: (host) => host.world.seats.map(({ color: name }) => name),
 	getPlayerHandObjects: (host, [name]) => handItems(host, words(name)),
 	...NOTES,
-	addHotkey: () => true,
-	clearHotkeys: () => true,
-	addContextMenuItem: () => true,
-	clearContextMenu: () => true,
-	flipTable: () => true
+	...Object.fromEntries(QUIET.global.map((name) => [name, () => true]))
 };
 
 const stopNamed = (host: CommandHost, name: LuaValue) =>
@@ -320,9 +317,8 @@ export const GROUPED: Record<string, Command> = {
 	'Turns.getPreviousTurnColor': (host) => host.world.seats.at(-1)?.color,
 	'Physics.cast': () => [],
 	'Physics.getGravity': () => vector({ x: 0, y: -9.8, z: 0 }),
-	// A script here never reaches the internet, so each of these is a request that failed.
 	...Object.fromEntries(
-		['get', 'post', 'put', 'delete', 'head', 'custom'].map((name): [string, Command] => [
+		QUIET.web.map((name): [string, Command] => [
 			`WebRequest.${name}`,
 			(host, args) => {
 				host.missing(`WebRequest.${name}`);
@@ -334,18 +330,6 @@ export const GROUPED: Record<string, Command> = {
 		])
 	)
 };
-
-/** Whole parts of that game with no counterpart: what is asked of them does nothing. */
-const GROUPS_MISSING = [
-	...['Lighting', 'Grid', 'Backgrounds', 'Tables', 'MusicPlayer', 'Time'],
-	...['Info', 'Hands', 'Turns', 'Physics', 'Global', 'dynamic', 'tag']
-].filter((name) => !['Global', 'dynamic', 'tag'].includes(name));
-
-const GLOBALS_MISSING = [
-	...['copy', 'paste', 'clearPixelPaint', 'clearVectorPaint'],
-	...['sendExternalMessage', 'setLookingForPlayers', 'getLookingForPlayers', 'getPlayerHand']
-];
-const PERSON_MISSING = ['copy', 'paste', 'kick', 'setHandTransform', 'showConfirmDialog'];
 
 export const KNOWN = {
 	thing: [...Object.keys(THING), ...THING_MISSING].filter((name) => !/^[A-Z]/.test(name)),

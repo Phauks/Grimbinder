@@ -2,6 +2,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { importedHasScripts } from '#lib/features/open-table/kept-scripts.ts';
 	import { savedFiles } from '#lib/features/game-designer/saved-files.ts';
 	import { isEmptyDraft, modeDraft } from '#lib/features/game-designer/draft.svelte.ts';
 	import { gameTalk } from '#lib/features/helper/helper-talk.svelte.ts';
@@ -56,6 +57,10 @@
 	const current = $derived(all[at]);
 	let sheet = $state(false);
 	let notesOpen = $state(false);
+	let scripted = $state(false);
+	$effect(() => {
+		if (table) void importedHasScripts().then((has) => (scripted = has));
+	});
 
 	/** Bringing in another while this one is being sorted. */
 	let another = $state(false);
@@ -190,6 +195,12 @@
 				label={t('table-import.notes')}
 				disabled={!table.notes.length}
 				onclick={() => (notesOpen = true)}
+			/>
+			<IconButton
+				icon="script"
+				label={t('table-import.scripts')}
+				disabled={!scripted}
+				onclick={() => void goto(resolve('/import-table/scripts'))}
 			/>
 		{/snippet}
 		<Columns

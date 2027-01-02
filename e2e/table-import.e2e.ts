@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { expectAccessible } from './accessible.ts';
-import { openImport } from './library-actions.ts';
+import { importTableFile } from './library-actions.ts';
 import { expectWayBack } from './shell.ts';
 import { signInQuietly } from './sign-in.ts';
 import { openTableSession, openTableView } from './table-rooms.ts';
@@ -58,11 +58,7 @@ async function importTable(page: Page, json: object = table) {
 		})
 	);
 	await page.route('https://gone.example/**', (route) => route.fulfill({ status: 404 }));
-	await openImport(page);
-	const box = page.getByRole('dialog', { name: 'Import', exact: true });
-	await box.getByTestId('import-text').fill(JSON.stringify(json));
-	await box.getByRole('button', { name: 'Confirm' }).tap();
-	await page.waitForURL('**/import-table');
+	await importTableFile(page, json);
 }
 
 const tile = (page: Page, name: string) =>

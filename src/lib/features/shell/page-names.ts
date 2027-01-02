@@ -16,6 +16,7 @@ export const PAGE_NAMES = {
 	'/new-game': 'setup.newGame',
 	'/room-vote': 'room.scriptVote.page',
 	'/open-table': 'open-table.title',
+	'/import-table/scripts': 'table-import.scripts',
 	'/workshop/discover': 'workshop.discover.title',
 	'/workshop/search': 'scripts.heading',
 	'/workshop/charts': 'workshop.charts.title',

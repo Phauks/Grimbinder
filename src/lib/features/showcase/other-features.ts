@@ -261,6 +261,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/import-table' }
 			},
 			{
+				// An imported table's Lua, step by step (Trevor, 2027-01-02, plan M264).
+				id: 'table-scripts',
+				icon: 'script',
+				title: 'showcase.tableScripts',
+				line: 'showcase.tableScriptsLine',
+				target: { page: '/import-table/scripts' }
+			},
+			{
 				// Collections or Custom, and one Import box (2026-12-22).
 				id: 'import',
 				icon: 'uploadFile',

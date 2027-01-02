@@ -58,6 +58,28 @@ export function readXml(text: string): XmlNode[] {
 	return tidy(top).children;
 }
 
+/** All of them, and what is in each. */
+export function* everyNode(nodes: readonly XmlNode[]): Generator<XmlNode> {
+	for (const node of nodes) {
+		yield node;
+		yield* everyNode(node.children);
+	}
+}
+
+/**
+ * The function an `onClick` or such names: `start`, `start(easy)` or `Global/start`. `whose` is
+ * the GUID of the object it is a function of, where it isn't the screen's own.
+ */
+export function calledBy(
+	handler: string
+): { whose?: 'table' | (string & {}); name: string; told?: string } | undefined {
+	const [, whose, name, given] =
+		/^\s*(?:([^/()]+)\/)?\s*([^/()]+?)\s*(?:\(([\s\S]*)\))?\s*$/.exec(handler) ?? [];
+	if (!name) return undefined;
+	const own = whose?.trim();
+	return { whose: own?.toLowerCase() === 'global' ? 'table' : own, name, told: given?.trim() };
+}
+
 const safe = (text: string): string =>
 	text
 		.replaceAll('&', '&amp;')

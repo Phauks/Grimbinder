@@ -301,6 +301,8 @@ export const showcase = {
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
 		'Play a table you saved there, with its own buttons and menus, or turn its cards into a game.',
+	'showcase.tableScripts': 'Read a table’s scripts',
+	'showcase.tableScriptsLine': 'See what each button of an imported game does, step by step.',
 	'showcase.tableGet': 'Get a game from Steam',
 	'showcase.tableGetLine': 'Paste its Workshop link, or choose from the games on your computer.',
 	'showcase.library': 'Library',
