@@ -381,6 +381,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'towns', view: 'towns' }
 			},
 			{
+				id: 'move-players',
+				icon: 'swap',
+				title: 'showcase.movePlayers',
+				line: 'showcase.movePlayersLine',
+				target: { demo: 'towns', view: 'towns' },
+				spot: '[data-testid="towns-panel"] > button'
+			},
+			{
 				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
 				id: 'waiting-room',
 				icon: 'join',

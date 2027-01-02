@@ -34,6 +34,8 @@ export interface PartyRules<Setup, State, Action, SeatView, TableView> {
 	seatView(state: State, seat: number, now: number): SeatView;
 	/** What every device at the table may see. */
 	tableView(state: State, now: number): TableView;
+	/** Nothing is left to play: the game, or in one of rounds with no last one, the round, is over. */
+	over(state: State): boolean;
 	/** The seats that must act before the game goes on. */
 	waitingOn(state: State, now: number): number[];
 	/**

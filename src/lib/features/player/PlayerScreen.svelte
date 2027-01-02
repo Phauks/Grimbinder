@@ -18,6 +18,7 @@
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import PlayerHistory from './PlayerHistory.svelte';
 	import PlayerNotes from './PlayerNotes.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import PlayerPane from './PlayerPane.svelte';
 	import PlayerScriptTabs from './PlayerScriptTabs.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
@@ -163,3 +164,10 @@
 				town={townHistory}
 			/>{/await}{:else}{@render townHistory()}{/if}{/snippet}
 {#snippet townHistory()}{#if told}<PlayerHistory {...told} />{/if}{/snippet}
+{#if looking}
+	<LazyDialog
+		load={() => import('./MovedDialog.svelte')}
+		bind:open={looking.moved}
+		player={looking}
+	/>
+{/if}

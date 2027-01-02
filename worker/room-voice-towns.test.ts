@@ -47,7 +47,7 @@ it('has its night in one town alone, and a player who moves follows it', async (
 	expect(phase(ana)).toBe('day');
 	say(morgan, {
 		type: 'move-between-towns',
-		moves: [{ from: 0, seatId: 's1', to: 1, onto: 's2' }]
+		moves: [{ from: 0, seatId: 's1', to: 1, at: 1 }]
 	});
 	await ana.until(() => phase(ana) === 'night', 'the second town’s night');
 });
@@ -79,7 +79,7 @@ it('streams the town its streamer is in, or the one they chose', async () => {
 	// Moving ends neither the stream nor anyone's yes, and the page goes along.
 	say(morgan, {
 		type: 'move-between-towns',
-		moves: [{ from: 0, seatId: 's1', to: 1, onto: 's2' }]
+		moves: [{ from: 0, seatId: 's1', to: 1, at: 1 }]
 	});
 	await page.until(() => shown().join() === 'Bo,Ana', 'the town she moved to');
 	expect(page.messages.some((m) => m.type === 'stream-over')).toBe(false);

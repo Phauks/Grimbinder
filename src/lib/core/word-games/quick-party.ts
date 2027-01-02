@@ -188,5 +188,6 @@ export const quickParty = (rules: QuickRules): QuickParty => ({
 	act: quickAct,
 	seatView: quickSeatView,
 	tableView: quickTableView,
+	over: ({ turn }) => turn.phase === 'done',
 	waitingOn: ({ turn }) => (turn.phase === 'ready' ? [turn.seat] : [])
 });

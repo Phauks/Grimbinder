@@ -79,6 +79,7 @@ export function electionParty(rules: ElectionRules): ElectionParty {
 			by === 'host' ? 'not-your-turn' : act(state, by, action, random),
 		seatView: (state, seat) => seatView(state, seat),
 		tableView: (state) => tableView(state),
+		over: (state) => state.phase === 'over',
 		waitingOn: (state) => waitingOn(state)
 	};
 }

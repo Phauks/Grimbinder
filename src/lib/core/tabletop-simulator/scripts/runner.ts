@@ -30,6 +30,8 @@ export interface ScriptPerson {
 	name: string;
 	/** The one whose device runs the room. */
 	host: boolean;
+	/** Which of the table's places is theirs (core/open-table/places.ts), once they have one. */
+	place?: number;
 }
 
 export type ScriptOutput =
@@ -247,7 +249,8 @@ export class ScriptRunner implements CommandHost {
 	/* What people do. */
 
 	#seat(people: ScriptPerson[]): void {
-		// Everyone keeps the colour they have, and the device's own person gets the first.
+		// A place at the table has its colour. Where there are none, everyone keeps the colour they
+		// have, and the device's own person gets the first.
 		const had = new Map(this.world.seats.map((seat) => [seat.member, seat.color]));
 		const here = new Set(people.map(({ member }) => member));
 		const taken = new Set([...had].filter(([member]) => here.has(member)).map(([, c]) => c));
@@ -255,8 +258,10 @@ export class ScriptRunner implements CommandHost {
 		const seats = people
 			.toSorted((a, b) => Number(b.host) - Number(a.host))
 			.flatMap((person): Seat[] => {
-				const color = had.get(person.member) ?? free.shift();
-				return color ? [{ ...person, color }] : [];
+				const { place, ...who } = person;
+				const color =
+					place === undefined ? (had.get(person.member) ?? free.shift()) : this.world.colors[place];
+				return color ? [{ ...who, color }] : [];
 			});
 		const before = this.world.seats;
 		this.world.seats = seats;

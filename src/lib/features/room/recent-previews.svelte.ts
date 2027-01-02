@@ -1,5 +1,5 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { forgetRoom } from './room-memory.svelte.ts';
+import { forgetRoom, thisPhonesRemovedProbe } from './room-memory.svelte.ts';
 import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 
 /**
@@ -17,13 +17,16 @@ export function recentPreviews(codes: () => readonly string[]): {
 		for (const code of codes()) {
 			if (asked.includes(code)) continue;
 			asked.push(code);
-			fetchRoomPreview(code, abort.signal).then(
-				(game) => {
-					found.set(code, game ?? null);
-					if (!game) forgetRoom(code);
-				},
-				() => {}
-			);
+			// A room that rests with an unfinished game tells only those who were in it.
+			thisPhonesRemovedProbe(code)
+				.then((probe) => fetchRoomPreview(code, abort.signal, probe))
+				.then(
+					(game) => {
+						found.set(code, game ?? null);
+						if (!game) forgetRoom(code);
+					},
+					() => {}
+				);
 		}
 	});
 	$effect(() => () => abort.abort());

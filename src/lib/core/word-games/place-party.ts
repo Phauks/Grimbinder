@@ -351,5 +351,6 @@ export const placeParty = (rules: PlaceRules): PlaceParty => ({
 	act: placeAct,
 	seatView: (table, seat) => placeSeatView(table, seat),
 	tableView: placeTableView,
+	over: ({ game }) => game.round.phase === 'done',
 	waitingOn: (table) => placeWaitingOn(table)
 });
