@@ -9,7 +9,7 @@
 
 	/**
 	 * The room's code and the open transfer's, for another device to type, with how long they
-	 * work: Room transfer, and Add a Storyteller. The transfer ends as the dialog they are in
+	 * work (Room transfer). The transfer ends as the dialog they are in
 	 * closes (Trevor, 2026-10-31: no Stop transfer button).
 	 */
 	const host = roomHost();

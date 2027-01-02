@@ -42,7 +42,7 @@
 	 * phone or not, then the phones with no seat. One line each (Trevor, 2026-11-01, "D"): the
 	 * seat and phone in one disc, which opens their profile, name and character, and a ⋯ with all
 	 * that can be done about them (Trevor, 2026-12-24: "deal with players, kick from room, etc,
-	 * from players menu"). Grim view and Make Storyteller are last in it, being rarely wanted.
+	 * from players menu"). Grim view and Hand over the game are last in it, being rarely wanted.
 	 * One column of pill sections, as the rest of the pane (Trevor, 2026-11-17, "A"): Players,
 	 * with Show's eye on its pill, and Spectators. Their messages are on Chat (Trevor,
 	 * 2026-12-24: "Players screen doesn't need access to chat"), their notes on Notes and Player
@@ -103,7 +103,7 @@
 	let putOut = $state<PutOutDialog>();
 	let grimView = $state<GrimViewDialogs>();
 
-	// ── Make Storyteller: the room and its game go to their phone once they accept there ──
+	// ── Hand over the game: the room and its game go to their phone once they accept there ──
 	let making = $state<{ memberId: string; name: PlayerName }>();
 	let confirmMake = $state(false);
 	async function make() {
@@ -148,9 +148,9 @@
 				? []
 				: [
 						{
-							value: 'make-storyteller',
+							value: 'hand-over',
 							icon: 'transfer' as const,
-							label: t('room.lobby.make'),
+							label: t('room.handOver'),
 							disabled: !host.isHere(id),
 							onSelect: () => {
 								making = { memberId: id, name };
@@ -295,8 +295,8 @@
 
 <ConfirmDialog
 	bind:open={confirmMake}
-	title={t('room.lobby.make')}
-	description={t('room.lobby.makeInGame')}
+	title={t('room.handOver')}
+	description={t('room.handOver.text')}
 	onConfirm={() => void make()}
 >
 	{#if making}<PlayerBadge name={making.name} />{/if}

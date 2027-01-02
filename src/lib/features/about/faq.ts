@@ -79,7 +79,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 					question: t('faq.takeOver'),
 					answer: t('faq.takeOver.answer', {
 						players: t('room.players.title'),
-						make: t('room.lobby.make')
+						handOver: t('room.handOver')
 					})
 				},
 				{ question: t('faq.offline'), answer: t('faq.offline.answer') },

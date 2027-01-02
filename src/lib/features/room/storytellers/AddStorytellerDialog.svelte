@@ -1,22 +1,25 @@
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { RoomMember } from '#lib/core/sync/room.ts';
+	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import ShareCode from '#lib/ui/share/ShareCode.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import TownChoice from '#lib/features/modes/TownChoice.svelte';
 	import { roomHost } from '../host.svelte.ts';
 	import PlayerDisc from '../PlayerDisc.svelte';
 	import { roomTransfer } from '../room-transfer.svelte.ts';
-	import TransferCodes from '../TransferCodes.svelte';
+	import { timeLeft } from '../time-left.svelte.ts';
 
 	/**
 	 * Add a Storyteller (plan M237): someone in the room is asked on their own device, those
-	 * watching first, or another device types the codes. What they will see is said before anyone
-	 * is asked. It closes once they are in.
+	 * watching first. Anyone else joins with the room code first (Trevor, 2027-01-02: the transfer
+	 * code it had "feels like giving it away and not just costorytelling"). What they will see is
+	 * said before anyone is asked. It closes once they are in; closed by hand, the ask goes on.
 	 */
 	let { open = $bindable() }: { open: boolean } = $props();
 
@@ -26,18 +29,19 @@
 			.filter((m) => m.name && host.isHere(m.memberId))
 			.sort((a, b) => Number(!!a.seatId) - Number(!!b.seatId))
 	);
-	/** The last one asked; a transfer is offered to one at a time. */
-	let asked = $state<string>();
+	const transfer = roomTransfer();
+	const time = timeLeft(() => host.transfer?.endsAt);
+	/** Until the room stops waiting for their answer. */
+	const asked = $derived(time.ms === 0 ? undefined : transfer.asked);
 
-	function ask({ memberId }: RoomMember) {
-		if (roomTransfer().ask(memberId)) asked = memberId;
-		else toast(t('room.transfer.failed'));
+	async function ask({ memberId }: RoomMember) {
+		if (!(await transfer.ask(memberId))) toast(t('room.transfer.failed'));
 	}
 
 	const count = $derived(host.storytellers.list.length);
 	let before: number | undefined;
 	$effect(() => {
-		if (!open) before = asked = undefined;
+		if (!open) before = undefined;
 		else if (before === undefined) before = count;
 		else if (count > before) open = false;
 	});
@@ -48,9 +52,9 @@
 		{#if host.gameTowns.several}
 			<TownChoice
 				label={t('co-storytellers.runsTown')}
-				town={roomTransfer().town}
+				town={transfer.town}
 				count={host.gameTowns.games.length}
-				onChange={(town) => roomTransfer().setTown(town)}
+				onChange={(town) => transfer.setTown(town)}
 			/>
 		{/if}
 		<p>{t('co-storytellers.addText')}</p>
@@ -69,8 +73,8 @@
 							<span class="who"><PlayerBadge name={person.name as PlayerName} /></span>
 							<Button
 								variant={asked === person.memberId ? 'quiet' : 'accent'}
-								disabled={asked === person.memberId || !host.transfer}
-								onclick={() => ask(person)}
+								disabled={asked === person.memberId || host.status !== 'open'}
+								onclick={() => void ask(person)}
 								>{t(
 									asked === person.memberId ? 'co-storytellers.asked' : 'co-storytellers.ask'
 								)}</Button
@@ -82,25 +86,30 @@
 				<NoneState icon="players" text={t('none.players')} />
 			{/if}
 		</section>
-		<p class="how">{t('co-storytellers.addCode')}</p>
-		<TransferCodes />
+		<ShareCode
+			label={t('co-storytellers.notHere')}
+			hint={t('co-storytellers.joinFirst')}
+			value={host.code && formatRoomCode(host.code)}
+			testid="add-storyteller-code"
+		/>
 	</div>
 </Dialog>
 
 <style>
 	.add {
 		display: grid;
-		gap: var(--space-2);
+		gap: var(--space-4);
+	}
+	section {
+		display: grid;
+		gap: var(--space-1);
 	}
 	p,
 	h3 {
 		margin: 0;
 	}
 	h3 {
-		font-size: 1rem;
-	}
-	.how {
-		color: var(--on-surface-muted);
+		font-size: 1.1rem;
 	}
 	ul {
 		margin: 0;
