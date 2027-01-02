@@ -19,8 +19,9 @@
 	<p>
 		All of it is deleted 7 days after the game ends. It goes sooner if the Storyteller closes the
 		room, deletes the game, turns Chat off or starts another game, or after 14 days with nobody in
-		the room. No message is kept for more than 90 days, however long the game lasts. It then leaves
-		Cloudflare's own history of our storage within 30 days.
+		the room. An unfinished game is then kept as in Live rooms, above. No message is kept for more
+		than 90 days, however long the game lasts. It then leaves Cloudflare's own history of our
+		storage within 30 days.
 	</p>
 	<p>
 		While you're in the game, you can delete your own message, which deletes it for everyone. If you

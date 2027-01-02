@@ -7,8 +7,7 @@
  */
 import type { CharacterId, CharacterType, PlayerName } from '#lib/core/data/types.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';
-import type { Command } from '#lib/core/engine/commands.ts';
-import type { Bag, Game, Seat, SeatId, TileId } from '#lib/core/model/types.ts';
+import type { Bag, Game, Seat, TileId } from '#lib/core/model/types.ts';
 import type { GameMode } from './types.ts';
 
 /** Players per town, as even as possible, earlier towns taking the extra players. */
@@ -57,31 +56,6 @@ export function inEveryTown(
  */
 export function canMoveTown(seat: Seat): boolean {
 	return !seat.dead && seat.characterId !== undefined;
-}
-
-/**
- * What puts a moved player into their new town, on the seat just added there: they keep
- * their character, alignment and the reminders on their own seat; reminders they put on
- * other players stay behind with those players (Two Towns rules, linked above). The
- * caller adds the seat first (`AddSeat` with the player's name) and removes the old one
- * after.
- */
-export function moveIntoTown(seat: Seat, newSeatId: SeatId): Command[] {
-	if (seat.characterId === undefined) return [];
-	const assign: Command = {
-		type: 'AssignCharacter',
-		seatId: newSeatId,
-		characterId: seat.characterId
-	};
-	if (seat.alignment !== undefined) assign.alignment = seat.alignment;
-	return [
-		assign,
-		...seat.reminders.map((r): Command => ({
-			type: 'AddReminder',
-			seatId: newSeatId,
-			reminder: { characterId: r.characterId, label: r.label }
-		}))
-	];
 }
 
 /**
