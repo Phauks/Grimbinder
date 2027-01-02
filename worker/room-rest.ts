@@ -9,9 +9,11 @@
  */
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
+import { MAX_GAME_TOWNS } from '../src/lib/core/sync/room-game-towns.ts';
 import { probeNames } from '../src/lib/core/sync/room-removed.ts';
 import { loadRoomState } from '../src/lib/core/sync/room-state.ts';
 import { atRest, UNFINISHED_MS } from '../src/lib/core/sync/unfinished-game.ts';
+import { townPrefix } from './town-context.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
 import { forgetChat } from './room-kept-chat.ts';
 import { LISTING_KEY, WAS_LISTED_KEY } from './room-listing.ts';
@@ -50,6 +52,11 @@ const STAYS = [
 	'sounds:',
 	// The open table, with everyone's hand.
 	'table:',
+	// What another town's game has of these (town-context.ts).
+	...Array.from({ length: MAX_GAME_TOWNS - 1 }, (_, i) => townPrefix(i + 1)).flatMap((town) => [
+		`${town}ledger-game`,
+		`${town}script`
+	]),
 	WAS_LISTED_KEY
 ];
 

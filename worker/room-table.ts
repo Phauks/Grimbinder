@@ -21,6 +21,12 @@ import {
 	type Piece,
 	type Size
 } from '../src/lib/core/open-table/pieces.ts';
+import {
+	cardList,
+	CARDS_AT_ONCE,
+	type CardsState,
+	type ListedCard
+} from '../src/lib/core/open-table/card-list.ts';
 import { picturesOf, readLoadedTable } from '../src/lib/core/open-table/loaded.ts';
 import {
 	MAX_BUTTON_WORDS,
@@ -54,6 +60,7 @@ import {
 	MAX_TABLE_PICTURES_BYTES,
 	parseRoomTablePath,
 	type HandCounts,
+	type TableHostMessage,
 	type TableMessage,
 	type TableScriptMessage,
 	type TableServerMessage
@@ -71,6 +78,8 @@ const KEYS_AT_ONCE = 128;
 
 /** What the table's scripts put out, while they run. */
 const BUTTONS = `${PREFIX}buttons`;
+/** The list of the game's cards, in parts. */
+const CARDS = `${PREFIX}cards:`;
 const PICTURE = `${PREFIX}picture:`;
 /** Its pictures' names and sizes, kept apart so they are counted and deleted without being read. */
 const PICTURES = `${PREFIX}pictures`;
@@ -85,6 +94,14 @@ interface Head {
 	scripts?: number;
 	/** That device, by its host key's hash: they end when another one takes the room over. */
 	runner?: string;
+	/** The list of its cards, in how many parts, and whether the host keeps it closed. */
+	cards?: CardParts;
+	cardsHidden?: true;
+}
+
+interface CardParts {
+	list: string;
+	parts: number;
 }
 
 interface StoredPicture {
@@ -99,10 +116,11 @@ type Kept = Map<string, string>;
 
 export const isTableMessage = (
 	message: ClientMessage
-): message is TableMessage | TableScriptMessage => message.type.startsWith('table-');
+): message is TableMessage | TableScriptMessage | TableHostMessage =>
+	message.type.startsWith('table-');
 
 const isScriptMessage = (
-	message: TableMessage | TableScriptMessage
+	message: TableMessage | TableScriptMessage | TableHostMessage
 ): message is TableScriptMessage => message.type.startsWith('table-script-');
 
 /** From the platform's own source of chance, as cards are dealt by it. */
@@ -136,6 +154,8 @@ export class RoomTable {
 	#scripts: number | undefined;
 	#runner: string | undefined;
 	#buttons: ScriptButton[] = [];
+	#cards: CardParts | undefined;
+	#cardsHidden = false;
 
 	constructor(ctx: DurableObjectState) {
 		this.#ctx = ctx;
@@ -145,7 +165,7 @@ export class RoomTable {
 	async receive(
 		ws: WebSocket,
 		who: Attachment,
-		message: TableMessage | TableScriptMessage,
+		message: TableMessage | TableScriptMessage | TableHostMessage,
 		room: RoomState
 	): Promise<void> {
 		const id = room.lobby?.open ? room.lobby.table : undefined;
@@ -155,10 +175,16 @@ export class RoomTable {
 			await this.#read(id);
 			return this.#fromScripts(ws, id, message, room);
 		}
+		if (message.type === 'table-cards-show') {
+			if (who.role !== 'host' || typeof message.on !== 'boolean') return;
+			await this.#read(id);
+			return this.#showCards(id, message.on);
+		}
 		if (who.role !== 'player') return;
 		await this.#read(id);
 		const by = who.memberId;
 		if (message.type === 'table-get') return this.#tellAll(ws, by, id);
+		if (message.type === 'table-cards') return this.#tellCards(ws);
 		const own = room.members.find((m) => m.memberId === by)?.name;
 		if (!own) return;
 		if (message.type === 'table-hold') return this.#hold(ws, by, message);
@@ -186,6 +212,32 @@ export class RoomTable {
 		if (set.length || gone.length) this.#tellScripts({ type: 'change', by, set, gone });
 		// Whoever looked, or took one of those they saw, sees what is in there now.
 		if (act.do === 'look' || act.do === 'pick') this.#tellInside(ws, act.id);
+	}
+
+	/* The list of the game's cards (core/open-table/card-list.ts). */
+
+	#cardsState(): CardsState {
+		if (!this.#cards) return 'none';
+		return this.#cardsHidden ? 'hidden' : { list: this.#cards.list };
+	}
+
+	async #showCards(id: string, on: boolean): Promise<void> {
+		// Only when it is a change.
+		if (!this.#cards || on !== this.#cardsHidden) return;
+		this.#cardsHidden = !on;
+		await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
+		this.#tell({ type: 'table-cards-are', cards: this.#cardsState() });
+	}
+
+	async #tellCards(ws: WebSocket): Promise<void> {
+		const from = this.#cards;
+		const of = from?.parts ?? 0;
+		for (let part = 0; part < of; part++) {
+			const cards = await this.#ctx.storage.get<ListedCard[]>(CARDS + part);
+			// Closed, or another table's, since.
+			if (!cards || this.#cardsHidden || this.#cards !== from) return;
+			send(ws, { type: 'table-cards', part, of, cards });
+		}
 	}
 
 	/** Tells every device what changed, and those whose hand it changed how that is now. */
@@ -377,15 +429,17 @@ export class RoomTable {
 		this.#lineKeys = new Map();
 		this.#scripts = undefined;
 		this.#buttons = [];
+		this.#cards = undefined;
+		this.#cardsHidden = false;
 		await this.#clearPieces();
 		await this.#dropPictures(() => true);
 	}
 
 	async #clearPieces(): Promise<void> {
-		const [pieces, lines] = await Promise.all(
-			[PIECE, LINE].map((prefix) => this.#ctx.storage.list({ prefix }))
+		const [pieces, lines, cards] = await Promise.all(
+			[PIECE, LINE, CARDS].map((prefix) => this.#ctx.storage.list({ prefix }))
 		);
-		await this.#delete([HEAD, BUTTONS, ...pieces.keys(), ...lines.keys()]);
+		await this.#delete([HEAD, BUTTONS, ...pieces.keys(), ...lines.keys(), ...cards.keys()]);
 	}
 
 	async #dropPictures(drop: (hash: string) => boolean): Promise<void> {
@@ -494,8 +548,19 @@ export class RoomTable {
 		// Another table's scripts have no place at this one.
 		this.#scripts = undefined;
 		this.#buttons = [];
+		const cards = cardList(pieces);
+		const parts = Array.from(
+			{ length: Math.ceil(cards.length / CARDS_AT_ONCE) },
+			(_, part): [string, unknown] => [
+				CARDS + part,
+				cards.slice(part * CARDS_AT_ONCE, (part + 1) * CARDS_AT_ONCE)
+			]
+		);
+		this.#cards = parts.length ? { list: crypto.randomUUID(), parts: parts.length } : undefined;
+		this.#cardsHidden = false;
 		await this.#clearPieces();
 		await this.#put([
+			...parts,
 			...pieces.map((piece): [string, unknown] => [PIECE + piece.id, piece]),
 			[HEAD, this.#head(id, this.#table)]
 		]);
@@ -514,7 +579,9 @@ export class RoomTable {
 			seq,
 			...(name ? { name } : {}),
 			...(size === TABLE_SIZE ? {} : { size }),
-			...(this.#scripts === undefined ? {} : { scripts: this.#scripts, runner: this.#runner })
+			...(this.#scripts === undefined ? {} : { scripts: this.#scripts, runner: this.#runner }),
+			...(this.#cards ? { cards: this.#cards } : {}),
+			...(this.#cardsHidden ? { cardsHidden: true as const } : {})
 		};
 	}
 
@@ -528,6 +595,8 @@ export class RoomTable {
 		if (head.id !== id) return this.#clear();
 		this.#scripts = head.scripts;
 		this.#runner = head.runner;
+		this.#cards = head.cards;
+		this.#cardsHidden = !!head.cardsHidden;
 		this.#buttons = (await this.#ctx.storage.get<ScriptButton[]>(BUTTONS)) ?? [];
 		const pieces = await this.#ctx.storage.list<Piece>({ prefix: PIECE });
 		const lines = await this.#ctx.storage.list<TableDone>({ prefix: LINE });
@@ -584,7 +653,8 @@ export class RoomTable {
 			hands: handCounts(this.#table),
 			hand: handOf(pieces.values(), member),
 			...(this.#buttons.length ? { buttons: this.#buttons } : {}),
-			...(this.#scripts === undefined ? {} : { scripts: true as const })
+			...(this.#scripts === undefined ? {} : { scripts: true as const }),
+			cards: this.#cardsState()
 		});
 	}
 

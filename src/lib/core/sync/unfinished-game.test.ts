@@ -47,6 +47,26 @@ describe('a game to come back to', () => {
 		expect(isUnfinished({ ...town(night), ended: { gameId: 'g0' } }, false)).toBe(true);
 	});
 
+	it('is any of several towns’ games, and every town rests', () => {
+		const { gameId: _one, public: table, members, ...room } = town(night);
+		void _one;
+		const second = { gameId: 'g2', public: table };
+		const two: RoomState = {
+			...room,
+			gameId: 'g1',
+			ended: { gameId: 'g1' },
+			members: members.map((m) => ({ ...m, inTown: 1 })),
+			townGames: ['g1', 'g2'],
+			otherTowns: [{ ...second, messages: [] }]
+		};
+		expect(isUnfinished(two, false)).toBe(true);
+		const over = [{ ...second, ended: { gameId: 'g2' } }];
+		expect(isUnfinished({ ...two, otherTowns: over }, false)).toBe(false);
+		const rested = atRest(two);
+		expect(rested.otherTowns).toEqual([{ gameId: 'g2', public: { ...table } }]);
+		expect(rested).toMatchObject({ townGames: ['g1', 'g2'], members: [{ inTown: 1 }] });
+	});
+
 	it('is a game with no Storyteller from its start until it is over', () => {
 		const lobby = people(openParty(newRoom('hash'), TWO_CABINS), 6);
 		expect(isUnfinished(lobby, false)).toBe(false);

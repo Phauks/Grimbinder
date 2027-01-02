@@ -250,6 +250,12 @@ const EVERYTHING = [
 	'stand-in-grimoire',
 	'storytellers',
 	'towns',
+	'town-1:grimoire',
+	'town-1:ledger-game',
+	'town-1:script',
+	'town-1:shared-entry:1',
+	'town-1:shared-log',
+	'town-5:script',
 	'transfer-grimoire',
 	'voice',
 	'voice-level',
@@ -322,6 +328,9 @@ describe('what stays of a room whose game isn’t finished', () => {
 			'resting',
 			'script',
 			'sounds:one',
+			'town-1:ledger-game',
+			'town-1:script',
+			'town-5:script',
 			'was-listed'
 		]);
 		const { room } = (await inRoom(code, (storage) =>

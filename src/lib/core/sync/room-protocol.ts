@@ -4,6 +4,7 @@
  */
 import type { StorytellersView } from './room-storytellers.ts';
 import type { SharedGameMessage, StorytellersMessage } from './shared-game.ts';
+import type { GameTownsMessage, GameTownsNews, TownPlace } from './room-game-towns.ts';
 import type { MoveAsked } from './room-move.ts';
 import type { Maintenance } from '../maintenance/maintenance.ts';
 import type { Alignment, Script } from '#lib/core/data/index.ts';
@@ -64,6 +65,7 @@ import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.
 import type {
 	TableMessage,
 	TableScriptFeed,
+	TableHostMessage,
 	TableScriptMessage,
 	TableServerMessage
 } from './room-table.ts';
@@ -132,6 +134,7 @@ export type ClientMessage =
 			 * someone's place in the room once they moved (room-move.ts).
 			 */
 			place?: string;
+			game?: string; // From the Storyteller: the one it has open, of several towns' games.
 	  }
 	/** From the side someone is leaving for our app or their browser (room-move.ts). */
 	| { type: 'move-offer'; ticket: string }
@@ -234,6 +237,7 @@ export type ClientMessage =
 	/** The open table (room-table.ts), from anyone at it. */
 	| TableMessage
 	/** That table's own scripts, from the device that runs the room. */
+	| TableHostMessage
 	| TableScriptMessage
 	/** The room before a game (room-lobby.ts): its host's, then a phone's. */
 	| LobbyHostMessage
@@ -422,6 +426,7 @@ export type ClientMessage =
 	/** Allows, or turns down, the device asking to take over (`HostView.transfer.asking`). */
 	| { type: 'answer-transfer'; allow: boolean }
 	| StorytellersMessage
+	| GameTownsMessage
 	/**
 	 * Hands the open transfer to a friend in the room, by account (plan F14): their phone is
 	 * told (`transfer-offer`), or this device hears `transfer-offer-refused`.
@@ -518,6 +523,7 @@ export interface PlayerView {
 	 * script (Trevor, 2026-10-25). Not a secret: phones are sent it with the final grimoire.
 	 */
 	gameId?: string;
+	place?: TownPlace; // Which of the room's towns this phone is in, when there are several.
 	me: RoomMember;
 	/** Seats someone in the room already sits in. */
 	takenSeats: SeatId[];
@@ -650,10 +656,7 @@ export interface ScriptView {
 }
 
 /** What a phone with Grim view sees, on joining and on every change. */
-export interface GrimoireView {
-	type: 'grimoire';
-	grimoire: SharedGrimoire;
-}
+export type GrimoireView = { type: 'grimoire'; grimoire: SharedGrimoire };
 
 /** The finished grimoire, sent to every player once the Storyteller shares it (plan R5). */
 export interface RevealView {
@@ -666,6 +669,7 @@ export type ServerMessage =
 	| HostView
 	| StorytellersView
 	| SharedGameMessage
+	| GameTownsNews
 	| RevealView
 	/** The Storyteller stopped sharing the finished grimoire of `gameId` (Share grim, B). */
 	| { type: 'unreveal'; gameId: string }
