@@ -104,6 +104,7 @@ import { themes } from '#lib/i18n/messages/en/themes.ts';
 import { languages } from '#lib/i18n/messages/en/languages.ts';
 import { laurels } from '#lib/i18n/messages/en/laurels.ts';
 import { apiKeys } from '#lib/i18n/messages/en/api-keys.ts';
+import { webhooks } from '#lib/i18n/messages/en/webhooks.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
 import { admin } from '#lib/i18n/messages/en/admin.ts';
 import { table } from '#lib/i18n/messages/en/table.ts';
@@ -225,6 +226,7 @@ export const en = {
 	...layers,
 	...nominationClock,
 	...apiKeys,
+	...webhooks,
 	...twoRooms,
 	...table,
 	...search

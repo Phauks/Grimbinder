@@ -39,6 +39,10 @@
 						<Button variant="quiet" icon="history" href={resolve('/changelog')}
 							>{t('shell.changelog')}</Button
 						>
+					{:else if part.link === '/account/webhooks'}
+						<Button variant="accent" icon="api" href={resolve('/account/webhooks')}
+							>{t('webhooks.open')}</Button
+						>
 					{:else}
 						<Button variant="accent" icon="lock" href={resolve('/account/api-keys')}
 							>{t('developers.openKeys')}</Button

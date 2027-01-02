@@ -46,6 +46,7 @@ export const none = {
 	'none.newItems': 'No new items',
 	'none.jinxes': 'No {overrides}',
 	'none.keys': 'No API keys',
+	'none.webhooks': 'No webhooks',
 	'none.lines': 'Nothing recorded',
 	'none.marks': 'No marks',
 	'none.matches': 'No matches',

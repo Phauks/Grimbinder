@@ -95,6 +95,8 @@ export interface WorkshopApi {
 	opens(id: string, reader: Reader): Promise<boolean>;
 	/** What `account` works on it as; undefined for anyone else. Missing from an older data Worker. */
 	worksOn(account: string, id: string): Promise<WorksOn | undefined>;
+	/** Who works on it; missing from an older data Worker. */
+	workers(id: string): Promise<string[]>;
 	page(id: string, reader?: Reader): Promise<WorkshopPage | undefined>;
 	download(
 		id: string,
