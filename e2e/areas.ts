@@ -243,6 +243,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'guest-terms.e2e.ts',
 			'picture-check.e2e.ts',
 			'room-lobby.e2e.ts',
+			'room-stay.e2e.ts',
 			'open-table.e2e.ts',
 			'dice-sets.e2e.ts',
 			'rulebooks.e2e.ts',

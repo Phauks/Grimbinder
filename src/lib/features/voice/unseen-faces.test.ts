@@ -40,3 +40,12 @@ describe('faces a slow connection goes without', () => {
 		expect(last()).toEqual({ type: 'voice-unseen', all: true });
 	});
 });
+
+describe('another page open while the call goes on', () => {
+	it('needs no camera and no shared screen until its own screen is back', () => {
+		faces.elsewhere(true);
+		expect(last()).toEqual({ type: 'voice-unseen', all: true });
+		faces.elsewhere(false);
+		expect(last()).toEqual({ type: 'voice-unseen', speakers: [] });
+	});
+});
