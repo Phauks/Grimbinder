@@ -360,6 +360,7 @@ export const voice = {
 	'voice.screen.switch': 'Screen sharing',
 	'voice.screen.share': 'Share your screen',
 	'voice.screen.stop': 'Stop sharing',
+	'voice.screen.age': 'Are you {age} or over?',
 	'voice.screen.of': "{name}'s screen",
 	'voice.screen.yours': "You're sharing your screen",
 	'voice.screen.whole': 'Everyone in the call can see your whole screen',

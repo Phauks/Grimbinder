@@ -126,9 +126,9 @@ export type VoiceClientMessage =
 	// The Storyteller's only:
 	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
-	/** People may share a screen in the call, or not. */
+	/** People may share a screen, with voice and video on or not. */
 	| { type: 'voice-screens'; on: boolean }
-	/** People may send quick emoji in the call, or not. */
+	/** People may send quick emoji, with voice and video on or not. */
 	| { type: 'voice-reactions'; on: boolean }
 	/** The call is `external`, with a `link` (call-link.ts) or none; or back in the app without it. */
 	| { type: 'voice-discord'; external?: true; link?: string }

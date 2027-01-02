@@ -136,7 +136,7 @@ export const showcase = {
 	'showcase.screensLine': 'Show the call your screen, or just one window, from a computer.',
 	'showcase.reactions': 'Emoji reactions',
 	'showcase.reactionsLine':
-		'Send a quick emoji in the call. It shows on your seat for a few seconds.',
+		'Send a quick emoji, in a call or not. It shows on your seat for a few seconds.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and the whole game, by day and night.',
 	'showcase.history': 'History',

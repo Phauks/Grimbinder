@@ -5,7 +5,16 @@
  * a private talk and nothing passes among the table at night. The room keeps none.
  */
 import { maySendOn } from './room-chat.ts';
-import { hasMedia, reaches, type VoiceMember, type VoiceState } from './room-voice.ts';
+import {
+	carriesPeople,
+	communicationOf,
+	hasCall,
+	nothingOn,
+	reaches,
+	whileOn,
+	type VoiceMember,
+	type VoiceState
+} from './room-voice.ts';
 
 /** How long a reaction shows. */
 export const REACTION_SHOWN_MS = 4_000;
@@ -34,17 +43,29 @@ export function notices(
 	);
 }
 
-/** Whether `who` may react now: the call is on with reactions, and they may be seen or heard in it. */
-export function canReact(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
-	return !voice.noReactions && hasMedia(voice) && mayBeNoticed(voice, members, who);
+/**
+ * Whether the room has reactions: with a call, here or outside the app, until someone turns them off,
+ * and with voice and video off once someone turns them on (Trevor, 2027-01-02: "should be able to
+ * be used without having the webcam enabled or on"). Never in a game played without talking live.
+ */
+export function reactionsOn(voice: VoiceState): boolean {
+	if (voice.noReactions || !hasCall(communicationOf(voice))) return false;
+	return voice.reactions === true || voice.external === true || carriesPeople(voice);
 }
 
-/** The room lets people react, as it does until someone says otherwise, or stops them all. */
-export function allowReactions(voice: VoiceState, on: boolean): VoiceState {
-	const next = { ...voice };
-	if (on) delete next.noReactions;
+/** Whether `who` may react now: the room has reactions, and the game would let them be seen or heard. */
+export function canReact(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
+	return reactionsOn(voice) && mayBeNoticed(voice, members, who);
+}
+
+/** The room lets people react, also with nothing else on, or stops them all; `undefined` is nothing on. */
+export function allowReactions(voice: VoiceState | undefined, on: boolean): VoiceState | undefined {
+	const next = voice ? { ...voice } : nothingOn();
+	delete next.noReactions;
+	delete next.reactions;
+	if (on) next.reactions = true;
 	else next.noReactions = true;
-	return next;
+	return whileOn(next);
 }
 
 /** Who among `everyone` gets a reaction of `sender`, themselves included; nobody when they may not. */

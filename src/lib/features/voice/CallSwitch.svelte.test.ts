@@ -48,8 +48,9 @@ describe("Record, when the Pro member's recordings are full", () => {
 	});
 });
 
+// Trevor, 2027-01-02: "without having the webcam enabled or on".
 describe('Reactions', () => {
-	it('are on until turned off, and wait for a call', async () => {
+	it('are turned on and off, in a call or with voice and video off', async () => {
 		const call = callWith();
 		const screen = render(CallSwitch, { call: call as unknown as VoiceCall });
 		const reactions = screen.getByRole('checkbox', { name: 'Reactions', exact: true });
@@ -59,7 +60,20 @@ describe('Reactions', () => {
 		call.reactions.on = false;
 		await expect.element(reactions).not.toBeChecked();
 		call.on = false;
-		await expect.element(reactions).toBeDisabled();
+		await expect.element(reactions).toBeEnabled();
+		await screen.getByText('Reactions').click();
+		expect(call.control).toHaveBeenLastCalledWith({ type: 'voice-reactions', on: true });
+	});
+});
+
+describe('Screen sharing', () => {
+	it('can be turned on with voice and video off', async () => {
+		const call = callWith();
+		call.on = false;
+		call.room.voice = false;
+		const screen = render(CallSwitch, { call: call as unknown as VoiceCall });
+		await screen.getByText('Screen sharing').click();
+		expect(call.control).toHaveBeenCalledWith({ type: 'voice-screens', on: true });
 	});
 });
 

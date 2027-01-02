@@ -11,7 +11,7 @@ import { parseStreamMessage } from '../src/lib/core/stream/stream-protocol.ts';
 import { isTown } from '../src/lib/core/sync/room-game-towns.ts';
 import { hasRelay } from '../src/lib/core/sync/call-host.ts';
 import { parseVoiceMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
-import { hasMedia, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
+import { carriesPeople, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { callHostId, callSfu } from './call-host.ts';
 import { iceServers } from './realtime-sfu.ts';
@@ -139,7 +139,7 @@ export async function pageMessage(
 			const pages = await loadPages(ctx);
 			const pub = pages.pubs[page];
 			if (message.type === 'voice-join' && !message.sdp) {
-				if (!hasMedia(await loadVoice(ctx)))
+				if (!carriesPeople(await loadVoice(ctx)))
 					return tellPage(ws, { type: 'voice-unavailable', reason: 'off' });
 				const onHost = callHostId(ctx) !== undefined;
 				if (onHost && !message.locked)

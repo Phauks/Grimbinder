@@ -85,7 +85,7 @@ export function ownRoom(
 	watchModeration(() => gameCall.call);
 	// The call talks as one table does, whatever a game in this room before it left behind
 	// (a night, a private word, rooms to go to).
-	const tuned = $derived(hosting && !!gameCall.main?.on && gameCall.main.status !== 'connecting');
+	const tuned = $derived(hosting && !!gameCall.main?.view && gameCall.main.status !== 'connecting');
 	$effect(() => {
 		if (!tuned) return;
 		const call = untrack(() => gameCall.main);
