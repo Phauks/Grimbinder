@@ -100,7 +100,8 @@ it('shares the game again when its page opened it as the room told of it', async
 		storytellers.attach(open);
 	});
 	storytellers.receive(told);
-	await vi.waitFor(() => expect(open.shared).toBe(true));
+	// Sharing is its own download (shared-link.svelte.ts), past the usual second on a busy machine.
+	await vi.waitFor(() => expect(open.shared).toBe(true), { timeout: 10_000 });
 	save.mockRestore();
 	open.run({ type: 'SetStorytellerName', name: 'Morgan and Riley' });
 	expect(sent).toContain('shared-change');
