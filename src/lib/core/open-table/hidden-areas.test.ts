@@ -9,12 +9,14 @@ import {
 	stretched,
 	type HiddenArea
 } from './hidden-areas.ts';
+import { PIECE_COLOURS } from './piece-colours.ts';
 import { shownPiece, TABLE_SIZE } from './pieces.ts';
 import { seenTable, toldAreas, toldHands } from './told.ts';
 import { actAtTable } from './play.ts';
 import type { Known } from './known.ts';
 import type { Seating } from './places.ts';
 
+const [RED, ORANGE] = PIECE_COLOURS.map(({ colour }) => colour);
 const SEATING: Seating = {
 	middle: { x: 80, y: 50 },
 	places: [
@@ -52,7 +54,7 @@ function played(
 		act,
 		/** Puts a card face up at this place, and says its id. */
 		card: (name: string, words: string, x: number, y: number) =>
-			act(name, { do: 'add', shape: 'card', words, colour: '#c0392b', count: 1, x, y })!.set[0].id,
+			act(name, { do: 'add', shape: 'card', words, colour: RED, count: 1, x, y })!.set[0].id,
 		sees: (name: string) => {
 			const kept = keptFrom(table, name);
 			return [...table.pieces.values()]
@@ -163,7 +165,7 @@ describe('a hidden area', () => {
 		expect(at.last()).not.toHaveProperty('words');
 		at.act('Ana', { do: 'look', id });
 		expect(at.last()).not.toHaveProperty('words');
-		const die = { do: 'add', shape: 'die', sides: 6, words: '', colour: '#c0392b' } as const;
+		const die = { do: 'add', shape: 'die', sides: 6, words: '', colour: RED } as const;
 		at.act('Ana', { ...die, count: 1, x: 20, y: 80 });
 		at.act('Ana', { do: 'roll' });
 		expect(at.last()).toMatchObject({ did: 'roll' });
@@ -217,7 +219,7 @@ describe('a hidden area', () => {
 
 	it('lets a die neither roll out of it nor be lined up outside it', () => {
 		const at = played();
-		const die = { do: 'add', shape: 'die', sides: 6, words: '', colour: '#c0392b' } as const;
+		const die = { do: 'add', shape: 'die', sides: 6, words: '', colour: RED } as const;
 		const { id } = at.act('Ana', { ...die, count: 1, x: 20, y: 80 })!.set[0];
 		at.act('Ana', { do: 'roll' });
 		const { rolls } = at.table.pieces.get(id)!.die!;
@@ -289,7 +291,7 @@ describe('what others are told of what they can’t see', () => {
 		const table = played([area], undefined, handsKnown);
 		table.card('Ana', 'Mask', 10, 75);
 		table.card('Ana', 'Rope', 30, 75);
-		const token = { shape: 'token', words: '', colour: '#2c5fa8', count: 1 } as const;
+		const token = { shape: 'token', words: '', colour: ORANGE, count: 1 } as const;
 		table.act('Ana', { do: 'add', ...token, x: 20, y: 85 });
 		return table;
 	};

@@ -13,6 +13,7 @@ import {
 	type ShownPiece,
 	type Size
 } from './pieces.ts';
+import type { ScriptButton } from './script-buttons.ts';
 
 /** Pieces with the same back. */
 export interface HeldKind {
@@ -139,6 +140,20 @@ export function seenTable(
 		hands: toldHands(pieces, table.handsKnown),
 		areas: toldAreas(table, member, pieces)
 	};
+}
+
+/** The scripts' buttons this member may see: none on a piece that is kept from them. */
+export function seenButtons(
+	buttons: readonly ScriptButton[],
+	table: Hiding & { pieces: ReadonlyMap<string, Piece> },
+	member?: string
+): readonly ScriptButton[] {
+	if (!table.hidden?.length) return buttons;
+	const kept = keptFrom(table, member);
+	return buttons.filter(({ on, x, y }) => {
+		const piece = on === undefined ? { x, y } : table.pieces.get(on);
+		return !piece || !kept(piece);
+	});
 }
 
 /** Whether this member is told anything of this piece: that it is there, if no more. */

@@ -31,7 +31,7 @@ import {
 	type HiddenArea
 } from '../src/lib/core/open-table/hidden-areas.ts';
 import { HANDS_KNOWN, isKnown, type Known } from '../src/lib/core/open-table/known.ts';
-import { seenTable, toldAreas, toldHands } from '../src/lib/core/open-table/told.ts';
+import { seenButtons, seenTable, toldAreas, toldHands } from '../src/lib/core/open-table/told.ts';
 import { seated, type Seating } from '../src/lib/core/open-table/places.ts';
 import {
 	cardList,
@@ -155,20 +155,6 @@ function parsed(file: Uint8Array): unknown {
 function seenBy(table: OpenTable, member: string): (piece: Piece) => boolean {
 	const kept = keptFrom(table, member);
 	return (piece) => onTheTable(piece) && !kept(piece);
-}
-
-/** The scripts' buttons this member may see: none on a piece that is kept from them. */
-function buttonsFor(
-	buttons: readonly ScriptButton[],
-	table: OpenTable,
-	member: string
-): readonly ScriptButton[] {
-	if (!table.hidden?.length) return buttons;
-	const kept = keptFrom(table, member);
-	return buttons.filter(({ on, x, y }) => {
-		const piece = on === undefined ? { x, y } : table.pieces.get(on);
-		return !piece || !kept(piece);
-	});
 }
 
 const handsOf = ({ pieces, handsKnown }: OpenTable): ToldHands =>
@@ -366,8 +352,8 @@ export class RoomTable {
 		now: OpenTable
 	): void {
 		const change = buttonChange(
-			buttonsFor(were, before, member),
-			buttonsFor(this.#buttons, now, member)
+			seenButtons(were, before, member),
+			seenButtons(this.#buttons, now, member)
 		);
 		if (change) send(socket, { type: 'table-buttons', ...change });
 	}
@@ -474,7 +460,7 @@ export class RoomTable {
 	}
 
 	#press(by: string, { id, text }: Extract<TableMessage, { type: 'table-press' }>): void {
-		const button = buttonsFor(this.#buttons, this.#table, by).find((b) => b.id === id);
+		const button = seenButtons(this.#buttons, this.#table, by).find((b) => b.id === id);
 		if (!button || button.kind === 'label') return;
 		const typed = button.kind === 'input' ? readScriptWords(text, MAX_BUTTON_WORDS) : undefined;
 		this.#tellScripts({
@@ -754,7 +740,7 @@ export class RoomTable {
 	#tellAll(ws: WebSocket, member: string, table: string): void {
 		const { seq, name, size, seating, hidden, handsKnown, pieces, log } = this.#table;
 		const { areas, hands, pieces: seen } = seenTable(this.#table, member);
-		const buttons = buttonsFor(this.#buttons, this.#table, member);
+		const buttons = seenButtons(this.#buttons, this.#table, member);
 		send(ws, {
 			type: 'table-all',
 			table,

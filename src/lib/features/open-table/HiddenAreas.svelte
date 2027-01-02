@@ -121,7 +121,7 @@
 		pointer-events: none;
 	}
 	.area[data-sees] {
-		border: calc(0.2 * var(--u)) dashed color-mix(in srgb, var(--accent) 65%, transparent);
+		border: calc(0.2 * var(--u)) dashed var(--area-edge);
 	}
 	button {
 		min-width: 0;
@@ -185,7 +185,7 @@
 		gap: var(--space-2);
 		padding: var(--space-1) var(--space-3);
 		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-		background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+		background: var(--area-tab);
 		font-size: 0.9rem;
 		white-space: nowrap;
 		cursor: grab;

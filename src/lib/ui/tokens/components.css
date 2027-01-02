@@ -311,6 +311,8 @@
 	--chat-bubble: color-mix(in srgb, var(--on-surface) 9%, transparent);
 	--chat-bubble-own: color-mix(in srgb, var(--accent) 28%, transparent);
 	/* The open table (features/open-table): its cloth, a card's back, and a piece on it, one or a pile. */
+	--area-edge: color-mix(in srgb, var(--accent) 65%, transparent);
+	--area-tab: color-mix(in srgb, var(--accent) 22%, var(--surface));
 	--area-cover: repeating-linear-gradient(
 		45deg,
 		var(--surface-raised) 0 0.5rem,
