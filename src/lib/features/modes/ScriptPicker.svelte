@@ -458,6 +458,8 @@
 	/* The drop-down's own space under its label, so the two sides are the same height. */
 	.import > :global(.text-field) {
 		gap: var(--space-2);
+		/* One line in a narrow column: there is nothing beside it, over the buttons. */
+		white-space: nowrap;
 	}
 	.chosen {
 		display: flex;

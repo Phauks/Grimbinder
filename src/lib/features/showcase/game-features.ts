@@ -203,7 +203,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'soundPlay',
 				title: 'showcase.narrator',
 				line: 'showcase.narratorLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#settings' },
 				spot: 'section:has([data-testid="host-hint"])'
 			},
 			{
@@ -212,7 +212,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'history',
 				title: 'showcase.campaigns',
 				line: 'showcase.campaignsLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#rules' },
 				spot: '[data-testid="modes-and-rules"]'
 			},
 			{
@@ -221,7 +221,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'publicTown',
 				title: 'showcase.towns',
 				line: 'showcase.townsLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#rules' },
 				spot: '[data-testid="modes-and-rules"]'
 			}
 		]
@@ -362,7 +362,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'timer',
 				title: 'showcase.slowGames',
 				line: 'showcase.slowGamesLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#settings' },
 				spot: '[data-testid="new-game-pace"]'
 			},
 			{

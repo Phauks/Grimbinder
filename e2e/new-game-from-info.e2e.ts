@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openGameInfo, pickScript, toBoard, chooseScript } from './new-game.ts';
+import { openGameInfo, pickScript, toBoard, chooseScript, openGameTab } from './new-game.ts';
 import { paneButton, openPane, closePane } from './players.ts';
 import { nameSeat } from './seat-name.ts';
 import { expectInRoom } from './player-status.ts';
@@ -35,6 +35,7 @@ async function startFirstRound(page: Page, { keepSeats }: { keepSeats?: boolean 
 
 /** New game's Keep seats (Trevor, 2026-12-13), once it has found the last game's seats. */
 async function setKeepSeats(page: Page, on: boolean) {
+	await openGameTab(page, 'Settings');
 	const keep = page.getByRole('checkbox', { name: 'Keep seats' });
 	await expect(keep).toBeEnabled();
 	if ((await keep.isChecked()) !== on) await page.getByText('Keep seats', { exact: true }).tap();
@@ -152,6 +153,7 @@ test("Keep seats on New game keeps the last game's seats, from the board or from
 	// Trevor, 2026-12-13: "Upon creating a new game, allow storytellers to retain user seats in
 	// case ppl don't move"; in a day of games "seats had to be resat" between them.
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	// No game yet: nothing to keep, so the switch is off and can't be turned on.
 	const keep = page.getByRole('checkbox', { name: 'Keep seats' });
 	await expect(keep).not.toBeChecked();
@@ -175,6 +177,7 @@ test("Keep seats on New game keeps the last game's seats, from the board or from
 	await endGame(page);
 	await newGameFromMenu(page);
 	const newGame = page.getByRole('dialog', { name: 'New game' });
+	await openGameTab(newGame, 'Settings');
 	const sheetKeep = newGame.getByRole('checkbox', { name: 'Keep seats' });
 	await expect(sheetKeep).toBeChecked();
 	// Two names fit a phone; the rest are counted.

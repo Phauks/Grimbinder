@@ -30,7 +30,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'feedback',
 				title: 'showcase.howToWin',
 				line: 'showcase.howToWinLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#script' },
 				spot: '[data-testid="how-to-win"]'
 			}
 		]
@@ -274,7 +274,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'uploadFile',
 				title: 'showcase.import',
 				line: 'showcase.importLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#script' },
 				spot: '[data-testid="script-side"]'
 			},
 			{
@@ -283,7 +283,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'glossary',
 				title: 'showcase.almanacs',
 				line: 'showcase.almanacsLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#script' },
 				spot: '[data-testid="script-side"]'
 			}
 		]

@@ -187,7 +187,7 @@ test("Home's games open New game with that game chosen", async ({ page }) => {
 		/\/workshop\/\w+$/
 	);
 	const tile = games.getByRole('button').filter({ visible: true }).last();
-	const name = (await tile.locator('.name').textContent())!;
+	const name = (await tile.locator('.words .name').textContent())!;
 	await expect(tile).toContainText(/\d+ to \d+ players/);
 	await tile.tap();
 	await expect(page).toHaveURL(/\/new-game/);

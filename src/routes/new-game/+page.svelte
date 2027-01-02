@@ -4,7 +4,7 @@
 	import NewGame from '#lib/features/grimoire/NewGame.svelte';
 </script>
 
-<Page>
+<Page fill full>
 	<ErrorBoundary area="grimoire">
 		<NewGame />
 	</ErrorBoundary>

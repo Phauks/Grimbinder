@@ -2,7 +2,7 @@
 	import { gameHostBy } from '#lib/features/modes/game-host.ts';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { toScript, type LoadedScript } from '#lib/core/data/index.ts';
 	import {
 		QUICK_PLAY_ID,
@@ -10,8 +10,7 @@
 		restoreScripts
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
-	import AboutRows from '#lib/features/modes/AboutRows.svelte';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { MIN_PLAYERS } from '#lib/core/engine/index.ts';
@@ -19,7 +18,6 @@
 	import { gameStore } from '#lib/features/game/game-store.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import CreateGame from '#lib/features/modes/CreateGame.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import GameModesPanel from '#lib/features/modes/GameModesPanel.svelte';
@@ -31,12 +29,25 @@
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import {
 		loadScriptChoice,
-		ownGameFile,
 		stillHere,
 		scriptChoiceSource,
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
-	import GamePicker from '#lib/features/modes/GamePicker.svelte';
+	import {
+		setCreateSlot,
+		useCreateSlot,
+		type CreateAction
+	} from '#lib/features/modes/create-game.ts';
+	import GameAbout from '#lib/features/modes/GameAbout.svelte';
+	import { everyGame } from '#lib/features/modes/game-finding.ts';
+	import GameList from '#lib/features/modes/GameList.svelte';
+	import GamePage from '#lib/features/modes/GamePage.svelte';
+	import { tabIn, type GameTab } from '#lib/features/modes/game-tab.ts';
+	import { listedItem } from '#lib/features/modes/game-pictures.svelte.ts';
+	import GameTabPanel from '#lib/features/modes/GameTabPanel.svelte';
+	import NewGameFoot from '#lib/features/modes/NewGameFoot.svelte';
+	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
+	import ListAndPane from '#lib/ui/layout/ListAndPane.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { holdChoosing } from '#lib/features/room/choosing.ts';
 	import { takeVotePick, type VotePick } from '#lib/features/room/vote-pick.ts';
@@ -59,13 +70,11 @@
 	} from '#lib/features/game/next-game.ts';
 	import { isSideGame } from '#lib/features/game/side-games.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { rooms } from '#lib/features/board/device-notes.ts';
 	import type { Room } from '#lib/ui/seating/rooms.ts';
 	import RoomPick from '#lib/features/room-map/RoomPick.svelte';
-	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import NewGamePace from '#lib/features/game-settings/NewGamePace.svelte';
 	import { findMode } from '#lib/features/modes/custom-modes.svelte.ts';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
@@ -75,6 +84,7 @@
 		firstChoiceOf,
 		gameOfChoice,
 		playedAs,
+		gameFile,
 		gameOptions,
 		gameVersions,
 		isScriptless,
@@ -96,7 +106,6 @@
 		workshopVersions,
 		type VersionOption
 	} from '#lib/features/workshop/game-versions.ts';
-	import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
 	import { tableGame } from '#lib/features/modes/table-games.ts';
 	import TableGameCreate from '#lib/features/modes/TableGameCreate.svelte';
 
@@ -104,11 +113,6 @@
 		/** In a sheet over the board (Game info's New game): the seat count of the game it
 		 *  replaces (next-game.ts). The layout, script preview included, is the same. */
 		compact?: boolean;
-		/**
-		 * Room vote in a sheet over the board, so running it never leaves the game screen
-		 * (Trevor, 2026-11-01); without it, Room vote is its own screen, /vote.
-		 */
-		onRoomVote?: () => void;
 		/** Chosen in the Room (features/lobby), over the people in it. */
 		gathered?: {
 			/** The people to seat, in order; none keeps the last game's seats. */
@@ -125,7 +129,7 @@
 			ready: (runs: 'storyteller' | 'app', go: () => void) => boolean;
 		};
 	}
-	let { compact = false, onRoomVote, gathered }: Props = $props();
+	let { compact = false, gathered }: Props = $props();
 	// The Room does so itself, whether or not New game is open over it.
 	if (untrack(() => !gathered)) skipDropped();
 
@@ -149,6 +153,8 @@
 			if (voted.mode) modeId = voted.mode;
 			if (voted.rules.length) ruleIds = voted.rules;
 		}
+		// What won is what a phone shows, not the list.
+		if (voted) openGame();
 		const named = votedGame(voted);
 		// A game with no script named starts on its first script, as picking it on New game does.
 		if (named) chooseGame(named);
@@ -162,6 +168,8 @@
 	onMount(() => {
 		void restoreScripts();
 		void loadOfficialData();
+		// Each game's picture is its Workshop page's.
+		void workshopList.load();
 		// From a game, its seat count; Play on the Search page chooses that script.
 		const carried = compact ? readNextGame()?.names.length : undefined;
 		// New game's own screen offers the last game's seats (Trevor, 2026-12-13).
@@ -184,9 +192,10 @@
 		if (carried) players = carried;
 		// A script or game the vote played, even over a carried game (seat count only), is kept.
 		else if (!votedScript(voted) && !votedGame(voted)) {
-			if (quickPlayScript.takeRequest()) edition = `recent:${QUICK_PLAY_ID}`;
+			if (quickPlayScript.takeRequest()) [edition, opened] = [`recent:${QUICK_PLAY_ID}`, true];
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
 			else if (back) {
+				opened = true;
 				const draft = readDraft();
 				if (draft.edition && stillHere(draft.edition)) edition = draft.edition as ScriptChoice;
 				if (draft.players) players = draft.players;
@@ -218,7 +227,33 @@
 	let game = $state(FIRST_CHOICE);
 	/** The game played on its own screen that is picked; none for a game with a board. */
 	const table = $derived(tableGame(game));
-	const starred = $derived(favouriteGames.has(game));
+	/** What the list is narrowed to. */
+	let finding = $state(everyGame());
+	/** The list and the game's page fit side by side; where not, one shows at a time. */
+	let wide = $state(false);
+	/** The game's page is open where only one fits. */
+	let opened = $state(false);
+	let tab = $state<GameTab>('about');
+	/** A script's tabs stay chosen from one game with a script to another, to compare them. */
+	const shownTab = $derived<GameTab>(table && tab !== 'settings' ? 'about' : tab);
+	/** Opens the chosen game's page, on what it is. */
+	function openGame() {
+		if (!opened && !wide) tab = 'about';
+		opened = true;
+	}
+	/** From the list, or a game like the one shown. */
+	function showGame(next: string) {
+		chooseGame(next);
+		openGame();
+	}
+	// In a dialog, its foot has Create game and Room vote; on this screen's own page, this does.
+	const inDialog = !!useCreateSlot();
+	let create = $state.raw<CreateAction>();
+	if (!inDialog) setCreateSlot((action) => (create = action));
+	$effect(() => {
+		const asked = inDialog ? undefined : tabIn(page.url.hash);
+		if (asked) [tab, opened] = [asked, true];
+	});
 	const gameName = $derived(gameOptions().find((o) => o.value === game)?.label ?? game);
 	/** A game downloaded from the Workshop: its item and the version this device holds. */
 	const workshopGame = $derived.by(() => {
@@ -252,10 +287,6 @@
 		} catch (e) {
 			toast(t('workshop.downloadFailed'), errorMessage(e));
 		}
-	}
-	/** Search, open on the Workshop's games (Trevor, 2026-12-23: games are Workshop items). */
-	function findGames() {
-		openSearch('game');
 	}
 	/** A game made in the Game designer: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(carriedGame(game));
@@ -295,15 +326,16 @@
 	 * The game the chosen script plays: only a game that needs no Storyteller can have the app
 	 * run it (Host: The app, Trevor 2026-12-17).
 	 */
-	const chosenGame = $derived.by(() => {
+	const chosenScript = $derived.by(() => {
 		const data = officialData.current;
 		if (!data) return undefined;
 		try {
-			return rulesetOf(playing(loadScriptChoice(edition, data)));
+			return playing(loadScriptChoice(edition, data));
 		} catch {
 			return undefined;
 		}
 	});
+	const chosenGame = $derived(chosenScript && rulesetOf(chosenScript));
 	const hostBy = $derived(gameHostBy(chosenGame));
 	/**
 	 * The Host in use: the one picked, or the one the chosen game needs instead (Trevor,
@@ -316,15 +348,13 @@
 				? 'app'
 				: pickedHost
 	);
-	/** The game the Game drop-down names, for its About rows (Imposter has none). */
-	const chosenRuleset = $derived(rulesetById(game));
-	/** A game of one's own says what it is in its file. */
-	const ownFile = $derived(ownGameFile(game));
-	/** A source link's words: the site it is on. */
-	const sourceTitle = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
+	/** What the game says of itself in its file, and who its Workshop page says made it. */
+	const file = $derived(gameFile(game));
+	const authors = $derived(file?.authors ?? (game === FIRST_CHOICE ? FIRST_AUTHORS : []));
+	const author = $derived(authors.map((each) => each.title).join(', ') || listedItem(game)?.author);
 	// The script preview says the chosen game's own words (Villagers, not Townsfolk).
 	useGameWords(() => chosenGame);
-	/** New game's Public games section (not over a game's board, whose room is already open). */
+	/** New game's Public games section: not where a room is open, in the Room or over a board. */
 	let publicSection = $state<NewGamePublic>();
 	let pace = $state<NewGamePace>();
 
@@ -555,50 +585,13 @@
 	}
 </script>
 
-{#snippet gameSelect()}
-	<!-- The game first (Trevor, 2026-12-17); its card's heading names it. A search, then three
-	     lines (Trevor, 2026-12-18): the category, which loads the list of its games, then the
-	     game's version. -->
-	<div class="game-pick">
-		<GamePicker {game} people={gathered?.people} onChoose={chooseGame} />
-		<!-- A Workshop game offers Latest and each version it keeps; any other game has the one
-		     version it carries, so the drop-down is shown but not choosable. -->
-		<Select
-			label={t('modes.game.versionLabel')}
-			hideLabel
-			value={versionValue}
-			options={versions}
-			disabled={versions.length < 2}
-			onChange={pickVersion}
-			testid="new-game-version"
-		/>
-		<Button icon="search" onclick={findGames}>{t('modes.game.find')}</Button>
-	</div>
-{/snippet}
-
-{#snippet cards()}
-	<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17: option A,
-	     "Cards"; 2026-12-18: Host its own card), the same cards for every game so each gets the
-	     same things (Trevor, 2026-12-19: "these items on the new game screen should not disappear
-	     for each game"). A row a game can't do yet stays in place, off and disabled, as for Local.
-	     Host and Visibility aren't over a game's board: that sheet starts the Storyteller's next
-	     game. The game is there too, so a game the room voted for can start from over the board. -->
-	<PageSection title={t('modes.game')} card aside={gameAside}>
-		{@render gameSelect()}
-		<!-- What the game is, as the Game mode card says what the mode is (Trevor, 2026-12-18,
-		     option A). -->
-		<AboutRows
-			description={chosenRuleset?.about ?? ownFile?.about}
-			authors={ownFile?.authors ?? (game === FIRST_CHOICE ? FIRST_AUTHORS : undefined)}
-			sources={chosenRuleset
-				? chosenRuleset.source
-					? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
-					: []
-				: (ownFile?.sources ?? [])}
-			compact
-			testid="game-about"
-		/>
-	</PageSection>
+<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17: option A,
+     "Cards"; 2026-12-18: Host its own card), the same cards for every game so each gets the
+     same things (Trevor, 2026-12-19: "these items on the new game screen should not disappear
+     for each game"). A row a game can't do yet stays in place, off and disabled, as for Local.
+     Host and Visibility aren't over a game's board: that sheet starts the Storyteller's next
+     game. The Room has its own Visibility (RoomVisibility, plan M268). -->
+{#snippet who()}
 	{#if !compact}
 		<!-- Who runs the game, a drop-down as Game mode's (Trevor, 2026-10-18: "a dropdown, not
 		     buttons"), in the settings' column (Trevor, 2026-11-06). The app runs every
@@ -635,8 +628,11 @@
 		/>
 		<RoomPick rooms={roomOptions} value={room || null} disabled={!canRoom} onChange={pickRoom} />
 	</PageSection>
+{/snippet}
+
+{#snippet how()}
 	{#if !compact}<NewGamePace bind:this={pace} ruleset={chosenGame} off={paceOff} />{/if}
-	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
+	{#if !compact && !gathered}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
 {/snippet}
 
 <!-- Whose names Keep seats brings (Trevor, 2026-12-23): a leftover name shows before the game. -->
@@ -649,94 +645,109 @@
 	</span>
 {/snippet}
 
-{#snippet gameAside()}
-	<!-- The room votes on what to play before anything here is chosen, the game too, so it is at
-	     the top and there for every game (Trevor, 2026-12-24: "Room vote needs to be moved up
-	     higher, since it doesn't relate only to scripts"). It opens this device's room if it has
-	     none (2026-10-23), on a screen of its own (2026-10-26: "Not a popup"). -->
-	<span class="game-aside">
-		<Button
-			variant="quiet"
-			icon="vote"
-			href={onRoomVote ? undefined : resolve('/room-vote')}
-			onclick={onRoomVote}
-			data-testid="new-game-vote">{t('room.scriptVote.button')}</Button
-		>
-		<!-- Stars the game for the Favourites category (Trevor, 2026-12-18). -->
-		<IconButton
-			icon="favourite"
-			label={t(starred ? 'modes.game.unfavourite' : 'modes.game.favourite', { name: gameName })}
-			aria-pressed={starred}
-			onclick={() => favouriteGames.set(game, !starred)}
-			data-testid="new-game-favourite"
-		/>
-	</span>
+{#snippet games()}
+	<GameList {game} bind:finding people={gathered?.people} alone={!wide} onChoose={showGame} />
 {/snippet}
 
-<!-- The page's title is the route's (Page); this is its content. -->
-<section class:filled={!table}>
-	<!-- Over a game's board too, so a game the room voted for can start from there. -->
-	{#if table}
-		<!-- The game's own details come on its own screen (Trevor, 2026-12-18: "select what game
-		     to [play], not the details yet"). -->
-		<Panel first>{@render cards()}</Panel>
-		<TableGameCreate
-			game={table}
-			keepSeats={seatsKept}
-			ownDevices={gathered?.devices}
-			onstart={() => saveDraft({ game, edition, fromRoom: !!gathered }, true)}
-		/>
-	{:else}
-		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
-		<GameModesPanel
-			script={edition}
-			{game}
-			standardPlayers={(!compact && seatsKept ? lastSeats?.names.length : undefined) ??
-				players ??
-				8}
-			bind:modeId
-			bind:ruleIds
-			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
-			{ownGame}
-			beforeStart={mayStart}
-			oncreated={async (gameId) => pace?.start(gameId)}
-			{room}
-			inRoom={!!gathered}
-			onimported={imported}
-		>
-			{#snippet top()}
-				{@render cards()}
-			{/snippet}
-			{#snippet standard(use)}
-				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
-				<PageSection title="Script" card>
-					<ScriptPicker
-						label="Script"
-						value={edition}
-						onChange={pickScript}
-						{game}
-						onimported={use}
-						list
-					/>
-				</PageSection>
-			{/snippet}
-			{#snippet standardStart(rules, begin, asPlayed)}
-				<CreateGame
-					disabled={starting}
-					onclick={() =>
-						host === 'local' ? void startPlayersOnly() : begin(() => start(rules, asPlayed))}
-				/>
-			{/snippet}
-		</GameModesPanel>
-	{/if}
+<!-- The page's title is the route's (Page), or the dialog's; this is its content: the games, and
+     the chosen one's page beside them (plan M272). -->
+<section class:own={!inDialog}>
+	<div class="both">
+		<ListAndPane bind:wide open={opened} testid="new-game" list={games}>
+			<!-- Kept behind a phone's list, so what is chosen on it can start from there. -->
+			<div class="page" hidden={!wide && !opened}>
+				<GamePage
+					{game}
+					name={gameName}
+					{author}
+					bind:tab={() => shownTab, (next) => (tab = next)}
+					scripted={!table}
+					onback={wide ? undefined : () => (opened = false)}
+				>
+					<GameTabPanel
+						label={t('modes.gamePage.about')}
+						shown={shownTab === 'about'}
+						testid="about-tab"
+					>
+						<GameAbout
+							{game}
+							about={file?.about}
+							authors={authors.filter((each) => each.url)}
+							sources={file?.sources ?? []}
+							ruleset={table ? undefined : chosenGame}
+							script={table ? undefined : chosenScript?.name}
+							{versions}
+							version={versionValue}
+							onVersion={pickVersion}
+							onChoose={showGame}
+						/>
+					</GameTabPanel>
+					<GameTabPanel
+						label={t('modes.gamePage.settings')}
+						shown={shownTab === 'settings'}
+						testid="settings-tab"
+					>
+						<Panel first second={compact ? undefined : how}>{@render who()}</Panel>
+					</GameTabPanel>
+					{#if table}
+						<!-- The game's own details come on its own screen (Trevor, 2026-12-18: "select
+						     what game to [play], not the details yet"). -->
+						<TableGameCreate
+							game={table}
+							keepSeats={seatsKept}
+							ownDevices={gathered?.devices}
+							onstart={() => saveDraft({ game, edition, fromRoom: !!gathered }, true)}
+						/>
+					{:else}
+						<GameModesPanel
+							tab={shownTab}
+							script={edition}
+							{game}
+							standardPlayers={(!compact && seatsKept ? lastSeats?.names.length : undefined) ??
+								players ??
+								8}
+							bind:modeId
+							bind:ruleIds
+							local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
+							{ownGame}
+							beforeStart={mayStart}
+							oncreated={async (gameId) => pace?.start(gameId)}
+							{room}
+							inRoom={!!gathered}
+							onimported={imported}
+						>
+							{#snippet standard(use)}
+								<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
+								<PageSection title={t('modes.script')} card>
+									<ScriptPicker
+										label={t('modes.script')}
+										value={edition}
+										onChange={pickScript}
+										{game}
+										onimported={use}
+										list
+									/>
+								</PageSection>
+							{/snippet}
+							{#snippet standardStart(rules, begin, asPlayed)}
+								<CreateGame
+									disabled={starting}
+									onclick={() =>
+										host === 'local'
+											? void startPlayersOnly()
+											: begin(() => start(rules, asPlayed))}
+								/>
+							{/snippet}
+						</GameModesPanel>
+					{/if}
+				</GamePage>
+			</div>
+		</ListAndPane>
+	</div>
+	{#if !inDialog}<div class="foot"><NewGameFoot {create} /></div>{/if}
 </section>
 
 <style>
-	.game-aside {
-		display: flex;
-		align-items: center;
-	}
-
 	.kept {
 		display: flex;
 		align-items: center;
@@ -746,12 +757,6 @@
 	}
 	.kept-more {
 		flex: none;
-	}
-	/* Category and Game side by side, one above the other where both would be cut short
-	   (Trevor, 2026-12-18). */
-	.game-pick {
-		display: grid;
-		gap: var(--space-2);
 	}
 	.host {
 		display: grid;
@@ -764,12 +769,30 @@
 		font-size: 0.9em;
 	}
 	section {
-		display: grid;
-		gap: var(--space-4);
-	}
-	.filled:has(> :global([data-side-by-side])) {
 		flex: 1;
-		grid-template-rows: minmax(0, 1fr);
-		min-height: calc(16 * var(--u));
+		display: grid;
+		grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+		min-height: 0;
+	}
+	/* In a dialog, out to its edges, its parts bringing their own room. */
+	section:not(.own) {
+		margin-inline: calc(-1 * var(--space-4));
+		border-block: var(--card-border);
+	}
+	.both {
+		min-height: 0;
+	}
+	.page {
+		display: grid;
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+		min-height: 0;
+	}
+	.page[hidden] {
+		display: none;
+	}
+	.foot {
+		display: flex;
+		padding: var(--space-2) var(--space-4);
+		border-top: var(--card-border);
 	}
 </style>

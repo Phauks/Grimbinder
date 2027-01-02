@@ -46,12 +46,16 @@ export type FrameTarget =
 /** A page a frame may show: the menu's, or a page one of them opens. */
 export type FramePage = NavItem['path'] | SubPage;
 
+/** New game, with the chosen game's page open on one of its tabs (`tabIn`, modes/game-tab.ts). */
+type NewGameTab = '/new-game#settings' | '/new-game#script' | '/new-game#rules';
+
 /** A page that is not in the menu but opens from one that is: Profile's Account, its API keys and its webhooks, the Room's New game, My items' numbers, Discover's Categories and How It Fits Together, the Library's Import for a Tabletop Simulator table. Achievements and Use a Code are in the menu, but past what NavItem's paths hold. */
 export type SubPage =
 	| '/account'
 	| '/account/api-keys'
 	| '/account/webhooks'
 	| '/new-game'
+	| NewGameTab
 	| '/achievements'
 	| '/use-a-code'
 	| '/import-table'
@@ -65,6 +69,9 @@ const SUB_PAGES: readonly SubPage[] = [
 	'/account/api-keys',
 	'/account/webhooks',
 	'/new-game',
+	'/new-game#settings',
+	'/new-game#script',
+	'/new-game#rules',
 	'/achievements',
 	'/use-a-code',
 	'/import-table',
@@ -92,6 +99,10 @@ export function pagePath(to: FramePage | NavItem['path']): string {
 			return resolve('/import-table/scripts');
 		case '/new-game':
 			return resolve('/new-game');
+		case '/new-game#settings':
+		case '/new-game#script':
+		case '/new-game#rules':
+			return resolve('/new-game') + to.slice(to.indexOf('#'));
 		case '/settings/notifications':
 			return resolve('/settings/notifications');
 		case '/workshop/categories':

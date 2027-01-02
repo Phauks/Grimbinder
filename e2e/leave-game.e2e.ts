@@ -1,7 +1,7 @@
 import { goTo, theMenu } from './shell.ts';
 import { expectOnGrim } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard, chooseScript } from './new-game.ts';
+import { toBoard, chooseScript, openGameTab } from './new-game.ts';
 import { openPlayers } from './players.ts';
 
 // Leaving a game in progress shows the game as Join game lists it (Trevor, 2026-11-06,
@@ -42,6 +42,7 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 	page
 }) => {
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	await page.getByRole('combobox', { name: 'Host' }).tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
