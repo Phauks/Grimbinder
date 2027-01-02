@@ -188,7 +188,7 @@ describe('room transfer', () => {
 		expect(offeredTransfer(other, { accountId: 'acct-cat' }, 20)).toBe(true);
 	});
 
-	// Make Storyteller during a game: someone in the room, signed in or not.
+	// Hand over the game, during a game: someone in the room, signed in or not.
 	it('hands a live transfer to one person in the room, whose place says they are the Storyteller', () => {
 		const lobby = { place: 'online' as const, storyteller: 'm-old' };
 		const opened = openTransfer({ ...room(), lobby }, CODE_HASH, true, 0);

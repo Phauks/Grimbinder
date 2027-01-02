@@ -86,6 +86,41 @@ describe('ringRoom', () => {
 	});
 });
 
+describe('ringRoom with a middle whose height follows its width', () => {
+	const board = { width: 980, height: 620 };
+	const points = seatPoints(
+		Array.from({ length: 7 }, (_, i) => `seat-${i}`),
+		DEFAULT_SEAT_LAYOUT,
+		board
+	);
+	const middle = (width: number) => [{ width, height: width * 0.6 }];
+
+	it('makes it as wide as stays clear of the seats, moved down where that gives more', () => {
+		const { fitted, shift, disc, centre } = ringRoom(points, board, false, middle);
+		expect(fitted).toBeGreaterThan(200);
+		expect(fitted).toBeLessThanOrEqual(centre);
+		const mid = board.height / 2 + shift;
+		for (const p of points) {
+			const x = (p.x / 100) * board.width;
+			const y = (p.y / 100) * board.height;
+			if (Math.abs(x - board.width / 2) >= fitted / 2 + disc / 2) continue;
+			// A seat over it ends with its name, one under it starts with its token.
+			if (y < mid) expect(y + disc / 2 + 14).toBeLessThan(mid - fitted * 0.3);
+			else expect(y - disc / 2).toBeGreaterThan(mid + fitted * 0.3);
+		}
+	});
+
+	it('gives a low middle more width than a tall one', () => {
+		const low = ringRoom(points, board, false, (width) => [{ width, height: width * 0.2 }]);
+		expect(low.fitted).toBeGreaterThan(ringRoom(points, board, false, middle).fitted);
+	});
+
+	it('leaves a middle that fits nowhere where it was', () => {
+		const { shift } = ringRoom(points, board, false, () => [{ width: 900, height: 900 }]);
+		expect(shift).toBe(0);
+	});
+});
+
 describe('ringRoom with faces from a call', () => {
 	it('draws bigger tokens that still fit under the toolbar and beside each other', () => {
 		for (const [count, width, height] of [

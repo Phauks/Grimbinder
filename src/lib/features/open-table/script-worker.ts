@@ -4,11 +4,12 @@ import {
 	type ScriptInput,
 	type ScriptOutput
 } from '#lib/core/tabletop-simulator/scripts/runner.ts';
+import type { KeptScreens } from '#lib/core/tabletop-simulator/scripts/screens.ts';
 import type { ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 
 /** What the page says first, then what the room and its people do. */
 export type ToScripts =
-	| { type: 'start'; source: ScriptSource; saved?: Record<string, string> }
+	| { type: 'start'; source: ScriptSource; saved?: Record<string, string>; screens?: KeptScreens }
 	/** Asks whether it still runs; answered with `alive`. */
 	| { type: 'ping' }
 	| ScriptInput;
@@ -71,11 +72,12 @@ addEventListener(
 		page.onmessage = ({ data }: MessageEvent<ToScripts>) => {
 			if (data.type === 'ping') return send({ type: 'alive' });
 			if (data.type === 'start') {
-				const { source, saved } = data;
+				const { source, saved, screens } = data;
 				const id = () => `s${crypto.getRandomValues(new Uint32Array(4)).join('')}`.slice(0, 40);
 				runner = new ScriptRunner({
 					source,
 					saved,
+					screens,
 					send,
 					now: () => performance.now(),
 					time: () => Date.now(),

@@ -34,6 +34,18 @@ export const SCRIPT_PIECE = '#c8c8c8';
 export const SCRIPT_BUTTON = { ground: '#ffffff', ink: '#000000' } as const;
 
 /**
+ * A game's own screen: behind it, as its maker saw it over a dark table, and what its maker gave
+ * no colours, such as a button, a toggle's box and the words.
+ */
+export const SCREEN_LOOK = {
+	ground: '#26232b',
+	box: '#ffffff',
+	tick: '#1c1a21',
+	ink: '#323232',
+	clear: '#00000000'
+} as const;
+
+/**
  * A piece's words on its colour: white or black, whichever reads better. On any colour at all
  * one of the two is past the 4.5 to 1 that small words need, which softer inks can't promise.
  */

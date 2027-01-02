@@ -114,7 +114,7 @@
 	{designer}
 	path="{PATH}.cards"
 	entries={quests.cards.map((card) => ({ id: card.id, label: card.name || card.id, locked: true }))}
-	fields={['name', 'alignment', 'playedBy', 'fails']}
+	fields={['name', 'alignment', 'image', 'playedBy', 'fails']}
 	choices={{ alignment: teamChoices(game), playedBy: teamChoices(game) }}
 	onRemove={() => {}}
 />

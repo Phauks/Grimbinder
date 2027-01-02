@@ -124,6 +124,7 @@
 			code={room.code}
 			{wide}
 			title={t('room.lobby.title')}
+			invite={room.hosting ? (game ?? '') : undefined}
 		/>{/if}
 {/snippet}
 {#snippet turn()}

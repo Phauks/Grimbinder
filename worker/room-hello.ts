@@ -5,6 +5,7 @@ import {
 	isRemoved,
 	join,
 	mustWait,
+	noLongerUnasked,
 	setInbox,
 	setNewestBuild,
 	setStorytellerBuild,
@@ -125,8 +126,9 @@ async function playerHello(
 	if (await refusesNewcomer(live, ws, before, memberId, message)) return;
 	const runs = await holdsHostKey(before, message.host);
 	// Others may have joined while that asked this phone's account: read again, so they stay.
-	const room = await live.load();
-	if (!room) return refuseNoRoom(ws);
+	const now = await live.load();
+	if (!now) return refuseNoRoom(ws);
+	const room = noLongerUnasked(now, memberId);
 	if (!runs && mustWait(room, memberId)) return waitAtDoor(live, ws, room, memberId, message);
 	const joined = join(room, memberId, presentMembers(live.ctx));
 	if (!joined) return refuse(ws, 'room-full', 4429, 'Room full');

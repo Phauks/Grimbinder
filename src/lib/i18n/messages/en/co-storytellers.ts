@@ -15,11 +15,14 @@ export const coStorytellers = {
 	'co-storytellers.runsTown': 'Runs',
 	/** Under Add a Storyteller, before anyone is asked. */
 	'co-storytellers.addText':
-		'They’ll see and change everything here, your earlier notes too. You’ll both keep the game.',
-	'co-storytellers.addCode': 'With a code: Join game, then ⋯, then Room transfer.',
+		'You’ll run the game together and both keep it. They’ll see and change everything, your earlier notes too.',
 	'co-storytellers.people': 'In the room',
 	'co-storytellers.ask': 'Ask',
 	'co-storytellers.asked': 'Asked',
+	'co-storytellers.askFailed': 'Couldn’t ask them. They may have left.',
+	/** Over the room's code, for someone who can't be asked yet. */
+	'co-storytellers.notHere': 'Not in the room yet?',
+	'co-storytellers.joinFirst': 'They join first.',
 	'co-storytellers.join': 'Join them',
 	'co-storytellers.joinTitle': 'Run this game together?',
 	/** On the device that was asked, before it says yes. */
@@ -29,8 +32,6 @@ export const coStorytellers = {
 	'co-storytellers.runs': 'runs this game.',
 	'co-storytellers.joinFailed': 'Couldn’t join them. Try again.',
 	'co-storytellers.adults': 'This is a public game, so you need to be a signed-in adult.',
-	'co-storytellers.asking': 'wants to run the game with you.',
-	'co-storytellers.askingDevice': 'Another device wants to run the game with you.',
 	'co-storytellers.update': 'Refresh the app to run this game together.',
 	'co-storytellers.tookTheirs': 'This device now shows the others’ game.',
 	'co-storytellers.cantAnyMore': 'One of your changes no longer fits the game.',

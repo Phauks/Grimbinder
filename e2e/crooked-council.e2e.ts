@@ -51,7 +51,8 @@ test('New game picks Crooked Council, then a council is elected and enacts a car
 	await create.tap();
 
 	// The board: every seat round the ring, and both tracks empty.
-	await expectSeatsApart(page, 'table-seat', 5);
+	// The boards and cards under it take some of a phone's height.
+	await expectSeatsApart(page, 'table-seat', 5, 120);
 	await expect(page.getByTestId('election-track-crooked')).toContainText('Read the drafts');
 
 	// Each player sees their role in turn; the Kingpin knows the Outlaw at 5 players.
@@ -84,6 +85,7 @@ test('New game picks Crooked Council, then a council is elected and enacts a car
 	for (let i = 0; i < 5; i++) {
 		await takeTurn(page, 'election-yes');
 		await page.getByTestId('election-yes').tap();
+		await page.getByTestId('election-vote').tap();
 	}
 
 	// The Saloon Owner discards one of three, the Sheriff enacts one of two.
@@ -197,9 +199,15 @@ test('each player plays on their own phone: the room deals and runs a council', 
 
 	// The Saloon Owner nominates; everyone votes on their own phone; the vote shows when all are in.
 	const nominee = (mayor + 1) % 5;
-	await leader.getByTestId(`table-seat-${nominee}`).tap();
+	// Each device's own player is at the foot of its ring, so a seat is found by its name.
+	await leader.locator('[data-testid^="table-seat-"]').filter({ hasText: PLAYERS[nominee]! }).tap();
 	await leader.getByTestId('election-nominate').tap();
-	for (const phone of phones) await phone.getByTestId('election-yes').tap();
+	for (const [i, phone] of phones.entries()) {
+		await phone.getByTestId('election-yes').tap();
+		await phone.getByTestId('election-vote').tap();
+		// A vote lies face down by its seat until the last one is in, then they all turn up.
+		await expect(page.getByTestId('election-face-down')).toHaveCount(i < 4 ? i + 1 : 0);
+	}
 
 	// Only the Saloon Owner holds three cards, then only the Sheriff two.
 	await expect(leader.getByTestId('election-hand').getByRole('button')).toHaveCount(3);

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import SettingsIndex from '#lib/features/settings/SettingsIndex.svelte';
+	import { settingsIndex } from '#lib/features/settings/settings-index.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -33,6 +33,7 @@
 		everything.load();
 		return () => everything.stop();
 	});
+	$effect(() => settingsIndex.refresh());
 	$effect(() => everything.askForum(query));
 
 	const groups = $derived(everything.find(query));
@@ -140,9 +141,6 @@
 		{#if none && query.trim()}<NoneState icon="search" text={t('none.matches')} />{/if}
 	{/each}
 </div>
-{#if query.trim() && !everything.settings}
-	<SettingsIndex onread={(found) => (everything.settings = found)} />
-{/if}
 
 <style>
 	.results {

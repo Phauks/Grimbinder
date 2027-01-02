@@ -33,6 +33,7 @@ export type FieldControl =
 	| { kind: 'characters' }
 	| { kind: 'links' }
 	| { kind: 'link' }
+	| { kind: 'picture' }
 	| { kind: 'counts' }
 	| { kind: 'range' }
 	/** An object of plain settings, or a list of them. */
@@ -53,6 +54,7 @@ const CONTROLS: Record<string, (field: GuideField) => FieldControl> = {
 	[IDS]: () => ({ kind: 'characters' }),
 	'list of links': () => ({ kind: 'links' }),
 	'https link': () => ({ kind: 'link' }),
+	picture: () => ({ kind: 'picture' }),
 	'object of counts by type': () => ({ kind: 'counts' }),
 	'{ min, max }': () => ({ kind: 'range' })
 };

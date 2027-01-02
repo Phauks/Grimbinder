@@ -16,6 +16,10 @@
 		wideOnly?: boolean;
 		/** Only on a phone; beside a wide table it is part of the turn. */
 		phoneOnly?: boolean;
+		/** Not there now; it may come while the game is played, so last in the list. */
+		away?: boolean;
+		/** Things in it that are new to this person. */
+		count?: number;
 	}
 
 	/** A player in the ring. */
@@ -60,6 +64,7 @@
 	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
+	import type { MiddlePart } from '#lib/ui/seating/ring-room.ts';
 	import SeatRing from '#lib/ui/seating/SeatRing.svelte';
 	import { whenChanged } from '#lib/ui/when-changed.svelte.ts';
 
@@ -111,6 +116,12 @@
 		 * scrolls, and the turn is then only the pane's, beside a wide one.
 		 */
 		hand?: Snippet<[wide: boolean]>;
+		/** On a phone, between the ring and the hand: a board too wide for the ring's middle. */
+		under?: Snippet;
+		/** What lies at a seat's corner (SeatRing's `corner`). */
+		corner?: Snippet<[seat: number, small: boolean]>;
+		/** What the middle is made of at a width (SeatRing's `centreFit`), told as `centre` is. */
+		centreFit?: (width: number, wide: boolean) => readonly MiddlePart[];
 		/** What a seat has put down in front of it, and how wide (SeatRing's `down`). */
 		down?: Snippet<[seat: number]>;
 		downWide?: number;
@@ -148,6 +159,9 @@
 		stage,
 		board,
 		hand,
+		under,
+		corner,
+		centreFit,
 		down,
 		downWide,
 		tools,
@@ -162,7 +176,7 @@
 	}: Props = $props();
 
 	type Subject = 'game' | 'players' | 'more';
-	// A game's views never change while it is played.
+	// Which views a game has never changes while it is played, only whether one is there.
 	const choice = new PaneChoice<Subject, string>(
 		{
 			game: ['turn', ...untrack(() => views).map((v) => v.value)],
@@ -223,7 +237,9 @@
 	/** The table fits its room, and nothing on it scrolls. */
 	const fits = $derived(!!board || !!hand);
 	const isPage = (view: string) => !!views.find(({ value }) => value === view)?.page;
-	const shownViews = $derived(views.filter((v) => (wide ? !v.phoneOnly : !v.wideOnly)));
+	const shownViews = $derived(views.filter((v) => !v.away && (wide ? !v.phoneOnly : !v.wideOnly)));
+
+	const news = $derived(shownViews.reduce((sum, { count = 0 }) => sum + count, 0));
 
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
@@ -272,7 +288,7 @@
 					]
 				: [
 						...(wide ? [{ value: 'turn', ...turnView }] : []),
-						...shownViews.map(({ value, label, icon }) => ({ value, label, icon }))
+						...shownViews.map(({ value, label, icon, count }) => ({ value, label, icon, count }))
 					];
 	const subjects = $derived<
 		{ value: Subject; label: string; icon: IconSlot; count?: number; warn?: boolean }[]
@@ -281,8 +297,18 @@
 			? [
 					// A phone's Game holds only what the game adds: one view is named itself.
 					!wide && shownViews.length === 1
-						? { value: 'game' as const, label: shownViews[0].label, icon: shownViews[0].icon }
-						: { value: 'game' as const, label: t('room.pane.game'), icon: 'script' as const }
+						? {
+								value: 'game' as const,
+								label: shownViews[0].label,
+								icon: shownViews[0].icon,
+								count: news
+							}
+						: {
+								value: 'game' as const,
+								label: t('room.pane.game'),
+								icon: 'script' as const,
+								count: news
+							}
 				]
 			: []),
 		...(people || gameCall
@@ -419,6 +445,8 @@
 									face={faces ? seatFace : undefined}
 									{down}
 									{downWide}
+									{corner}
+									centreFit={centreFit && ((room) => centreFit(room, wide))}
 									testid="table-seat"
 								>
 									{#if call && screenInCentre && gameCall?.screenInMiddle}
@@ -430,6 +458,7 @@
 							</CallBeside>
 						</div>
 					{/if}
+					{#if under && !wide}<div class="hand">{@render under()}</div>{/if}
 					{#if hand}<div class="hand">{@render hand(beside)}</div>
 					{:else if !beside && !board}<div class="turn under words">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>

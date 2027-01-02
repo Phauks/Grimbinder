@@ -15,6 +15,8 @@ export function refusedText(player: RoomPlayer | undefined): string {
 			return t('room.signInPublic');
 		case 'age':
 			return t('room.adultPublic', { age: AGES['public-games'] });
+		case 'now-public':
+			return t('room.nowPublic', { age: AGES['public-games'] });
 		case 'suspended':
 			return t('room.suspendedPublic');
 		case 'rules':

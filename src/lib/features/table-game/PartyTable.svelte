@@ -56,6 +56,7 @@
 {#snippet centre(wide: boolean)}<RoomJoinCode
 		code={room.code}
 		title={name}
+		invite={room.hosting ? name : undefined}
 		{wide}
 		low={room.nameless}
 	/>{/snippet}

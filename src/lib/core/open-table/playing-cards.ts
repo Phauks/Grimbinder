@@ -10,10 +10,15 @@ const SUITS = [
 	{ suit: '♦', ink: PLAYING_CARD.red }
 ];
 
+/** One of them, by its words, such as `10♥`. */
+export const playingCard = (words: string): PieceSides => ({
+	front: {
+		words,
+		colour: PLAYING_CARD.card,
+		ink: SUITS.find(({ suit }) => words.endsWith(suit))?.ink ?? PLAYING_CARD.black
+	},
+	back: {}
+});
+
 export const playingCards = (): PieceSides[] =>
-	SUITS.flatMap(({ suit, ink }) =>
-		RANKS.map((rank) => ({
-			front: { words: `${rank}${suit}`, colour: PLAYING_CARD.card, ink },
-			back: {}
-		}))
-	);
+	SUITS.flatMap(({ suit }) => RANKS.map((rank) => playingCard(rank + suit)));

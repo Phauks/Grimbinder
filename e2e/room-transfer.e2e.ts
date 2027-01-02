@@ -166,7 +166,7 @@ test('a Storyteller hands the room and the game to another device, and the playe
 });
 
 // Trevor, 2026-12-22: "someone can become" the Storyteller, before a game or during one.
-test('Make Storyteller hands the game to a player, who accepts on their own phone', async ({
+test('Hand over the game makes a player the Storyteller, who accepts on their own phone', async ({
 	page,
 	browser
 }, testInfo) => {
@@ -180,8 +180,8 @@ test('Make Storyteller hands the game to a player, who accepts on their own phon
 	await phone.keyboard.press('Escape');
 	await expect(page.getByTestId('status-players')).toHaveText('1 player');
 	await page.goto(board);
-	await playerAction(page, 'Alex', 'Make Storyteller');
-	const sure = page.getByRole('alertdialog', { name: 'Make Storyteller' });
+	await playerAction(page, 'Alex', 'Hand over the game');
+	const sure = page.getByRole('alertdialog', { name: 'Hand over the game' });
 	await expect(sure).toContainText('Alex');
 	await sure.getByRole('button', { name: 'Confirm' }).tap();
 
