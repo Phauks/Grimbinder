@@ -7,6 +7,7 @@ import {
 	inTown,
 	isTownsGame,
 	moveBetweenTowns,
+	seatByName,
 	setTownGames,
 	townOf,
 	withTown
@@ -24,14 +25,16 @@ function twoTowns(): RoomState {
 	let room: RoomState = { ...newRoom('host'), members: people };
 	room = setTownGames(room, ['one', 'two']).room;
 	room = withTown(room, 0, publish(inTown(room, 0), 'one', table('s1', 's2')));
-	room = withTown(room, 1, publish(inTown(room, 1), 'two', table('s1', 's2', 's3')));
+	room = withTown(room, 1, publish(inTown(room, 1), 'two', table('t1', 't2', 't3')));
 	room = withTown(room, 0, seat(inTown(room, 0), 'ana', 's1'));
-	room = withTown(room, 1, seat(inTown(room, 1), 'bo', 's1'));
-	return withTown(room, 1, seat(inTown(room, 1), 'cy', 's2'));
+	room = withTown(room, 1, seat(inTown(room, 1), 'bo', 't1'));
+	return withTown(room, 1, seat(inTown(room, 1), 'cy', 't2'));
 }
 const names = (room: RoomState) => room.members.map((m) => m.memberId);
 const seats = (room: RoomState) =>
 	Object.fromEntries(room.members.map((m) => [m.memberId, [m.inTown ?? 0, m.seatId]]));
+const tables = (room: RoomState) =>
+	everyTown(room).map((seen) => seen.public?.seats.map((s) => s.seatId));
 const wrote = (memberId: string, at: number) => ({
 	id: `${memberId}${at}`,
 	memberId,
@@ -54,7 +57,7 @@ describe('a room with several towns', () => {
 		const [one, two] = everyTown(room);
 		expect([one.gameId, names(one)]).toEqual(['one', ['ana', 'dan']]);
 		expect([two.gameId, names(two)]).toEqual(['two', ['bo', 'cy', 'dan']]);
-		expect(hostView(two).members.map((m) => m.seatId)).toEqual(['s1', 's2', undefined]);
+		expect(hostView(two).members.map((m) => m.seatId)).toEqual(['t1', 't2', undefined]);
 		expect(isTownsGame(two, 'one')).toBe(false);
 	});
 
@@ -64,9 +67,13 @@ describe('a room with several towns', () => {
 		expect(told).toMatchObject({
 			gameId: 'two',
 			place: { town: 1, of: 2 },
-			takenSeats: ['s1', 's2']
+			takenSeats: ['t1', 't2']
 		});
-		expect(JSON.stringify(told)).not.toMatch(/"one"|ana|townGames|otherTowns/);
+		// But for which game's notes are theirs, whichever town they go to.
+		expect(told.place?.notes).toBe('one');
+		expect(JSON.stringify({ ...told, place: undefined })).not.toMatch(
+			/"one"|ana|townGames|otherTowns/
+		);
 	});
 
 	it('keeps what one town did out of the other', () => {
@@ -76,7 +83,7 @@ describe('a room with several towns', () => {
 		expect(inTown(after, 0)).toMatchObject({ gameId: 'one', public: room.public });
 		expect(inTown(after, 0).vote).toBeUndefined();
 		// Still in the town they were in, now with no seat.
-		expect(seats(after)).toMatchObject({ ana: [0, 's1'], bo: [1, undefined], cy: [1, 's2'] });
+		expect(seats(after)).toMatchObject({ ana: [0, 's1'], bo: [1, undefined], cy: [1, 't2'] });
 	});
 
 	it('keeps what is the room’s for every town', () => {
@@ -86,7 +93,29 @@ describe('a room with several towns', () => {
 		expect(inEachTown(room, (seen) => seen)).toBe(room);
 	});
 
-	it('moves players to a seat in the other town, with what they wrote', () => {
+	it('seats who has no seat by their name, in a town nobody has open', () => {
+		const room = twoTowns();
+		const named = (town: number, name: string) => {
+			const seen = inTown(room, town);
+			const at = seen.public!.seats.map((s, i) => (i === 1 ? { ...s, playerName: name } : s));
+			return withTown(room, town, { ...seen, public: { ...seen.public!, seats: at } });
+		};
+		// Cy has t2 already, so only the first town's second seat is free for Dan.
+		expect(seats(seatByName(named(0, ' DAN'), new Set([1])))).toMatchObject({ dan: [0, 's2'] });
+		for (const [town, name, open] of [
+			[0, 'Dan', 0],
+			[0, 'Ana', 1],
+			[1, 'Dan', 0]
+		] as const) {
+			const before = named(town, name);
+			expect(seatByName(before, new Set([open]))).toBe(before);
+		}
+		const two = named(1, 'Dan');
+		const free = { ...two, members: two.members.filter((m) => m.memberId !== 'cy') };
+		expect(seats(seatByName(free, new Set([0])))).toMatchObject({ dan: [1, 't2'] });
+	});
+
+	it('moves players to their place in the other town, with their seat and what they wrote', () => {
 		const before = twoTowns();
 		const said = withTown(before, 0, { ...inTown(before, 0), messages: [wrote('ana', 5)] });
 		const room = withTown(said, 1, {
@@ -94,14 +123,17 @@ describe('a room with several towns', () => {
 			messages: [wrote('cy', 1), wrote('bo', 9)]
 		});
 		const moved = moveBetweenTowns(room, [
-			{ from: 0, seatId: 's1' as SeatId, to: 1, onto: 's2' as SeatId },
-			{ from: 1, seatId: 's1' as SeatId, to: 0, onto: 's1' as SeatId }
+			{ from: 1, seatId: 't1' as SeatId, to: 0, at: 1 },
+			{ from: 0, seatId: 's1' as SeatId, to: 1, at: 1 },
+			// Nobody has this one on a device.
+			{ from: 0, seatId: 's2' as SeatId, to: 1, at: 0 }
 		]);
+		expect(tables(moved)).toEqual([['t1'], ['s2', 's1', 't2', 't3']]);
+		expect(inTown(moved, 1).public?.seats.map((s) => s.seatNumber)).toEqual([1, 2, 3, 4]);
 		expect(seats(moved)).toEqual({
-			ana: [1, 's2'],
-			bo: [0, 's1'],
-			// Ana has the seat Cy was in.
-			cy: [1, undefined],
+			ana: [1, 's1'],
+			bo: [0, 't1'],
+			cy: [1, 't2'],
 			dan: [0, undefined]
 		});
 		expect(moved.members[0].game).toBe('two');
@@ -111,16 +143,17 @@ describe('a room with several towns', () => {
 		]);
 	});
 
-	it('moves nobody to a seat or a town that isn’t there', () => {
+	it('moves no seat that isn’t there, nor to a town that isn’t', () => {
 		const room = twoTowns();
-		const from = { from: 0, seatId: 's1' as SeatId };
-		for (const move of [
-			{ ...from, to: 1, onto: 's9' as SeatId },
-			{ ...from, to: 2, onto: 's1' as SeatId },
-			{ ...from, to: 0, onto: 's2' as SeatId },
+		const move = { from: 0, seatId: 's1' as SeatId, to: 1, at: 0 };
+		for (const bad of [
+			{ ...move, seatId: 's9' as SeatId },
+			{ ...move, to: 2 },
+			{ ...move, to: 0 },
+			{ ...move, at: undefined as never },
 			null
 		])
-			expect(moveBetweenTowns(room, [move])).toBe(room);
+			expect(moveBetweenTowns(room, [bad])).toBe(room);
 	});
 
 	it('goes on with the towns whose game is the same, and clears the others', () => {

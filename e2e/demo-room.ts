@@ -3,12 +3,13 @@ import { openProfile, setPlayerName } from './player-name.ts';
 import { agreeToSlow } from './slow-game.ts';
 import { openTab, playerFrame } from './tabs.ts';
 
-/** The demo game on its second day (Features), with a room open: its board, and its code. */
-export async function demoRoom(page: Page): Promise<string> {
+/** The demo game on its second day (Features), with a room open: its board, and its code. `towns`: the
+ * first of two towns. */
+export async function demoRoom(page: Page, game: 'day' | 'towns' = 'day'): Promise<string> {
 	await page.goto('/features');
 	const demo = () => page.evaluate(() => localStorage.getItem('grim-games:showcase:v1'));
 	await expect.poll(demo).toContain('day');
-	const { day: id } = JSON.parse((await demo())!) as { day: string };
+	const id = JSON.parse((await demo())!)[game] as string;
 	await page.goto(`/game/${id}/room`);
 	const share = page.getByTestId('share-code');
 	await expect(share).toHaveText(/^\d{3} \d{3}$/);

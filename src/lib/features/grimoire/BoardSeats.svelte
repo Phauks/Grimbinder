@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import type { Seat } from '#lib/core/model/index.ts';
+	import PlaceSpot from '#lib/ui/seating/PlaceSpot.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import {
 		looseReminders,
@@ -14,7 +15,6 @@
 	import { pretendTeam } from '#lib/core/rules/abilities/pretend.ts';
 	import { votesWithoutToken } from '#lib/core/rules/day/voting.ts';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
-	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { RoomMap } from '#lib/ui/seating/room-map.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 	import BoardReminderChip from '#lib/features/board/BoardReminderChip.svelte';
@@ -78,7 +78,8 @@
 		placeSpots: readonly {
 			position: number;
 			at: SeatPoint;
-			label: string;
+			/** The names on either side. */
+			between: readonly [string, string];
 			pending?: readonly string[];
 		}[];
 		onPlace: (position: number) => void;
@@ -410,14 +411,7 @@
 {/if}
 
 {#each placeSpots as spot (spot.position)}
-	<button
-		type="button"
-		class="place-spot"
-		style:left="{spot.at.x}%"
-		style:top="{spot.at.y}%"
-		aria-label={spot.label}
-		onclick={() => onPlace(spot.position)}><Icon name="add" /></button
-	>
+	<PlaceSpot at={spot.at} between={spot.between} onclick={() => onPlace(spot.position)} />
 	{#if spot.pending?.length}
 		<span
 			class="place-pending"
@@ -520,20 +514,6 @@
 	:global(.holding) .held-token {
 		opacity: 0.35;
 	}
-	.place-spot {
-		position: absolute;
-		z-index: var(--z-above-3);
-		display: grid;
-		place-items: center;
-		width: var(--tap-target);
-		height: var(--tap-target);
-		translate: -50% -50%;
-		border: 2px dashed var(--accent);
-		border-radius: 50%;
-		background: var(--surface-raised);
-		color: var(--accent);
-		cursor: pointer;
-	}
 	/* Who already goes there, just under the spot, so another late player can sit beside them. */
 	.place-pending {
 		position: absolute;
@@ -544,8 +524,5 @@
 		gap: var(--space-1);
 		translate: -50% calc(var(--tap-target) / 2 + var(--space-1));
 		pointer-events: none;
-	}
-	.place-spot:hover {
-		background: var(--surface-selected);
 	}
 </style>

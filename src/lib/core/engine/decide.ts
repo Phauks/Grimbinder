@@ -28,6 +28,7 @@ import { DAY_DECIDERS } from './decide/day.ts';
 import { VOTES_DECIDERS } from './decide/votes.ts';
 import { PLAYER_STATS_DECIDERS } from './decide/player-stats.ts';
 import { LATE_PLAYER_DECIDERS } from './decide/late-player.ts';
+import { TOWNS_DECIDERS } from './decide/towns.ts';
 import { STORYTELLERS_WISHES_DECIDERS } from './decide/storytellers-wishes.ts';
 import { GIVEN_ABILITY_DECIDERS } from './decide/given-abilities.ts';
 import {
@@ -262,6 +263,7 @@ const DECIDERS: Deciders<CommandType> = {
 	...VOTES_DECIDERS,
 	...PLAYER_STATS_DECIDERS,
 	...LATE_PLAYER_DECIDERS,
+	...TOWNS_DECIDERS,
 	...STORYTELLERS_WISHES_DECIDERS,
 	...GIVEN_ABILITY_DECIDERS
 };

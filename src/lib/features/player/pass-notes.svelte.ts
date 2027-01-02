@@ -8,7 +8,12 @@ import type { SeatId } from '#lib/core/model/index.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { followersIn } from '#lib/features/room/followed-view.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
-import { gameKey, gameNotesKey, roomTable } from '#lib/features/room/room-memory.svelte.ts';
+import {
+	gameKey,
+	gameNotesKey,
+	notesOf,
+	roomTable
+} from '#lib/features/room/room-memory.svelte.ts';
 import { gameGuesses } from './guesses.svelte.ts';
 import { notebooks } from './notebook-store.svelte.ts';
 import type { PlayerNote } from './notebook.ts';
@@ -37,7 +42,7 @@ export function passNotes(held: { readonly player: RoomPlayer | undefined }): vo
 	const to = $derived.by(() => {
 		const { view, status } = held.player ?? {};
 		const gets = view?.followers && view.followerShares?.includes('notes');
-		if (!gets || status !== 'open' || view.gameId !== roomTable.gameId) return undefined;
+		if (!gets || status !== 'open' || notesOf(view) !== roomTable.gameId) return undefined;
 		const followers = followersIn(view.follows, view.me.seatId).map((f) => f.follower);
 		return followers.length ? followers.join() : undefined;
 	});

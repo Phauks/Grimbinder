@@ -7,7 +7,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import TownChoice from '../game-towns/TownChoice.svelte';
+	import TownChoice from '#lib/features/modes/TownChoice.svelte';
 	import { roomHost } from '../host.svelte.ts';
 	import PlayerDisc from '../PlayerDisc.svelte';
 	import { roomTransfer } from '../room-transfer.svelte.ts';
