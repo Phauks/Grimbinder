@@ -70,6 +70,7 @@ declare module 'fengari' {
 		| 'luaopen_base'
 		| 'luaopen_coroutine'
 		| 'luaopen_math'
+		| 'luaopen_os'
 		| 'luaopen_string'
 		| 'luaopen_table'
 		| 'luaopen_utf8',

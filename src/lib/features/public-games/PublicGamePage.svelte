@@ -20,6 +20,7 @@
 	import ListingTags from './ListingTags.svelte';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
 	import { loadPublicGame, pingPublicGame } from './public-games-api.ts';
+	import { playsText } from './public-game-text.ts';
 	import NeedsList from '#lib/features/room/NeedsList.svelte';
 	import OwnFileInspect from '#lib/features/room/OwnFileInspect.svelte';
 	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
@@ -84,8 +85,8 @@
 
 <Page title={game?.listing.name ?? t('public-games.title')}>
 	{#snippet subtitle()}
-		{#if game}<span class="sub">{[game.script, game.game.name].filter(Boolean).join(' · ')}</span
-			>{#if game.own?.length}&nbsp;<OwnMark />{/if}{/if}
+		{#if game}<span class="sub">{playsText(game)}</span>{#if game.own?.length}&nbsp;<OwnMark
+				/>{/if}{/if}
 	{/snippet}
 	{#snippet actions()}
 		<IconButton

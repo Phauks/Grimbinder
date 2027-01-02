@@ -109,6 +109,9 @@ export class World {
 	/** The pile made last. */
 	latest: Thing | undefined;
 
+	/** The table everything lies on, once a script asked for it: no piece, and no object of the file. */
+	#table: Thing | undefined;
+
 	constructor(source: ScriptSource, id: () => string, random: () => number) {
 		this.#source = source;
 		this.#id = id;
@@ -331,6 +334,15 @@ export class World {
 	forget(thing: Thing): void {
 		if (this.things.get(thing.guid) === thing) this.things.delete(thing.guid);
 	}
+
+	/** The table itself, which scripts put buttons on. It isn't turned to the players, as pieces are. */
+	get table(): Thing {
+		const { Table } = this.#source.json;
+		this.#table ??= this.#thing(this.newGuid(), { Name: Table, Transform: { rotY: 0 } });
+		this.things.set(this.#table.guid, this.#table);
+		return this.#table;
+	}
+	isTable = (thing: Thing): boolean => thing === this.#table;
 
 	/** Every zone's things that came in or went out since the last look. */
 	zoneChanges(): Happening[] {

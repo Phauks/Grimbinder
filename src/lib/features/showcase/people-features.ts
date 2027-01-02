@@ -39,11 +39,11 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			target: { page: '/friends' }
 		},
 		{
-			// One press in the Room (plan M242).
-			id: 'ask-for-players',
-			icon: 'players',
-			title: 'showcase.askPlayers',
-			line: 'showcase.askPlayersLine',
+			// The Room's own switch (Trevor, 2027-01-02).
+			id: 'public-room',
+			icon: 'room',
+			title: 'showcase.publicRoom',
+			line: 'showcase.publicRoomLine',
 			target: { page: '/room' }
 		},
 		{

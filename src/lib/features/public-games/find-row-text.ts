@@ -4,7 +4,7 @@ import { clockText, dayText } from '#lib/features/schedule/schedule-text.ts';
 import { languageName } from '#lib/i18n/language-name.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 import { seatsOf, type FindRow } from './find-rows.ts';
-import { startText } from './public-game-text.ts';
+import { gameText, playsText, seatsText, startText } from './public-game-text.ts';
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -28,13 +28,14 @@ export function findRowText(now: number, gameNames: (ids: readonly string[]) => 
 	/** The script and the game it plays; a group's own game only has its name. */
 	const plays = (row: FindRow): string => {
 		if (row.kind === 'later') return gameNames(row.game.games);
-		const { listed } = row;
-		return listed ? [listed.script, listed.game.name].filter(Boolean).join(' · ') : '';
+		return row.listed ? playsText(row.listed) : '';
 	};
 	const games = (row: FindRow): FilterValue =>
 		row.kind === 'later'
 			? row.game.games.map((id) => gameNames([id]))
-			: (row.listed?.game.name ?? '');
+			: row.listed
+				? gameText(row.listed)
+				: '';
 	const username = (row: FindRow): string | undefined => {
 		const host = row.kind === 'later' ? row.game.host?.username : row.group?.storyteller.username;
 		return (row.kind === 'open' && row.listed?.host) || (host ?? undefined);
@@ -56,7 +57,9 @@ export function findRowText(now: number, gameNames: (ids: readonly string[]) => 
 	const seats = (row: FindRow): { words: string; meter?: { have: number; of: number } } => {
 		if (row.kind === 'later' && row.game.cancelled) return { words: t('schedule.cancelled') };
 		const count = seatsOf(row);
-		if (!count?.of) return { words: '' };
+		// A Room has no seats until its game is chosen: it is open to anyone.
+		if (!count?.of)
+			return { words: row.kind === 'open' && row.listed ? seatsText(row.listed) : '' };
 		return {
 			words: t('public-games.seatsOf', { seated: count.taken, seats: count.of }),
 			meter: { have: count.taken, of: count.of }

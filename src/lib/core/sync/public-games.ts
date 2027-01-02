@@ -202,8 +202,12 @@ export type HostRating = Pick<StorytellerRating, 'rating' | 'players'>;
 export interface PublicGame {
 	code: string;
 	listing: PublicListing;
-	/** The game it plays (a ruleset id) and that game's word for its host. */
-	game: { id: string; name: string; host: string };
+	/**
+	 * The game it plays, by its file's id, and that game's word for its host, which one the app runs
+	 * has none of. Left out while the people in the room haven't chosen one (Trevor, 2027-01-02: a
+	 * Room may be public before its game).
+	 */
+	game?: { id: string; name: string; host?: string };
 	/** The script's name, once the Storyteller's device has sent it. */
 	script?: string;
 	/** The host's username, for their profile page; left out when their account has none. */
@@ -267,12 +271,12 @@ export function publicGame(
 	listing: PublicListing,
 	facts: PublicGameFacts
 ): PublicGame {
-	const ruleset = rulesetOf(script);
+	const plays = gameOf(room, script);
 	const game: PublicGame = {
 		code,
 		// A room listed by an older build keeps its listing: what this one doesn't know reads as none.
 		listing: { ...listing, tags: knownTags(listing.tags), players: listing.players ?? 'everyone' },
-		game: { id: ruleset.id, name: ruleset.name, host: ruleset.terms.host },
+		...(plays ? { game: plays } : {}),
 		seats: tableSeats(room, listing)
 	};
 	if (script?.meta?.name) game.script = script.meta.name;
@@ -295,8 +299,23 @@ export function publicGame(
 	return game;
 }
 
-/** The board's seats once it has published them, else the planned count, all open. */
+/** What the room plays: a game the app runs, or its script's. None while people wait to choose. */
+function gameOf(room: RoomState, script: Script | undefined): PublicGame['game'] {
+	if (room.lobby?.open) return undefined;
+	if (room.party) return { id: room.party.kind, name: room.party.file.name };
+	const { id, name, terms } = rulesetOf(script);
+	return { id, name, host: terms.host };
+}
+
+/**
+ * The board's seats once it has published them, else the planned count, all open. A game the app
+ * runs seats whoever is there when it starts, so it has none until then.
+ */
 function tableSeats(room: RoomState, listing: PublicListing): (string | null)[] {
+	if (room.party && !room.lobby?.open)
+		return (room.party.game?.members ?? []).map(
+			(id) => room.members.find((m) => m.memberId === id)?.name ?? ''
+		);
 	const seats = room.public?.seats;
 	if (!seats?.length) return Array.from({ length: listing.seats ?? 0 }, () => null);
 	return seats.map((seat) => {
@@ -307,9 +326,9 @@ function tableSeats(room: RoomState, listing: PublicListing): (string | null)[] 
 
 export const seatedCount = (game: PublicGame) => game.seats.filter((s) => s !== null).length;
 
-/** A free seat to take: one is open and the game hasn't begun. */
+/** A free seat to take: the game hasn't begun, and one is open or there are no seats yet. */
 export const hasFreeSeat = (game: PublicGame) =>
-	game.playing === undefined && seatedCount(game) < game.seats.length;
+	game.playing === undefined && (game.seats.length === 0 || seatedCount(game) < game.seats.length);
 
 /** How far ahead a game may start and still be on now. */
 const SOON_MS = 60 * 60_000;
@@ -342,7 +361,7 @@ export function filterPublicGames(
 ): PublicGame[] {
 	const words = (filter.search ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 	return games.filter((g) => {
-		if (filter.game && g.game.id !== filter.game) return false;
+		if (filter.game && g.game?.id !== filter.game) return false;
 		if (filter.language && g.listing.language !== filter.language) return false;
 		if (filter.freeSeat && !hasFreeSeat(g)) return false;
 		const tags = shownTags(g);
@@ -353,7 +372,7 @@ export function filterPublicGames(
 			g.script,
 			g.host,
 			g.listing.description,
-			g.game.name,
+			g.game?.name,
 			...tags.map(tagText)
 		]
 			.join(' ')

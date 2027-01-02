@@ -20,7 +20,6 @@ export const publicGames = {
 	'public-games.language': 'Language',
 	'public-games.spectators': 'Spectators',
 	'public-games.spectatorsAllowed': 'Allowed',
-	'public-games.spectatorsNo': 'No',
 	'public-games.spectatorsNotAllowed': 'Not allowed',
 	'public-games.noSpectators': 'No spectators',
 	'public-games.anyLanguage': 'Any language',
@@ -101,9 +100,12 @@ export const publicGames = {
 	'public-games.listing': 'Public listing',
 	'public-games.listingOn': 'On',
 	'public-games.listingOff': 'Off',
-	// New game's Visibility card: Public lists the game as it starts, Private (off) doesn't.
+	// Public lists the game in Public games, Private doesn't: the Room's switch, and New game's card,
+	// which lists it as it starts.
 	'public-games.visibility': 'Visibility',
 	'public-games.public': 'Public',
+	'public-games.private': 'Private',
+	'public-games.editListing': 'Edit public listing',
 	'public-games.listed': 'Listed in Public games',
 	'public-games.aboutGame': 'About the game',
 	'public-games.name': 'Name',

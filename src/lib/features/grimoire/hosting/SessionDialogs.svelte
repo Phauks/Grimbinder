@@ -16,7 +16,7 @@
 <LazyDialog
 	load={() => import('#lib/features/public-games/ListingDialog.svelte')}
 	bind:open={sessionDialogs.listing}
-	inGame
+	where="game"
 />
 
 <!-- Close room deletes the room and sends every phone out (Trevor, 2026-10-26). -->
