@@ -9,6 +9,7 @@
  */
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import type { RoomState } from './room.ts';
+import { isTown } from './room-game-towns.ts';
 import { canAddStoryteller, isShared } from './room-storytellers.ts';
 import { withoutFollowing } from './room-follow.ts';
 import { keepsPrivateChat } from './slow-chat.ts';
@@ -35,6 +36,8 @@ export interface RoomTransfer {
 	bringGame: boolean;
 	/** Whoever takes it runs the room beside its Storytellers, not in their place (room-storytellers.ts). */
 	together?: true;
+	/** The town they run, past the first (room-game-towns.ts). */
+	town?: number;
 	/** A device with the right code asking to take over, until the Storyteller answers. */
 	asking?: TransferAsk;
 	/**
@@ -50,6 +53,17 @@ export interface RoomTransfer {
 export interface TransferAsk {
 	keyHash: string;
 	name?: string;
+}
+
+/** The Storyteller's device opens a transfer, `to` someone in the room or by its code. */
+export interface OpenTransferMessage {
+	type: 'open-transfer';
+	codeHash: string;
+	bringGame: boolean;
+	to?: string;
+	/** They run the room too, `town` of several (room-game-towns.ts). */
+	together?: boolean;
+	town?: number;
 }
 
 /** What the Storyteller's device sees of its open transfer (`HostView.transfer`, hostView). */
@@ -112,7 +126,8 @@ export function openTransfer(
 	codeHash: unknown,
 	bringGame: unknown,
 	now: number,
-	together?: unknown
+	together?: unknown,
+	town?: unknown
 ): RoomState {
 	if (typeof codeHash !== 'string' || !HASH.test(codeHash)) return room;
 	const same = room.transfer?.codeHash === codeHash;
@@ -126,6 +141,7 @@ export function openTransfer(
 	if (together === true || isShared(room)) {
 		if (!canAddStoryteller(room)) return room;
 		transfer.together = true;
+		if (town && isTown(room, town)) transfer.town = town;
 	}
 	if (same && room.transfer!.asking) transfer.asking = room.transfer!.asking;
 	if (same && room.transfer!.offeredTo) transfer.offeredTo = room.transfer!.offeredTo;

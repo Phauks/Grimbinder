@@ -3,7 +3,12 @@
  * this person does there. A move shows here at once and goes to the room, whose answer is what
  * stands; when the room turned it down, it sends the whole table again.
  */
-import { MAX_LOG, type TableAct, type TableLine } from '#lib/core/open-table/acts.ts';
+import {
+	MAX_LOG,
+	type SettledDie,
+	type TableAct,
+	type TableLine
+} from '#lib/core/open-table/acts.ts';
 import {
 	TABLE_SIZE,
 	type OwnPiece,
@@ -73,6 +78,9 @@ export class TableLink {
 	#saidCount = 0;
 	#heldAt = 0;
 	#quiet: ReturnType<typeof setTimeout> | undefined;
+	/** The dice this person rolled, and which roll it was, until they have come to lie. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing is drawn from it
+	readonly #rolled = new Map<string, number>();
 	readonly #player: RoomPlayer;
 
 	constructor(player: RoomPlayer) {
@@ -115,6 +123,19 @@ export class TableLink {
 			this.pieces = asMap(this.pieces!.values()).set(act.id, moved);
 		}
 		return true;
+	}
+
+	/**
+	 * Tells the room where the dice this person rolled came to lie. Every device works out the same
+	 * throw, so only one has to.
+	 */
+	settle(landed: ReadonlyMap<string, { x: number; y: number }>): void {
+		const dice = [...landed].flatMap(([id, at]): SettledDie[] => {
+			const rolls = this.#rolled.get(id);
+			this.#rolled.delete(id);
+			return rolls === undefined ? [] : [{ id, rolls, ...at }];
+		});
+		if (dice.length) this.act({ do: 'settle', dice });
 	}
 
 	/** Shows the others where a piece this person drags is now. */
@@ -194,7 +215,11 @@ export class TableLink {
 			pieces.delete(id);
 			delete held[id];
 		}
+		const mine = message.by === this.#player.view?.me.memberId;
 		for (const piece of message.set) {
+			const rolls = piece.die?.rolls ?? 0;
+			if (mine && !piece.die?.big && rolls > (pieces.get(piece.id)?.die?.rolls ?? 0))
+				this.#rolled.set(piece.id, rolls);
 			pieces.set(piece.id, piece);
 			delete held[piece.id];
 		}

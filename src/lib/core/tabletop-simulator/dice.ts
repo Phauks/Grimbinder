@@ -14,7 +14,7 @@ import {
 } from '../open-table/live-parts.ts';
 import { MAX_WORDS, type PieceFace } from '../open-table/pieces.ts';
 import { placeIn, type Place } from './lying.ts';
-import { isObject, objects, pictureLink, text, type Json } from './save-json.ts';
+import { isObject, objects, pictureLink, type Json } from './save-json.ts';
 
 /** One way a thing can lie, and what it then is. */
 export interface Side {
@@ -197,7 +197,7 @@ const OVER = [6, 8];
 
 /** What a side is called, when that isn't its number; `#` at the start hides it there. */
 function sideFace({ value }: Side, at: number): PieceFace {
-	const words = text(value).replace(/\s+/g, ' ').slice(0, MAX_WORDS).trim();
+	const words = String(value).replace(/\s+/g, ' ').slice(0, MAX_WORDS).trim();
 	return !words || words.startsWith('#') || words === String(at + 1) ? {} : { words };
 }
 

@@ -7,6 +7,7 @@
 	import ClockFace from './ClockFace.svelte';
 	import CounterFace from './CounterFace.svelte';
 	import DieFace from './DieFace.svelte';
+	import TrayFace from './TrayFace.svelte';
 
 	/**
 	 * A piece of the open table with the side that is up, as wide as its host (`--piece-width`):
@@ -14,13 +15,15 @@
 	 * counter and a clock show what they read.
 	 */
 	interface Props {
-		piece: Pick<ShownPiece, 'shape' | 'face' | 'square' | 'die' | 'counter' | 'clock'> & {
+		piece: Pick<ShownPiece, 'shape' | 'face' | 'size' | 'square' | 'die' | 'counter' | 'clock'> & {
 			count?: number;
 		};
 		/** A counter's ends can be pressed here to change it (TableSurface hears them). */
 		steps?: boolean;
+		/** DiceLayer draws the dice over this, so a die here is only what is pressed. */
+		solid?: boolean;
 	}
-	let { piece, steps = false }: Props = $props();
+	let { piece, steps = false, solid = false }: Props = $props();
 	const { colour, words, ink, picture } = $derived(piece.face);
 	const room = tableRoomOf();
 	const bag = $derived(piece.shape === 'bag');
@@ -39,7 +42,11 @@
 	});
 </script>
 
-{#if piece.die}<DieFace die={piece.die} colour={colour ?? SCRIPT_PIECE} />
+{#if piece.die}{#if !solid}<DieFace die={piece.die} colour={colour ?? SCRIPT_PIECE} />{/if}
+{:else if piece.shape === 'tray'}<TrayFace
+		colour={colour ?? SCRIPT_PIECE}
+		width={piece.size?.width}
+	/>
 {:else}<span
 		class="face"
 		data-shape={cornersOf(piece)}

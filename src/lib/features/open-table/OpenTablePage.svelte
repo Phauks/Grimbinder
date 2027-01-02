@@ -22,6 +22,7 @@
 		screenTitle,
 		valueOfPress
 	} from '#lib/core/open-table/screens.ts';
+	import { sortedDice } from '#lib/core/open-table/sort-dice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { roomBefore } from '#lib/features/lobby/room-before.svelte.ts';
 	import RoomNaming from '#lib/features/lobby/RoomNaming.svelte';
@@ -38,6 +39,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import DiceBar from './DiceBar.svelte';
 	import AddPieceSheet from './AddPieceSheet.svelte';
 	import CardList from './CardList.svelte';
 	import CardPeek from './CardPeek.svelte';
@@ -79,6 +81,12 @@
 	let puttingAway = $state(false);
 	let chosen = $state<string>();
 	let sheet = $state(false);
+	/** The dice that are rolled or sorted next; none for all of them. */
+	let picked = $state.raw<ReadonlySet<string>>(new Set());
+	/** The dice this person has up close for a Big roll, in order. */
+	let big = $state.raw<readonly string[]>([]);
+	/** Whether the dice are drawn as solids, which a Big roll needs. */
+	let solid = $state(false);
 	let coming = $state.raw<{ x: number; y: number; shape: PieceShape }>();
 	let overHand = $state(false);
 
@@ -175,6 +183,10 @@
 	});
 
 	const piece = $derived(chosen === undefined ? undefined : table?.pieces?.get(chosen));
+	const tableDice = $derived([...(table?.pieces?.values() ?? [])].filter(({ die }) => die));
+	const pickedDice = $derived(tableDice.filter(({ id }) => picked.has(id)));
+	const looseDice = $derived(tableDice.filter(({ locked }) => !locked));
+	const lined = $derived(big.filter((id) => looseDice.some((die) => die.id === id)));
 	const held = $derived(table?.hand.find(({ id }) => id === chosen));
 	const inside = $derived(table?.inside);
 	const looked = $derived(inside && table?.pieces?.get(inside.id));
@@ -211,22 +223,51 @@
 	const named = $derived(!!player?.view?.me.name);
 	const disabled = $derived(!online || !table?.pieces || !named);
 
-	/** Beside a wide table the pane shows the piece; on a phone a sheet does. */
+	/**
+	 * Beside a wide table the pane shows the piece; on a phone a sheet does. A die is picked with
+	 * the ones picked before it, or put back, and the sheet waits until it is asked for.
+	 */
 	function choose(id: string | undefined, beside: boolean) {
-		chosen = id;
 		shownScreen = undefined;
+		if (id !== undefined && table?.pieces?.get(id)?.die) {
+			const next = pickedDice.map((die) => die.id).filter((other) => other !== id);
+			if (!picked.has(id)) next.push(id);
+			picked = new Set(next);
+			chosen = next.at(-1);
+			sheet = false;
+			return;
+		}
+		picked = new Set();
+		chosen = id;
 		sheet = id !== undefined && !beside;
 	}
 	function openScreen(id: string, beside: boolean) {
 		chosen = undefined;
+		picked = new Set();
 		shownScreen = id;
 		opens++;
 		sheet = !beside;
 	}
 	function act(what: TableAct) {
+		// Up close only their order changes there, not where they lie.
+		if (what.do === 'sort' && lined.length) {
+			big = sortedDice(looseDice.filter(({ id }) => lined.includes(id))).map(({ id }) => id);
+			return;
+		}
 		table?.act(what);
 		// What is inside opens in a sheet of its own, and a roll is seen on the table.
-		if (what.do === 'look' || what.do === 'roll' || what.do === 'roll-all') sheet = false;
+		if (what.do === 'look' || what.do === 'roll') sheet = false;
+		if (what.do === 'roll' || what.do === 'sort') {
+			picked = new Set();
+			if (piece?.die) chosen = undefined;
+		}
+	}
+	/** Brings the picked dice up close, or all of them, and puts them back. */
+	function closeUp() {
+		const these = pickedDice.some(({ locked }) => !locked) ? pickedDice : looseDice;
+		big = lined.length ? [] : these.map(({ id }) => id);
+		picked = new Set();
+		if (piece?.die) chosen = undefined;
 	}
 	/** New pieces go in the middle of what this person is looking at. */
 	const middle = (down = 1 / 2) => {
@@ -284,6 +325,10 @@
 			{table}
 			{view}
 			{chosen}
+			{picked}
+			{lined}
+			onclose={closeUp}
+			bind:solid
 			onchoose={(id) => choose(id, beside)}
 			onbutton={(id) => press(id, beside)}
 			offline={disabled}
@@ -299,7 +344,17 @@
 			bind:coming
 			over={overHand}
 			offline={disabled}
-		/>{/if}
+		>
+			{#snippet dice()}<DiceBar
+					dice={lined.length ? looseDice.filter(({ id }) => lined.includes(id)) : tableDice}
+					big={lined.length > 0}
+					onbig={solid ? closeUp : undefined}
+					picked={pickedDice}
+					onmore={beside ? undefined : () => (sheet = true)}
+					{disabled}
+					onact={act}
+				/>{/snippet}
+		</TableHand>{/if}
 {/snippet}
 {#snippet tools()}
 	<IconButton
@@ -382,6 +437,7 @@
 		name={table?.name || t('open-table.title')}
 		{status}
 		phase="table-{opens}"
+		themeBands={['text', 'book', 'dice', 'icons', 'colours']}
 		seats={[]}
 		{board}
 		{tools}

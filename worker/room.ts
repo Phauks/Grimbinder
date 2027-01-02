@@ -532,11 +532,9 @@ export class Room extends DurableObject<RoomEnv> {
 		this.followPro();
 		this.ctx.waitUntil(followMarks(this.parts));
 		for (const at of towns) tellViewsOf(at.ctx, at.room);
-		for (const { town, ctx, room: now } of before ? towns : []) {
-			const was = inTown(before!, town);
-			this.ctx.waitUntil(talkByText(liveTown(this.parts, room, town), was, now));
-			this.ctx.waitUntil(tellSlowNews(ctx, this.env, was, now));
-		}
+		if (before) this.ctx.waitUntil(talkByText(this.parts, before, room));
+		for (const { town, ctx, room: now } of before ? towns : [])
+			this.ctx.waitUntil(tellSlowNews(ctx, this.env, inTown(before!, town), now));
 		// After the views: the Storyteller's device acts on what it hears first.
 		this.ctx.waitUntil(tellWaiting(this.parts, room));
 	}

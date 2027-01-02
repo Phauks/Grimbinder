@@ -7,6 +7,7 @@
  */
 import { mayBeNoticed, notices } from './room-reactions.ts';
 import { talkOf } from './room-voice-talk-state.ts';
+import { voiceFor } from './room-voice-towns.ts';
 import {
 	hasMedia,
 	roomOf,
@@ -23,7 +24,7 @@ export function mayShareScreen(
 	who: string
 ): boolean {
 	const may = voice.screens === true && hasMedia(voice) && !unseenHere(members, who, who);
-	return may && mayBeNoticed(voice, members, who);
+	return may && mayBeNoticed(voiceFor(voice, members, who), members, who);
 }
 
 /** Whose shared screen `listener` sees now, themselves included; none when nobody's. */
@@ -62,7 +63,8 @@ export function startScreen(
  * Where `who` is among the others: by day or night, their room, the private talk they are in, the
  * people the Storyteller talks with if they are one, and where the game itself has them.
  */
-function placeOf(voice: VoiceState, members: readonly VoiceMember[], who: string): string {
+function placeOf(whole: VoiceState, members: readonly VoiceMember[], who: string): string {
+	const voice = voiceFor(whole, members, who);
 	const called = isStoryteller(who) || voice.call?.includes(who) ? voice.call : undefined;
 	const place = members.find((member) => member.memberId === who)?.place;
 	return JSON.stringify([

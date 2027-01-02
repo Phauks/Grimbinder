@@ -321,6 +321,10 @@
 	--piece-edge: color-mix(in srgb, currentColor 45%, transparent);
 	--piece-edge-inside: color-mix(in srgb, currentColor 30%, transparent);
 	--piece-hover: color-mix(in srgb, currentColor 15%, transparent);
+	/* A dice tray: its wooden sides, and the light and the shade on its felt. */
+	--tray-wood: rgb(91 50 25);
+	--tray-light: radial-gradient(circle at 50% 40%, rgb(255 255 255 / 10%), rgb(0 0 0 / 28%));
+	--tray-shade: inset 0 0.3rem 0.9rem rgb(0 0 0 / 55%);
 	--piece-shadow: 0 0.1rem 0.35rem rgb(0 0 0 / 60%);
 	/* The edge of a playing card, where cards lie on each other. */
 	--card-edge: inset 0 0 0 0.06rem rgb(0 0 0 / 18%);

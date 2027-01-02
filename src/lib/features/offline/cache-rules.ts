@@ -13,7 +13,8 @@
  *   night sound turned on plays.
  * - Strong noise removal's speech model (0.2 MB), which only a call it is picked in uses.
  * - the fonts only some people or games choose (about 0.5 MB, `FONTS_ON_USE`).
- * - the coverings of the book's other looks (about 0.15 MB, plan M241), stored once one is seen.
+ * - the coverings of the book's other looks (about 0.15 MB, plan M241), stored once one is seen;
+ * - the photographs dice are painted from (about 0.1 MB, plan M249), stored with the first die.
  * - the code libraries' licences on Credits (0.6 MB), which only someone reading one needs.
  * - background blur and Keep my face in the middle in calls (about 3 MB as sent, most of it for
  *   both), which only a device that turns one on needs.
@@ -75,6 +76,9 @@ const LICENCES = /\/assets\/texts\.[^/]*\.json$/;
 /** The grain of a look other than the book's first (ui/themes/ledger/grains.ts). */
 const BOOK_COVERS = /\/leather-[a-z]+\.[^/]*\.webp$/;
 
+/** What solid dice are painted from (features/open-table/dice-3d), stored with the first die. */
+const DICE = /\/dice-[a-z]+\.[^/]*\.webp$/;
+
 /** True for a build file the service worker should store at install time. */
 export function precached(path: string): boolean {
 	// Cloudflare reads the headers file and never serves it.
@@ -89,6 +93,7 @@ export function precached(path: string): boolean {
 	if (CAMERA.test(path)) return false;
 	if (LICENCES.test(path)) return false;
 	if (BOOK_COVERS.test(path)) return false;
+	if (DICE.test(path)) return false;
 	return !OTHER_SUBSETS.test(path);
 }
 

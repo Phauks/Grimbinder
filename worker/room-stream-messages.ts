@@ -4,9 +4,11 @@ import {
 	chooseStreamed,
 	endStream,
 	setStreamLayout,
+	setStreamTown,
 	startStream
 } from '../src/lib/core/stream/stream-rules.ts';
 import { parseStreamMessage } from '../src/lib/core/stream/stream-protocol.ts';
+import { isTown } from '../src/lib/core/sync/room-game-towns.ts';
 import { hasRelay } from '../src/lib/core/sync/call-host.ts';
 import { parseVoiceMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { hasMedia, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
@@ -69,6 +71,12 @@ export async function streamMessage(
 		case 'stream-layout':
 			changed = await changeStream(host, room, (s) => setStreamLayout(s, speaker, message.layout));
 			break;
+		case 'stream-town': {
+			const town = message.town ?? undefined;
+			if (town !== undefined && !isTown(room, town)) return;
+			changed = await changeStream(host, room, (s) => setStreamTown(s, speaker, town));
+			break;
+		}
 		case 'stream-me': {
 			const choice = await checkedChoice(host.ctx, host.env, ws, message);
 			await noteAccount(host, ws, speaker, choice.adult && (choice.voice || choice.camera));
