@@ -128,11 +128,13 @@ export async function shrinkImage(
 	canvas.height = height;
 	canvas.getContext('2d')?.drawImage(picture.image, 0, 0, width, height);
 	picture.close();
-	return new Promise((resolve, reject) =>
-		canvas.toBlob(
-			(blob) => (blob ? resolve(blob) : reject(new Error('Image could not be read'))),
-			type,
-			quality
-		)
-	);
+	const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+	emptied(canvas);
+	if (!blob) throw new Error('Image could not be read');
+	return blob;
+}
+
+/** Gives back a finished canvas's memory now: the browser keeps it until much later otherwise. */
+export function emptied(canvas: HTMLCanvasElement): void {
+	canvas.width = canvas.height = 0;
 }

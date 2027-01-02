@@ -21,7 +21,7 @@ import {
 	type TableLayout
 } from '#lib/core/tabletop-simulator/to-table.ts';
 import { atMost } from '#lib/core/sync/at-most.ts';
-import { shrinkImage } from '#lib/features/board/backgrounds.ts';
+import { emptied, shrinkImage } from '#lib/features/board/backgrounds.ts';
 import { uploadRoomFile } from '#lib/features/room/room-file.ts';
 import { cutOut, loadedPicture } from './sheet.ts';
 
@@ -55,9 +55,15 @@ class Share {
  * so only a few are at a time.
  */
 const FETCHED_AT_ONCE = 6;
-const UNPACKED_AT_ONCE = 3;
+const UNPACKED_AT_ONCE = 2;
 const DRAWN_AT_ONCE = 4;
 const SENT_AT_ONCE = 8;
+
+/** One copy, ready to send. */
+interface Made {
+	picture: Blob;
+	ratio: number;
+}
 
 type Room = { code: string; key: string };
 
@@ -73,19 +79,23 @@ async function cutUp(
 	original: Blob,
 	parts: readonly SheetPart[],
 	share: Share
-): Promise<(Blob | undefined)[]> {
+): Promise<(Made | undefined)[]> {
 	const sheet = await createImageBitmap(original);
 	try {
 		return await Promise.all(
 			parts.map((part) =>
 				drawing(async () => {
-					let picture: Blob | undefined;
+					let made: Made | undefined;
 					for (const side of PART_SIDES) {
-						picture = await written(cutOut(sheet, part, side));
-						if (picture && picture.size <= share.most) break;
+						const canvas = cutOut(sheet, part, side);
+						const ratio = canvas.width / canvas.height;
+						const picture = await written(canvas);
+						emptied(canvas);
+						made = picture && { picture, ratio };
+						if (made && made.picture.size <= share.most) break;
 					}
-					share.took(picture?.size ?? 0);
-					return picture;
+					share.took(made?.picture.size ?? 0);
+					return made;
 				})
 			)
 		);
@@ -100,19 +110,24 @@ async function written(canvas: HTMLCanvasElement): Promise<Blob | undefined> {
 	return webp?.type === 'image/webp' ? webp : blobOf(canvas, 'image/jpeg', 0.8);
 }
 
-async function shrunk(original: Blob): Promise<Blob> {
-	const picture = await shrinkImage(original, SIDE, 0.8, 'image/webp');
-	return picture.size > MAX_TABLE_PICTURE_BYTES
-		? shrinkImage(original, 1280, 0.75, 'image/jpeg')
-		: picture;
+async function shrunk(original: Blob): Promise<Made> {
+	const first = await shrinkImage(original, SIDE, 0.8, 'image/webp');
+	const picture =
+		first.size > MAX_TABLE_PICTURE_BYTES
+			? await shrinkImage(original, 1280, 0.75, 'image/jpeg')
+			: first;
+	const { width, height } = await sizeOf(picture);
+	return { picture, ratio: width / height };
 }
 
-async function put(picture: Blob, { code, key }: Room): Promise<RoomPicture | undefined> {
-	const { width, height } = await sizeOf(picture);
+async function put(
+	{ picture, ratio }: Made,
+	{ code, key }: Room
+): Promise<RoomPicture | undefined> {
 	const bytes = new Uint8Array(await picture.arrayBuffer());
 	const file = await sha256Hex(bytes);
 	const taken = await uploadRoomFile(roomTablePicturePath(code, file), key, bytes, picture.type);
-	return taken ? { file, ratio: width / height } : undefined;
+	return taken ? { file, ratio } : undefined;
 }
 
 async function sizeOf(picture: Blob): Promise<{ width: number; height: number }> {
@@ -127,14 +142,14 @@ async function copiesOf(
 	original: Blob,
 	copies: readonly PictureCopy[],
 	share: Share
-): Promise<(Blob | undefined)[]> {
+): Promise<(Made | undefined)[]> {
 	const parts = copies.flatMap(({ part }) => part ?? []);
 	// Not a picture after all, or too large for this device to unpack.
 	const cut = parts.length ? await cutUp(original, parts, share).catch(() => []) : [];
-	const made: (Blob | undefined)[] = [];
+	const made: (Made | undefined)[] = [];
 	for (const { part } of copies) {
 		const copy = part ? cut[parts.indexOf(part)] : await shrunk(original).catch(() => undefined);
-		if (!part || !cut.length) share.took(copy?.size ?? 0);
+		if (!part || !cut.length) share.took(copy?.picture.size ?? 0);
 		made.push(copy);
 	}
 	return made;
