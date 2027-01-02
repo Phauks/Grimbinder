@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { pieceInk, SCRIPT_PIECE } from '#lib/core/open-table/piece-colours.ts';
+	import { NO_PICTURE_COLOUR, pieceInk, SCRIPT_PIECE } from '#lib/core/open-table/piece-colours.ts';
 	import { cornersOf, pictureStyle, tableRoomOf } from './piece-look.ts';
 	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
@@ -7,6 +7,7 @@
 	import ClockFace from './ClockFace.svelte';
 	import CounterFace from './CounterFace.svelte';
 	import DieFace from './DieFace.svelte';
+	import { isLoaded, loadPicture } from './loaded-pictures.svelte.ts';
 	import TrayFace from './TrayFace.svelte';
 
 	/**
@@ -24,8 +25,16 @@
 		solid?: boolean;
 	}
 	let { piece, steps = false, solid = false }: Props = $props();
-	const { colour, words, ink, picture } = $derived(piece.face);
+	const { words, ink } = $derived(piece.face);
 	const room = tableRoomOf();
+	const path = $derived(
+		piece.face.picture && roomTablePicturePath(room() ?? '', piece.face.picture.file)
+	);
+	$effect(() => {
+		if (path) loadPicture(path);
+	});
+	const picture = $derived(path && isLoaded(path) ? piece.face.picture : undefined);
+	const colour = $derived(piece.face.colour ?? (path && !picture ? NO_PICTURE_COLOUR : undefined));
 	const bag = $derived(piece.shape === 'bag');
 
 	/** Of the piece's width: how big its words are by shape, and how wide a letter of them is. */
@@ -51,7 +60,7 @@
 		class="face"
 		data-shape={cornersOf(piece)}
 		data-picture={!!picture || undefined}
-		style={picture && pictureStyle(picture, roomTablePicturePath(room() ?? '', picture.file))}
+		style={picture && path && pictureStyle(picture, path)}
 		data-pile={(!bag && (piece.count ?? 1) > 1) || undefined}
 		data-back={(!colour && !picture) || undefined}
 		style:background-color={colour}

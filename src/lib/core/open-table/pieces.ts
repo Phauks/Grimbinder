@@ -16,6 +16,8 @@ export interface Size {
 export const TABLE_SIZE: Readonly<Size> = { width: 160, height: 100 };
 /** One opened from a file is as big as its pieces need, up to this. */
 export const MAX_TABLE_SIZE: Readonly<Size> = { width: 800, height: 500 };
+/** Nothing opened from a file is smaller than can be seen. */
+export const LEAST_SIDE = 3;
 
 export const PIECE_SHAPES = [
 	'card',
@@ -80,6 +82,14 @@ export interface PieceFace {
 	ink?: string;
 	/** Shown in place of the words, which are then only its name. */
 	picture?: FacePicture;
+	/** The picture it will show once that is in the room, by a name of its own (late-pictures.ts). */
+	waits?: FacePicture;
+}
+
+/** How big a piece is, when not its shape's own size. */
+export interface PieceSize extends Size {
+	/** Its height is still to be that of the picture that waits under this name. */
+	waits?: string;
 }
 
 /** One card, token or board: what is on each side of it. */
@@ -94,7 +104,7 @@ export interface PieceSides {
 export interface BagItem extends LiveParts {
 	shape: Exclude<PieceShape, 'bag'>;
 	down?: true;
-	size?: Size;
+	size?: PieceSize;
 	square?: true;
 	pile: PieceSides[];
 	guid?: string;
@@ -114,7 +124,7 @@ export interface Piece extends LiveParts {
 	/** It stays where it is until it is unlocked. */
 	locked?: true;
 	/** Its own size, when not its shape's (`PIECE_SIZE`). */
-	size?: Size;
+	size?: PieceSize;
 	/** A token with corners. */
 	square?: true;
 	/** What is in the pile, from the bottom up; the last is on top. A bag's is the bag itself. */

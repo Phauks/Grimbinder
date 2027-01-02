@@ -6,6 +6,7 @@
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
+	import Meter from '#lib/ui/primitives/Meter.svelte';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 
 	/**
@@ -19,8 +20,10 @@
 		hands: HandCounts;
 		/** Who did something just now, by member id. */
 		acting: string | undefined;
+		/** How many of the table's pictures are here, while they load. */
+		loading: { done: number; all: number } | undefined;
 	}
-	let { people, code, hands, acting }: Props = $props();
+	let { people, code, hands, acting, loading }: Props = $props();
 
 	const gameCall = gameCallOf();
 	const faces = $derived(!!gameCall?.call?.on && !!gameCall.onSeats.size);
@@ -44,6 +47,9 @@
 		</li>
 	{/each}
 </ul>
+<div class="loading" data-testid="open-table-loading" hidden={!loading}>
+	<Meter have={loading?.done ?? 0} of={loading?.all ?? 1} />
+</div>
 
 <style>
 	.people {
@@ -57,6 +63,16 @@
 		list-style: none;
 		scrollbar-width: none;
 		--face: 2.25rem;
+	}
+	/* Along the strip's own edge, so nothing moves as it comes and goes. */
+	.loading {
+		position: relative;
+		block-size: 0;
+	}
+	.loading > :global(*) {
+		position: absolute;
+		inset-inline: 0;
+		inset-block-end: 0;
 	}
 	.faces {
 		--face: 4rem;

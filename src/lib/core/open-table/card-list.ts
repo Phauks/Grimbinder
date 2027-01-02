@@ -25,8 +25,11 @@ export type CardsState = 'none' | 'hidden' | { list: string };
 /** How many are stored, and sent, at once. */
 export const CARDS_AT_ONCE = 400;
 
-const pictureKey = ({ picture }: PieceFace): string =>
-	picture ? `${picture.file} ${picture.square?.at ?? 0}` : '';
+/** One that is still to come has the same place in the list. */
+const pictureKey = ({ picture, waits }: PieceFace): string => {
+	const shown = picture ?? waits;
+	return shown ? `${shown.file} ${shown.square?.at ?? 0}` : '';
+};
 const keyOf = (face: PieceFace): string => `${face.words ?? ''}\n${pictureKey(face)}`;
 
 const inOrder = (a: string | undefined, b: string | undefined): number =>
@@ -40,7 +43,7 @@ export function cardList(pieces: readonly Piece[]): ListedCard[] {
 	// A card lying loose has its deck's back, though not its name.
 	const decks = new Map<string, string>();
 	for (const { back } of piles.flatMap(({ pile }) => pile))
-		if (back.words && back.picture) decks.set(pictureKey(back), back.words);
+		if (back.words && pictureKey(back)) decks.set(pictureKey(back), back.words);
 	const deckOf = ({ back }: PieceSides) => back.words ?? decks.get(pictureKey(back));
 
 	const found = new Map<string, Omit<ListedCard, 'id'>>();
@@ -50,7 +53,7 @@ export function cardList(pieces: readonly Piece[]): ListedCard[] {
 			const key = keyOf(front);
 			const deck = deckOf(sides);
 			// With neither there is nothing on it to read.
-			if ((!front.words && !front.picture) || found.get(key)?.deck) continue;
+			if ((!front.words && !pictureKey(front)) || found.get(key)?.deck) continue;
 			found.set(key, {
 				shape: 'card',
 				face: front,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { picturesOf, readLoadedTable, withoutPicture } from './loaded.ts';
+import { picturesOf, readLoadedTable } from './loaded.ts';
 import { NO_PICTURE_COLOUR, PIECE_COLOURS } from './piece-colours.ts';
 import { MAX_ABOUT, MAX_PIECES, TABLE_SIZE } from './pieces.ts';
 
@@ -121,28 +121,5 @@ describe('a table sent to the room', () => {
 			}
 		])!;
 		expect([...picturesOf(pieces)]).toEqual([HASH, other]);
-	});
-});
-
-describe('a picture that may not show', () => {
-	const [bag] = read([
-		{ ...piece, shape: 'bag', pile: [{ front: {}, back: {} }], inside: [{ ...piece }] },
-		piece
-	])!.pieces;
-
-	it('comes off every side it is on, in a bag too, which shows its words', () => {
-		const plain = { words: 'Map', colour: NO_PICTURE_COLOUR };
-		expect(withoutPicture(bag, HASH)).toEqual({
-			...bag,
-			inside: [{ ...bag.inside![0], pile: [{ front: plain, back: {} }] }]
-		});
-		expect(withoutPicture(bag, 'b'.repeat(64))).toBeUndefined();
-	});
-
-	it("leaves a die's side the die's own colour", () => {
-		const faces = [{ picture: { file: HASH } }, { words: '2' }];
-		const die = { ...bag, die: { sides: 2, side: 0, rolls: 0, faces } };
-		expect(withoutPicture(die, HASH)).toMatchObject({ die: { faces: [{}, { words: '2' }] } });
-		expect(withoutPicture(die, HASH)!.die.faces[0]).toEqual({});
 	});
 });

@@ -40,15 +40,19 @@ let waiting = $state.raw<Offered>();
 let opening = $state.raw<TableLayout>();
 /** The one the open table took, until its loading ends. */
 let loading: Sorting | undefined;
-/** The room it is being loaded into, kept for the tab, so a reload of the page starts it again. */
+/**
+ * The room it is being loaded into, and whether its pieces are there, kept for the tab, so a reload
+ * of the page goes on with it.
+ */
 const LOADING_KEY = 'grim-games:table-loading';
 /** A Steam link given to Import elsewhere, for this page to look up. */
 let asked = $state<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-function markLoading(code: string | undefined) {
+const marked = (code: string, out: boolean) => (out ? `${code} out` : code);
+function markLoading(mark: string | undefined) {
 	try {
-		if (code) sessionStorage.setItem(LOADING_KEY, code);
+		if (mark) sessionStorage.setItem(LOADING_KEY, mark);
 		else sessionStorage.removeItem(LOADING_KEY);
 	} catch {
 		// Storage is blocked: a reload then ends it.
@@ -116,18 +120,26 @@ export const tableImport = {
 		opening = undefined;
 		return layout;
 	},
-	/** Loading it into the room with this code has begun. */
-	loadingIn(code: string) {
+	/** It is being loaded into the room with this code, where its pieces are once it is `out`. */
+	loadingIn(code: string, out: boolean) {
 		loading = sorting;
-		markLoading(code);
+		markLoading(marked(code, out));
 	},
 	loaded() {
 		loading = undefined;
 		markLoading(undefined);
 	},
-	/** Opens it again where a reload of the page cut its loading short. */
-	resume(code: string) {
-		if (!loading && !opening && markedLoading() === code) tableImport.toTable();
+	/**
+	 * The table whose pictures a reload of the page cut short. One whose pieces weren't out yet is
+	 * on its way to the table again instead.
+	 */
+	resume(code: string): TableLayout | undefined {
+		if (loading || opening || !sorting) return undefined;
+		const mark = markedLoading();
+		if (mark === marked(code, false)) tableImport.toTable();
+		return mark === marked(code, true)
+			? ($state.snapshot(sorting.layout) as TableLayout)
+			: undefined;
 	},
 	/** Looks a Steam link up on the page, which its caller opens. */
 	ask(link: string) {

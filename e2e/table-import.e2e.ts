@@ -170,7 +170,6 @@ test('a table opens in the room as its maker laid it out, with its pictures', as
 	});
 	await openOnTable(page);
 	await page.waitForURL('**/open-table');
-	await expect(page.getByText('The table is ready')).toBeVisible();
 	// The reminder's picture and the cards' back are gone from where their maker put them.
 	await expect(page.getByText("Couldn't copy 2 pictures")).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'The Frozen Inn' })).toBeVisible();
@@ -222,29 +221,31 @@ test('a table goes on loading while its host is elsewhere, and starts again afte
 		await route.fallback();
 	});
 	await openOnTable(page);
-	const loading = page.getByRole('dialog', { name: 'Opening The Frozen Inn' });
-	await expect(loading).toBeVisible();
+	// The table is there at once, with words where its pictures go.
+	const status = page.getByTestId('open-table-status');
+	await expect(status).toHaveText('Pictures 2 of 3');
+	const pieces = page.getByTestId('open-table-piece');
+	await expect(pieces).toHaveCount(2);
 	await expect.poll(() => asked).toBe(1);
 
 	await page.goBack();
 	await page.waitForURL('**/import-table');
-	await expect(loading).toBeHidden();
 	await page.getByRole('button', { name: 'Open on table' }).tap();
-	await expect(loading).toBeVisible();
+	await expect(status).toHaveText('Pictures 2 of 3');
 	expect(asked).toBe(1);
 
-	// The page itself is gone, and with it what was on its way.
+	// The page itself is gone, and with it what was on its way; what was moved stays so.
 	await page.reload();
-	await expect(loading).toBeVisible();
 	await expect.poll(() => asked).toBe(2);
+	await expect(pieces).toHaveCount(2);
 
 	await page.goBack();
 	await page.waitForURL('**/import-table');
 	send();
-	await expect(page.getByText('The table is ready')).toBeVisible();
+	await expect(page.getByText("Couldn't copy 2 pictures")).toBeVisible();
 	await page.goForward();
-	await expect(page.getByTestId('open-table-piece')).toHaveCount(2);
-	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(status).toHaveText('1 person');
+	await expect(pieces).toHaveCount(2);
 });
 
 test('any card is read up close, and the host can close the list of them all', async ({

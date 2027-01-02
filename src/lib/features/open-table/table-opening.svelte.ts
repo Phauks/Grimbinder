@@ -8,7 +8,11 @@ import { hasScripts, type ScriptSource } from '#lib/core/tabletop-simulator/scri
 import type { TableLayout } from '#lib/core/tabletop-simulator/to-table.ts';
 import { needsSignIn } from '#lib/features/tabletop-simulator/sheet.ts';
 import { tableImport } from '#lib/features/tabletop-simulator/table-import.svelte.ts';
-import { openInRoom, tableCopies } from '#lib/features/tabletop-simulator/table-pictures.ts';
+import {
+	loadPictures,
+	putTable,
+	tableCopies
+} from '#lib/features/tabletop-simulator/table-pictures.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import { importedJson } from './kept-scripts.ts';
@@ -28,17 +32,27 @@ interface Opened {
 	scripts: ScriptSource | undefined;
 }
 
+interface Now {
+	room: Room;
+	layout: TableLayout;
+	stop: AbortController;
+	/** Its pieces are on the table, where they wait for their pictures. */
+	out: boolean;
+}
+
 class TableOpening {
-	#now = $state.raw<{ room: Room; layout: TableLayout; stop: AbortController }>();
+	#now = $state.raw<Now>();
 	#opened = $state.raw<Opened>();
 	/** How many of its pictures are finished, and how many there are. */
 	done = $state(0);
 	all = $state(0);
+	/** The seconds the rest will take, going by those before; none while that is a guess. */
+	left = $state<number>();
 
 	/**
-	 * The page is being left, which cuts off every picture still coming, and the table must not go
-	 * out without them. The next page starts it again (`tableImport.resume`), and so does this one
-	 * when it is still here a moment later.
+	 * The page is being left, which cuts off every picture still coming, and the room must not hear
+	 * that those are missing. The next page goes on with them (`tableImport.resume`), and so does
+	 * this one when it is still here a moment later.
 	 */
 	#cut(): void {
 		const now = this.#now;
@@ -46,7 +60,7 @@ class TableOpening {
 		now.stop.abort();
 		this.#now = undefined;
 		setTimeout(() => {
-			if (!this.#now) void this.open(now.layout, now.room);
+			if (!this.#now) void this.open(now.layout, now.room, now.out);
 		}, STAYED_MS);
 	}
 
@@ -55,29 +69,53 @@ class TableOpening {
 		return this.#now?.room.code === code ? this.#now?.layout : undefined;
 	}
 
-	/** Loads it, in place of any other that still was. */
-	async open(layout: TableLayout, room: Room): Promise<void> {
+	/** It was put away before all its pictures came. */
+	stop(): void {
+		this.#now?.stop.abort();
+		this.#now = undefined;
+		tableImport.loaded();
+	}
+
+	/**
+	 * Puts it on the table and then loads its pictures, in place of any other that still was; or
+	 * only the pictures, when its pieces are `out` already.
+	 */
+	async open(layout: TableLayout, room: Room, out = false): Promise<void> {
 		this.#now?.stop.abort();
 		const { code } = room;
-		const now = { room, layout, stop: new AbortController() };
+		const now: Now = { room, layout, stop: new AbortController(), out };
 		this.#now = now;
 		this.#opened = undefined;
 		this.done = this.all = 0;
-		tableImport.loadingIn(code);
+		this.left = undefined;
+		tableImport.loadingIn(code, out);
 		// iOS says only the second; a browser may cut them off before it says it.
 		for (const leaving of ['beforeunload', 'pagehide'])
 			addEventListener(leaving, () => this.#cut(), { signal: now.stop.signal });
 		try {
 			const json = await importedJson();
-			const screens = json ? screenPictures(json) : [];
-			const wanted = tableCopies(layout, screens);
+			const wanted = tableCopies(layout, json ? screenPictures(json) : []);
 			if (this.#now !== now) return;
 			this.all = wanted.length;
-			const made = await openInRoom(layout, screens, room, now.stop.signal, (count) => {
-				if (this.#now === now) this.done = count;
-			});
+			now.out ||= await putTable(layout, wanted, room);
 			if (this.#now !== now) return;
-			if (!made) return void toast(t('open-table.openFailed'), t('open-table.openFailedLine'));
+			if (now.out) tableImport.loadingIn(code, true);
+			const from = performance.now();
+			const made =
+				now.out &&
+				(await loadPictures(wanted, room, now.stop.signal, (count) => {
+					if (this.#now !== now) return;
+					this.done = count;
+					const passed = (performance.now() - from) / 1000;
+					const known = passed > 2 && count / wanted.length > 0.1;
+					this.left = known ? Math.ceil((passed * (wanted.length - count)) / count) : undefined;
+				}));
+			if (this.#now !== now) return;
+			if (!made) {
+				if (now.out) toast(t('open-table.picturesFailed'), t('open-table.picturesFailedLine'));
+				else toast(t('open-table.openFailed'), t('open-table.openFailedLine'));
+				return;
+			}
 			const { missing, screens: pictures, copies } = made;
 			const { size, origin, far } = layout;
 			const source = { size, origin, far, pictures, copies };
@@ -86,8 +124,8 @@ class TableOpening {
 				missing ? t('open-table.noPictures', { count: missing }) : '',
 				needsSignIn(wanted.map(({ link }) => link)) ? t('table-import.signIn') : '',
 				layout.leftOut ? t('open-table.leftOut', { count: layout.leftOut }) : ''
-			];
-			toast(t('open-table.opened'), lines.filter(Boolean).join(' '));
+			].filter(Boolean);
+			if (lines.length) toast(t('open-table.opened'), lines.join(' '));
 		} finally {
 			if (this.#now === now) {
 				this.#now = undefined;

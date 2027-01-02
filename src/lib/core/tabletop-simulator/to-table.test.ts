@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PIECES, TABLE_SIZE } from '../open-table/pieces.ts';
+import { withPicturesCame } from '../open-table/late-pictures.ts';
+import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import { layTable, pictureCopies, withPictures } from './to-table.ts';
 
 const FRONTS = 'https://example.org/fronts.png';
@@ -150,6 +152,21 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		expect(JSON.stringify(pieces)).not.toContain('https://');
 	});
 
+	it('lays a piece out before its picture is there, to take its shape from it later', () => {
+		const layout = lay(token('wide'));
+		const [{ key }] = pictureCopies(layout);
+		const [wide] = withPictures(layout, new Map([[key, { waits: file(1) }]]));
+		expect(wide.pile[0].front).toEqual({
+			words: 'wide',
+			colour: NO_PICTURE_COLOUR,
+			waits: { file: file(1) }
+		});
+		expect(wide.size).toMatchObject({ height: wide.size!.width, waits: file(1) });
+		const came = withPicturesCame(wide, new Map([[file(1), { file: file(2), ratio: 2 }]]));
+		const there = withPictures(layout, new Map([[key, { file: file(2), ratio: 2 }]]));
+		expect([came]).toEqual(there);
+	});
+
 	it('copies only the parts of a large sheet its cards are on, a few cards to each', () => {
 		// Of 10 across and 7 down: two in the first part, and the last card, alone in its corner.
 		const layout = lay({
@@ -160,17 +177,18 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		});
 		const copies = pictureCopies(layout);
 		const whole = { columns: 10, rows: 7 };
+		// What shows on the table first, which is the last card.
 		expect(copies.map(({ link, part }) => [link, part])).toEqual([
+			[FRONTS, { ...whole, column: 9, row: 6, across: 1, down: 1 }],
 			[BACK, undefined],
-			[FRONTS, { ...whole, column: 0, row: 0, across: 3, down: 2 }],
-			[FRONTS, { ...whole, column: 9, row: 6, across: 1, down: 1 }]
+			[FRONTS, { ...whole, column: 0, row: 0, across: 3, down: 2 }]
 		]);
 		const room = new Map(copies.map(({ key }, i) => [key, { file: file(i), ratio: 1 }]));
 		const [deck] = withPictures(layout, room);
 		expect(deck.pile.map(({ front }) => front.picture)).toEqual([
-			{ file: file(1), square: { columns: 3, rows: 2, at: 0 } },
-			{ file: file(1), square: { columns: 3, rows: 2, at: 4 } },
-			{ file: file(2) }
+			{ file: file(2), square: { columns: 3, rows: 2, at: 0 } },
+			{ file: file(2), square: { columns: 3, rows: 2, at: 4 } },
+			{ file: file(0) }
 		]);
 	});
 

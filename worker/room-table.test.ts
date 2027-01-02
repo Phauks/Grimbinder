@@ -13,6 +13,7 @@ import { NO_PICTURE_COLOUR } from '../src/lib/core/open-table/piece-colours.ts';
 import type { ClientMessage } from '../src/lib/core/sync/room.ts';
 import {
 	MAX_TABLE_PICTURE_BYTES,
+	roomTableCamePath,
 	roomTablePath,
 	roomTablePicturePath,
 	type TableScriptFeed,
@@ -334,6 +335,57 @@ describe('a table opened from a file', () => {
 		const [ana] = people;
 		expect((await picture(code, ana.key, bytes('mine'))).status).toBe(403);
 		expect((await put(roomTablePath(code), ana.key, table('a'.repeat(64)))).status).toBe(403);
+	});
+
+	it('is out before its pictures, which come to its pieces and to what an undo brings back', async () => {
+		const { code, host, people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		const name = 'e'.repeat(64);
+		const waits = { file: name };
+		const plain = { words: 'Map', colour: NO_PICTURE_COLOUR, waits };
+		const board = {
+			shape: 'board',
+			size: { width: 40, height: 40, waits: name },
+			x: 100,
+			y: 100,
+			pile: [{ front: plain, back: {} }]
+		};
+		const deck = { shape: 'card', x: 50, y: 50, down: true, pile: [{ front: plain, back: {} }] };
+		const size = { width: 300, height: 200 };
+		const file = bytes(JSON.stringify({ name: 'The Inn', size, pieces: [board, deck] }));
+		expect((await put(roomTablePath(code), host.key, file)).status).toBe(204);
+		const out = await ana.until(() => wholes(ana)[1], 'the new table');
+		expect(out.pieces.map(({ face }) => face)).toEqual([plain, {}]);
+		const [{ id }] = out.pieces;
+		act(ana, { do: 'remove', id });
+		await ben.until(() => changes(ben)[0], 'the board gone');
+
+		const { hash } = await picture(code, host.key, bytes('a map'));
+		const came = (key: string, last = false) => {
+			const pictures = { [name]: { file: hash, ratio: 2 } };
+			return put(roomTableCamePath(code), key, bytes(JSON.stringify({ pictures, last })));
+		};
+		expect((await came(ana.key)).status).toBe(403);
+		expect((await came(host.key)).status).toBe(204);
+		const told = await ben.until(() => changes(ben)[1], 'the picture');
+		// The deck has it too, on the side that is down, which is nobody's to know.
+		expect(told.set).toEqual([]);
+		expect(JSON.stringify(told)).not.toContain(hash);
+
+		act(ana, { do: 'undo' });
+		const back = await ben.until(() => changes(ben)[2], 'the board back');
+		expect(back.set).toMatchObject([
+			{ id, size: { width: 40, height: 20 }, face: { words: 'Map', picture: { file: hash } } }
+		]);
+
+		// The list of cards has them once they are all there.
+		expect((await came(host.key, true)).status).toBe(204);
+		const are = await ana.until(() => ana.last('table-cards-are'), 'a new list');
+		expect(are).not.toMatchObject({ cards: out.cards });
+		say(ana, { type: 'table-cards' });
+		expect(await ana.until(() => ana.last('table-cards'), 'the list')).toMatchObject({
+			cards: [{ face: { words: 'Map', picture: { file: hash } } }]
+		});
 	});
 
 	it('never shows a picture the check holds, and its pieces show their words instead', async () => {

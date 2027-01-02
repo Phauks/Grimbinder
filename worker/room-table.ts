@@ -27,7 +27,12 @@ import {
 	type CardsState,
 	type ListedCard
 } from '../src/lib/core/open-table/card-list.ts';
-import { picturesOf, readLoadedTable, withoutPicture } from '../src/lib/core/open-table/loaded.ts';
+import {
+	readPicturesCame,
+	withoutPicture,
+	withPicturesCame
+} from '../src/lib/core/open-table/late-pictures.ts';
+import { picturesOf, readLoadedTable } from '../src/lib/core/open-table/loaded.ts';
 import {
 	MAX_BUTTON_WORDS,
 	MAX_SAID,
@@ -126,6 +131,9 @@ interface StoredPicture {
 }
 
 const NEW_TABLE: OpenTable = { size: TABLE_SIZE, seq: 0, pieces: new Map(), log: [] };
+
+/** What something of the table is now, with a picture more or less; none when it stays as it is. */
+type Painted = <T extends object>(from: T) => T | undefined;
 
 /** A line as it is stored, with the key it is under. */
 type Kept = Map<string, string>;
@@ -527,7 +535,7 @@ export class RoomTable {
 				request.headers.get('Content-Type'),
 				checked
 			);
-		return this.#open(id, upload.image);
+		return path.came ? this.#picturesCame(id, upload.image) : this.#open(id, upload.image);
 	}
 
 	/** One of the table's pictures, whatever is thought of it, for an admin about to hide it. */
@@ -589,17 +597,59 @@ export class RoomTable {
 	async #refuse(hash: string): Promise<void> {
 		this.#refused.add(hash);
 		await this.#dropPictures((other) => other === hash);
-		const cards = await this.#ctx.storage.list<ListedCard[]>({ prefix: CARDS });
-		await this.#put(
-			[...cards].map(([key, part]) => [key, part.map((card) => withoutPicture(card, hash) ?? card)])
+		const without: Painted = (from) => withoutPicture(from, hash);
+		await this.#paintCards(without);
+		await this.#paint(without);
+	}
+
+	/** Puts the pictures that came on the pieces that wait for them. */
+	async #picturesCame(id: string, file: Uint8Array): Promise<Response> {
+		const came = readPicturesCame(parsed(file));
+		if (!came) return new Response('No pictures', { status: 422 });
+		await this.#read(id);
+		const pictures = new Map(
+			[...came.pictures].map(([name, picture]) => [
+				name,
+				picture && !this.#refused.has(picture.file) ? picture : undefined
+			])
 		);
+		const withThem: Painted = (from) => withPicturesCame(from, pictures);
+		await this.#paint(withThem);
+		// The list of cards is long, and read by few while the table loads, so it is done once.
+		if (came.last && this.#cards) {
+			await this.#paintCards(withThem);
+			this.#cards = { ...this.#cards, list: crypto.randomUUID() };
+			await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
+			this.#tell({ type: 'table-cards-are', cards: this.#cardsState() });
+		}
+		return new Response(null, { status: 204 });
+	}
+
+	async #paintCards(painted: Painted): Promise<void> {
+		const cards = await this.#ctx.storage.list<ListedCard[]>({ prefix: CARDS });
+		await this.#put([...cards].map(([key, part]) => [key, part.map((c) => painted(c) ?? c)]));
+	}
+
+	/** The pieces as they are now, and those an undo would bring back. */
+	async #paint(painted: Painted): Promise<void> {
 		const before = this.#table;
-		const set = [...before.pieces.values()].flatMap((piece) => withoutPicture(piece, hash) ?? []);
-		if (this.#id === undefined || !set.length) return;
+		const set = [...before.pieces.values()].flatMap((piece) => painted(piece) ?? []);
+		const lines = new Map(
+			before.log.flatMap((line) => painted(line) ?? []).map((line) => [line.id, line])
+		);
+		if (this.#id === undefined || !(set.length || lines.size)) return;
 		const change: TableChange = { set, gone: [] };
-		const next = changedTable(before, change);
-		await this.#store(this.#id, next, change);
-		this.#tellChange('', before, next, change);
+		const next = changedTable(
+			{ ...before, log: before.log.map((line) => lines.get(line.id) ?? line) },
+			change
+		);
+		await this.#store(this.#id, next, change, lines);
+		// Nobody hears that the hidden side of a piece changed, only which one they see did.
+		const look = (piece: Piece) => JSON.stringify(shownPiece(piece));
+		const seen = set.filter(
+			(piece) => !onTheTable(piece) || look(piece) !== look(before.pieces.get(piece.id)!)
+		);
+		this.#tellChange('', before, next, { set: seen, gone: [] });
 		this.#tellScripts({ type: 'change', by: '', set, gone: [] });
 	}
 
@@ -608,7 +658,7 @@ export class RoomTable {
 		const loaded = readLoadedTable(parsed(file), () => crypto.randomUUID());
 		if (!loaded) return new Response('Not a table', { status: 422 });
 		await this.#read(id);
-		const { name, size, pictures } = loaded;
+		const { name, size } = loaded;
 		const pieces = loaded.pieces.map((piece) =>
 			[...this.#refused].reduce((rest, hash) => withoutPicture(rest, hash) ?? rest, piece)
 		);
@@ -640,7 +690,7 @@ export class RoomTable {
 			...pieces.map((piece): [string, unknown] => [PIECE + piece.id, piece]),
 			[HEAD, this.#head(id, this.#table)]
 		]);
-		const shown = new Set([...picturesOf(pieces), ...pictures]);
+		const shown = picturesOf(pieces);
 		await this.#dropPictures((hash) => !shown.has(hash));
 		for (const socket of this.#ctx.getWebSockets()) {
 			const who = socket.deserializeAttachment() as Attachment | null;
@@ -688,7 +738,13 @@ export class RoomTable {
 		};
 	}
 
-	async #store(id: string, next: OpenTable, { set, gone, final }: TableChange): Promise<void> {
+	/** `rewritten` are lines that were there before and are no longer the same. */
+	async #store(
+		id: string,
+		next: OpenTable,
+		{ set, gone, final }: TableChange,
+		rewritten: ReadonlyMap<string, TableDone> = new Map()
+	): Promise<void> {
 		const entries: Record<string, unknown> = { [HEAD]: this.#head(id, next) };
 		for (const piece of set) entries[PIECE + piece.id] = piece;
 		const lines: Kept = new Map();
@@ -696,7 +752,7 @@ export class RoomTable {
 			const known = this.#lineKeys.get(line.id);
 			const key = known ?? lineKey(next.seq);
 			lines.set(line.id, key);
-			if (!known || final?.includes(line.id)) entries[key] = line;
+			if (!known || final?.includes(line.id) || rewritten.has(line.id)) entries[key] = line;
 		}
 		const old = [...this.#lineKeys].filter(([line]) => !lines.has(line)).map(([, key]) => key);
 		// Kept in memory first: another message may be read while this one is being stored.

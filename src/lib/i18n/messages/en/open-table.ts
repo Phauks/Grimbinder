@@ -136,11 +136,14 @@ export const openTable = {
 	'open-table.did.scripts-on':
 		"This table's scripts are on, so the host's device gets every hidden card, even the ones in your hand.",
 	'open-table.did.scripts-off': "This table's scripts are off.",
-	'open-table.opening': 'Opening {name}',
-	'open-table.openingLine': 'Copying pictures, {done} of {all}',
+	'open-table.loading': 'Pictures {done} of {all}',
+	'open-table.loadingLeft': 'Pictures {done} of {all}, {time} left',
+	'open-table.waiting': 'Waiting for pictures',
 	'open-table.opened': 'The table is ready',
 	'open-table.openFailed': "Couldn't open the table",
 	'open-table.openFailedLine': 'Check your connection, then open it again.',
+	'open-table.picturesFailed': "Couldn't load every picture",
+	'open-table.picturesFailedLine': 'Check your connection, then open the table again.',
 	'open-table.noPictures': {
 		one: "Couldn't copy {count} picture, so those pieces show their name.",
 		other: "Couldn't copy {count} pictures, so those pieces show their name."

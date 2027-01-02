@@ -9,6 +9,7 @@ import {
 	MAX_TABLE_PICTURE_BYTES,
 	MAX_TABLE_PICTURES,
 	MAX_TABLE_PICTURES_BYTES,
+	roomTableCamePath,
 	roomTablePath,
 	roomTablePicturePath
 } from '#lib/core/sync/room-table.ts';
@@ -16,10 +17,10 @@ import {
 	pictureCopies,
 	withPictures,
 	type PictureCopy,
-	type RoomPicture,
 	type SheetPart,
 	type TableLayout
 } from '#lib/core/tabletop-simulator/to-table.ts';
+import type { RoomPicture } from '#lib/core/open-table/late-pictures.ts';
 import { atMost } from '#lib/core/sync/at-most.ts';
 import { emptied, shrinkImage } from '#lib/features/board/backgrounds.ts';
 import { uploadRoomFile } from '#lib/features/room/room-file.ts';
@@ -155,14 +156,75 @@ async function copiesOf(
 	return made;
 }
 
-/** Every copy a table needs, its own screens' pictures first: nothing stands in for those. */
-export const tableCopies = (layout: TableLayout, screens: readonly string[]): PictureCopy[] => [
-	...screens.map((link) => ({ key: SCREEN_KEY + link, link })),
-	...pictureCopies(layout)
-];
+/** Every copy a table needs: what shows on it first, and its screens' pictures last. */
+export function tableCopies(layout: TableLayout, screens: readonly string[]): PictureCopy[] {
+	const own = pictureCopies(layout);
+	// Nothing stands in for a screen's, so those keep their room where there is too much.
+	const room = Math.max(0, MAX_TABLE_PICTURES - screens.length);
+	return [
+		...own.slice(0, room),
+		...screens.map((link) => ({ key: SCREEN_KEY + link, link })),
+		...own.slice(room)
+	];
+}
 const SCREEN_KEY = 'screen ';
 
-export interface OpenedTable {
+/** The name a picture's sides wait under: the same each time, so a reload of the page finds them. */
+const waitingName = (key: string) => sha256Hex(`waits ${key}`);
+
+const sendJson = (path: string, { key }: Room, json: unknown): Promise<boolean> =>
+	uploadRoomFile(path, key, new TextEncoder().encode(JSON.stringify(json)));
+
+/** Puts the table in the room, its pieces waiting for their pictures; whether it took it. */
+export async function putTable(
+	layout: TableLayout,
+	copies: readonly PictureCopy[],
+	room: Room
+): Promise<boolean> {
+	const waiting = await Promise.all(
+		copies
+			.slice(0, MAX_TABLE_PICTURES)
+			.map(async ({ key }) => [key, { waits: await waitingName(key) }] as const)
+	);
+	const { name, size } = layout;
+	const pieces = withPictures(layout, new Map(waiting));
+	return sendJson(roomTablePath(room.code), room, { name, size, pieces });
+}
+
+/** Tells the room which pictures are there, a few at a time, as each is stored with its pieces. */
+class Arrivals {
+	static readonly EVERY_MS = 1_000;
+	#all: Record<string, RoomPicture | null> = {};
+	#next: Record<string, RoomPicture | null> = {};
+	#telling: Promise<unknown> | undefined;
+	#room: Room;
+	constructor(room: Room) {
+		this.#room = room;
+	}
+	async came(key: string, picture: RoomPicture | undefined): Promise<void> {
+		const name = await waitingName(key);
+		this.#all[name] = this.#next[name] = picture ?? null;
+		this.#telling ??= this.#tell().finally(() => (this.#telling = undefined));
+	}
+	async #tell(): Promise<void> {
+		while (Object.keys(this.#next).length) {
+			const pictures = this.#next;
+			this.#next = {};
+			// One that is lost on its way comes with the rest at the end.
+			await sendJson(roomTableCamePath(this.#room.code), this.#room, { pictures });
+			await new Promise((resolve) => setTimeout(resolve, Arrivals.EVERY_MS));
+		}
+	}
+	/** Every one of them again, with word that they are the last. */
+	async end(): Promise<boolean> {
+		this.#next = {};
+		await this.#telling;
+		const whole = { pictures: this.#all, last: true };
+		return sendJson(roomTableCamePath(this.#room.code), this.#room, whole);
+	}
+}
+
+export interface LoadedPictures {
 	/** How many pictures couldn't be copied. */
 	missing: number;
 	/** Each picture of its screens as the room has it, by its link. */
@@ -172,30 +234,27 @@ export interface OpenedTable {
 }
 
 /**
- * Puts the table in the room, its pictures first, with those at the `screens` links. Nothing when
- * the room didn't take the table, or `signal` stopped it. `onDone` hears how many copies are
- * finished.
+ * Brings the table in the room its pictures. Nothing when the room wasn't told of them all, or
+ * `signal` stopped it. `onDone` hears how many copies are finished.
  */
-export async function openInRoom(
-	layout: TableLayout,
-	screens: readonly string[],
+export async function loadPictures(
+	copies: readonly PictureCopy[],
 	room: Room,
 	signal: AbortSignal,
 	onDone: (done: number) => void
-): Promise<OpenedTable | undefined> {
-	const copies = tableCopies(layout, screens);
+): Promise<LoadedPictures | undefined> {
 	const wanted = copies.slice(0, MAX_TABLE_PICTURES);
 	const pictures = new Map<string, RoomPicture>();
 	const share = new Share(wanted.length);
+	const arrivals = new Arrivals(room);
 	let done = copies.length - wanted.length;
 	const fetching = atMost(FETCHED_AT_ONCE);
 	const unpacking = atMost(UNPACKED_AT_ONCE);
 	const sending = atMost(SENT_AT_ONCE);
 	const copyLink = async (link: string, these: readonly PictureCopy[]) => {
 		const made = await fetching(async () => {
-			const original = signal.aborted
-				? undefined
-				: await loadedPicture(link, these.some(({ part }) => part) ? 'sheet' : 'whole');
+			const size = these.some(({ part }) => part) ? 'sheet' : 'whole';
+			const original = signal.aborted ? undefined : await loadedPicture(link, size);
 			if (original) return unpacking(() => copiesOf(original, these, share));
 			these.forEach(() => share.took(0));
 			return [];
@@ -205,7 +264,9 @@ export async function openInRoom(
 				sending(async () => {
 					const copy = signal.aborted ? undefined : made[at];
 					const picture = copy && (await put(copy, room).catch(() => undefined));
+					if (signal.aborted) return;
 					if (picture) pictures.set(key, picture);
+					if (!key.startsWith(SCREEN_KEY)) void arrivals.came(key, picture);
 					onDone(++done);
 				})
 			)
@@ -214,30 +275,16 @@ export async function openInRoom(
 	await Promise.all(
 		[...Map.groupBy(wanted, ({ link }) => link)].map((group) => copyLink(...group))
 	);
-	if (signal.aborted) return undefined;
-	const { name, size } = layout;
-	const files = screens.flatMap((link): [string, string][] => {
-		const picture = pictures.get(SCREEN_KEY + link);
-		return picture ? [[link, picture.file]] : [];
-	});
-	const file = JSON.stringify({
-		name,
-		size,
-		pieces: withPictures(layout, pictures),
-		pictures: files.map(([, hash]) => hash)
-	});
-	const taken = await uploadRoomFile(
-		roomTablePath(room.code),
-		room.key,
-		new TextEncoder().encode(file)
-	);
+	if (signal.aborted || !(await arrivals.end())) return undefined;
 	// A sheet counts once, however many of its parts are missing.
 	const missing = copies.filter(({ key }) => !pictures.has(key)).map(({ link }) => link);
-	if (!taken) return undefined;
-	const own = [...pictures].filter(([key]) => !key.startsWith(SCREEN_KEY));
+	const [screens, own] = [new Map<string, string>(), new Map<string, RoomPicture>()];
+	for (const [key, picture] of pictures)
+		if (key.startsWith(SCREEN_KEY)) screens.set(key.slice(SCREEN_KEY.length), picture.file);
+		else own.set(key, picture);
 	return {
 		missing: new Set(missing).size,
-		screens: Object.fromEntries(files),
+		screens: Object.fromEntries(screens),
 		copies: Object.fromEntries(own)
 	};
 }

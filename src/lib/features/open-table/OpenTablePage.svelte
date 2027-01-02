@@ -32,7 +32,7 @@
 	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import GuestWaitingRoom from '#lib/features/waiting-room/GuestWaitingRoom.svelte';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import ActionList from '#lib/ui/primitives/ActionList.svelte';
 	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -52,6 +52,7 @@
 	import LargeScreens from './screens/LargeScreens.svelte';
 	import ScriptSwitch from './ScriptSwitch.svelte';
 	import ScriptWriting from './ScriptWriting.svelte';
+	import { tableOpening } from './table-opening.svelte.ts';
 	import { tableScripts } from './table-scripts.svelte.ts';
 	import type { ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -309,8 +310,23 @@
 		if (!online) return t('room.connecting');
 		// Stays for as long as they run, for whoever comes later too.
 		if (table?.scripts) return t('open-table.scripts.status');
+		if (loading) return pictureCount();
+		if (waiting) return t('open-table.waiting');
 		return t('open-table.status', { count: room.people.length });
 	});
+	/** An imported table whose pictures this device loads; everyone else only sees them come. */
+	const loading = $derived(room.hosting ? tableOpening.in(room.code) : undefined);
+	const waiting = $derived([...(table?.pieces?.values() ?? [])].some(({ face }) => face.waits));
+	function pictureCount(): string {
+		const { done, all, left } = tableOpening;
+		if (left === undefined) return t('open-table.loading', { done, all });
+		const time = intl.number(left, {
+			style: 'unit',
+			unit: 'second',
+			unitDisplay: 'narrow'
+		});
+		return t('open-table.loadingLeft', { done, all, time });
+	}
 </script>
 
 {#snippet board(beside: boolean)}
@@ -319,6 +335,7 @@
 		code={room.code}
 		hands={table?.hands ?? {}}
 		acting={table?.acting}
+		loading={loading ? tableOpening : undefined}
 	/>
 	{#if table}<TableSurface
 			{table}
@@ -515,5 +532,8 @@
 	title={t('open-table.putAwayTitle')}
 	description={t('open-table.putAwayText')}
 	danger
-	onConfirm={() => room.host.send({ type: 'lobby-table', table: null })}
+	onConfirm={() => {
+		tableOpening.stop();
+		room.host.send({ type: 'lobby-table', table: null });
+	}}
 />

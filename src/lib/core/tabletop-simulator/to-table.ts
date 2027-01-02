@@ -9,9 +9,12 @@
  * is shown from there (`seenFromFar`). How big a piece is there isn't written down anywhere, so the
  * sizes here are worked out from how far apart makers put their pieces.
  */
+import { sizeByPicture, type RoomPicture } from '../open-table/late-pictures.ts';
 import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import {
 	facesOf,
+	faceUp,
+	LEAST_SIDE,
 	MAX_ABOUT,
 	MAX_NAME_WORDS,
 	MAX_PIECES,
@@ -25,6 +28,7 @@ import {
 	type Piece,
 	type PieceFace,
 	type PieceSides,
+	type PieceSize,
 	type Size
 } from '../open-table/pieces.ts';
 import { liveOf } from './dice.ts';
@@ -57,13 +61,8 @@ export interface TableLayout {
 	far: boolean;
 }
 
-/** A picture once it is in the room. */
-export interface RoomPicture {
-	/** The SHA-256 of its bytes. */
-	file: string;
-	/** Its width over its height. */
-	ratio: number;
-}
+/** A picture in the room, or the name its sides wait under until it is there. */
+export type LaidPicture = RoomPicture | { waits: string };
 
 /** Our units to one of its. A card is 2.2 by 3.1 of them, so it comes out the size of ours. */
 export const UNIT = 4.5;
@@ -72,8 +71,6 @@ const FLAT_WIDTH = 1.8;
 const BOARD_WIDTH = 20;
 /** A flat piece this wide lies under the others, as a board does. */
 const BOARD_FROM = 9;
-/** Nothing is smaller than can be seen, or wider than the table. */
-const LEAST = 3;
 
 const FLAT = new Set([
 	'Custom_Token',
@@ -113,7 +110,7 @@ export function liveItem(piece: Json): BagItem | undefined {
 	const wide = (Math.abs(number(from.scaleX, 1)) || 1) * UNIT;
 	const { width, height } = LIVE_SIZE[live.shape];
 	// Never too small to read, and as wide for its height as it is.
-	const scale = Math.max(wide, LEAST / height);
+	const scale = Math.max(wide, LEAST_SIDE / height);
 	const size = {
 		width: Math.min(width * scale, TABLE_SIZE.width),
 		height: Math.min(height * scale, TABLE_SIZE.height)
@@ -189,10 +186,10 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 	const own = guidOf(piece);
 	const sized = (width: number, height?: number): { size: LaidSize } => ({
 		size: {
-			width: Math.min(Math.max(width * UNIT, LEAST), MAX_TABLE_SIZE.width),
+			width: Math.min(Math.max(width * UNIT, LEAST_SIDE), MAX_TABLE_SIZE.width),
 			...(height === undefined
 				? {}
-				: { height: Math.min(Math.max(height * UNIT, LEAST), MAX_TABLE_SIZE.height) })
+				: { height: Math.min(Math.max(height * UNIT, LEAST_SIDE), MAX_TABLE_SIZE.height) })
 		}
 	});
 
@@ -411,9 +408,17 @@ function copyOf({ file: link, square }: FacePicture): {
 	};
 }
 
-/** Everything to copy, each once, what is on the most pieces first. */
+/** Everything to copy, each once: what shows on the table first, the largest of it before the rest. */
 export function pictureCopies(layout: TableLayout): PictureCopy[] {
 	const uses = new Map<string, { copy: PictureCopy; count: number }>();
+	const shown = new Map<string, number>();
+	for (const piece of layout.pieces) {
+		const { picture } = faceUp(piece);
+		if (!picture) continue;
+		const { key } = copyOf(picture).copy;
+		shown.set(key, Math.max(shown.get(key) ?? 0, piece.size?.width ?? 1));
+	}
+	const width = ({ key }: PictureCopy) => shown.get(key) ?? 0;
 	for (const { picture } of allFaces(layout)) {
 		if (!picture) continue;
 		const { copy } = copyOf(picture);
@@ -421,16 +426,18 @@ export function pictureCopies(layout: TableLayout): PictureCopy[] {
 		if (use) use.count++;
 		else uses.set(copy.key, { copy, count: 1 });
 	}
-	return [...uses.values()].sort((a, b) => b.count - a.count).map(({ copy }) => copy);
+	return [...uses.values()]
+		.sort((a, b) => width(b.copy) - width(a.copy) || b.count - a.count)
+		.map(({ copy }) => copy);
 }
 
 /**
  * The pieces with their pictures in the room, by `PictureCopy.key`; a side whose picture isn't
- * there is a plain one.
+ * there is a plain one, which may wait for it.
  */
 export function withPictures(
 	{ pieces }: TableLayout,
-	pictures: ReadonlyMap<string, RoomPicture>
+	pictures: ReadonlyMap<string, LaidPicture>
 ): Piece[] {
 	const finish = finisher(pictures);
 	return pieces.map((piece) => ({
@@ -456,15 +463,23 @@ export function savedItem(
 }
 
 /** Puts the room's own pictures on a piece or what is in a bag, and gives it its height. */
-function finisher(pictures: ReadonlyMap<string, RoomPicture>) {
+function finisher(pictures: ReadonlyMap<string, LaidPicture>) {
 	const face = ({ picture, ...rest }: PieceFace): PieceFace => {
 		if (!picture) return rest;
 		const { copy, square } = copyOf(picture);
 		const there = pictures.get(copy.key);
+		const shown = (file: string): FacePicture => ({
+			file,
+			...(square ? { square } : {}),
+			...(picture.over ? { over: picture.over } : {})
+		});
+		if (there && 'file' in there) return { ...rest, picture: shown(there.file) };
 		// Without its picture its words show, on the colour a piece with none has.
-		if (!there) return { colour: NO_PICTURE_COLOUR, ...rest };
-		const over = picture.over ? { over: picture.over } : {};
-		return { ...rest, picture: { file: there.file, ...(square ? { square } : {}), ...over } };
+		return {
+			colour: NO_PICTURE_COLOUR,
+			...rest,
+			...(there ? { waits: shown(there.waits) } : {})
+		};
 	};
 	/** A die's own colour shows where a side's picture isn't there. */
 	const dieFace = ({ colour: _colour, ...side }: PieceFace): PieceFace => {
@@ -472,15 +487,18 @@ function finisher(pictures: ReadonlyMap<string, RoomPicture>) {
 		void [_colour, _plain];
 		return made;
 	};
+	/** Only a piece with a whole picture takes its shape from it. */
+	const sizeOf = ({ width, height }: LaidSize, link: string | undefined): PieceSize => {
+		if (height !== undefined) return { width, height };
+		const there = link === undefined ? undefined : pictures.get(link);
+		if (!there || 'file' in there) return sizeByPicture(width, there?.ratio || 1);
+		return { ...sizeByPicture(width, 1), waits: there.waits };
+	};
 	return <T extends Pick<Piece, 'pile' | 'die'> & { size?: LaidSize }>(item: T) => {
 		const { size, pile, die, ...rest } = item;
-		// Only a piece with a whole picture takes its shape from it.
-		const link = pile[0].front.picture?.file;
-		const ratio = (link !== undefined && pictures.get(link)?.ratio) || 1;
-		const height = size && Math.min(size.height ?? size.width / ratio, MAX_TABLE_SIZE.height);
 		return {
 			...rest,
-			...(size ? { size: { width: size.width, height: Math.max(height!, LEAST) } } : {}),
+			...(size ? { size: sizeOf(size, pile[0].front.picture?.file) } : {}),
 			...(die ? { die: die.faces ? { ...die, faces: die.faces.map(dieFace) } : die } : {}),
 			pile: pile.map((sides) => ({ ...sides, front: face(sides.front), back: face(sides.back) }))
 		};

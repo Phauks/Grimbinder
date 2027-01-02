@@ -117,7 +117,7 @@ export const isForTheTable = (message: { type: string }): message is TableServer
 
 /**
  * A table opened from a file (core/open-table/loaded.ts), put in the room by the device that runs
- * it: its pictures one by one, each named by the SHA-256 of its bytes, then its pieces.
+ * it: its pieces, then its pictures one by one, each named by the SHA-256 of its bytes.
  */
 export const MAX_TABLE_FILE_BYTES = 4_000_000;
 export const MAX_TABLE_PICTURE_BYTES = 1_500_000;
@@ -130,10 +130,23 @@ export const roomTablePath = (code: string): string => `/api/room/${code}/table`
 export const roomTablePicturePath = (code: string, hash: string): string =>
 	`${roomTablePath(code)}/${hash}`;
 
-/** What a path of the room's table names: a picture, or its pieces; undefined for any other. */
-export function parseRoomTablePath(pathname: string): { code: string; hash?: string } | undefined {
-	const match = pathname.match(/^\/api\/room\/([^/]+)\/table(?:\/([0-9a-f]{64}))?$/);
-	return match ? { code: match[1], ...(match[2] ? { hash: match[2] } : {}) } : undefined;
+/** Where the room is told which of the pictures its pieces wait for are there (late-pictures.ts). */
+export const roomTableCamePath = (code: string): string => `${roomTablePath(code)}/came`;
+
+/** What a path of the room's table names; undefined for any other. */
+export interface RoomTablePath {
+	code: string;
+	/** One of its pictures. */
+	hash?: string;
+	/** The pictures that came. With neither, it is the table itself. */
+	came?: true;
+}
+
+export function parseRoomTablePath(pathname: string): RoomTablePath | undefined {
+	const match = pathname.match(/^\/api\/room\/([^/]+)\/table(?:\/(?:([0-9a-f]{64})|(came)))?$/);
+	if (!match) return undefined;
+	const [, code, hash, came] = match;
+	return { code, ...(hash ? { hash } : {}), ...(came ? { came: true as const } : {}) };
 }
 
 /** The table's own id, which the device that runs the room makes; none when it isn't one. */
