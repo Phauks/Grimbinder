@@ -41,7 +41,7 @@ import {
 	sendText,
 	type Attachment
 } from './room-sockets.ts';
-import { LISTING_KEY } from './room-listing.ts';
+import { LISTING_KEY, WAS_LISTED_KEY } from './room-listing.ts';
 import type { TransferRoom } from './room-transfer.ts';
 import * as voice from './room-voice.ts';
 import { welcomePlayers } from './room-welcome.ts';
@@ -266,6 +266,8 @@ export function endWaitingCallOf(
 
 /** The storage keys of the waiting room's call, apart from the room's own. */
 const PREFIX = 'waiting:';
+/** Whether strangers may be in the room is the one thing its call asks of the room itself. */
+const LISTED: readonly string[] = [LISTING_KEY, WAS_LISTED_KEY];
 
 /** One per room, so the call code's own memory of it (its queue, its recent lines) holds. */
 const calls = new WeakMap<DurableObjectState, Parts & { sockets: CallSockets }>();
@@ -279,8 +281,7 @@ function callOf(host: Parts): Parts & { sockets: CallSockets } {
 	const key = (keys: string | string[]) =>
 		typeof keys === 'string' ? PREFIX + keys : keys.map((k) => PREFIX + k);
 	const storage = {
-		// Whether the room is in Public games is the one thing its call asks of the room itself.
-		get: (name: string) => ctx.storage.get(name === LISTING_KEY ? name : PREFIX + name),
+		get: (name: string) => ctx.storage.get(LISTED.includes(name) ? name : PREFIX + name),
 		put: (name: string, value: unknown) => ctx.storage.put(PREFIX + name, value),
 		delete: (names: string | string[]) => ctx.storage.delete(key(names) as string[])
 	};

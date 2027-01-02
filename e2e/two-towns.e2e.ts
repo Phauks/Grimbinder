@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { buildBag, openStep } from './bag-steps.ts';
-import { enter } from './demo-room.ts';
+import { demoRoom, enter, join } from './demo-room.ts';
 import { addGameModes } from './game-mode-files.ts';
 import { nameStoryteller, pickModes } from './new-game.ts';
 import { closePane, openPane } from './players.ts';
@@ -128,4 +128,106 @@ test('a Storyteller for each town, and either can open the other', async ({
 	await towns.getByRole('button', { name: 'Open town 1' }).tap();
 	await expect(morgan).toHaveURL(new RegExp(one));
 	await expect(morgan.getByRole('button', { name: /^Seat 1: Ana/ })).toBeVisible();
+});
+
+test('players go to a place in the other town, with their seat and their notes', async ({
+	page: morgan,
+	browser
+}, info) => {
+	test.setTimeout(90_000);
+	const shots = process.env.SHOTS && `${process.env.SHOTS}/${info.project.name}`;
+	const code = await demoRoom(morgan, 'towns');
+	const gus = await join(browser, info.project.use, code, 'Gus');
+	const kai = await join(browser, info.project.use, code, 'Kai');
+	await expect(gus.getByTestId('board-town')).toHaveText('Town 1');
+	await expect(kai.getByTestId('board-town')).toHaveText('Town 2');
+
+	await openPane(morgan, 'Towns');
+	await morgan.getByRole('button', { name: 'Move players' }).tap();
+	const dialog = morgan.getByRole('dialog', { name: 'Move players' });
+	const narrow = info.project.name === 'phone';
+	const town = (number: number) =>
+		dialog.getByTestId(`move-town-${number}`).filter({ visible: true });
+	const show = async (number: number) => {
+		if (narrow)
+			await dialog.getByText(`Town ${number}`, { exact: true }).filter({ visible: true }).tap();
+	};
+	await expect(dialog.getByRole('button', { name: 'Move 0 players' })).toBeDisabled();
+	await town(1).getByRole('button', { name: /Gus/ }).tap();
+	await expect(town(2)).toContainText('Where does Gus sit?');
+	if (shots) await morgan.screenshot({ path: `${shots}-1.png` });
+	await town(2).getByRole('button', { name: 'Place between Ivy and Jon' }).tap();
+	const moves = dialog.getByTestId('planned-moves');
+	await expect(moves).toContainText('to Town 2, between Ivy and Jon');
+	await show(1);
+	await expect(town(1).getByRole('button', { name: /Cat/ })).toBeVisible();
+	await show(2);
+	await town(2).getByRole('button', { name: /Kai/ }).tap();
+	await town(1).getByRole('button', { name: 'Place between Hal and Ana' }).tap();
+	if (shots) await morgan.screenshot({ path: `${shots}-2.png` });
+	await dialog.getByRole('button', { name: 'Move 2 players' }).tap();
+	await expect(dialog).toBeHidden();
+
+	const moved = gus.getByRole('dialog', { name: 'You’re in Town 2' });
+	await expect(moved).toContainText('Jon');
+	if (shots) await gus.screenshot({ path: `${shots}-3.png` });
+	await moved.getByRole('button', { name: 'Done' }).tap();
+	await expect(gus.getByTestId('board-town')).toHaveText('Town 2');
+	await expect(kai.getByRole('dialog', { name: 'You’re in Town 1' })).toContainText('Ana');
+
+	// Both boards seat them where they were put.
+	await closePane(morgan);
+	await expect(morgan.getByRole('button', { name: /^Seat 8: Kai/ })).toBeVisible();
+	await openPane(morgan, 'Towns');
+	await morgan.getByRole('button', { name: 'Open town 2' }).tap();
+	await expect(morgan.getByRole('button', { name: /^Seat 2: Gus/ })).toBeVisible();
+	if (shots) await morgan.screenshot({ path: `${shots}-4.png` });
+
+	// Going back in a town's history takes them back in both.
+	await openPane(morgan, 'History');
+	const change = morgan.getByRole('listitem').filter({ hasText: 'from another town' });
+	await change.getByRole('button', { name: 'Restore' }).tap();
+	const ask = morgan.getByRole('alertdialog', { name: 'Restore?' });
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(gus.getByTestId('board-town')).toHaveText('Town 1');
+	await expect(kai.getByTestId('board-town')).toHaveText('Town 2');
+});
+
+test('with three towns, players move between any two of them', async ({ page }, info) => {
+	const shots = process.env.SHOTS && `${process.env.SHOTS}/${info.project.name}`;
+	await page.goto('/features');
+	const demo = () => page.evaluate(() => localStorage.getItem('grim-games:showcase:v1'));
+	await expect.poll(demo).toContain('day');
+	const { towns, secondTown, day } = JSON.parse((await demo())!);
+	await page.evaluate(
+		(gameIds) =>
+			localStorage.setItem(
+				'grim-games:town-groups:v1',
+				JSON.stringify([{ groupId: 'three', modeId: '', gameIds, createdAt: 1 }])
+			),
+		[towns, secondTown, day]
+	);
+	await page.goto(`/game/${day}`);
+	await expect(page.getByTestId('board-town')).toHaveText('Town 3');
+	await openPane(page, 'Towns');
+	await expect(page.getByTestId('towns-panel').getByTestId(/^town-\d$/)).toHaveCount(3);
+	if (shots) await page.screenshot({ path: `${shots}-5.png` });
+	await page.getByRole('button', { name: 'Move players' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Move players' });
+	const shown = (number: number) =>
+		dialog.getByTestId(`move-town-${number}`).filter({ visible: true });
+	await shown(3).getByRole('button', { name: /Cat/ }).tap();
+	// It opens on this town and the first. The second is chosen in the first one's place.
+	await dialog.getByRole('combobox').filter({ hasText: 'Town 1', visible: true }).tap();
+	await page.getByRole('option', { name: 'Town 2' }).tap();
+	if (shots) await page.screenshot({ path: `${shots}-6.png` });
+	await shown(2).getByRole('button', { name: 'Place between Ivy and Jon' }).tap();
+	await expect(dialog.getByTestId('planned-moves')).toContainText('to Town 2, between Ivy and Jon');
+	await dialog.getByRole('button', { name: 'Move 1 player' }).tap();
+	await expect(dialog).toBeHidden();
+	await page.getByRole('button', { name: 'Open town 2' }).tap();
+	await expect(page.getByTestId('board-town')).toHaveText('Town 2');
+	await closePane(page);
+	await expect(page.getByRole('button', { name: /^Seat 2: Cat/ })).toBeVisible();
+	await expect(page.getByTestId('seat')).toHaveCount(9);
 });

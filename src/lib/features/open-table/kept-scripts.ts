@@ -6,6 +6,7 @@
 import type { Json } from '#lib/core/tabletop-simulator/save-json.ts';
 import type { KeptScreens } from '#lib/core/tabletop-simulator/scripts/screens.ts';
 import { hasScripts, type ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
+import { roomIdleMs } from '#lib/core/sync/slow-game.ts';
 import { idbStore } from '#lib/ui/idb-store.ts';
 
 const store = idbStore('grim-games-table-scripts', 'tables');
@@ -17,11 +18,20 @@ export interface KeptScripts {
 	source: ScriptSource;
 	/** Someone said they may run. */
 	on: boolean;
+	/** When they last ran or were stopped (epoch ms). */
+	at: number;
 	/** What the scripts themselves keep, by GUID. */
 	saved?: Record<string, string>;
 	/** The screens they changed, as they left them. */
 	screens?: KeptScreens;
 }
+
+/**
+ * Whether they start again by themselves, as after a refresh. Once the room may have rested
+ * (worker/room-rest.ts) whoever comes back to it is asked again, as they are sent every hand.
+ */
+export const startAgain = ({ on, at }: KeptScripts): boolean =>
+	on && Date.now() - at < roomIdleMs({});
 
 /** Runs it, or nothing where the browser keeps nothing: the table then goes without scripts. */
 async function quietly<T>(run: () => Promise<T>): Promise<T | undefined> {

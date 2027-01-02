@@ -18,7 +18,8 @@ import {
 } from './lua.ts';
 import { NOTES } from './notebook.ts';
 import { colorNamed, isPlace, list, num, place, table, words, type Table } from './values.ts';
-import { SEAT_COLORS, type Seat, type Thing } from './things.ts';
+import { SEAT_COLORS } from '../lying.ts';
+import type { Seat, Thing } from './things.ts';
 import {
 	ref,
 	refs,

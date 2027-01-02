@@ -31,12 +31,6 @@ export type Happening =
 	| { what: 'leave' | 'enter'; container: Thing; thing: Thing }
 	| { what: 'zone-in' | 'zone-out'; zone: Thing; thing: Thing };
 
-/** The colours a seat can have, in the order people are given them. */
-export const SEAT_COLORS = [
-	...['White', 'Brown', 'Red', 'Orange', 'Yellow'],
-	...['Green', 'Teal', 'Blue', 'Purple', 'Pink']
-] as const;
-
 /** Whether a place is inside a zone, whichever way that is turned. */
 export function within(at: Place, zone: { at: Place; turned: number; scale: Place }): boolean {
 	const angle = (zone.turned * Math.PI) / 180;

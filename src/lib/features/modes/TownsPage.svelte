@@ -1,25 +1,21 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import { seatName } from '#lib/features/game/seat-label.ts';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { slot } from '#lib/features/characters/slots.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
-	import { seatNumber, type SeatId } from '#lib/core/model/index.ts';
+	import type { PlayerName } from '#lib/core/data/index.ts';
 	import {
 		canMoveTown,
 		inEveryTown,
 		inPlayFor,
-		moveIntoTown,
 		movesOnDay,
 		STANDARD,
 		type PlayerAcrossTowns
 	} from '#lib/core/modes/index.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import { dayNumber } from '#lib/core/rules/night/night-order.ts';
-	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -27,9 +23,9 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import { movePlayers } from './move-players.ts';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
 	import { findMode } from './custom-modes.svelte.ts';
 	import { seedInPlay } from './in-play.ts';
@@ -61,8 +57,6 @@
 	let missing = $state(false);
 	let inspecting = $state(false);
 	let choosing = $state(false);
-	let move = $state<{ from: number; seatId: SeatId } | undefined>();
-	let confirming = $state(false);
 
 	$effect(() => {
 		const ids = group?.gameIds ?? [];
@@ -86,14 +80,6 @@
 		return setupComplete(open.game)
 			? resolve('/game/[gameId]', { gameId })
 			: resolve('/game/[gameId]/setup', { gameId });
-	}
-
-	/** "Seat 3 · Ana", for the move's accessible name; on screen the player is their badge. */
-	function seatLabel(open: OpenGame, seatId: SeatId): string {
-		const number = t('common.seat', { number: seatNumber(open.game, seatId) ?? 0 });
-		const name = open.game.seats[seatId]?.playerName;
-		// eslint-disable-next-line grim/names-as-badges -- an accessible name, see above
-		return name ? `${number} · ${name}` : number;
 	}
 
 	// Two games at once: seat i is the same player in every game.
@@ -122,28 +108,8 @@
 	const day = $derived(towns?.[0] ? dayNumber(towns[0].game) : 0);
 	const moves = $derived(movesOnDay(mode, day));
 	const movable = $derived(
-		(towns ?? []).flatMap((open, from) =>
-			open.game.seating
-				.filter((id) => canMoveTown(open.game.seats[id]))
-				.map((seatId) => ({ from, seatId }))
-		)
+		towns?.some((open) => Object.values(open.game.seats).some(canMoveTown)) ?? false
 	);
-	const target = $derived(move ? (move.from + 1) % (towns?.length ?? 1) : 0);
-
-	function doMove() {
-		if (!move || !towns) return;
-		const from = towns[move.from];
-		const to = towns[target];
-		const seat = from.game.seats[move.seatId];
-		if (!seat) return;
-		const added = to.run({ type: 'AddSeat', playerName: seat.playerName });
-		if (!added.ok) return void reportError(new Error(added.error.message), { area: 'grimoire' });
-		const newSeatId = to.game.seating.at(-1)!;
-		for (const command of moveIntoTown(seat, newSeatId)) to.run(command);
-		from.run({ type: 'RemoveSeat', seatId: move.seatId });
-		towns = [...towns];
-		move = undefined;
-	}
 </script>
 
 <Page title={mode.name}>
@@ -228,7 +194,7 @@
 						? t('modes.towns.noMovesYet')
 						: t('modes.towns.movesToday', { day, count: moves })}
 				</p>
-				<Button icon="swap" disabled={movable.length === 0} onclick={() => (choosing = true)}>
+				<Button icon="swap" disabled={!movable} onclick={() => (choosing = true)}>
 					{t('modes.towns.move')}
 				</Button>
 			</section>
@@ -238,60 +204,18 @@
 
 <ModeInspectDialog bind:open={inspecting} {mode} />
 
-<Dialog bind:open={choosing} title={t('modes.towns.move')}>
-	{#each towns ?? [] as open, from (open.game.gameId)}
-		<h3>{t('modes.towns.town', { number: from + 1 })}</h3>
-		<ul class="movable">
-			{#each movable.filter((m) => m.from === from) as m (m.seatId)}
-				{@const seat = open.game.seats[m.seatId]}
-				<li>
-					<button
-						type="button"
-						class="row"
-						onclick={() => {
-							move = m;
-							choosing = false;
-							confirming = true;
-						}}
-					>
-						<PlayerBadge name={seatName(open.game, m.seatId)} />
-						<CharacterPiece
-							template="badge"
-							characterId={seat.characterId as CharacterId}
-							alignment={seat.alignment}
-							interactive={false}
-						/>
-					</button>
-				</li>
-			{:else}
-				<NoneState as="li" icon="players" text={t('none.players')} />
-			{/each}
-		</ul>
-	{/each}
-</Dialog>
-
-<ConfirmDialog
-	bind:open={confirming}
-	title={move && towns
-		? t('modes.towns.moveConfirm', {
-				player: seatLabel(towns[move.from], move.seatId),
-				number: target + 1
-			})
-		: ''}
-	onConfirm={doMove}
-	onCancel={() => (move = undefined)}
->
-	{#snippet heading()}{#if move && towns}<Sentence
-				text={t('modes.towns.moveConfirm', { player: slot('player'), number: target + 1 })}
-				>{#snippet fill()}{#if move && towns}<PlayerBadge
-							name={seatName(towns[move.from].game, move.seatId)}
-						/>{/if}{/snippet}</Sentence
-			>{/if}{/snippet}
-</ConfirmDialog>
+{#if towns}
+	<LazyDialog
+		load={() => import('./MovePlayersDialog.svelte')}
+		bind:open={choosing}
+		{towns}
+		{mode}
+		onmove={(moves) => movePlayers(towns!, moves)}
+	/>
+{/if}
 
 <style>
 	h2,
-	h3,
 	p {
 		margin: 0;
 	}
@@ -324,27 +248,5 @@
 	}
 	.muted {
 		color: var(--on-surface-muted);
-	}
-	.movable {
-		display: grid;
-		gap: var(--space-1);
-		margin: 0 0 var(--space-3);
-		padding: 0;
-		list-style: none;
-	}
-	.row {
-		display: flex;
-		width: 100%;
-		min-height: var(--tap-target);
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
-		padding: var(--space-1) var(--space-2);
-		border: var(--card-border);
-		border-radius: var(--radius-sm);
-		background: none;
-		color: inherit;
-		font: inherit;
-		text-align: start;
 	}
 </style>

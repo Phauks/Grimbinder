@@ -23,6 +23,7 @@ import {
 	type PieceSides,
 	type Size
 } from './pieces.ts';
+import { readSeating, type Seating } from './places.ts';
 
 export interface LoadedTable {
 	name: string;
@@ -30,6 +31,7 @@ export interface LoadedTable {
 	pieces: Piece[];
 	/** The files of its screens' pictures in the room (screens.ts), which are on no piece. */
 	pictures: string[];
+	seating?: Seating;
 }
 
 /** Every card in every deck and bag of it; the largest mod tried has about 4,000. */
@@ -164,7 +166,11 @@ export function readLoadedTable(json: unknown, id: () => string): LoadedTable | 
 	const sides = pieces.flatMap((p) => [p.pile, ...(p.inside ?? []).map((one) => one.pile)]);
 	if (sides.reduce((sum, pile) => sum + pile.length, 0) > MAX_SIDES) return undefined;
 	const pictures = list(json.pictures, MAX_SCREEN_PICTURES).filter(isFile);
-	return { name: readWords(json.name, MAX_NAME), size, pieces, pictures };
+	const seating = readSeating(json.seating, size);
+	return {
+		...{ name: readWords(json.name, MAX_NAME), size, pieces, pictures },
+		...(seating ? { seating } : {})
+	};
 }
 
 /** The pictures its pieces show, by the names their files have in the room. */

@@ -168,7 +168,7 @@ export async function openInRoom(
 			});
 	};
 	await Promise.all(Array.from({ length: AT_ONCE }, work));
-	const { name, size } = layout;
+	const { name, size, seating } = layout;
 	const files = screens.flatMap((link): [string, string][] => {
 		const picture = pictures.get(SCREEN_KEY + link);
 		return picture ? [[link, picture.file]] : [];
@@ -176,6 +176,7 @@ export async function openInRoom(
 	const file = JSON.stringify({
 		name,
 		size,
+		seating,
 		pieces: withPictures(layout, pictures),
 		pictures: files.map(([, hash]) => hash)
 	});

@@ -4,7 +4,7 @@ import type { Piece } from '../../open-table/pieces.ts';
 import { changedButtons, type ScriptButton } from '../../open-table/script-buttons.ts';
 import type { Json } from '../save-json.ts';
 import { layTable, withPictures } from '../to-table.ts';
-import { ScriptRunner, type ScriptOutput } from './runner.ts';
+import { ScriptRunner, type ScriptOutput, type ScriptPerson } from './runner.ts';
 import { hasScripts } from './source.ts';
 
 const at = (posX: number, posZ: number, more: Json = {}) => ({
@@ -249,6 +249,16 @@ describe("a table's scripts", () => {
 		expect(one.x - two.x).toBe(45);
 		expect(two.x - three.x).toBe(45);
 		expect(pieces.size).toBe(4);
+	});
+
+	it('give people the colours of their places at the table', () => {
+		const { runner, said } = play(`
+			function onPlayerConnect(who) printToAll(who.steam_name .. ' is ' .. who.color) end
+		`);
+		const [ann] = PEOPLE;
+		const cat = { member: 'cat', name: 'Cat', host: false, place: 1 };
+		runner.receive({ type: 'people', people: [{ ...ann, place: 0 }, cat] });
+		expect(said()).toEqual(['Cat is Red']);
 	});
 
 	it('empty a deck, its last card too, but not once that card is on its own', () => {
@@ -550,6 +560,24 @@ describe("a table's scripts", () => {
 			end`);
 		wait(200);
 		expect(said()).toEqual(['false', 'truefalse', 'Green Ann']);
+	});
+
+	it('keep the colour a script gave someone for as long as they keep their place', () => {
+		const { runner, said } = play(`
+			function onPlayerConnect(who)
+				Player.White.changeColor('Green')
+				printToAll(tostring(Player.Green.steam_name) .. ' ' .. who.color)
+			end`);
+		const [ann] = PEOPLE;
+		const cat = { member: 'cat', name: 'Cat', host: false };
+		const sit = (...people: ScriptPerson[]) => runner.receive({ type: 'people', people });
+		sit({ ...ann, place: 0 });
+		sit({ ...ann, place: 0 }, { ...cat, place: 1 });
+		sit({ ...ann, place: 0 });
+		sit({ ...ann, place: 0 }, { ...cat, place: 1 });
+		sit({ ...ann, place: 1 });
+		sit({ ...ann, place: 1 }, { ...cat, place: 0 });
+		expect(said()).toEqual(['Ann Red', 'Ann Red', 'Cat White']);
 	});
 
 	it('lay a card on its face about either axis', () => {

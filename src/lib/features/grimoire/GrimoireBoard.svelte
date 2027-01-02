@@ -427,7 +427,7 @@
 					return {
 						position: i + 1,
 						at: { x: (p.x + next.x) / 2, y: (p.y + next.y) / 2 },
-						label: `Place between ${name(i)} and ${name((i + 1) % shown.length)}`,
+						between: [name(i), name((i + 1) % shown.length)] as const,
 						pending: placing.pending.filter((p) => p.position === i + 1).map((p) => p.name)
 					};
 				})

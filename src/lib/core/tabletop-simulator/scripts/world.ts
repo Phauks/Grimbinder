@@ -30,6 +30,8 @@ import {
 	liesDown,
 	placeIn as place,
 	quarterOf,
+	SEAT_COLORS,
+	seatsIn,
 	transformOf as transform,
 	wrap,
 	type HandArea,
@@ -39,7 +41,6 @@ import { objects, type Json } from '../save-json.ts';
 import { savedItem, UNIT } from '../to-table.ts';
 import type { ScriptSource } from './source.ts';
 import {
-	SEAT_COLORS,
 	countAll,
 	holds,
 	plainSave,
@@ -126,7 +127,7 @@ export class World {
 
 	/** The colours that have a hand in the file, or all of them when none does. */
 	get colors(): string[] {
-		const own = SEAT_COLORS.filter((color) => this.#hands.some((hand) => hand.color === color));
+		const own = seatsIn(this.#hands).map(({ color }) => color);
 		return own.length ? own : [...SEAT_COLORS];
 	}
 	hand(color: string): HandArea | undefined {

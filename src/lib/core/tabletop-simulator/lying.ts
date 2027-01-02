@@ -20,6 +20,15 @@ export interface HandArea {
 	scale: Place;
 }
 
+/** Their colours that sit at a table, in the order people are given them. */
+export const SEAT_COLORS = [
+	...['White', 'Brown', 'Red', 'Orange', 'Yellow'],
+	...['Green', 'Teal', 'Blue', 'Purple', 'Pink']
+] as const;
+/** The first hand of each colour that has one, in that order. */
+export const seatsIn = (hands: readonly HandArea[]): HandArea[] =>
+	SEAT_COLORS.flatMap((color) => hands.find((hand) => hand.color === color) ?? []);
+
 const number = (value: unknown, otherwise: number): number =>
 	typeof value === 'number' && Number.isFinite(value) ? value : otherwise;
 export const placeIn = (raw: Json, name: string, otherwise: number): Place => ({

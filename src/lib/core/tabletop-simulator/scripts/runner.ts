@@ -22,7 +22,8 @@ import { words } from './values.ts';
 import { text as plain } from '../save-json.ts';
 import { Notebook } from './notebook.ts';
 import type { ScriptSource } from './source.ts';
-import { SEAT_COLORS, type Happening, type Seat, type Thing } from './things.ts';
+import { SEAT_COLORS } from '../lying.ts';
+import type { Happening, Seat, Thing } from './things.ts';
 import { World } from './world.ts';
 
 /** What the room says of the table, who is at it, and that time passed. */
@@ -34,6 +35,8 @@ export interface ScriptPerson {
 	name: string;
 	/** The one whose device runs the room. */
 	host: boolean;
+	/** Which of the table's places is theirs (core/open-table/places.ts), once they have one. */
+	place?: number;
 }
 
 export type ScriptOutput =
@@ -99,6 +102,9 @@ export class ScriptRunner implements CommandHost {
 	/** The scripts that are open, by the GUID of what they are on. */
 	readonly #open = new Set<string>();
 	#began = false;
+	/** The colour a script gave someone, which stands for as long as they keep their place. */
+	readonly #given = new Map<string, { place: number | undefined; color: string }>();
+	#places = new Map<string, number | undefined>();
 	#turn = 0;
 	#sent = 0;
 	/** The script's own last change to each piece that the room hasn't said it made. */
@@ -279,16 +285,34 @@ export class ScriptRunner implements CommandHost {
 	/* What people do. */
 
 	#seat(people: ScriptPerson[]): void {
-		// Everyone keeps the colour they have, and the device's own person gets the first.
+		// A place at the table has its colour, unless a script gave its person another. Where there
+		// are no places, everyone keeps the colour they have, and the device's own person gets the
+		// first.
+		this.#places = new Map(people.map(({ member, place }) => [member, place]));
+		for (const [member, { place }] of this.#given)
+			if (!this.#places.has(member) || this.#places.get(member) !== place)
+				this.#given.delete(member);
+		const given = new Set([...this.#given.values()].map(({ color }) => color));
+		const { colors } = this.world;
+		const ofPlaces = new Set(people.map(({ place }) => place !== undefined && colors[place]));
+		const spare = colors.filter((color) => !given.has(color) && !ofPlaces.has(color));
+		const ofPlace = (member: string, place: number) => {
+			const own = this.#given.get(member)?.color;
+			return own ?? (given.has(colors[place]) ? spare.shift() : colors[place]);
+		};
 		const had = new Map(this.world.seats.map((seat) => [seat.member, seat.color]));
 		const here = new Set(people.map(({ member }) => member));
 		const taken = new Set([...had].filter(([member]) => here.has(member)).map(([, c]) => c));
-		const free = this.world.colors.filter((name) => !taken.has(name));
+		const free = colors.filter((name) => !taken.has(name));
 		const seats = people
 			.toSorted((a, b) => Number(b.host) - Number(a.host))
 			.flatMap((person): Seat[] => {
-				const color = had.get(person.member) ?? free.shift();
-				return color ? [{ ...person, color }] : [];
+				const { place, ...who } = person;
+				const color =
+					place === undefined
+						? (had.get(person.member) ?? free.shift())
+						: ofPlace(person.member, place);
+				return color ? [{ ...who, color }] : [];
 			});
 		const before = this.world.seats;
 		this.world.seats = seats;
@@ -308,6 +332,7 @@ export class ScriptRunner implements CommandHost {
 		const color = SEAT_COLORS.find((own) => own.toLowerCase() === to.toLowerCase());
 		if (!seat || !color || this.world.seatOf(color)) return false;
 		this.world.seats = this.world.seats.map((own) => (own === seat ? { ...own, color } : own));
+		this.#given.set(seat.member, { place: this.#places.get(seat.member), color });
 		// Told once the script that asked is over.
 		this.wait({ at: this.now, run: () => this.#everyone('onPlayerChangeColor', [color]) });
 		return true;

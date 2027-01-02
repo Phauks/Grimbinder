@@ -16,6 +16,7 @@ import {
 	nextTurn,
 	BLUFF_FORMAT,
 	bluffProblem,
+	isOver,
 	skipped,
 	startBluff,
 	stopped,
@@ -229,5 +230,6 @@ export const bluffParty = (rules: BluffRules): BluffParty => ({
 	act: bluffAct,
 	seatView: bluffSeatView,
 	tableView: bluffTableView,
+	over: isOver,
 	waitingOn: (game) => (game.turn.phase === 'guess' ? [game.turn.guesser] : answering(game))
 });

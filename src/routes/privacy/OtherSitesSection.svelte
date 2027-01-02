@@ -39,17 +39,20 @@
 			picture and file straight from Steam, which sees your request like any page visit. If you choose
 			Tabletop Simulator's folder instead, the app reads the games in it on your device, and nothing is
 			sent to us. When you import a table, its cards load straight from the sites the table names, often
-			Steam's, so those sites see your request like any page visit. We don't get the table's file. The
-			draft you make from it, with small copies of its pictures, is saved like your other drafts. If you
-			choose "Open on table", your device copies the table's pieces and pictures to your room, so everyone
-			there loads them from our server and not from those sites. If the table has scripts and you let
-			them run, they run on your device only. While they run, your device is sent every card, the ones
-			in other people's hands too, because scripts work on every piece, and everyone at the table is told
-			so. The buttons and messages they make go to your room, but the scripts themselves aren't sent.
-			What people press, or write in the scripts' boxes, goes to your device, and the scripts can show
-			it to everyone. Your device keeps the file of the last table with scripts you imported, and what
-			its scripts save, so they can run again. The copies are deleted when you put the table away or open
-			another one, and with the room.
+			Steam's, so those sites see your request like any page visit. A few sites show their pictures but
+			don't let your browser copy them. If you're signed in, our server asks those sites for them and
+			passes them on without keeping them. They see our server as well as you, and a picture's address
+			can stay in our logs for up to 7 days. We don't get the table's file. The draft you make from it,
+			with small copies of its pictures, is saved like your other drafts. If you choose "Open on table",
+			your device copies the table's pieces and pictures to your room, so everyone there loads them from
+			our server and not from those sites. If the table has scripts and you let them run, they run on
+			your device only. While they run, your device is sent every card, the ones in other people's hands
+			too, because scripts work on every piece, and everyone at the table is told so. The buttons and
+			messages they make go to your room, but the scripts themselves aren't sent. What people press, or
+			write in the scripts' boxes, goes to your device, and the scripts can show it to everyone. Your
+			device keeps the file of the last table with scripts you imported, and what its scripts save, so
+			they can run again. The copies are deleted when you put the table away or open another one, and
+			with the room.
 		</li>
 		<li>
 			<strong>GitHub.</strong> If the app fails to start, its error screen links to GitHub's list of issue
