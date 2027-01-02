@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readPicturesCame, withoutPicture, withPicturesCame } from './late-pictures.ts';
-import { NO_PICTURE_COLOUR } from './piece-colours.ts';
+import { NO_PICTURE_COLOUR, PIECE_COLOURS } from './piece-colours.ts';
 import type { Piece } from './pieces.ts';
 
 const HASH = 'a'.repeat(64);
@@ -76,9 +76,10 @@ describe('a picture that comes once its piece is out', () => {
 				}
 			]
 		});
-		const red = { pile: [{ ...waiting(), colour: '#aa0000' }] };
+		const { colour } = PIECE_COLOURS[0];
+		const red = { pile: [{ ...waiting(), colour }] };
 		expect(withPicturesCame(red, came)).toEqual({
-			pile: [{ words: 'Map', colour: '#aa0000', picture: { file: HASH } }]
+			pile: [{ words: 'Map', colour, picture: { file: HASH } }]
 		});
 	});
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { picturesOf, readLoadedTable } from './loaded.ts';
-import { NO_PICTURE_COLOUR, PIECE_COLOURS } from './piece-colours.ts';
+import { PIECE_COLOURS } from './piece-colours.ts';
 import { MAX_ABOUT, MAX_PIECES, TABLE_SIZE } from './pieces.ts';
 
 const HASH = 'a'.repeat(64);

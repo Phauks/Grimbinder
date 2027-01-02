@@ -61,19 +61,11 @@ import { actAtTable } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
-import {
-	PICTURE_HELD_STATUS,
-	type PictureAnswer,
-	type PictureState
-} from '../src/lib/core/protocol/pictures/picture-check.ts';
-import { atMost } from '../src/lib/core/sync/at-most.ts';
 import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
-import { isRoomImageType, splitUpload } from '../src/lib/core/sync/room-images.ts';
+import { splitUpload } from '../src/lib/core/sync/room-images.ts';
 import {
 	MAX_TABLE_FILE_BYTES,
 	MAX_TABLE_PICTURE_BYTES,
-	MAX_TABLE_PICTURES,
-	MAX_TABLE_PICTURES_BYTES,
 	parseRoomTablePath,
 	type HandCounts,
 	type TableHostMessage,
@@ -81,7 +73,7 @@ import {
 	type TableScriptMessage,
 	type TableServerMessage
 } from '../src/lib/core/sync/room-table.ts';
-import { SeenFine } from './pictures/seen-fine.ts';
+import { TablePictures, type PictureCheck, type StoredPicture } from './room-table-pictures.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
 
 const PREFIX = 'table:';
@@ -99,9 +91,6 @@ const BUTTONS = `${PREFIX}buttons`;
 const SCREEN = `${PREFIX}screen:`;
 /** The list of the game's cards, in parts. */
 const CARDS = `${PREFIX}cards:`;
-const PICTURE = `${PREFIX}picture:`;
-/** Its pictures' names and sizes, kept apart so they are counted and deleted without being read. */
-const PICTURES = `${PREFIX}pictures`;
 
 interface Head {
 	/** The table these pieces are on (`RoomLobby.table`). */
@@ -121,13 +110,6 @@ interface Head {
 interface CardParts {
 	list: string;
 	parts: number;
-}
-
-type PictureCheck = (bytes: ArrayBuffer, hash: string) => Promise<PictureState>;
-
-interface StoredPicture {
-	type: string;
-	bytes: ArrayBuffer;
 }
 
 const NEW_TABLE: OpenTable = { size: TABLE_SIZE, seq: 0, pieces: new Map(), log: [] };
@@ -179,16 +161,13 @@ export class RoomTable {
 	#runner: string | undefined;
 	#buttons: ScriptButton[] = [];
 	#screens: TableScreen[] = [];
-	readonly #seen = new SeenFine();
-	/** The checker looks at one after another and has little memory, so only a few wait there. */
-	readonly #checks = atMost(3);
-	/** Pictures of this table the check said no to. */
-	readonly #refused = new Set<string>();
+	readonly #pictures: TablePictures;
 	#cards: CardParts | undefined;
 	#cardsHidden = false;
 
 	constructor(ctx: DurableObjectState) {
 		this.#ctx = ctx;
+		this.#pictures = new TablePictures(ctx, (hash) => this.#refuse(hash));
 	}
 
 	/** What someone at the table does; nothing when the room has no table, or they no name in it. */
@@ -466,9 +445,7 @@ export class RoomTable {
 		this.#cards = undefined;
 		this.#cardsHidden = false;
 		await this.#clearPieces();
-		this.#seen.clear();
-		this.#refused.clear();
-		await this.#dropPictures(() => true);
+		await this.#pictures.clear();
 	}
 
 	async #clearPieces(): Promise<void> {
@@ -476,15 +453,6 @@ export class RoomTable {
 			[PIECE, LINE, SCREEN, CARDS].map((prefix) => this.#ctx.storage.list({ prefix }))
 		);
 		await this.#delete([HEAD, BUTTONS, ...kept.flatMap((some) => [...some.keys()])]);
-	}
-
-	async #dropPictures(drop: (hash: string) => boolean): Promise<void> {
-		const kept = (await this.#ctx.storage.get<Record<string, number>>(PICTURES)) ?? {};
-		const gone = Object.keys(kept).filter(drop);
-		if (!gone.length) return;
-		for (const hash of gone) delete kept[hash];
-		await this.#ctx.storage.put(PICTURES, kept);
-		await this.#delete(gone.map((hash) => PICTURE + hash));
 	}
 
 	/**
@@ -502,22 +470,8 @@ export class RoomTable {
 		const refuse = (status: number, why: string) => new Response(why, { status });
 		const id = room?.lobby?.open ? room.lobby.table : undefined;
 		if (!room || !id) return refuse(404, 'No such table');
-		if (path.hash && request.method === 'GET') {
-			const picture = await this.#picture(path.hash);
-			// Checked as it is sent too, as an admin may have said no to it since it came.
-			const state = picture && (await this.#state(path.hash, checked));
-			// One that is only held may be allowed yet; one removed is not to stay here either.
-			if (state === 'removed') await this.#refuse(path.hash);
-			if (!picture || state !== 'fine') return refuse(404, 'No such picture');
-			return new Response(picture.bytes, {
-				headers: {
-					'Content-Type': picture.type,
-					// Its address names its bytes, so it never changes; an hour, so a removed one goes.
-					'Cache-Control': 'private, max-age=3600',
-					'X-Content-Type-Options': 'nosniff'
-				}
-			});
-		}
+		if (path.hash && request.method === 'GET')
+			return (await this.#pictures.shown(path.hash, checked)) ?? refuse(404, 'No such picture');
 		if (request.method !== 'PUT') return refuse(405, 'Method not allowed');
 		const most = path.hash ? MAX_TABLE_PICTURE_BYTES : MAX_TABLE_FILE_BYTES;
 		const body = await readCappedBytes(request, most + 130);
@@ -529,7 +483,7 @@ export class RoomTable {
 		if (upload.image.length > most) return refuse(413, 'Too large');
 		await touch();
 		if (path.hash)
-			return this.#keepPicture(
+			return this.#pictures.keep(
 				path.hash,
 				upload.image,
 				request.headers.get('Content-Type'),
@@ -540,63 +494,11 @@ export class RoomTable {
 
 	/** One of the table's pictures, whatever is thought of it, for an admin about to hide it. */
 	pictureToHide(hash: string): Promise<StoredPicture | undefined> {
-		this.#seen.askAlways(hash);
-		return this.#picture(hash);
+		return this.#pictures.toHide(hash);
 	}
 
-	#picture(hash: string): Promise<StoredPicture | undefined> {
-		return this.#ctx.storage.get<StoredPicture>(PICTURE + hash);
-	}
-
-	/** Read from the store at its turn, so the pictures that wait don't fill the room's memory. */
-	#state(hash: string, checked: PictureCheck): Promise<PictureState> {
-		const ask = async () => {
-			const picture = await this.#picture(hash);
-			return picture ? checked(picture.bytes, hash) : 'held';
-		};
-		return this.#seen.state(hash, () => this.#checks(ask));
-	}
-
-	/**
-	 * Takes it at once and has it checked after, so the table doesn't wait for a hundred checks.
-	 * Nobody is sent it before then, as `request` waits for its check too.
-	 */
-	async #keepPicture(
-		hash: string,
-		image: Uint8Array,
-		type: string | null,
-		checked: PictureCheck
-	): Promise<Response> {
-		if (!isRoomImageType(type)) return new Response('Not a picture', { status: 415 });
-		if ((await sha256Hex(image)) !== hash) return new Response('Wrong hash', { status: 400 });
-		if (this.#refused.has(hash))
-			return Response.json({ state: 'held' } satisfies PictureAnswer, {
-				status: PICTURE_HELD_STATUS
-			});
-		const kept = (await this.#ctx.storage.get<Record<string, number>>(PICTURES)) ?? {};
-		const others = Object.entries(kept).filter(([other]) => other !== hash);
-		const used = others.reduce((sum, [, size]) => sum + size, 0);
-		if (others.length >= MAX_TABLE_PICTURES || used + image.length > MAX_TABLE_PICTURES_BYTES)
-			return new Response('The table is full', { status: 507 });
-		const picture: StoredPicture = { type, bytes: image.slice().buffer };
-		await this.#ctx.storage.put({
-			[PICTURE + hash]: picture,
-			[PICTURES]: { ...kept, [hash]: image.length }
-		});
-		this.#ctx.waitUntil(this.#checkKept(hash, checked));
-		return new Response(null, { status: 204 });
-	}
-
-	async #checkKept(hash: string, checked: PictureCheck): Promise<void> {
-		const state = await this.#state(hash, checked);
-		// It may have gone with its table while it waited.
-		if (state !== 'fine' && (await this.#picture(hash))) await this.#refuse(hash);
-	}
-
-	/** Takes a picture off the table: its pieces show their words instead. */
+	/** The pieces of a picture the check said no to show their words instead. */
 	async #refuse(hash: string): Promise<void> {
-		this.#refused.add(hash);
-		await this.#dropPictures((other) => other === hash);
 		const without: Painted = (from) => withoutPicture(from, hash);
 		await this.#paintCards(without);
 		await this.#paint(without);
@@ -610,7 +512,7 @@ export class RoomTable {
 		const pictures = new Map(
 			[...came.pictures].map(([name, picture]) => [
 				name,
-				picture && !this.#refused.has(picture.file) ? picture : undefined
+				picture && !this.#pictures.refused.has(picture.file) ? picture : undefined
 			])
 		);
 		const withThem: Painted = (from) => withPicturesCame(from, pictures);
@@ -660,7 +562,7 @@ export class RoomTable {
 		await this.#read(id);
 		const { name, size } = loaded;
 		const pieces = loaded.pieces.map((piece) =>
-			[...this.#refused].reduce((rest, hash) => withoutPicture(rest, hash) ?? rest, piece)
+			[...this.#pictures.refused].reduce((rest, hash) => withoutPicture(rest, hash) ?? rest, piece)
 		);
 		this.#table = {
 			...(name ? { name } : {}),
@@ -691,7 +593,7 @@ export class RoomTable {
 			[HEAD, this.#head(id, this.#table)]
 		]);
 		const shown = picturesOf(pieces);
-		await this.#dropPictures((hash) => !shown.has(hash));
+		await this.#pictures.drop((hash) => !shown.has(hash));
 		for (const socket of this.#ctx.getWebSockets()) {
 			const who = socket.deserializeAttachment() as Attachment | null;
 			if (who?.role === 'player') this.#tellAll(socket, who.memberId, id);
