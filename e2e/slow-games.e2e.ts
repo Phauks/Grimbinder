@@ -78,7 +78,7 @@ test(
 		await expect(page.getByTestId('last-game')).toHaveAttribute('href', slow);
 		await expect(phone.getByTestId('player-status-row')).toBeVisible();
 		await deleteLastGame(page, slow);
-		await expect(phone.getByRole('alert')).toHaveText('The Storyteller closed this room.');
+		await expect(phone.getByRole('alert')).toHaveText('The host closed this room.');
 		await context.close();
 	}
 );

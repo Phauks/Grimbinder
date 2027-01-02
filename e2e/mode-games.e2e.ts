@@ -181,7 +181,7 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	await chooseGame(page, 'Werewolf');
 	// The app can run it (Trevor, 2026-12-22), which its line says after its name.
 	await expect(
-		page.getByRole('radio', { name: 'Werewolf No Storyteller needed 6 to 15 players', exact: true })
+		page.getByRole('radio', { name: 'Werewolf No host needed 6 to 15 players', exact: true })
 	).toBeChecked();
 	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
 	await star.tap();
@@ -276,6 +276,7 @@ test('a game with no nights shows Round and History, and End Round starts the ne
 	const { bank, phase } = await startOwnGame(page, 'Round Table', {
 		rounds: roundsOnly,
 		day: { kind: 'none' },
+		nominations: {},
 		night: { kind: 'host' }
 	});
 	await expect(phase).toHaveText('Round 1');
@@ -284,7 +285,11 @@ test('a game with no nights shows Round and History, and End Round starts the ne
 	// A phone's bar picks Game itself; beside the board Game is one of the pane's own tabs.
 	for (const name of ['Round', 'History'])
 		await expect(pane.getByRole('tab', { name, exact: true })).toBeVisible();
-	await expect(pane.getByRole('tab', { name: /^(Day|Night|Bluffs)$/ })).toHaveCount(0);
+	await expect(pane.getByRole('tab', { name: /^(Day|Night|Bluffs|Votes)$/ })).toHaveCount(0);
+	// With no Votes, a secret choice starts from the round (Trevor, 2027-01-02).
+	await pane.getByRole('button', { name: 'Secret choice', exact: true }).tap();
+	const choice = page.getByRole('alertdialog', { name: 'Secret choice' });
+	await choice.getByRole('button', { name: 'Cancel' }).tap();
 	const endRound = async (round: string) => {
 		await closePane(page);
 		await bank.getByRole('button', { name: `End ${round}`, exact: true }).tap();
@@ -305,6 +310,13 @@ test('a game with no nights shows Round and History, and End Round starts the ne
 	// Kept as it was after a reload.
 	await page.reload();
 	await expect(phase).toHaveText('Round 3');
+	// Its settings name no votes, and offer none.
+	const session = await openPane(page, 'Session');
+	await expect(session).not.toContainText('Day and votes');
+	await session.getByRole('button', { name: 'Round', exact: true }).tap();
+	const settings = page.getByRole('dialog', { name: 'Round', exact: true });
+	await expect(settings.getByText('Show History to players', { exact: true })).toBeVisible();
+	await expect(settings.getByText('Track nominations', { exact: true })).toHaveCount(0);
 });
 
 test('a game with no nights whose rounds vote asks who was executed first @rule-check', async ({

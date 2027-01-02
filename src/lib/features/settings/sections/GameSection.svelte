@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { gameFeatures } from '#lib/core/data/ruleset/features.ts';
+	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { gameCharacters } from '#lib/core/data/game-characters.ts';
 	import { tileFaceOptions } from '#lib/features/setup/tile-face.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -14,7 +16,7 @@
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
-	import { STORYTELLER_GROUPS } from './storyteller-groups.ts';
+	import { ASSIST_NEEDS, STORYTELLER_GROUPS } from './storyteller-groups.ts';
 
 	/**
 	 * One game's own settings, in its own Settings tab (Trevor picked A, 2026-12-18: "allow games
@@ -33,9 +35,17 @@
 
 	/** The game's characters, once they have loaded. */
 	const characters = $derived(officialData.current && gameCharacters(game, officialData.current));
-	/** Help this game can use: every kind, but that tied to characters it doesn't have. */
+	/** What the game has; nothing is left out of a game this device can't read. */
+	const features = $derived.by(() => {
+		const ruleset = rulesetById(game);
+		return ruleset && gameFeatures(ruleset);
+	});
+	const nights = $derived(features?.has('night') ?? true);
+	/** Help this game can use: every kind, but that tied to characters or parts it doesn't have. */
 	const shown = (keys: readonly AssistKey[]) =>
 		keys.filter((key) => {
+			const needs = ASSIST_NEEDS[key];
+			if (needs && features && !features.has(needs)) return false;
 			if (!characters || !(key in ASSIST_RULES)) return true;
 			const rule = ASSIST_RULES[key as keyof typeof ASSIST_RULES];
 			return characters.some((c) => c.rules?.[rule]);
@@ -55,10 +65,12 @@
 	/>
 {/snippet}
 
-<SettingHeading title={t('settings.groupNight')} first />
-{#each shown(STORYTELLER_GROUPS.night) as key (key)}{@render toggle(key)}{/each}
+{#if nights}
+	<SettingHeading title={t('settings.groupNight')} first />
+	{#each shown(STORYTELLER_GROUPS.night) as key (key)}{@render toggle(key)}{/each}
+{/if}
 
-<SettingHeading title={t('settings.groupSetup')} />
+<SettingHeading title={t('settings.groupSetup')} first={!nights} />
 <!-- What face-down bag tiles show (Trevor, 2026-10-16: a dropdown, not a switch). -->
 <SettingSelect
 	label={t('settings.tileLabels')}
@@ -74,6 +86,8 @@
 
 <!-- What only changes players' screens (2026-12-22), as Game settings' own tab. -->
 <SettingHeading title={t('settings.groupPhones')} />
+<!-- With the night's switches where there is a night, as cards are shown then. -->
+{#if !nights}{@render toggle('characterTokens')}{/if}
 <SettingToggle
 	label={t('day.dayForPlayers')}
 	description={t('day.dayForPlayersHelp')}

@@ -133,9 +133,7 @@ test('a Storyteller hands the room and the game to another device, and the playe
 	await expect(take.getByTestId('transfer-status')).toContainText('1 player and the game');
 	await expect(take.getByTestId('transfer-check')).toContainText('····');
 	await take.getByRole('button', { name: 'Take over' }).tap();
-	await expect(take.getByTestId('transfer-status')).toHaveText(
-		'Waiting for the Storyteller to allow it.'
-	);
+	await expect(take.getByTestId('transfer-status')).toHaveText('Waiting for the host to allow it.');
 	await expect(take.getByTestId('transfer-check')).toHaveText(/Match check\s*\d{4}$/);
 	const check = (await take.getByTestId('transfer-check').locator('strong').textContent())!;
 
@@ -229,7 +227,7 @@ test('a closed room transfer turns its code away, and a new game goes without th
 	await expect(ask).toContainText('Another device wants to take over');
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(ask).toBeHidden();
-	await expect(take.getByTestId('transfer-status')).toHaveText('The Storyteller said no.');
+	await expect(take.getByTestId('transfer-status')).toHaveText('The host said no.');
 	await take.getByRole('button', { name: 'Take over' }).tap();
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(other).toHaveURL(/\/new-game$/);

@@ -48,7 +48,7 @@ export const reports = {
 	'reports.about.goneGroup': 'Group deleted',
 	'reports.about.unlisted': 'Room {code}',
 	'reports.about.owner': 'Owner {name}',
-	'reports.about.host': 'Storyteller {name}',
+	'reports.about.host': '{Host} {name}',
 	'reports.about.earlier': {
 		one: '{count} earlier report',
 		other: '{count} earlier reports'

@@ -83,6 +83,11 @@ describe('teamsCounted', () => {
 		]);
 	});
 
+	it('is nothing in a game with one side', () => {
+		const alone = { ...BAR_THE_DOORS, alignments: BAR_THE_DOORS.alignments.slice(0, 1) };
+		expect(teamsCounted(onTeams(alone, ['good']))).toEqual([]);
+	});
+
 	it("uses a game's own teams, whatever they are called", () => {
 		const [first, second] = BAR_THE_DOORS.alignments;
 		const own = {

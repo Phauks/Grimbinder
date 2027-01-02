@@ -41,8 +41,9 @@
 		type PaneView
 	} from '#lib/features/room/side-pane.svelte.ts';
 	import DayCounts from '#lib/features/day/DayCounts.svelte';
-	import { phaseTab } from '#lib/features/reference/game-words.svelte.ts';
+	import { featuresHere, phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
+	import SecretChoiceButton from '#lib/features/secret-choice/SecretChoiceButton.svelte';
 	import { LiveDay } from '#lib/features/day/live-day.svelte.ts';
 
 	/**
@@ -158,12 +159,13 @@
 	/** Each town's game, in a game with several. */
 	const townGames = $derived(watching ? [] : gameTownsOf(host, game.game.gameId));
 	/**
-	 * What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. Places
-	 * needs a call, which the Features page's demo starts as it opens.
+	 * What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. Votes
+	 * needs a game with nominations (Trevor, 2027-01-02). Places needs a call, which the Features page's demo starts as it opens.
 	 */
 	const given = $derived<Partial<Record<PaneView, unknown>>>({
 		bluffs,
 		night,
+		votes: featuresHere().has('nominations'),
 		seats,
 		sounds,
 		towns: townGames.length > 1,
@@ -187,6 +189,16 @@
 	}
 </script>
 
+<!-- The day's counts head the pane on every view (Trevor, 2026-11-20: "they should be on every
+     screen on the top"); which day it is, game info already says. On a phone they are small,
+     as they were in the sheet's header (2026-11-19, "B Header, compact"). None where nobody dies and there are no sides. -->
+{#snippet counts()}
+	{#if sidePane.beside}<DayCounts game={live} onBoard />{:else}<DayCounts
+			game={live}
+			compact
+		/>{/if}
+{/snippet}
+
 <!-- A spectator's pane shows what it has: Game in place of Players, Day in place of Night (the
      store is the Storyteller's too, and keeps its choice). -->
 <SubjectPane
@@ -195,21 +207,17 @@
 	label={t('room.players.pane')}
 	{subjects}
 	{views}
+	head={featuresHere().has('death') ? counts : undefined}
 	viewsLabel={(subject) => t('room.pane.views', { subject })}
 	testid="storyteller-pane"
 >
-	<!-- The day's counts head the pane on every view (Trevor, 2026-11-20: "they should be on every
-	     screen on the top"); which day it is, game info already says. On a phone they are small,
-	     as they were in the sheet's header (2026-11-19, "B Header, compact"). -->
-	{#snippet head()}
-		{#if sidePane.beside}<DayCounts game={live} onBoard />{:else}<DayCounts
-				game={live}
-				compact
-			/>{/if}
-	{/snippet}
 	{#snippet panel(view)}
 		{#if view === 'day'}
 			<div class="phase" data-testid="pane-day">
+				<!-- A game with no Votes, where the button is, has it here. -->
+				{#if !given.votes && !watching && !game.viewOnly}<SecretChoiceButton
+						game={game.game}
+					/>{/if}
 				{@render day()}
 			</div>
 		{:else if view === 'night'}

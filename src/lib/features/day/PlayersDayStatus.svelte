@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { dayLabel, gameRuleset, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		dayLabel,
+		featuresHere,
+		gameRuleset,
+		nightLabel
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import { untrack } from 'svelte';
 	import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
 	import { townCounts, type TownSeat } from '#lib/core/rules/day/voting.ts';
@@ -99,7 +104,9 @@
 		return seats && lookup ? townVoting(seats, lookup) : {};
 	});
 	const counts = $derived(
-		!showsConnected && seats ? townCounts(seats, table, gameRuleset()) : undefined
+		!showsConnected && seats && featuresHere().has('death')
+			? townCounts(seats, table, gameRuleset())
+			: undefined
 	);
 	const taps = $derived(showsConnected || !!counts);
 	const aliveLabel = $derived(

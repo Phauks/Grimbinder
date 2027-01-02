@@ -19,8 +19,22 @@ const lowerWords = (words: string): string => words.split(' ').map(lowerFirst).j
 export const DEFAULT_OVERRIDE = 'Interaction Override';
 export const DEFAULT_OVERRIDES = 'Interaction Overrides';
 
-/** Each of the game's words, as written, and starting lower case where text needs it. */
-export function termWords(ruleset: Ruleset) {
+/**
+ * The words of a screen every game shares, and of a game with no Storyteller and no grim (Trevor,
+ * 2027-01-02: "we use the word grim and other social deduction terms within general purpose
+ * components like call"): the Room, a table of cards and pieces, a card or party game.
+ */
+const ANY_GAME = { host: 'host', board: 'Table', town: 'Room' } as const;
+
+/** The game's words, with `ANY_GAME`'s in place of those only some games have. */
+export const anyGameWords = (ruleset: Ruleset) =>
+	termWords({ ...ruleset, terms: { ...ruleset.terms, ...ANY_GAME } }, ANY_GAME.town);
+
+/**
+ * Each of the game's words, as written, and starting lower case where text needs it. `town` is
+ * the name of the call's main place, where everyone is who isn't apart with someone.
+ */
+export function termWords(ruleset: Ruleset, town = 'Town') {
 	const { host, elimination, role, board } = ruleset.terms;
 	const eliminate = ruleset.terms.eliminate ?? 'Eliminate';
 	const eliminated = ruleset.terms.eliminated ?? 'eliminated';
@@ -29,6 +43,7 @@ export function termWords(ruleset: Ruleset) {
 	return {
 		...typeForms(ruleset),
 		Host: host,
+		Town: town,
 		Elimination: elimination,
 		elimination: lowerFirst(elimination),
 		Eliminate: eliminate,

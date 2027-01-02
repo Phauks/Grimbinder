@@ -34,9 +34,7 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await expect(phone.getByTestId('join-status')).toHaveText(
-		'The Storyteller is choosing a script.'
-	);
+	await expect(phone.getByTestId('join-status')).toHaveText('The host is choosing a script.');
 
 	const slots = sheet.getByTestId('script-vote-slots').getByRole('listitem');
 	await addChoice(page, { rules: ['+1'] });

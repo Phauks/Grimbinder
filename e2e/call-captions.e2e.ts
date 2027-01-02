@@ -258,7 +258,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	// The Storyteller's set-up steps: over the buttons, with room kept for it below the page.
 	await page.getByTestId('room-become').tap();
 	await page
-		.getByRole('alertdialog', { name: 'Become the Storyteller?' })
+		.getByRole('alertdialog', { name: 'Become the host?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await page.getByTestId('room-choose-game').tap();

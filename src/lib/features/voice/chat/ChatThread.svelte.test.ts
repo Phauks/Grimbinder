@@ -22,7 +22,7 @@ const chatWith = (id: string, lines: ChatLine[] = []): Conversation => ({
 	id,
 	kind: 'room',
 	title: 'Town',
-	subtitle: 'Everyone in Town',
+	subtitle: 'Everyone here',
 	lines,
 	canSend: true,
 	unread: 0,

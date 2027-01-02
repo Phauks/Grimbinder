@@ -347,18 +347,20 @@ test('settings are one list by topic, with no audience groups or Applies to line
 		'Icons',
 		'Sound',
 		'Notifications',
-		'Player',
 		'Print',
 		'Language',
 		'Streaming',
 		'Data'
 	]);
-	await expect(nav.getByRole('list', { name: 'Games' }).getByRole('button')).toHaveText([
-		'Hosting',
-		'Last Orders',
-		// The Library's games come after the app's own.
-		'Werewolf'
-	]);
+	await expect(nav.getByRole('list', { name: 'Storyteller games' }).getByRole('button')).toHaveText(
+		[
+			'Hosting',
+			'Player',
+			'Last Orders',
+			// The Library's games come after the app's own.
+			'Werewolf'
+		]
+	);
 	await expect(nav.getByRole('heading')).toHaveCount(0);
 	await nav.getByRole('button', { name: 'Last Orders', exact: true }).tap();
 	await expect(dialog).not.toContainText('Applies to');

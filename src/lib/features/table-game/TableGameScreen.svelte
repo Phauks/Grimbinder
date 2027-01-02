@@ -43,6 +43,7 @@
 	import CloseRoom from '#lib/features/room/CloseRoom.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
+	import { useSharedWords } from '#lib/features/reference/game-words.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
@@ -174,6 +175,7 @@
 		startOnChat = false,
 		testid
 	}: Props = $props();
+	useSharedWords();
 
 	type Subject = 'game' | 'players' | 'more';
 	// Which views a game has never changes while it is played, only whether one is there.

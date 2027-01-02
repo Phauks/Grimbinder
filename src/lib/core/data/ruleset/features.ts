@@ -16,6 +16,8 @@ export type GameFeature =
 	| 'night'
 	/** Players can be out of the game while it goes on, or by its end. */
 	| 'death'
+	/** Sides to be on, two or more, which the living are counted by. */
+	| 'teams'
 	| 'vote'
 	| 'nominations'
 	/** The dead keep a vote. */
@@ -30,17 +32,29 @@ const having = (has: Record<GameFeature, boolean>): GameFeatures =>
 	new Set((Object.keys(has) as GameFeature[]).filter((feature) => has[feature]));
 
 /** What a game played on the board has. */
-export function gameFeatures({ day, death, nominations, rounds }: Ruleset): GameFeatures {
+export function gameFeatures(ruleset: Ruleset): GameFeatures {
+	const { alignments, day, death, nominations, rounds } = ruleset;
 	const vote = day.kind !== 'none';
+	const night = hasNights({ rounds });
+	// A game whose votes the host counts by hand can still say who may be nominated, and when.
+	const limits = [
+		nominations.by,
+		nominations.perDay,
+		nominations.livingOnly,
+		nominations.nominatedOnce
+	];
+	const ghostVote = death.vote === 'once';
+	const teams = alignments.length > 1;
 	return having({
 		storyteller: true,
 		characters: true,
-		night: hasNights({ rounds }),
-		// The host can mark anyone dead in any game with a board.
-		death: true,
+		night,
+		// The host can mark anyone dead by hand in a game with none of these.
+		death: vote || night || ghostVote || teams,
+		teams,
 		vote,
-		nominations: vote || Object.keys(nominations).length > 0,
-		ghostVote: vote && death.vote === 'once'
+		nominations: vote || limits.some((limit) => limit !== undefined),
+		ghostVote
 	});
 }
 
@@ -57,6 +71,7 @@ export function tableFeatures(rules: TableRules): GameFeatures {
 		// out only where its votes go on until a side has won.
 		death: election || (night && !!rules.night.cards) || (word && rules.vote.until === 'won'),
 		vote: election || night || word || 'ending' in rules || 'accusations' in rules,
+		teams: false,
 		nominations: false,
 		ghostVote: false
 	});

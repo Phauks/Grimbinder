@@ -10,6 +10,7 @@
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import OpenWithTown from '#lib/features/nomination-vote/OpenWithTown.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import { featuresHere } from '#lib/features/reference/game-words.svelte.ts';
 	import BagDrawRows from './BagDrawRows.svelte';
 	import { gameSettings } from './game-settings.svelte.ts';
 	import StandInToggle from './StandInToggle.svelte';
@@ -32,27 +33,33 @@
 	/** The open game's room: whether spectators may join (2026-12-23) and message (Trevor, 2026-11-16). */
 	const host = roomHost();
 	const call = gameCallOf();
+	/** Only what this game has (Trevor, 2027-01-02). */
+	const features = $derived(featuresHere());
 </script>
 
 <div class="rows">
 	{#if group === 'day'}
 		<TimerLengthRow game />
 		<TimerShowTime game />
-		<SettingToggle
-			label={ASSIST_LABELS.trackNominations.label}
-			description={ASSIST_LABELS.trackNominations.description}
-			checked={values.trackNominations}
-			onChange={(trackNominations) => gameSettings.set(gameId, { trackNominations })}
-		/>
-		<!-- Off until the game has a room, as the spectators' rows below are. -->
-		<SettingToggle
-			label={t('nomination-vote.setting')}
-			description={t('nomination-vote.settingHelp')}
-			checked={phoneVotesOn(gameId, call)}
-			disabled={!host.code}
-			onChange={(phoneVotes) => gameSettings.set(gameId, { phoneVotes })}
-		/>
-		<OpenWithTown game />
+		{#if features.has('nominations')}
+			<SettingToggle
+				label={ASSIST_LABELS.trackNominations.label}
+				description={ASSIST_LABELS.trackNominations.description}
+				checked={values.trackNominations}
+				onChange={(trackNominations) => gameSettings.set(gameId, { trackNominations })}
+			/>
+		{/if}
+		{#if features.has('vote')}
+			<!-- Off until the game has a room, as the spectators' rows below are. -->
+			<SettingToggle
+				label={t('nomination-vote.setting')}
+				description={t('nomination-vote.settingHelp')}
+				checked={phoneVotesOn(gameId, call)}
+				disabled={!host.code}
+				onChange={(phoneVotes) => gameSettings.set(gameId, { phoneVotes })}
+			/>
+			<OpenWithTown game />
+		{/if}
 		<SettingToggle
 			label={t('day.dayForPlayers')}
 			description={t('day.dayForPlayersHelp')}

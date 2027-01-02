@@ -9,15 +9,33 @@ describe('what a game has', () => {
 	it('comes from its own parts', () => {
 		const voted = { ...MAIN_GAME, day: { kind: 'majority' as const, votes: 'together' as const } };
 		expect(has(gameFeatures({ ...voted, death: { ...voted.death, vote: 'once' } }))).toEqual(
-			['storyteller', 'characters', 'night', 'death', 'vote', 'nominations', 'ghostVote'].sort()
+			[
+				'storyteller',
+				'characters',
+				'night',
+				'death',
+				'teams',
+				'vote',
+				'nominations',
+				'ghostVote'
+			].sort()
 		);
-		const quiet = gameFeatures({
+		const quiet = {
 			...voted,
-			day: { kind: 'none' },
-			nominations: {},
+			alignments: voted.alignments.slice(0, 1),
+			day: { kind: 'none' as const },
+			death: { ...voted.death, vote: 'none' as const },
+			nominations: { executionsPerDay: 1 },
 			rounds: { ...voted.rounds, phases: voted.rounds.phases.filter((p) => p.runs === 'day') }
-		});
-		expect(has(quiet)).toEqual(['characters', 'death', 'storyteller']);
+		};
+		expect(has(gameFeatures(quiet))).toEqual(['characters', 'storyteller']);
+		// Two sides are counted by who is alive.
+		expect(has(gameFeatures({ ...quiet, alignments: voted.alignments }))).toEqual(
+			['characters', 'death', 'storyteller', 'teams'].sort()
+		);
+		// Votes counted by hand: its file still says who may be nominated.
+		const byHand = gameFeatures({ ...quiet, nominations: { perDay: 1 } });
+		expect([byHand.has('nominations'), byHand.has('vote')]).toEqual([true, false]);
 	});
 
 	it('gives a card game and a table of pieces nothing of social deduction', () => {

@@ -104,7 +104,7 @@ export const showcase = {
 	'showcase.chat': 'Chat',
 	'showcase.savedReplies': 'Saved replies',
 	'showcase.savedRepliesLine': 'Answer a player’s private message with words you keep ready.',
-	'showcase.chatLine': 'Chat with the town, a room or one player.',
+	'showcase.chatLine': 'Chat with everyone, a room or one player.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, and choose who can message whom.',
@@ -120,7 +120,7 @@ export const showcase = {
 	'showcase.placesLine':
 		'Breakout rooms for talking apart by day, with limits, locks and backgrounds.',
 	'showcase.privateTalks': 'Private talks',
-	'showcase.privateTalksLine': 'Choose a seat or the Storyteller, then Private talk.',
+	'showcase.privateTalksLine': 'Choose a seat or the {Host}, then Private talk.',
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
 		'Read what people say in the call. Everyone chooses whether their voice is captioned.',

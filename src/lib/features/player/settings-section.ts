@@ -21,7 +21,9 @@ registerSettingsSection({
 			showJinxesOnly: false
 		});
 	},
-	order: 37
+	// A player's Grim, guesses and sheets, which card games and tables have none of.
+	group: 'games',
+	order: 36
 });
 
 // Print gets its own section (Trevor, 2026-10-27); the same fields sit in Print's own screen.
