@@ -64,18 +64,11 @@ import { actAtTable, type TableFull } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
-import {
-	PICTURE_HELD_STATUS,
-	type PictureAnswer,
-	type PictureState
-} from '../src/lib/core/protocol/pictures/picture-check.ts';
 import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
-import { isRoomImageType, splitUpload } from '../src/lib/core/sync/room-images.ts';
+import { splitUpload } from '../src/lib/core/sync/room-images.ts';
 import {
 	MAX_TABLE_FILE_BYTES,
 	MAX_TABLE_PICTURE_BYTES,
-	MAX_TABLE_PICTURES,
-	MAX_TABLE_PICTURES_BYTES,
 	parseRoomTablePath,
 	type HandCounts,
 	type TableHostMessage,
@@ -83,7 +76,8 @@ import {
 	type TableScriptMessage,
 	type TableServerMessage
 } from '../src/lib/core/sync/room-table.ts';
-import { SeenFine } from './pictures/seen-fine.ts';
+import { deleteMany, putMany } from './many-keys.ts';
+import { RoomTablePictures, type CheckPicture } from './room-table-pictures.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
 
 const PREFIX = 'table:';
@@ -92,8 +86,6 @@ const PIECE = `${PREFIX}piece:`;
 const LINE = `${PREFIX}line:`;
 /** Lines are read back in the order they were written. */
 const lineKey = (seq: number) => `${LINE}${String(seq).padStart(12, '0')}`;
-/** Cloudflare's limit on the keys of one write. */
-const KEYS_AT_ONCE = 128;
 
 /** What the table's scripts put out, while they run. */
 const BUTTONS = `${PREFIX}buttons`;
@@ -101,9 +93,6 @@ const BUTTONS = `${PREFIX}buttons`;
 const SCREEN = `${PREFIX}screen:`;
 /** The list of the game's cards, in parts. */
 const CARDS = `${PREFIX}cards:`;
-const PICTURE = `${PREFIX}picture:`;
-/** Its pictures' names and sizes, kept apart so they are counted and deleted without being read. */
-const PICTURES = `${PREFIX}pictures`;
 
 interface Head {
 	/** The table these pieces are on (`RoomLobby.table`). */
@@ -126,11 +115,6 @@ interface Head {
 interface CardParts {
 	list: string;
 	parts: number;
-}
-
-interface StoredPicture {
-	type: string;
-	bytes: ArrayBuffer;
 }
 
 const NEW_TABLE: OpenTable = { size: TABLE_SIZE, seq: 0, pieces: new Map(), log: [] };
@@ -179,13 +163,14 @@ export class RoomTable {
 	#runner: string | undefined;
 	#buttons: ScriptButton[] = [];
 	#screens: TableScreen[] = [];
-	readonly #seen = new SeenFine();
+	readonly #pictures: RoomTablePictures;
 	#cards: CardParts | undefined;
 	#cardsHidden = false;
 	#books: TableBook[] = [];
 
 	constructor(ctx: DurableObjectState) {
 		this.#ctx = ctx;
+		this.#pictures = new RoomTablePictures(ctx.storage);
 	}
 
 	/** What someone at the table does; nothing when the room has no table, or they no name in it. */
@@ -445,8 +430,14 @@ export class RoomTable {
 		}
 		const { set = [], gone = [] } = keyedChange(before, now) ?? {};
 		await Promise.all([
-			this.#put(set.map((screen) => [SCREEN + screen.id, screen])),
-			this.#delete(gone.map((id) => SCREEN + id))
+			putMany(
+				this.#ctx.storage,
+				set.map((screen) => [SCREEN + screen.id, screen])
+			),
+			deleteMany(
+				this.#ctx.storage,
+				gone.map((id) => SCREEN + id)
+			)
 		]);
 	}
 
@@ -535,24 +526,18 @@ export class RoomTable {
 		this.#cardsHidden = false;
 		this.#books = [];
 		await this.#clearPieces();
-		this.#seen.clear();
-		await this.#dropPictures(() => true);
+		await this.#pictures.clear();
 	}
 
 	async #clearPieces(): Promise<void> {
 		const kept = await Promise.all(
 			[PIECE, LINE, SCREEN, CARDS].map((prefix) => this.#ctx.storage.list({ prefix }))
 		);
-		await this.#delete([HEAD, BUTTONS, ...kept.flatMap((some) => [...some.keys()])]);
-	}
-
-	async #dropPictures(drop: (hash: string) => boolean): Promise<void> {
-		const kept = (await this.#ctx.storage.get<Record<string, number>>(PICTURES)) ?? {};
-		const gone = Object.keys(kept).filter(drop);
-		if (!gone.length) return;
-		for (const hash of gone) delete kept[hash];
-		await this.#ctx.storage.put(PICTURES, kept);
-		await this.#delete(gone.map((hash) => PICTURE + hash));
+		await deleteMany(this.#ctx.storage, [
+			HEAD,
+			BUTTONS,
+			...kept.flatMap((some) => [...some.keys()])
+		]);
 	}
 
 	/**
@@ -563,30 +548,14 @@ export class RoomTable {
 		request: Request,
 		room: RoomState | undefined,
 		touch: () => Promise<void>,
-		checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
+		checked: CheckPicture
 	): Promise<Response | undefined> {
 		const path = parseRoomTablePath(new URL(request.url).pathname);
 		if (!path) return undefined;
 		const refuse = (status: number, why: string) => new Response(why, { status });
 		const id = room?.lobby?.open ? room.lobby.table : undefined;
 		if (!room || !id) return refuse(404, 'No such table');
-		if (path.hash && request.method === 'GET') {
-			const picture = await this.#picture(path.hash);
-			// Checked as it is sent too, as an admin may have said no to it since it came.
-			const state =
-				picture && (await this.#seen.state(path.hash, () => checked(picture.bytes, path.hash!)));
-			// One that is only held may be allowed yet; one removed is not to stay here either.
-			if (state === 'removed') await this.#dropPictures((hash) => hash === path.hash);
-			if (!picture || state !== 'fine') return refuse(404, 'No such picture');
-			return new Response(picture.bytes, {
-				headers: {
-					'Content-Type': picture.type,
-					// Its address names its bytes, so it never changes; an hour, so a removed one goes.
-					'Cache-Control': 'private, max-age=3600',
-					'X-Content-Type-Options': 'nosniff'
-				}
-			});
-		}
+		if (path.hash && request.method === 'GET') return this.#pictures.show(path.hash, checked);
 		if (request.method !== 'PUT') return refuse(405, 'Method not allowed');
 		const most = path.hash ? MAX_TABLE_PICTURE_BYTES : MAX_TABLE_FILE_BYTES;
 		const body = await readCappedBytes(request, most + 130);
@@ -598,7 +567,7 @@ export class RoomTable {
 		if (upload.image.length > most) return refuse(413, 'Too large');
 		await touch();
 		if (path.hash)
-			return this.#keepPicture(
+			return this.#pictures.keep(
 				path.hash,
 				upload.image,
 				request.headers.get('Content-Type'),
@@ -609,37 +578,8 @@ export class RoomTable {
 	}
 
 	/** One of the table's pictures, whatever is thought of it, for an admin about to hide it. */
-	pictureToHide(hash: string): Promise<StoredPicture | undefined> {
-		this.#seen.askAlways(hash);
-		return this.#picture(hash);
-	}
-
-	#picture(hash: string): Promise<StoredPicture | undefined> {
-		return this.#ctx.storage.get<StoredPicture>(PICTURE + hash);
-	}
-
-	async #keepPicture(
-		hash: string,
-		image: Uint8Array,
-		type: string | null,
-		checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
-	): Promise<Response> {
-		if (!isRoomImageType(type)) return new Response('Not a picture', { status: 415 });
-		if ((await sha256Hex(image)) !== hash) return new Response('Wrong hash', { status: 400 });
-		const bytes = image.slice().buffer;
-		const state = await checked(bytes, hash);
-		if (state !== 'fine')
-			return Response.json({ state } satisfies PictureAnswer, { status: PICTURE_HELD_STATUS });
-		const kept = (await this.#ctx.storage.get<Record<string, number>>(PICTURES)) ?? {};
-		const others = Object.entries(kept).filter(([other]) => other !== hash);
-		const used = others.reduce((sum, [, size]) => sum + size, 0);
-		if (others.length >= MAX_TABLE_PICTURES || used + image.length > MAX_TABLE_PICTURES_BYTES)
-			return new Response('The table is full', { status: 507 });
-		await this.#ctx.storage.put({
-			[PICTURE + hash]: { type, bytes } satisfies StoredPicture,
-			[PICTURES]: { ...kept, [hash]: image.length }
-		});
-		return new Response(null, { status: 204 });
+	pictureToHide(hash: string): ReturnType<RoomTablePictures['toHide']> {
+		return this.#pictures.toHide(hash);
 	}
 
 	/** Puts a file's table in place of what was on this one, for everyone at once. */
@@ -673,13 +613,13 @@ export class RoomTable {
 		this.#cards = parts.length ? { list: crypto.randomUUID(), parts: parts.length } : undefined;
 		this.#cardsHidden = false;
 		await this.#clearPieces();
-		await this.#put([
+		await putMany(this.#ctx.storage, [
 			...parts,
 			...pieces.map((piece): [string, unknown] => [PIECE + piece.id, piece]),
 			[HEAD, this.#head(id, this.#table)]
 		]);
 		const shown = new Set([...picturesOf(pieces), ...pictures]);
-		await this.#dropPictures((hash) => !shown.has(hash));
+		await this.#pictures.drop((hash) => !shown.has(hash));
 		// Only people who are here: someone who left has no claim on a place at a new table.
 		const present = presentMembers(this.#ctx);
 		await this.#sit(
@@ -751,19 +691,9 @@ export class RoomTable {
 		this.#table = next;
 		this.#lineKeys = lines;
 		await Promise.all([
-			this.#put(Object.entries(entries)),
-			this.#delete([...gone.map((piece) => PIECE + piece), ...old])
+			putMany(this.#ctx.storage, Object.entries(entries)),
+			deleteMany(this.#ctx.storage, [...gone.map((piece) => PIECE + piece), ...old])
 		]);
-	}
-
-	async #put(entries: [string, unknown][]): Promise<void> {
-		for (let i = 0; i < entries.length; i += KEYS_AT_ONCE)
-			await this.#ctx.storage.put(Object.fromEntries(entries.slice(i, i + KEYS_AT_ONCE)));
-	}
-
-	async #delete(keys: string[]): Promise<void> {
-		for (let i = 0; i < keys.length; i += KEYS_AT_ONCE)
-			await this.#ctx.storage.delete(keys.slice(i, i + KEYS_AT_ONCE));
 	}
 
 	/** `full`: what this person just did had no room. */
