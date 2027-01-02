@@ -671,6 +671,10 @@
 .subject-pane[data-look='book'] .collapsible > .head:not([data-type-band]) {
 	border-bottom: 0.2rem double var(--book-rule);
 }
+/* Room under it, so a button or a field first in the section never touches it (Trevor, 2027-01-02). */
+.subject-pane[data-look='book'] .collapsible > .head:not([data-type-band]) + .body {
+	padding-top: var(--space-2);
+}
 /* A type's band is a ribbon, flat, as if printed on the page. */
 .subject-pane[data-look='book'] .collapsible > .head[data-type-band]::before {
 	border-radius: 0;
