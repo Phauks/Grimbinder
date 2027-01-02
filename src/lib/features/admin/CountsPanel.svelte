@@ -33,8 +33,7 @@
 	} as const;
 	const periods = COUNT_PERIODS.map((n) => ({ value: String(n), label: t(names[n]) }));
 	const number = (n: number) => intl.number(n);
-	const day = (key: string) =>
-		intl.date(new Date(`${key}T12:00:00Z`), { day: 'numeric', month: 'short' });
+	const day = (key: string) => intl.date(new Date(`${key}T12:00:00Z`), 'monthDay');
 
 	const today = utcDay(Date.now());
 	const charts = $derived(

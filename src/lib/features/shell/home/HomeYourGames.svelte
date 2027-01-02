@@ -11,7 +11,7 @@
 	} from '#lib/features/game/last-game.svelte.ts';
 	import { recentPreviews } from '#lib/features/room/recent-previews.svelte.ts';
 	import ResumeGameRow from '#lib/features/room/ResumeGameRow.svelte';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -22,9 +22,6 @@
 	 * delete too. `LastGameRow` on the same page looks for them.
 	 */
 	const ROWS = 3;
-	const when = $derived(
-		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
-	);
 	const shownAbove = $derived(lastGame.current && lastGameId(lastGame.current));
 	/** A few more than the list shows, for when a room among them turns out closed. */
 	const nearest = $derived(
@@ -41,7 +38,7 @@
 
 	/** The last game's card, saying which part this device plays, as the list mixes them. */
 	function card(game: LastGame) {
-		const shown = lastGameCard(game, when);
+		const shown = lastGameCard(game);
 		if (game.kind === 'storyteller')
 			return { ...shown, line: t('shell.home.asStoryteller', { line: shown.line }) };
 		if (game.kind !== 'room') return shown;

@@ -80,7 +80,7 @@
 			{#if at !== undefined}
 				<span class="got"
 					><Icon name="check" />{t('achievements.earned', {
-						date: intl.date(at, { dateStyle: 'medium' })
+						date: intl.date(at)
 					})}</span
 				>
 			{:else if mine.need > 1}

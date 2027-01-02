@@ -9,7 +9,7 @@
 	import { pickerRow } from '#lib/features/scripts/picker-rows.ts';
 	import type { ScriptListing } from '#lib/features/scripts/script-providers.ts';
 	import { shareTargetFor } from '#lib/features/scripts/share-codes.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -52,8 +52,8 @@
 			id: 'started',
 			label: t('library.campaignStarted'),
 			sortable: true,
-			width: 'minmax(0, 30fr)',
-			value: (c) => new Date(c.createdAt).toLocaleDateString()
+			width: 'minmax(10rem, 30fr)',
+			value: (c) => intl.date(c.createdAt)
 		}
 	]);
 	const list = $derived.by(() => {
@@ -154,7 +154,7 @@
 			<span class="sub">{t('library.campaignVersions', { count: c.games.length })}</span>
 		</button>
 	{:else}
-		<span class="text">{new Date(c.createdAt).toLocaleDateString()}</span>
+		<span class="text">{intl.date(c.createdAt)}</span>
 	{/if}
 {/snippet}
 

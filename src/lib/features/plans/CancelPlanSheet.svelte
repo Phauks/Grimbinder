@@ -26,7 +26,7 @@
 	const refund = $derived(newer === undefined ? quote : newer);
 	const back = $derived(refund?.back ?? 0);
 	const cents = (amount: number) => money(amount, refund?.currency ?? PRO_MONTH.currency);
-	const day = (at: number) => intl.date(at, { day: 'numeric', month: 'short', year: 'numeric' });
+	const day = (at: number) => intl.date(at);
 
 	let picked = $state<'now' | 'later'>();
 	// Money back is the likelier wish; with none, keeping the time paid for costs nothing.

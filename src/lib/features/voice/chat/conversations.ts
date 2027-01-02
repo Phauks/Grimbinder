@@ -106,11 +106,7 @@ export type ChatHost = Pick<
 /** When a line was sent: its time today, and the day too for one from before (account chats). */
 export function chatTime(at: number, now = Date.now()): string {
 	const today = new Date(now).toDateString() === new Date(at).toDateString();
-	return intl.date(at, {
-		...(today ? {} : { day: 'numeric', month: 'short' }),
-		hour: 'numeric',
-		minute: '2-digit'
-	});
+	return intl.date(at, today ? 'time' : 'chatDayTime');
 }
 
 /** The player this device follows (core/sync/room-follow.ts), whose chats show in place of its own. */

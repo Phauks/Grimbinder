@@ -37,6 +37,7 @@ import type { RestoreResult } from '../../src/lib/core/protocol/account/admin-co
 import type { Suspension } from '../../src/lib/core/protocol/account/notices.ts';
 import type { ReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
 import type { AccountEnv } from './objects.ts';
+import { utcText } from '../../src/lib/core/text/dates.ts';
 import { countEmail } from '../usage/count.ts';
 import {
 	EMAIL_PICTURE,
@@ -210,7 +211,7 @@ export function adminKeyEmail(
 					[isNew ? 'Made by' : 'Changed by', by ? `@${by}` : 'An admin'],
 					['Read', list(parts('read'))],
 					['Write', list(parts('write'))],
-					['Ends', key.expiresAt === null ? 'Never' : new Date(key.expiresAt).toUTCString()]
+					['Ends', key.expiresAt === null ? 'Never' : utcText(key.expiresAt)]
 				]
 			},
 			{ button: 'Open API keys', url: `${SITE_URL}/account/api-keys`, lead: 'Open API keys:' },
@@ -267,7 +268,7 @@ export function adminDeletedEmail(
 					'group' in what ? ['Group code', what.group] : ['Account ID', what.account],
 					['Deleted by', byline(by)],
 					['Rule broken', rule && rule !== 'asked' ? ruleText(rule) : 'None, they asked for it'],
-					['Erased on', new Date(until).toUTCString()]
+					['Erased on', utcText(until)]
 				]
 			},
 			'group' in what
@@ -314,7 +315,7 @@ export function backupRestoredEmail(
 		blocks: [
 			{
 				facts: [
-					['Backup from', new Date(at).toUTCString()],
+					['Backup from', utcText(at)],
 					['Restored by', byline(by)],
 					['Accounts', String(accounts.length)],
 					['Workshop items', String(items.length)],
@@ -463,7 +464,7 @@ export function suspendedEmail(
 		blocks: [
 			{
 				facts: [
-					['Until', until === null ? 'No end date' : new Date(until).toUTCString()],
+					['Until', until === null ? 'No end date' : utcText(until)],
 					['Rule broken', ruleText(rule)],
 					['What happened', reason]
 				]
@@ -491,7 +492,7 @@ export function deletedEmail(
 	until: number
 ): Email {
 	const broken = rule && rule !== 'asked' ? rule : undefined;
-	const erased: [string, string] = ['Erased on', new Date(until).toUTCString()];
+	const erased: [string, string] = ['Erased on', utcText(until)];
 	return designed(to, {
 		subject: `Your ${APP_NAME} account was deleted`,
 		preview: broken ? 'What happened, and how to ask us to look again.' : 'As you asked.',

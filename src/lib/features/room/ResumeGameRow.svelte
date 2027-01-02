@@ -33,7 +33,7 @@
 	<ScriptName {name} {logo} {empty}>
 		{#snippet sub()}<span class="resume-line">{line}</span>
 			<!-- Its own line, so a phone shows all of it (Trevor, 2026-10-26). -->
-			<span class="resume-line">{when}</span>{/snippet}
+			<span class="resume-when">{when}</span>{/snippet}
 	</ScriptName>
 {/snippet}
 

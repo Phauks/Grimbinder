@@ -2,6 +2,7 @@
 import { APP_NAME, SITE_URL } from '../src/lib/core/brand.ts';
 import type { LoadFigures, LoadPartId } from '../src/lib/core/protocol/admin/load-protocol.ts';
 import { isMonthly, type LoadWarning } from '../src/lib/core/protocol/admin/load-warnings.ts';
+import { utcText } from '../src/lib/core/text/dates.ts';
 import { designed, type Email } from './account/email.ts';
 
 const PARTS: Record<LoadPartId, string> = {
@@ -97,7 +98,7 @@ export function loadOverEmail(to: string, warning: LoadWarning): Email {
 			{
 				facts: [
 					['What happened', capital(name)],
-					['Started', new Date(warning.since).toUTCString()]
+					['Started', utcText(warning.since)]
 				]
 			},
 			OPEN

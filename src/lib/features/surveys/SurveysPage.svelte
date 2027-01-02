@@ -90,7 +90,7 @@
 			label: t('surveys.lastDay'),
 			flush: true,
 			wide: true,
-			width: 'minmax(8rem, 15fr)',
+			width: 'minmax(10rem, 15fr)',
 			value: lastDay
 		},
 		{

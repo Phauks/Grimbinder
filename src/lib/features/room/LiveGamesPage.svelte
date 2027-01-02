@@ -9,7 +9,7 @@
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import { adminAccess } from '#lib/features/account/admin-access.svelte.ts';
 	import AdminGate from '#lib/features/account/AdminGate.svelte';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -27,9 +27,7 @@
 	let games = $state<LiveGame[]>();
 	let columnFilters = $state<Partial<Record<Column, ColumnFilter>>>({});
 
-	const time = $derived(
-		new Intl.DateTimeFormat(locale.current, { dateStyle: 'short', timeStyle: 'short' })
-	);
+	const time = (at: number) => intl.date(at, 'monthDayTime');
 
 	const scriptName = (g: LiveGame) => g.preview.script?.name || t('common.none');
 	const storyteller = (g: LiveGame) => g.preview.storyteller || t('common.none');
@@ -54,8 +52,7 @@
 		if (g.phones) return t('room.liveGames.phonesHere', { count: g.phones });
 		return t('common.none');
 	};
-	const opened = (g: LiveGame) =>
-		g.opened === undefined ? t('common.none') : time.format(g.opened);
+	const opened = (g: LiveGame) => (g.opened === undefined ? t('common.none') : time(g.opened));
 	const seated = (g: LiveGame) =>
 		g.preview.seats === undefined
 			? t('common.none')
@@ -134,7 +131,7 @@
 			id: 'opened',
 			flush: true,
 			label: t('room.liveGames.opened'),
-			width: 'minmax(5.5rem, 12fr)',
+			width: 'minmax(6.75rem, 12fr)',
 			wide: true,
 			wider: true,
 			value: (g) => g.opened ?? 0
@@ -143,7 +140,7 @@
 			id: 'active',
 			flush: true,
 			label: t('room.liveGames.active'),
-			width: 'minmax(5.5rem, 12fr)',
+			width: 'minmax(6.75rem, 12fr)',
 			wide: true,
 			value: (g) => g.active
 		}
@@ -222,7 +219,7 @@
 					{:else if column.id === 'opened'}
 						{opened(game)}
 					{:else}
-						{time.format(game.active)}
+						{time(game.active)}
 					{/if}
 				</button>
 			{/snippet}

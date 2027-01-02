@@ -7,6 +7,7 @@ import { confirmDialog } from './confirm-dialog.js';
 import { countBadge } from './count-badge.js';
 import { deleteButton } from './delete-button.js';
 import { dropdownChoice } from './dropdown-choice.js';
+import { fullMonths } from './full-months.js';
 import { iconMeaning } from './icon-meaning.js';
 import { modalActions } from './modal-actions.js';
 import { noneState } from './none-state.js';
@@ -28,6 +29,7 @@ export default {
 		'dropdown-choice': dropdownChoice,
 		'text-field': textField,
 		'password-field': passwordField,
+		'full-months': fullMonths,
 		'icon-meaning': iconMeaning,
 		'share-panel': sharePanel,
 		'caret-section': caretSection,

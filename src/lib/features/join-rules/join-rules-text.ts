@@ -28,9 +28,9 @@ export function templateOptions(): { value: JoinRulesTemplate | 'none'; label: s
 	];
 }
 
-/** "Updated 12 Dec", in the app's language. */
+/** "Updated December 12", in the app's language. */
 export function updatedText(rules: JoinRules): string {
 	return t('join-rules.updated', {
-		date: intl.date(rules.at, { day: 'numeric', month: 'short' })
+		date: intl.date(rules.at, 'monthDay')
 	});
 }

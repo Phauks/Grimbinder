@@ -34,7 +34,7 @@
 		(page?.people ?? []).filter((person) => person.accepted && person.role === 'collaborator')
 	);
 	const manages = $derived(managesItem(page?.role));
-	const date = (at: number) => intl.date(at, { dateStyle: 'medium' });
+	const date = (at: number) => intl.date(at);
 
 	/** What nearly every item has, each with a bar about as long as what it says. */
 	const waiting = $derived([

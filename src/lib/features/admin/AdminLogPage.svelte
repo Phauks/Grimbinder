@@ -47,8 +47,8 @@
 
 	const ICON: Record<LogSource, IconSlot> = { person: 'profile', key: 'api', app: 'settings' };
 	const none = $derived(t('common.none'));
-	const day = (at: number) => intl.date(at, { day: 'numeric', month: 'short' });
-	const time = (at: number) => intl.date(at, { hour: 'numeric', minute: '2-digit' });
+	const day = (at: number) => intl.date(at, 'monthDay');
+	const time = (at: number) => intl.date(at, 'time');
 
 	const WORDS = { what: doneWords, by: byWords, about: aboutWords, why: whyWords };
 	/** The key a change came with, by its name, or that a moderator made it. */
@@ -109,7 +109,7 @@
 			id: 'when',
 			label: t('admin-log.when'),
 			flush: true,
-			width: 'minmax(4.75rem, 9fr)',
+			width: 'minmax(6.75rem, 9fr)',
 			secondLine: true,
 			filterKind: 'text',
 			value: (line) => intl.date(line.at)

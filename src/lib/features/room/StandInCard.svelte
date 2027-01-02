@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import NoticeCard from '#lib/ui/layout/NoticeCard.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
@@ -20,7 +20,6 @@
 	const about = $derived(view && `${view.since} ${offer?.name ?? ''}`);
 	let closed = $state<string>();
 	const shown = $derived(!!view && player.status === 'open' && (closed !== about || !!view.take));
-	const day = $derived(new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium' }));
 
 	/** Minutes away, counted on from what the room said; undefined in a slow game. */
 	let minutes = $state<number>();
@@ -44,7 +43,7 @@
 	const lines = $derived.by(() => {
 		if (!view) return [];
 		if (minutes === undefined)
-			return [t('room.standIn.since', { date: day.format(view.since) }), slowLine];
+			return [t('room.standIn.since', { date: intl.date(view.since) }), slowLine];
 		const gone = t('room.standIn.gone', { count: minutes });
 		if (!offer) {
 			if (!view.mayOffer) return [gone, t('room.standIn.who')];

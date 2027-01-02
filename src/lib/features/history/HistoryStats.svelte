@@ -551,7 +551,7 @@
 							})}
 						/>{:else}<NoneState as="span" inline />{/if}
 				{:else if column.id === 'last'}
-					{intl.date(g.lastPlayed, { dateStyle: 'medium' })}
+					{intl.date(g.lastPlayed)}
 				{:else}
 					{count(g.games)}
 				{/if}

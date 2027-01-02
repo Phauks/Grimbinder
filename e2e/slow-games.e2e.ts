@@ -119,7 +119,7 @@ test('someone watching offers to run a slow game whose Storyteller is away, and 
 	});
 	await phone.goto(`/join/${code}`);
 	const card = phone.getByTestId('stand-in-card');
-	await expect(card).toContainText('They haven’t opened this game since Dec 21, 2026.');
+	await expect(card).toContainText('They haven’t opened this game since December 21, 2026.');
 	await card.getByRole('button', { name: 'Offer to run it' }).tap();
 	expect(said).toEqual([{ type: 'stand-in', on: true }]);
 

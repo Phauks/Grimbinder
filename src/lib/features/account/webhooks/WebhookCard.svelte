@@ -17,7 +17,7 @@
 
 	const last = $derived.by(() => {
 		if (!hook.last) return t('webhooks.notYet');
-		const when = intl.date(hook.last.at, { dateStyle: 'medium', timeStyle: 'short' });
+		const when = intl.date(hook.last.at, 'dayTime');
 		if (hook.stopped) return t(`webhooks.stopped.${hook.stopped}`, { when });
 		return t(hook.last.arrived ? 'webhooks.arrived' : 'webhooks.failed', { when });
 	});

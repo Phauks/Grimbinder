@@ -16,7 +16,7 @@
 		RestoreResult,
 		ServerCopy
 	} from '#lib/core/protocol/account/admin-copies-protocol.ts';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -49,9 +49,7 @@
 	let result = $state.raw<RestoreResult>();
 	let resultOpen = $state(false);
 
-	const time = $derived(
-		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
-	);
+	const time = (at: number) => intl.date(at, 'dayTime');
 	const REASONS = {
 		nightly: 'server.copies.nightly',
 		asked: 'server.copies.asked',
@@ -73,7 +71,7 @@
 	const options = $derived(
 		copies.map((copy) => ({
 			value: copy.id,
-			label: time.format(copy.at),
+			label: time(copy.at),
 			description: t(REASONS[copy.reason])
 		}))
 	);
@@ -224,7 +222,7 @@
 <ConfirmDialog
 	bind:open={confirmOpen}
 	title={t('server.copies.confirmTitle')}
-	description={t('server.copies.confirmText', { date: shown ? time.format(shown.at) : '' })}
+	description={t('server.copies.confirmText', { date: shown ? time(shown.at) : '' })}
 	disabled={busy || (codeAsked && code.length < CODE_LENGTH)}
 	onConfirm={() => void putBack()}
 >

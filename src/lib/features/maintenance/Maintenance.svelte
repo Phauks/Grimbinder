@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { clock } from './clock.ts';
+	import { clock, daysAway } from './clock.ts';
 	import { maintenance } from './maintenance.svelte.ts';
 	import MaintenanceCard from './MaintenanceCard.svelte';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
@@ -21,7 +21,9 @@
 	const words = $derived.by(() => {
 		if (!plan || !maintenance.tells) return undefined;
 		const pause = plan.games === 'pause';
-		const soon = t('maintenance.soon', { time: clock(plan.startsAt) });
+		const soon = t(daysAway(plan.startsAt) ? 'maintenance.soonOn' : 'maintenance.soon', {
+			time: clock(plan.startsAt)
+		});
 		if (!maintenance.playing) {
 			// A game on this device alone goes on whatever the site does.
 			if (maintenance.on || gamePage || account.admin) return undefined;

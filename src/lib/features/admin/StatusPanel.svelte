@@ -31,8 +31,7 @@
 	let note = $state('');
 	const chosen = $derived(problems?.find((each) => each.from === from));
 
-	const time = (at: number) =>
-		intl.date(at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+	const time = (at: number) => intl.date(at, 'monthDayTime');
 	const nameOf = ({ title, down }: Problem) =>
 		title ??
 		STATUS_PARTS.filter((part) => down.some((each) => each.part === part))
@@ -51,14 +50,14 @@
 		{
 			id: 'from',
 			label: t('server.status.from'),
-			width: '9.5rem',
+			width: 'minmax(9.5rem, 12.5rem)',
 			secondLine: true,
 			value: (row) => time(row.from)
 		},
 		{
 			id: 'to',
 			label: t('server.status.to'),
-			width: '9.5rem',
+			width: 'minmax(9.5rem, 12.5rem)',
 			secondLine: true,
 			value: (row) => (row.to ? time(row.to) : t('server.status.stillDown'))
 		},

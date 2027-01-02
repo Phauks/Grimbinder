@@ -61,7 +61,7 @@
 		</span>
 		<p>
 			{t('table-import.get.updated', {
-				date: intl.date(game.updated, { dateStyle: 'medium' })
+				date: intl.date(game.updated)
 			})} · {formatBytes(game.size)}
 		</p>
 		<!-- Always there, so nothing moves once it starts. -->

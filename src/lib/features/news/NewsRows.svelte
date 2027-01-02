@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { newsFilePath, paragraphs, type AdminNewsPost } from '#lib/core/news/news.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import DataTable from '#lib/ui/table/DataTable.svelte';
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
-	import { dayText, lengthText, whenLive } from './news-text.ts';
+	import { lengthText, whenLive } from './news-text.ts';
 
 	/**
 	 * Posts as rows from edge to edge, the Library's look (Trevor, 2026-12-27: "don't use cards,
@@ -23,7 +23,7 @@
 	type Column = 'title' | 'length' | 'at' | 'edit';
 	const NO_FILTER = 'A short list with no filters.';
 	const when = (post: AdminNewsPost) =>
-		onEdit || post.at === null ? whenLive(post) : dayText(post.at);
+		onEdit || post.at === null ? whenLive(post) : intl.date(post.at);
 	const length = ({ video }: AdminNewsPost) => (video ? lengthText(video.seconds) : '');
 
 	const columns = $derived<DataColumn<Column, AdminNewsPost>[]>([
@@ -48,7 +48,7 @@
 			label: onEdit ? t('news.goesLive') : t('news.posted'),
 			align: 'end',
 			wide: true,
-			width: '10rem',
+			width: onEdit ? '12.5rem' : '10rem',
 			noFilter: NO_FILTER
 		},
 		...(onEdit

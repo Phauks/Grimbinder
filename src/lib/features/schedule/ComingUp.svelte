@@ -128,7 +128,7 @@
 {#snippet label(game: ScheduleSummary)}
 	{@const clash = clashingGame(game, own)}
 	<span class="when">{whenText(game.at)}</span>
-	<!-- The mark goes by the name: the time would be cut short on a phone. -->
+	<!-- The mark goes by the name, so the time has the room on a phone. -->
 	<span class="title">
 		{#if clash}
 			<span class="clash" data-testid="schedule-clash">
@@ -204,7 +204,6 @@
 />
 
 <style>
-	.when,
 	.title,
 	.from {
 		display: block;
@@ -212,7 +211,9 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
+	/* Two lines on a phone, so the time is never cut off. */
 	.when {
+		display: block;
 		color: var(--heading);
 		font-size: 0.85rem;
 		font-weight: 600;

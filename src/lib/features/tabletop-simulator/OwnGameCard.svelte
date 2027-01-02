@@ -44,7 +44,7 @@
 			<span class="name">{game.name}</span>
 			<span class="line"
 				>{t('table-import.get.updated', {
-					date: intl.date(game.updated, { dateStyle: 'medium' })
+					date: intl.date(game.updated)
 				})}</span
 			>
 		</span>

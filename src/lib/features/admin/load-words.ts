@@ -43,11 +43,7 @@ export function warningWords(
 	const warning = warnings.find((each) => !isMonthly(each));
 	if (!warning) return undefined;
 	const today = new Date(warning.since).toDateString() === new Date().toDateString();
-	const time = intl.date(warning.since, {
-		...(!today && { day: 'numeric', month: 'short' }),
-		hour: 'numeric',
-		minute: '2-digit'
-	});
+	const time = intl.date(warning.since, today ? 'time' : 'monthDayTime');
 	if (warning.kind === 'slow')
 		return {
 			title: t(`server.load.slow.${warning.part ?? 'site'}`),

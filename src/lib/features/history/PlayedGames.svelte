@@ -78,9 +78,10 @@
 			label: t('history.date'),
 			secondLine: true,
 			sortable: true,
-			width: width(6),
+			// Fits the longest date in one line, smaller on a phone.
+			width: 'minmax(8.75rem, 1.2fr)',
 			// Filtered by month.
-			value: (played) => intl.date(played.endedAt, { month: 'long', year: 'numeric' })
+			value: (played) => intl.date(played.endedAt, 'month')
 		},
 		{
 			id: 'storyteller',
@@ -136,8 +137,7 @@
 	);
 	const anyLogo = $derived(shown.some((g) => g.logo));
 	const namesGame = $derived(new Set(shown.map((g) => g.game)).size > 1);
-	const when = (played: PlayedGame) =>
-		intl.date(played.endedAt, { dateStyle: 'medium', timeStyle: 'short' });
+	const when = (played: PlayedGame) => intl.date(played.endedAt, 'dayTime');
 
 	let opened = $state.raw<PlayedGame>();
 	let open = $state(false);
@@ -206,7 +206,7 @@
 						text={result(played)}
 					/>{:else}{result(played)}{/if}
 			{:else if column.id === 'date'}
-				{intl.date(played.endedAt, { dateStyle: 'medium' })}
+				<span class="date">{intl.date(played.endedAt)}</span>
 			{:else if column.id === 'storyteller'}
 				{played.storyteller ?? ''}
 			{:else if column.id === 'days'}
@@ -254,6 +254,9 @@
 	@container data-table (max-width: 40rem) {
 		.narrow-only {
 			display: block;
+		}
+		.date {
+			font-size: 0.85em;
 		}
 	}
 </style>

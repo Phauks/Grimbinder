@@ -5,40 +5,28 @@ import type {
 	ScheduleSummary,
 	ScheduleView
 } from '#lib/core/schedule/schedule.ts';
-import { locale, t } from '#lib/i18n/locale.svelte.ts';
+import { intl, t } from '#lib/i18n/locale.svelte.ts';
 
-/** A start as people read it: "Thu 24 Dec, 7:30 PM", in the app's language. */
+/** A start as people read it: "Thu, December 24 at 7:30 PM", in the app's language. */
 export function whenText(at: number): string {
-	return new Intl.DateTimeFormat(locale.current, {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short',
-		hour: 'numeric',
-		minute: '2-digit'
-	}).format(at);
+	return intl.date(at, 'weekdayTime');
 }
 
-/** A day in the Date drop-down: Today, Tomorrow, then "Sat 26 Dec"; always the last with no `index`. */
+/** A day in the Date drop-down: Today, Tomorrow, then "Sat, December 26"; always the last with no `index`. */
 export function dayText(day: Date, index?: number): string {
 	if (index === 0) return t('schedule.today');
 	if (index === 1) return t('schedule.tomorrow');
-	return new Intl.DateTimeFormat(locale.current, {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short'
-	}).format(day);
+	return intl.date(day, 'weekday');
 }
 
 /** A time in the Time drop-down, from minutes after midnight. */
 export function timeText(minutes: number): string {
-	return new Intl.DateTimeFormat(locale.current, { hour: 'numeric', minute: '2-digit' }).format(
-		new Date(2026, 0, 1, Math.floor(minutes / 60), minutes % 60)
-	);
+	return intl.date(new Date(2026, 0, 1, Math.floor(minutes / 60), minutes % 60), 'time');
 }
 
 /** A start's time alone: "9:00 PM". */
 export function clockText(at: number): string {
-	return new Intl.DateTimeFormat(locale.current, { hour: 'numeric', minute: '2-digit' }).format(at);
+	return intl.date(at, 'time');
 }
 
 export const nameOf = (person: ScheduleAccount | null | undefined) =>

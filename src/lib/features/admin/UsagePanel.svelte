@@ -51,11 +51,11 @@
 	}
 	$effect(() => void load());
 
-	const nextMonth = intl.date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1), {
-		day: 'numeric',
-		month: 'long',
-		timeZone: 'UTC'
-	});
+	const nextMonth = intl.date(
+		Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
+		'monthDay',
+		'UTC'
+	);
 
 	const number = (gb: number) => intl.number(gb, { maximumFractionDigits: gb < 10 ? 1 : 0 });
 	const size = (gb: number) => t('server.usage.gb', { size: number(gb) });

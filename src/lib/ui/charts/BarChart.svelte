@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { intl } from '#lib/i18n/locale.svelte.ts';
 	import type { BarSpan, ChartBar } from '#lib/core/stats/chart-bars.ts';
+	import type { DateShape } from '#lib/core/text/dates.ts';
 
 	/**
 	 * One number over time, a bar for each few minutes, hour, day, week or month (Trevor, 2026-12-23: the Server
@@ -27,9 +28,9 @@
 	);
 	const along = $derived(said ? (bars.indexOf(said) + 0.5) / bars.length : 0);
 
-	const date = (day: string, options: Intl.DateTimeFormatOptions) =>
-		intl.date(new Date(`${day}T00:00:00Z`), { ...options, timeZone: 'UTC' });
-	const short = (day: string) => date(day, { day: 'numeric', month: 'short' });
+	const date = (day: string, shape: DateShape) =>
+		intl.date(new Date(`${day}T00:00:00Z`), shape, 'UTC');
+	const short = (day: string) => date(day, 'chartDay');
 	/** The time a bar shorter than a day starts, where the device is. */
 	const time = (at: string) =>
 		intl.date(new Date(at), {
@@ -41,18 +42,14 @@
 		timed
 			? time(bar.from)
 			: span === 'month'
-				? date(bar.from, { month: 'short', year: 'numeric' })
+				? date(bar.from, 'chartMonthYear')
 				: span === 'week'
 					? `${short(bar.from)} - ${short(bar.to)}`
 					: short(bar.from);
 	/** Under every bar where there are few, or about five of them. */
 	const step = $derived(bars.length <= 7 ? 1 : Math.ceil(bars.length / 5));
 	const tick = (bar: ChartBar) =>
-		timed
-			? time(bar.from)
-			: span === 'month'
-				? date(bar.from, { month: 'short' })
-				: short(bar.from);
+		timed ? time(bar.from) : span === 'month' ? date(bar.from, 'chartMonth') : short(bar.from);
 </script>
 
 <figure aria-label={label}>

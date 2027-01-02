@@ -75,6 +75,7 @@ import { isSchedulePagePath } from '#lib/core/schedule/schedule-push.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { couldNotOpen } from '#lib/features/shell/could-not-open.ts';
 import { CALL_TOWN_TAG, shownPush, STREAMING_PUSH } from '#lib/core/protocol/push/shown.ts';
+import { DATE_SHAPES } from '#lib/core/text/dates.ts';
 import { isSlowNewsPath } from '#lib/core/sync/slow-news.ts';
 
 const CACHE = `${BUILD_CACHE_PREFIX}${version}`;
@@ -521,13 +522,7 @@ sw.addEventListener('push', (event) => {
 		// Unreadable: shown as a Back to town call, without its room.
 	}
 	const at = (time: number) =>
-		new Intl.DateTimeFormat(undefined, {
-			weekday: 'short',
-			day: 'numeric',
-			month: 'short',
-			hour: 'numeric',
-			minute: '2-digit'
-		}).format(time);
+		new Intl.DateTimeFormat(undefined, DATE_SHAPES.weekdayTime).format(time);
 	const { title, body, tag, open } = shownPush(message, at);
 	const options = { body, tag, icon: BRAND.icons.small, data: { open, to: message?.to } };
 	if (tag === CALL_TOWN_TAG) {

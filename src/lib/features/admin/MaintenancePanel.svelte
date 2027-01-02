@@ -112,7 +112,7 @@
 		if (starts !== ON_DATE) return t('maintenance.askOnAt', { time: clock(startsAt) });
 		return t('maintenance.askOnDate', {
 			day: intl.date(startsAt, { weekday: 'long', day: 'numeric', month: 'long' }),
-			time: intl.date(startsAt, { hour: 'numeric', minute: '2-digit' })
+			time: intl.date(startsAt, 'time')
 		});
 	});
 

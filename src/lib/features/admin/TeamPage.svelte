@@ -155,7 +155,7 @@
 			id: 'by',
 			label: t('team.by'),
 			flush: true,
-			width: 'minmax(6rem, 16fr)',
+			width: 'minmax(9rem, 16fr)',
 			wide: true,
 			value: given
 		},
@@ -163,7 +163,7 @@
 			id: 'used',
 			label: t('account.admin.lastUsed'),
 			flush: true,
-			width: 'minmax(6rem, 12fr)',
+			width: 'minmax(10rem, 12fr)',
 			wider: true,
 			value: ({ lastSeenAt }) => (lastSeenAt === undefined ? null : intl.date(lastSeenAt))
 		}

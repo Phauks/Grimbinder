@@ -46,9 +46,7 @@
 					>{/if}
 			</span>
 			<span class="muted"
-				>{intl.date(version.at, { dateStyle: 'medium' })}{full && version.by
-					? ` · ${version.by}`
-					: ''}</span
+				>{intl.date(version.at)}{full && version.by ? ` · ${version.by}` : ''}</span
 			>
 			{#if full && i < versions.length - 1}<span class="notes muted"
 					>{t(`workshop.update.${updateOf(version.version)}`)}</span

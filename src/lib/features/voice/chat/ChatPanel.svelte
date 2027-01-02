@@ -85,7 +85,7 @@
 		conduct &&
 			(conduct.acceptedAt
 				? t('voice.chat.conductAccepted', {
-						date: intl.date(conduct.acceptedAt, { day: 'numeric', month: 'short' })
+						date: intl.date(conduct.acceptedAt, 'monthDay')
 					})
 				: updatedText(conduct.rules))
 	);

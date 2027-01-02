@@ -11,6 +11,7 @@ import { newsFilePath, paragraphs, type NewsContent } from '#lib/core/news/news.
 import type { ScheduleDraft } from '#lib/core/schedule/schedule.ts';
 import { countryName } from '#lib/core/profile/country-names.ts';
 import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+import { DATE_SHAPES } from '#lib/core/text/dates.ts';
 
 export interface LinkPreview {
 	title: string;
@@ -37,11 +38,7 @@ export function scheduledLinkPreview(
 	games: readonly string[]
 ): LinkPreview {
 	const start = new Intl.DateTimeFormat('en-US', {
-		weekday: 'short',
-		month: 'short',
-		day: 'numeric',
-		hour: 'numeric',
-		minute: '2-digit',
+		...DATE_SHAPES.weekdayTime,
 		timeZone: draft.zone ?? 'UTC',
 		timeZoneName: draft.zone ? 'shortGeneric' : 'short'
 	}).format(draft.at);
@@ -72,9 +69,7 @@ export function eventLinkPreview({
 	pictures
 }: AppEvent): LinkPreview {
 	const days = new Intl.DateTimeFormat('en-US', {
-		month: 'long',
-		day: 'numeric',
-		year: 'numeric',
+		...DATE_SHAPES.day,
 		timeZone: 'UTC'
 	});
 	const [first, last] = [from, to].map((day) => days.format(new Date(`${day}T00:00:00Z`)));
