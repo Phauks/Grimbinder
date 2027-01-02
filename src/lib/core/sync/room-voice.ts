@@ -94,9 +94,11 @@ export interface VoiceState extends VoiceTowns {
 	/** They turned quick emoji on, so they stay with voice and video off (room-reactions.ts). */
 	reactions?: true;
 	/**
-	 * The room talks on Discord instead (call-link.ts): this link is on every phone, and voice and
-	 * video are off here while it is. Chat stays the Storyteller's choice.
+	 * The room talks outside the app instead: voice and video are off here while it does. Chat stays
+	 * the Storyteller's choice.
 	 */
+	external?: true;
+	/** The external call's link, when it has one (call-link.ts): a button on every phone. */
 	discord?: string;
 	/** People may share a screen in the call (room-screens.ts); whoever runs the room says so. */
 	screens?: true;
@@ -216,17 +218,16 @@ export const nothingOn = (): VoiceState => ({
 	noChat: true
 });
 
-/** `voice` while anything of it is on, here or on Discord; `undefined` once nothing is. */
+/** `voice` while anything of it is on, here or outside the app; `undefined` once nothing is. */
 export function whileOn(voice: VoiceState): VoiceState | undefined {
-	if (chatOn(voice) || voice.reactions || voice.discord) return voice;
+	if (chatOn(voice) || voice.reactions || voice.external) return voice;
 	return hasMedia(voice) ? voice : undefined;
 }
 
 /**
  * The room's online table after the Storyteller turns voice, video or chat (`part`) on or off,
  * or all of them with no `part`. It is on while any one is, or screen sharing or quick emoji are,
- * or the call is on Discord; `undefined` is none. Voice or video back on brings the call back from
- * Discord.
+ * or the call is external; `undefined` is none. Voice or video back on brings the call back here.
  */
 export function switchCall(
 	voice: VoiceState | undefined,
@@ -237,23 +238,37 @@ export function switchCall(
 	const next: VoiceState = voice ? { ...voice } : nothingOn();
 	if (on) {
 		delete next[FLAGS[part]];
-		if (part !== 'chat') delete next.discord;
+		if (part !== 'chat') {
+			delete next.external;
+			delete next.discord;
+		}
 	} else next[FLAGS[part]] = true;
 	return whileOn(next);
 }
 
-/** The room's call moves to Discord at `link`, or back into the app with none. Chat stays as it is. */
-export function callOnDiscord(voice: VoiceState | undefined, link?: string): VoiceState {
+/**
+ * The room's call moves outside the app, with a `link` to it or none (Trevor, 2027-01-02: "adding a
+ * link could be useful, but should not be necessary"). Chat stays as it is.
+ */
+export function callOutside(voice: VoiceState | undefined, link?: string): VoiceState {
+	const next: VoiceState = { ...callInApp(voice), noVoice: true, noVideo: true, external: true };
+	// Everyone was told that moving closes the video here. Screens can be turned on again after.
+	if (!voice?.external) {
+		delete next.screens;
+		delete next.screen;
+		delete next.screenAt;
+	}
+	return link ? { ...next, discord: link } : next;
+}
+
+/** The room's call comes back into the app. Chat stays as it is. */
+export function callInApp(voice: VoiceState | undefined): VoiceState {
 	const next: VoiceState = voice ? { ...voice } : { ...newVoiceState(), noChat: true };
 	delete next.noVoice;
 	delete next.noVideo;
+	delete next.external;
 	delete next.discord;
-	if (!link) return next;
-	// Everyone was told that this closes the video here. Screens can be turned on again after.
-	delete next.screens;
-	delete next.screen;
-	delete next.screenAt;
-	return { ...next, noVoice: true, noVideo: true, discord: link };
+	return next;
 }
 
 /** Where `who` is: a room id, or Town. */

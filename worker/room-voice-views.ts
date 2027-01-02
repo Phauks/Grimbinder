@@ -55,6 +55,7 @@ export async function tellViews(
 			...(voice.noVoice && { noVoice: true as const }),
 			...(voice.noVideo && { noVideo: true as const }),
 			...(voice.noChat && { noChat: true as const }),
+			...(voice.external && { external: true as const }),
 			...(voice.discord && { discord: voice.discord }),
 			...(unsent.length > 0 && { cantSend: unsent }),
 			...((onHost || paid) && { pro: true as const }),

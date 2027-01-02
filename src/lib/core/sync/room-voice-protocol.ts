@@ -130,8 +130,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-screens'; on: boolean }
 	/** People may send quick emoji, with voice and video on or not. */
 	| { type: 'voice-reactions'; on: boolean }
-	/** The call is on Discord, at `link` (call-link.ts), or back in the app with none. */
-	| { type: 'voice-discord'; link?: string }
+	/** The call is `external`, with a `link` (call-link.ts) or none; or back in the app without it. */
+	| { type: 'voice-discord'; external?: true; link?: string }
 	/**
 	 * Where the call runs (call-computers.ts): the Storyteller picks a computer someone offered,
 	 * or our servers with none.
@@ -289,7 +289,9 @@ export type VoiceServerMessage =
 			noVoice?: true;
 			noVideo?: true;
 			noChat?: true;
-			/** The room's call is on Discord, at this link: a button on every phone. */
+			/** The room's call is outside the app. */
+			external?: true;
+			/** The external call's link, when it has one: a button on every phone. */
 			discord?: string;
 			/** What this device may not send, as a spectator who only listens or watches. */
 			cantSend?: MediaKind[];
@@ -664,9 +666,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				? { type: 'voice-on', on: m.on, kind: m.kind }
 				: null;
 		case 'voice-discord': {
-			if (m.link === undefined) return { type: 'voice-discord' };
+			if (m.link === undefined)
+				return { type: 'voice-discord', ...(m.external === true && { external: true }) };
 			const link = discordLink(m.link);
-			return link ? { type: 'voice-discord', link } : null;
+			return link ? { type: 'voice-discord', external: true, link } : null;
 		}
 		case 'voice-server':
 			return {

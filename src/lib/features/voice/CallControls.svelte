@@ -31,8 +31,8 @@
 	 *
 	 * With push to talk on, the microphone is held to talk instead.
 	 *
-	 * While the room talks on Discord (Servers), one button that opens it takes the
-	 * microphone's and camera's place.
+	 * While the room's call is external (Servers), one button that opens it takes the microphone's
+	 * and camera's place, or with no link for it, a word that says so.
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -186,6 +186,12 @@
 				>{t('voice.discord.open')}</Button
 			>{/if}
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+	{:else if call.external}
+		<span class={bar ? 'in-bar told' : 'outside'} data-testid="call-outside">
+			{#if bar}<span class="disc"><Icon name="callOpen" /></span><span
+					>{t('voice.discord.there')}</span
+				>{:else}<Icon name="callOpen" />{t('voice.discord.title')}{/if}
+		</span>
 	{:else}
 		{#if has.audio}{@render control('audio', mic)}{/if}
 		{#if has.video}{@render control('video', camera)}{/if}
@@ -222,6 +228,14 @@
 	.one[data-live] {
 		box-shadow: 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
 	}
+	.outside {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-block-size: var(--tap-target);
+		padding-inline: var(--space-2);
+		white-space: nowrap;
+	}
 	/* React's too (ReactButton). */
 	.controls :global(.in-bar) {
 		display: grid;
@@ -241,6 +255,10 @@
 		user-select: none;
 		-webkit-user-select: none;
 		-webkit-touch-callout: none;
+	}
+	/* Only says where the call is: nothing to press. */
+	.controls :global(.in-bar.told) {
+		cursor: default;
 	}
 	.controls :global(.in-bar:disabled) {
 		opacity: 0.5;

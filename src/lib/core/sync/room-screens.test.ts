@@ -13,7 +13,7 @@ import { endTalks, withTalks } from './room-voice-talk-state.ts';
 import { SCREEN, startedTracks, wantedTracks, type Publication } from './room-voice-pulls.ts';
 import {
 	allToTown,
-	callOnDiscord,
+	callOutside,
 	carriesPeople,
 	closeRoom,
 	communicationOf,
@@ -119,14 +119,15 @@ describe('sharing a screen in the call', () => {
 		expect(allowScreens(shared, false)).toBeUndefined();
 	});
 
-	it('stops when the call moves to Discord', () => {
-		const moved = callOnDiscord(annShares, 'https://discord.gg/abc');
+	it('stops when the call moves outside the app', () => {
+		const moved = callOutside(annShares, 'https://discord.gg/abc');
 		expect(moved.screen).toBeUndefined();
 		expect(mayShareScreen(moved, table, 'ann')).toBe(false);
-		// The link closed the video here. Screens alone can go on beside it.
-		expect(screenOf(startScreen(allowScreens(moved, true)!, table, 'ann')!, table, 'bob')).toBe(
-			'ann'
-		);
+		// Moving closed the video here. Screens alone can go on beside it.
+		const again = startScreen(allowScreens(moved, true)!, table, 'ann')!;
+		expect(screenOf(again, table, 'bob')).toBe('ann');
+		// Only the link changes: nothing closes.
+		expect(screenOf(callOutside(again), table, 'bob')).toBe('ann');
 	});
 
 	it('is sent beside the camera, and only to those who look at it', () => {

@@ -44,13 +44,13 @@ export function notices(
 }
 
 /**
- * Whether the room has reactions: with a call, here or on Discord, until someone turns them off,
+ * Whether the room has reactions: with a call, here or outside the app, until someone turns them off,
  * and with voice and video off once someone turns them on (Trevor, 2027-01-02: "should be able to
  * be used without having the webcam enabled or on"). Never in a game played without talking live.
  */
 export function reactionsOn(voice: VoiceState): boolean {
 	if (voice.noReactions || !hasCall(communicationOf(voice))) return false;
-	return voice.reactions === true || voice.discord !== undefined || carriesPeople(voice);
+	return voice.reactions === true || voice.external === true || carriesPeople(voice);
 }
 
 /** Whether `who` may react now: the room has reactions, and the game would let them be seen or heard. */

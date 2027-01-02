@@ -29,7 +29,7 @@ describe("Room Settings' switches for the call", () => {
 	it('keep reactions off in a call that had them turned off, until they are turned on', () => {
 		const off = switched(newVoiceState(), { type: 'voice-reactions', on: false })!;
 		expect(reactionsOn(off)).toBe(false);
-		const moved = switched(off, { type: 'voice-discord', link: 'https://discord.gg/abc' })!;
+		const moved = switched(off, { type: 'voice-discord', external: true })!;
 		expect(reactionsOn(moved)).toBe(false);
 		expect(reactionsOn(switched(moved, { type: 'voice-reactions', on: true })!)).toBe(true);
 	});

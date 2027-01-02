@@ -14,9 +14,9 @@ it("shows a player the room's call settings, and refuses their changes", async (
 		await phone.until(() => phone.last('voice-view'), 'the call');
 	}
 	const settings = () => {
-		const { on, noVoice, noVideo, noChat, discord } = player.last('voice-view')!;
+		const { on, noVoice, noVideo, noChat, external, discord } = player.last('voice-view')!;
 		const talk = (player.last('voice-moderation')?.view as { talk?: { vote?: string } })?.talk;
-		return { on, noVoice, noVideo, noChat, discord, talk };
+		return { on, noVoice, noVideo, noChat, external, discord, talk };
 	};
 
 	say(host, { type: 'voice-on', on: true, kind: 'audio' });
@@ -32,7 +32,8 @@ it("shows a player the room's call settings, and refuses their changes", async (
 	say(player, { type: 'voice-on', on: false, kind: 'audio' });
 	say(player, { type: 'voice-on', on: true, kind: 'video' });
 	say(player, { type: 'voice-on', on: true, kind: 'chat' });
-	say(player, { type: 'voice-discord', link: 'https://discord.gg/abcdef' });
+	say(player, { type: 'voice-discord', external: true });
+	say(player, { type: 'voice-discord', external: true, link: 'https://discord.gg/abcdef' });
 	say(player, { type: 'voice-record', on: true });
 	say(player, { type: 'voice-nomination-talk', part: 'vote' });
 	// Answered after them, so they have been read by then.
@@ -44,6 +45,35 @@ it("shows a player the room's call settings, and refuses their changes", async (
 		'the settings again'
 	);
 	expect(settings()).toEqual(before);
+});
+
+// Trevor, 2027-01-02: "allow opening an external call that does not require adding a link".
+it('tells everyone the call is external, with a link or none', async () => {
+	const { code, host } = await openRoom();
+	const player = await RoomPhone.connect(code, 'player', newKey());
+	await player.until(() => player.last('player-view'), 'joining');
+	const say = (phone: RoomPhone, message: unknown) => phone.sendRaw(JSON.stringify(message));
+	say(player, { type: 'request', name: 'Ann' });
+	for (const phone of [host, player]) {
+		say(phone, { type: 'voice-ready' });
+		await phone.until(() => phone.last('voice-view'), 'the call');
+	}
+	const view = () => player.last('voice-view')!;
+	const link = 'https://discord.gg/abcdef';
+
+	say(host, { type: 'voice-discord', external: true });
+	await player.until(() => view().external === true, 'the external call');
+	expect(view()).toMatchObject({ on: true, noVoice: true, noVideo: true });
+	expect(view().discord).toBeUndefined();
+
+	say(host, { type: 'voice-discord', external: true, link });
+	await player.until(() => view().discord === link, 'its link');
+	expect(view().external).toBe(true);
+
+	say(host, { type: 'voice-discord' });
+	await player.until(() => view().external === undefined, 'the call in the app');
+	expect(view().discord).toBeUndefined();
+	expect(view().noVoice).toBeUndefined();
 });
 
 // Trevor, 2027-01-02: "video sharing and reactions should be able to be used without having the

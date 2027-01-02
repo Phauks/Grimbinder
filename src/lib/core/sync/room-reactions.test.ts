@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { allowReactions, canReact, reactionReaches, reactionsOn } from './room-reactions.ts';
 import {
-	callOnDiscord,
+	callOutside,
 	DEFAULT_COMMUNICATION,
 	hasMedia,
 	newVoiceState,
@@ -67,8 +67,8 @@ describe('quick emoji reactions in the call', () => {
 		expect(reach(allowReactions(chatToo, false)!, 'ann')).toEqual([]);
 	});
 
-	it('stays when the call moves to Discord, and never comes to a game with no talking', () => {
-		const moved = callOnDiscord(newVoiceState(), 'https://discord.gg/abc');
+	it('stays when the call moves outside the app, and never comes to a game with no talking', () => {
+		const moved = callOutside(newVoiceState(), 'https://discord.gg/abc');
 		expect(reach(moved, 'ann')).toEqual(everyone);
 		const off = { voice: 'off', video: 'off' } as const;
 		const { day, night } = DEFAULT_COMMUNICATION;

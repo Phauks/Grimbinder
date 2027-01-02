@@ -1,11 +1,11 @@
 /**
  * Room Settings' switches for the call (CallSwitch), each of which works with the others off:
- * voice, video, chat, screen sharing, quick emoji, and talking on Discord instead.
+ * voice, video, chat, screen sharing, quick emoji, and talking outside the app instead.
  */
 import { allowReactions } from './room-reactions.ts';
 import { allowScreens } from './room-screens.ts';
 import type { VoiceClientMessage } from './room-voice-protocol.ts';
-import { callOnDiscord, switchCall, type VoiceState } from './room-voice.ts';
+import { callInApp, callOutside, switchCall, type VoiceState } from './room-voice.ts';
 
 type SwitchMessage = Extract<
 	VoiceClientMessage,
@@ -24,7 +24,7 @@ export function switched(
 		case 'voice-on':
 			return switchCall(voice, message.on, message.kind);
 		case 'voice-discord':
-			return callOnDiscord(voice, message.link);
+			return message.external ? callOutside(voice, message.link) : callInApp(voice);
 		case 'voice-screens':
 			return allowScreens(voice, message.on);
 		case 'voice-reactions':
