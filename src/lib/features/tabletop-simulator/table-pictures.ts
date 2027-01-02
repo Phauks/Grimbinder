@@ -168,7 +168,7 @@ export async function openInRoom(
 			});
 	};
 	await Promise.all(Array.from({ length: AT_ONCE }, work));
-	const { name, size, seating } = layout;
+	const { name, size, seating, books } = layout;
 	const files = screens.flatMap((link): [string, string][] => {
 		const picture = pictures.get(SCREEN_KEY + link);
 		return picture ? [[link, picture.file]] : [];
@@ -178,6 +178,7 @@ export async function openInRoom(
 		size,
 		seating,
 		pieces: withPictures(layout, pictures),
+		books,
 		pictures: files.map(([, hash]) => hash)
 	});
 	const taken = await uploadRoomFile(

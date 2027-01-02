@@ -30,6 +30,9 @@
 	import RoomPeople from '#lib/features/lobby/RoomPeople.svelte';
 	import RoomSession from '#lib/features/lobby/RoomSession.svelte';
 	import { roomPlace } from '#lib/features/room/party-route.ts';
+	import RulebooksSheet from '#lib/features/rulebooks/RulebooksSheet.svelte';
+	import RulesView from '#lib/features/rulebooks/RulesView.svelte';
+	import { RuleShelf } from '#lib/features/rulebooks/rule-shelf.svelte.ts';
 	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import GuestWaitingRoom from '#lib/features/waiting-room/GuestWaitingRoom.svelte';
@@ -319,6 +322,10 @@
 			{ name: t('open-table.onTable'), cards: readableOn(table?.pieces?.values() ?? []) }
 		];
 	});
+	const shelf = new RuleShelf();
+	$effect(() => () => shelf.read(undefined));
+	/** Where the host adds the game's rulebooks. */
+	let shelving = $state(false);
 	const status = $derived.by(() => {
 		if (room.host.problem && !room.code) return t('room.openFailed');
 		if (!online) return t('room.connecting');
@@ -416,6 +423,12 @@
 		/>{:else}<NoneState icon="deal" text={t('open-table.choose')} fill />{/if}
 {/snippet}
 {#snippet cards()}{#if table}<CardList {table} onread={read} />{/if}{/snippet}
+{#snippet rules(beside: boolean)}<RulesView
+		{shelf}
+		books={table?.books ?? []}
+		{beside}
+		onadd={room.hosting && online ? () => (shelving = true) : undefined}
+	/>{/snippet}
 {#snippet log()}<TableLog log={table?.log ?? []} said={table?.said ?? []} />{/snippet}
 {#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
 {#snippet session()}
@@ -431,6 +444,13 @@
 					cards={table.cardsState}
 					disabled={!online}
 					onchange={(on) => room.host.send({ type: 'table-cards-show', on })}
+				/>{/if}
+			{#if room.hosting}<ActionRow
+					icon="glossary"
+					label={t('rulebooks.list')}
+					disabled={!online}
+					onclick={() => (shelving = true)}
+					data-testid="open-table-rulebooks"
 				/>{/if}
 			<ScriptSwitch disabled={!online} />
 			<ActionRow
@@ -459,6 +479,13 @@
 		turnView={{ label: t('open-table.piece'), icon: 'deal' }}
 		views={[
 			{ value: 'cards', label: t('open-table.cards'), icon: 'deck', content: cards },
+			{
+				value: 'rules',
+				label: t('rulebooks.title'),
+				icon: 'glossary',
+				content: rules,
+				page: shelf.wide && table?.books.length ? 'wide' : 'usual'
+			},
 			{ value: 'log', label: t('open-table.log'), icon: 'history', content: log },
 			{
 				value: 'screens',
@@ -523,6 +550,13 @@
 	onpick={(at, to) => inside && table?.act({ do: 'pick', id: inside.id, at, rev: inside.rev, to })}
 	onread={(id) => read(id, 'inside')}
 	onclose={() => table && (table.inside = undefined)}
+/>
+<RulebooksSheet
+	bind:open={shelving}
+	books={table?.books ?? []}
+	disabled={!online}
+	onadd={(book) => room.host.send({ type: 'table-book-add', book })}
+	onremove={(id) => room.host.send({ type: 'table-book-remove', id })}
 />
 <RoomNaming {room} bind:open={naming} />
 <ConfirmDialog

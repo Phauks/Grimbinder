@@ -1,7 +1,7 @@
 /**
  * Reads the text of a photo on the device itself (plan M54, Trevor 2026-11-05: "build it into
  * the app for local analysis"): no photo leaves the phone. Tesseract.js (Apache-2.0) runs in a
- * Web Worker from our own `/ocr/` files (vite.config.ts `ocrFiles`), loaded the first time a
+ * Web Worker from our own `/ocr/` files (vite.config.ts `filesOnUse`), loaded the first time a
  * photo is read and kept by the service worker after that, so it works offline from then on.
  */
 import type { LineBox, PhotoLine } from '#lib/core/photo/script-photo.ts';

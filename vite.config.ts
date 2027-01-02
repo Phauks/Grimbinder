@@ -5,6 +5,8 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import Icons from 'unplugin-icons/vite';
 import type { Plugin } from 'vite';
 import { createHash } from 'node:crypto';
+import { PDF_FILES } from './scripts/lib/pdf-files.ts';
+import { PDF_FILES_AT } from './src/lib/ui/pdf/pdf-files.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readBuildInfo, readCommits, readHistory, supersedingCommit } from './build-info.ts';
@@ -187,24 +189,37 @@ const OCR_FILES: Record<string, string> = {
 		'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
 	'tesseract-core-relaxedsimd-lstm.wasm.js':
 		'node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js',
-	'eng.traineddata.gz': 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
-	// pdf.js, for a script sheet given as a PDF (features/scripts/pdf-reader.ts).
-	'pdf.min.js': 'node_modules/pdfjs-dist/build/pdf.min.mjs',
-	'pdf.worker.min.js': 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs'
+	'eng.traineddata.gz': 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'
 };
 
-function ocrFiles(): Plugin {
+/** Each file under `ocr/`, and under `pdf/` the PDF reader's own (scripts/lib/pdf-files.ts). */
+const filesOnUse = (root: string): Record<string, string> => ({
+	...Object.fromEntries(Object.entries(OCR_FILES).map(([name, file]) => [`/ocr/${name}`, file])),
+	...Object.fromEntries(
+		Object.entries(PDF_FILES).flatMap(([name, from]) =>
+			fs.statSync(path.resolve(root, from)).isFile()
+				? [[PDF_FILES_AT + name, from]]
+				: fs
+						.readdirSync(path.resolve(root, from))
+						.filter((file) => /\.(bcmap|pfb|ttf)$/.test(file))
+						.map((file) => [`${PDF_FILES_AT}${name}/${file}`, `${from}/${file}`])
+		)
+	)
+});
+
+function onUseFiles(): Plugin {
 	let ssr = false;
 	let root = '';
 	return {
-		name: 'grim-games-ocr-files',
+		name: 'grim-games-on-use-files',
 		configResolved(config) {
 			ssr = !!config.build.ssr;
 			root = config.root;
 		},
 		configureServer(server) {
-			server.middlewares.use('/ocr/', (req, res, next) => {
-				const file = OCR_FILES[(req.url ?? '').replace(/^\//, '').split('?')[0]];
+			const files = filesOnUse(root);
+			server.middlewares.use((req, res, next) => {
+				const file = files[(req.url ?? '').split('?')[0]];
 				if (!file) return next();
 				res.setHeader(
 					'Content-Type',
@@ -215,10 +230,10 @@ function ocrFiles(): Plugin {
 		},
 		generateBundle() {
 			if (ssr) return;
-			for (const [name, file] of Object.entries(OCR_FILES))
+			for (const [name, file] of Object.entries(filesOnUse(root)))
 				this.emitFile({
 					type: 'asset',
-					fileName: `ocr/${name}`,
+					fileName: name.slice(1),
 					source: fs.readFileSync(path.resolve(root, file))
 				});
 		}
@@ -309,7 +324,7 @@ export default defineConfig({
 		preloadLists(),
 		buildNotes(),
 		changeHistory(),
-		ocrFiles(),
+		onUseFiles(),
 		precacheSizes(),
 		skipSuperseded()
 	],

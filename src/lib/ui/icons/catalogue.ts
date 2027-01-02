@@ -169,6 +169,10 @@ export const ICON_SLOTS = {
 	wiki: { label: 'Outside link', choices: ['ph:arrow-square-out', 'ph:book-open-text'] },
 	status: { label: 'Status', choices: ['ph:pulse', 'ph:heartbeat'] },
 	openInNewTab: { label: 'Open in a new tab', choices: ['ph:arrow-square-out'] },
+	zoomIn: { label: 'Zoom in', choices: ['ph:plus'] },
+	zoomOut: { label: 'Zoom out', choices: ['ph:minus'] },
+	/** Every page of a rulebook, small. */
+	pages: { label: 'Pages', choices: ['ph:squares-four'] },
 	search: { label: 'Search', choices: ['ph:magnifying-glass'] },
 	print: { label: 'Print', choices: ['ph:printer'] },
 	pasteJson: { label: 'Paste JSON', choices: ['ph:clipboard-text', 'ph:clipboard'] },

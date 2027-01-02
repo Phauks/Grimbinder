@@ -42,3 +42,6 @@ playwright-report
 /programs/app/native/permissions/schemas
 /programs/app/native/android/.tauri
 /programs/app/native/android/build
+
+# The PDF reader's picture readers (programs/pdf-pictures/README.md)
+/programs/pdf-pictures/target

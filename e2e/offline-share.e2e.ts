@@ -99,6 +99,8 @@ test('Join game opens though the connection dropped as it loaded', async ({ page
 });
 
 test('a long script goes across as an animated code', async ({ page, browser }, testInfo) => {
+	// A second device keeps the whole app for offline first, about 20 s on a slow runner.
+	test.slow();
 	await page.goto(`/play#s=${await encodeSharedScript(long)}`);
 	await expect(page.getByRole('heading', { name: 'Long Homebrew', level: 1 })).toBeVisible();
 

@@ -32,7 +32,7 @@
 	// Go, which scripts/licences.ts asks for the call engine's libraries.
 	"ignoreBinaries": ["go"],
 	// The Worker runtime's own modules (cloudflare:workers).
-	// The photo reader's English data is read by path from node_modules (vite.config.ts ocrFiles).
+	// The photo reader's English data is read by path from node_modules (vite.config.ts filesOnUse).
 	// The word list generator reads WordNet's dictionary files by path (scripts/word-lists.ts).
 	"ignoreDependencies": ["cloudflare", "@tesseract.js-data/eng", "wordnet-db"],
 	// An export the file itself uses (a list behind its type, say) is fine.

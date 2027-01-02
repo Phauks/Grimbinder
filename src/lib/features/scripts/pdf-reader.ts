@@ -1,8 +1,7 @@
 /**
  * Reads a PDF of a script sheet on the device (Trevor, 2026-11-05: a PDF given to Take a
- * Photo did nothing). pdf.js (Apache-2.0) runs from our own `/ocr/` files, beside the photo
- * reader's (vite.config.ts `ocrFiles`), so nothing leaves the phone. A PDF saved from a
- * script maker carries its text, used as it is; a scanned one is read like a photo.
+ * Photo did nothing), in the app's one PDF reader (ui/pdf), so nothing leaves the device. A PDF
+ * saved from a script maker carries its text, used as it is; a scanned one is read like a photo.
  */
 import { pdfLines, type PdfText } from '#lib/core/photo/pdf-lines.ts';
 import type { PhotoLine } from '#lib/core/photo/script-photo.ts';
@@ -20,53 +19,40 @@ export interface PdfPage {
 	lines?: PhotoLine[];
 }
 
-type PdfJs = typeof import('pdfjs-dist');
-
 /** Whether a picked file is a PDF rather than a photo. */
 export function isPdf(file: Blob): boolean {
 	return file.type === 'application/pdf' || (file instanceof File && /\.pdf$/i.test(file.name));
 }
 
 export async function readPdfPages(file: Blob): Promise<PdfPage[]> {
-	const base = new URL('/ocr', location.origin).href;
-	// Served from /ocr/ rather than bundled, so it is only downloaded when a PDF is read.
-	const pdfjs = (await import(/* @vite-ignore */ `${base}/pdf.min.js`)) as PdfJs;
-	pdfjs.GlobalWorkerOptions.workerSrc = `${base}/pdf.worker.min.js`;
-	const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
-	const doc = await task.promise;
+	const { openPdf } = await import('#lib/ui/pdf/pdf-box.ts');
+	const pdf = await openPdf(await file.arrayBuffer());
 	try {
 		const pages: PdfPage[] = [];
-		for (let n = 1; n <= Math.min(doc.numPages, MAX_PAGES); n++) {
-			const page = await doc.getPage(n);
-			const flat = page.getViewport({ scale: 1 });
-			const viewport = page.getViewport({
-				scale: LONG_SIDE / Math.max(flat.width, flat.height)
-			});
+		for (const [at, { width, height }] of pdf.pages.slice(0, MAX_PAGES).entries()) {
+			const scale = LONG_SIDE / Math.max(width, height);
+			const picture = await pdf.draw(at + 1, Math.round(width * scale));
+			if (!picture) throw new Error(`Page ${at + 1} couldn't be drawn`);
 			const canvas = document.createElement('canvas');
-			canvas.width = Math.round(viewport.width);
-			canvas.height = Math.round(viewport.height);
-			await page.render({ canvas, viewport }).promise;
-			const content = await page.getTextContent();
-			const items: PdfText[] = content.items.flatMap((item) =>
-				'str' in item
-					? [
-							{
-								text: item.str,
-								x: item.transform[4],
-								y: item.transform[5],
-								width: item.width,
-								height: item.height || Math.hypot(item.transform[2], item.transform[3])
-							}
-						]
-					: []
-			);
-			const letters = items.reduce((sum, i) => sum + i.text.replace(/\W/g, '').length, 0);
-			const drawn = { height: flat.height, scale: viewport.scale };
-			pages.push({ canvas, lines: letters >= SCANNED ? pdfLines(items, drawn) : undefined });
-			page.cleanup();
+			canvas.width = picture.width;
+			canvas.height = picture.height;
+			canvas.getContext('2d')!.drawImage(picture, 0, 0);
+			picture.close();
+			const items = (await pdf.words(at + 1)).map((run): PdfText => ({
+				text: run.text,
+				x: run.x * width,
+				y: height - (run.y + run.height) * width,
+				width: run.width * width,
+				height: run.height * width
+			}));
+			const letters = items.reduce((sum, item) => sum + item.text.trim().length, 0);
+			pages.push({
+				canvas,
+				...(letters >= SCANNED && { lines: pdfLines(items, { height, scale }) })
+			});
 		}
 		return pages;
 	} finally {
-		await task.destroy();
+		pdf.close();
 	}
 }
