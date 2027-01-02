@@ -61,6 +61,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'hand-seat-marks.e2e.ts',
 			'held-reminder-front.e2e.ts',
 			'info-tokens-sheet.e2e.ts',
+			'line-gaps.e2e.ts',
 			'info-token-sets.e2e.ts',
 			'menu-spot.e2e.ts',
 			'more-glow.e2e.ts',
