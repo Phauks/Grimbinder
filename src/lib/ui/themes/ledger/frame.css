@@ -45,9 +45,13 @@
    band holds (the grim cover), which keeps the theme. */
 [data-frame='key'],
 [data-frame='words'],
+[data-frame='strip'],
+[data-frame='long'],
 [data-frame='top']
 	:is(.button:not([data-variant='accent']), .icon-button):not(
 		[data-frame='key'] *,
+		[data-frame='strip'] *,
+		[data-frame='long'] *,
 		[data-frame='top'] dialog *
 	) {
 	--surface: var(--frame-key);
@@ -103,6 +107,54 @@
 	border-radius: var(--button-radius);
 	background: var(--frame-key);
 	box-shadow: var(--button-ring);
+}
+
+/* Buttons joined in one plate, a line between each: what is done with the sidebar (PaneButtons), and
+   a table's whole bar, its name first (TableGameScreen). The edge is drawn over them, and they are
+   cut to its corners. */
+[data-frame='strip'],
+[data-frame='long'] {
+	--frame-seam: color-mix(in srgb, var(--frame-line) 55%, transparent);
+	position: relative;
+	height: var(--tap-target);
+	overflow: clip;
+	border-radius: var(--radius-md);
+	background: var(--frame-key);
+}
+[data-frame='strip']::after,
+[data-frame='long']::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px var(--frame-line);
+	pointer-events: none;
+}
+:is([data-frame='strip'], [data-frame='long']) :is(.button, .icon-button, .controls) {
+	--button-edge: var(--frame-seam);
+	--button-ring: inset 1px 0 0 var(--frame-seam);
+	--button-radius: 0;
+	--radius-full: 0;
+	--plate-shape: none;
+	--plate-edge: polygon(0 0, 1px 0, 1px 100%, 0 100%);
+}
+/* Inside, where the plate doesn't cut it off. */
+:is([data-frame='strip'], [data-frame='long']) :is(.button, .icon-button):focus-visible {
+	outline-offset: -3px;
+}
+[data-frame='long'] [data-live] .icon-button {
+	--button-ring: inset 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
+}
+/* In the long bar its ring is the bar's. */
+[data-frame='long'] [data-frame='strip'] {
+	border-radius: 0;
+	background: none;
+}
+[data-frame='long'] [data-frame='strip']::after {
+	content: none;
+}
+[data-frame='long'] > .controls.controls {
+	gap: 0;
 }
 
 /* The bar along the bottom of a phone. */

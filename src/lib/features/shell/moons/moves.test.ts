@@ -36,6 +36,14 @@ describe('the moves of the logo’s moons', () => {
 		});
 	});
 
+	// Pressed while the moons stand full, in a game at night.
+	it('a press at night starts and ends full', () => {
+		const move = moveAt('moonsPressed')!;
+		for (const index of [0, 1])
+			for (const ms of [0, lengthOf(move)])
+				expect(Math.abs(poseAt(move, ms, index, 0.5).phase % 1)).toBeCloseTo(0.5);
+	});
+
 	// Trevor, 2026-12-31: "the left and right moon need to animate in different directions".
 	it.each(moves)('%s has the moons mirror each other all the way', (_, { ms, frames }) => {
 		const together: MoonMove = { ms, stagger: 0, frames };

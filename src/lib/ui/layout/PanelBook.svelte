@@ -79,7 +79,7 @@
 		box-sizing: border-box;
 		height: 100%;
 		margin-inline-start: calc(-1 * var(--space-3));
-		padding-top: var(--menu-inset);
+		padding-top: var(--pane-top, var(--menu-inset));
 	}
 	.subject-pane {
 		position: relative;

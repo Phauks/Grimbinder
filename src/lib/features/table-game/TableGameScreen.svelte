@@ -51,9 +51,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
-	import PanelMoveButton from '#lib/ui/layout/PanelMoveButton.svelte';
-	import PaneShutButton from '#lib/ui/layout/PaneShutButton.svelte';
-	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
+	import PaneButtons from '#lib/ui/layout/PaneButtons.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import SeatRing from '#lib/ui/seating/SeatRing.svelte';
@@ -290,7 +288,7 @@
 	/>{/snippet}
 
 {#snippet pane(only?: string)}
-	<div class="pane" class:out={only}>
+	<div class="pane" class:out={only} data-at={only || choice.own.out ? undefined : placement}>
 		<SubjectPane
 			{only}
 			{choice}
@@ -346,6 +344,10 @@
 	</div>
 {/snippet}
 
+{#snippet title()}
+	<h1>{name}</h1>
+	<p data-testid="{testid}-status">{status}</p>
+{/snippet}
 {#snippet captions()}{#if call}<CaptionsStrip {call} />{/if}{/snippet}
 {#snippet callButtons()}{#if call}<CallControls {call} bar />{/if}{/snippet}
 
@@ -369,17 +371,20 @@
 		<div class="table" class:fits>
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
-				{#if wide}<GameLogo fixed {night} />{/if}
-				<div class="title" class:wide data-frame="words">
-					<h1>{name}</h1>
-					<p data-testid="{testid}-status">{status}</p>
-				</div>
-				<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
-				{#if tools}{@render tools()}{:else if !wide}<GameLogo end {night} />{/if}
-				{#if wide && call?.reachable}<CallControls {call} />{/if}
-				{#if wide}<PanelMoveButton {choice} /><PaneWindowButton own={choice.own} /><PaneShutButton
-						{choice}
-					/>{/if}
+				{#if wide}
+					<GameLogo fixed {night} />
+					<!-- One long bar: the name, then every button (Trevor, 2027-01-02, picked C). -->
+					<div class="long" data-frame="long">
+						<div class="title wide">{@render title()}</div>
+						{@render tools?.()}
+						{#if call?.reachable}<CallControls {call} />{/if}
+						<PaneButtons {choice} />
+					</div>
+				{:else}
+					<div class="title" data-frame="words">{@render title()}</div>
+					<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
+					{#if tools}{@render tools()}{:else}<GameLogo end {night} />{/if}
+				{/if}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
@@ -431,9 +436,38 @@
 		min-width: 0;
 		line-height: calc(1.2 * var(--line-spacing));
 	}
-	.title.wide,
 	.fits .title {
 		flex: 1;
+	}
+	.long {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		min-width: 0;
+	}
+	/* The status beside the name after a line, or under it where the two don't fit: the line then
+	   falls outside the box, which cuts it off. */
+	.title.wide {
+		--apart: var(--space-3);
+		display: flex;
+		flex: 1;
+		flex-wrap: wrap;
+		align-items: center;
+		align-content: center;
+		overflow: hidden;
+		margin-inline: var(--space-4) var(--space-2);
+	}
+	.title.wide > * {
+		max-width: 100%;
+	}
+	.title.wide > h1 {
+		margin-inline-end: calc(2 * var(--apart));
+	}
+	.title.wide > p {
+		margin-inline-start: calc(-1 * var(--apart)); /* overlap-ok: the name keeps this room for it */
+		padding-inline-start: var(--apart);
+		box-shadow: inset 1px 0 0 var(--frame-seam); /* px-ok: a hairline */
+		color: var(--on-surface);
 	}
 	.title > * {
 		overflow: hidden;
@@ -557,8 +591,12 @@
 	.pane {
 		box-sizing: border-box;
 		height: 100%;
-		padding: var(--menu-inset) 0 0;
+		padding: var(--pane-top, var(--menu-inset)) 0 0;
 		--pane-gutter: calc(var(--menu-inset) + var(--space-2));
+	}
+	/* Beside the table its inset is the gutter's, as on every game's screen (BoardPane). */
+	.pane[data-at='side'] {
+		margin-inline-start: calc(-1 * var(--space-3));
 	}
 	/* A page of a panel's own is inset already (PanelBook). */
 	.pane.out {

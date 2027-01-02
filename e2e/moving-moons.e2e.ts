@@ -143,6 +143,13 @@ test('the moons in a game are full at night and turn back by day', async ({ page
 	await closePane(page);
 	const moons = page.getByTestId('game-logo').locator('svg').filter({ visible: true });
 	await expect(moons).toHaveAttribute('data-moons', 'full');
+	// Pressed, they go through their phases here too (Trevor, 2027-01-02), and back to full.
+	await withMotion(page);
+	await moons.getByTestId('press-moons').tap();
+	await expect(moons).toHaveAttribute('data-moving');
+	await expect(moons).not.toHaveAttribute('data-moving');
+	await expect(moons).toHaveAttribute('data-moons', 'full');
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	// The cover says it is night with the same moons.
 	await page.getByTestId('cover-button').tap();
 	const cover = page.getByRole('dialog', { name: 'Screen covered' });

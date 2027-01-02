@@ -6,7 +6,8 @@
 	 * The logo in a game's top bar (Trevor, 2026-12-23: "If space allows let's put midnight Saloon
 	 * logo in active games"; "Top left"), on every game's screen. It only fills room the bar has
 	 * left over, so it never moves or squeezes a button: whole, or its two moons, or not there.
-	 * Only decoration: the menu beside it says the app's name to screen readers.
+	 * Only decoration: the menu beside it says the app's name to screen readers. Its moons can be
+	 * pressed, as Home's (Trevor, 2027-01-02).
 	 */
 	interface Props {
 		/**
@@ -25,8 +26,8 @@
 
 <span class="game-logo" class:fixed class:end data-testid="game-logo" aria-hidden="true">
 	{#if BRAND.logoSays === APP_NAME}
-		<span class="whole" data-on-board><LogoArt {night} /></span>
-		<span class="moons" data-on-board><LogoArt moons {night} /></span>
+		<span class="whole" data-on-board><LogoArt {night} pressable /></span>
+		<span class="moons" data-on-board><LogoArt moons {night} pressable /></span>
 	{/if}
 </span>
 

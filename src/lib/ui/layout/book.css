@@ -497,6 +497,20 @@
 	color: var(--book-letter);
 }
 
+/* ---------- the top bar's leather runs into the cover, so that corner is square ---------- */
+.beside[data-beside='side']
+	> .pane[data-side='right']:not([data-half='under'])
+	> *
+	> .subject-pane[data-look='book']::before {
+	border-start-start-radius: 0;
+}
+.beside[data-beside='side']
+	> .pane[data-side='left']:not([data-half='under'])
+	> *
+	> .subject-pane[data-look='book']::before {
+	border-start-end-radius: 0;
+}
+
 /* ---------- closed: its tabs alone, out of the cover's edge ---------- */
 .subject-pane[data-look='book'][data-shut][data-beside='side'] {
 	--cover: calc(0.5 * var(--u));

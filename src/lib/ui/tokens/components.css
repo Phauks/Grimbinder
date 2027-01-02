@@ -284,7 +284,7 @@
 	--ghost-vote-badge: rgb(16 12 20);
 	/* The toolbar row over a game's board (GameToolbar): a fixed height, so what swaps into it
 	   never moves the board under it. */
-	--board-toolbar-height: calc(var(--tap-target) + var(--space-2));
+	--board-toolbar-height: calc(var(--tap-target) + 1.5 * var(--space-2));
 	/* A name over a face in the call (online play): the theme's surface, seen through. */
 	--call-name-background: color-mix(in srgb, var(--surface) 75%, transparent);
 	/* Over the seats outside the private talk this device is in. */

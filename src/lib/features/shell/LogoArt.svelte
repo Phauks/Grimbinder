@@ -60,10 +60,12 @@
 		const move = moveAt(what);
 		if (!move || !animationsOn()) return;
 		playing = what;
+		// Pressed at night, they go round from full and back to it.
+		const rest = what === 'moonsPressed' ? standing(night, LOGO_ART.moons[0]).phase : undefined;
 		const draw = () => {
 			const ms = performance.now() - from;
 			const over = ms >= lengthOf(move) || !animationsOn();
-			moving = over ? undefined : LOGO_ART.moons.map((_, index) => poseAt(move, ms, index));
+			moving = over ? undefined : LOGO_ART.moons.map((_, index) => poseAt(move, ms, index, rest));
 			if (over) playing = undefined;
 			else frame = requestAnimationFrame(draw);
 		};
