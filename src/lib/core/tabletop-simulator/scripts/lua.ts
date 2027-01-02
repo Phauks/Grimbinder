@@ -62,6 +62,27 @@ export const isPlayer = (value: LuaValue): value is PlayerRef =>
 	has(value, 'player') &&
 	Object.keys(value).length === 1;
 
+/**
+ * What a script may use of Lua's `os`: the clock and the calendar, and no way out to the device.
+ * Times are never whole numbers here, as those only go up to two thousand million.
+ */
+const CLOCK = String.raw`
+local all, now = ...
+os = {
+	clock = now,
+	difftime = all.difftime,
+	time = function(at) return at and all.time(at) + 0.0 or now() end,
+	date = function(form, at)
+		form, at = form or '%c', math.floor(at or now())
+		-- In UTC: its library knows that only for the parts in a table.
+		if form:match('^!') and form ~= '!*t' then
+			form, at = form:sub(2), all.time(all.date('!*t', at))
+		end
+		return all.date(form, at)
+	end
+}
+`;
+
 export class LuaProblem extends Error {}
 
 export class Lua {
@@ -129,16 +150,13 @@ export class Lua {
 		this.#until = Date.now() + this.#longest;
 		this.#must(lua.lua_pcall(L, 2, 1, 0));
 		this.#ways = lauxlib.luaL_ref(L, lua.LUA_REGISTRYINDEX);
+		this.#must(lauxlib.luaL_loadstring(L, to_luastring(CLOCK)));
+		lualib.luaopen_os(L);
 		lua.lua_pushcfunction(L, (from: LuaState) => {
 			lua.lua_pushnumber(from, Math.floor(Date.now() / 1000));
 			return 1;
 		});
-		lua.lua_createtable(L, 0, 2);
-		lua.lua_insert(L, -2);
-		lua.lua_pushvalue(L, -1);
-		lua.lua_setfield(L, -3, to_luastring('time'));
-		lua.lua_setfield(L, -2, to_luastring('clock'));
-		lua.lua_setglobal(L, to_luastring('os'));
+		this.#must(lua.lua_pcall(L, 2, 0, 0));
 	}
 
 	/** Reads a script and runs it, so its functions are there to be called. */
