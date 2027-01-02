@@ -190,7 +190,7 @@
 			label: t('public-games.from'),
 			flush: true,
 			wide: true,
-			width: 'minmax(5rem, 1.2fr)',
+			width: 'minmax(5rem, 1.4fr)',
 			value: (row) => text.places(row)
 		},
 		{
@@ -216,7 +216,7 @@
 			label: t('public-games.colStarts'),
 			flush: true,
 			wide: true,
-			width: 'minmax(4.75rem, 1fr)',
+			width: 'minmax(5rem, 1fr)',
 			value: (row) => text.day(row)
 		},
 		{
@@ -253,7 +253,9 @@
 			hideLabel: true,
 			alwaysShown: true,
 			align: 'end',
-			width: '6.7rem',
+			// Under the header's tools, and as wide as an answer's drop-down.
+			underTools: true,
+			width: '8.5rem',
 			noFilter: 'buttons'
 		}
 	]);
@@ -507,10 +509,13 @@
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
-	/* A tall tap target; its words sit in the middle, or right over a rating. */
-	.host:only-child {
+	/* A tall tap target, its words in the middle; a rating sits close under them. */
+	.host {
 		align-content: center;
 		min-block-size: var(--tap-target);
+	}
+	.host:not(:only-child) {
+		margin-block: -0.6rem; /* overlap-ok: only the empty part of the tap target goes under the rating */
 	}
 	.num {
 		font-variant-numeric: tabular-nums;
@@ -531,9 +536,14 @@
 			display: none;
 		}
 	}
+	/* Two lines at most, so a date beside an answer never hides where the game is from. */
 	@container data-table (max-width: 40rem) {
 		.facts {
-			display: block;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			white-space: normal;
 		}
 	}
 	/* The rows' one cell each needs no header; the sheet has the filters. */

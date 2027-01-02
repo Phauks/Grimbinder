@@ -398,6 +398,7 @@
 	.others {
 		grid-area: others;
 		display: flex;
+		justify-content: flex-end;
 		margin-inline-end: calc(-1 * var(--space-2));
 	}
 	.boxes {
