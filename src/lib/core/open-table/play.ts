@@ -7,6 +7,7 @@ import {
 	type TableDeed,
 	type TableDone
 } from './acts.ts';
+import { pilesOf, shuffled, type TableChance } from './hands.ts';
 import {
 	counted,
 	NEW_CLOCK,
@@ -25,7 +26,6 @@ import {
 	hasBack,
 	insideTray,
 	MAX_PIECES,
-	MAX_PILE,
 	onTable,
 	sizeOfPiece,
 	trayUnder,
@@ -41,25 +41,13 @@ import { playingCards } from './playing-cards.ts';
 import { sortDice } from './sort-dice.ts';
 
 /** Who acts, and what the room server gives the table: ids, the time and chance. */
-export interface TableActor {
+export interface TableActor extends TableChance {
 	/** Their member id, which is whose hand is theirs. */
 	member: string;
 	/** Their name, for the log. */
 	name: string;
 	/** Everyone here to be dealt to, by member id. */
 	people: readonly string[];
-	id: () => string;
-	now: number;
-	random: () => number;
-}
-
-function shuffled<T>(items: readonly T[], random: () => number): T[] {
-	const out = [...items];
-	for (let i = out.length - 1; i > 0; i--) {
-		const j = Math.floor(random() * (i + 1));
-		[out[i], out[j]] = [out[j], out[i]];
-	}
-	return out;
 }
 
 /** What is on each side of a new piece: a card has a plain back, the rest are the same colour. */
@@ -235,27 +223,8 @@ export function actAtTable(
 	if (act.do === 'collect') {
 		const held = all.filter((piece) => piece.holder !== undefined);
 		if (!held.length) return undefined;
-		const set: Piece[] = [];
-		for (const shape of ['card', 'token'] as const) {
-			const those = held.filter((piece) => piece.shape === shape);
-			const sides = those.flatMap((piece) => piece.pile);
-			for (let from = 0; from < sides.length; from += MAX_PILE) {
-				// As big as the first of them: a table's cards are mostly one size.
-				const { width } = sizeOfPiece(those[0]);
-				const place = onTable(act.x + set.length * width * 1.1, act.y, table.size);
-				const pile = shuffled(sides.slice(from, from + MAX_PILE), random);
-				set.push({
-					id: id(),
-					shape,
-					...cutOf(those[0]),
-					...place,
-					z: top + set.length,
-					turn: 0,
-					down: true,
-					pile
-				});
-			}
-		}
+		const { x, y } = act;
+		const set = pilesOf(held, { x, y, z: top, table: table.size }, { id, random });
 		return done('collect', undefined, {
 			before: held,
 			set,

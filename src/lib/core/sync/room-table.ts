@@ -24,8 +24,13 @@ export type TableMessage =
 	/** Asks for the list of the game's cards, on coming to read it. */
 	| { type: 'table-cards' };
 
-/** From the device that runs the room: whether people may read the list of the game's cards. */
-export type TableHostMessage = { type: 'table-cards-show'; on: unknown };
+/** From the device that runs the room, every field unchecked. */
+export type TableHostMessage =
+	/** Whether people may read the list of the game's cards. */
+	| { type: 'table-cards-show'; on: unknown }
+	/** Gives the hand of member `from`, who isn't here, to member `to`, or puts it down here. */
+	| { type: 'table-give-hand'; from: unknown; to: unknown }
+	| { type: 'table-give-hand'; from: unknown; x: unknown; y: unknown };
 
 /** From the device that runs the room, for the table's scripts that run on it; all unchecked. */
 export type TableScriptMessage =

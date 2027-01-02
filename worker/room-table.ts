@@ -43,6 +43,7 @@ import {
 	scriptChange,
 	type ScriptFeed
 } from '../src/lib/core/open-table/script-change.ts';
+import { giveHand } from '../src/lib/core/open-table/hands.ts';
 import { steppedClock } from '../src/lib/core/open-table/live-parts.ts';
 import { actAtTable } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
@@ -183,6 +184,11 @@ export class RoomTable {
 			await this.#read(id);
 			return this.#showCards(id, message.on);
 		}
+		if (message.type === 'table-give-hand') {
+			if (who.role !== 'host') return;
+			await this.#read(id);
+			return this.#giveHand(id, message, room);
+		}
 		if (who.role !== 'player') return;
 		await this.#read(id);
 		const by = who.memberId;
@@ -230,6 +236,39 @@ export class RoomTable {
 		this.#table = { ...before, seating };
 		this.#tell({ type: 'table-seating', seating });
 		await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
+	}
+
+	/** Hands on the cards of someone who isn't here, to someone who is, or to the table. */
+	async #giveHand(
+		id: string,
+		message: Extract<TableHostMessage, { type: 'table-give-hand' }>,
+		room: RoomState
+	): Promise<void> {
+		const { from } = message;
+		const present = presentMembers(this.#ctx);
+		const numbered = numberedNames(room, present);
+		const person = (member: unknown) => {
+			const name = room.members.find((m) => m.memberId === member)?.name;
+			return name && { member: member as string, name: numbered[member as string] ?? name };
+		};
+		const by = person(room.lobby?.runner);
+		// Who is here keeps their own hand.
+		if (!by || typeof from !== 'string' || present.has(from)) return;
+		const to = 'to' in message ? present.has(message.to as string) && person(message.to) : message;
+		if (!to) return;
+		if ('x' in to && !(Number.isFinite(to.x) && Number.isFinite(to.y))) return;
+		const before = this.#table;
+		const place = 'x' in to ? onTable(to.x as number, to.y as number, before.size) : to;
+		const change = giveHand(
+			before,
+			{ by: by.name, from: person(from) || { member: from }, to: place },
+			{ id: () => crypto.randomUUID(), now: Date.now(), random }
+		);
+		if (!change) return;
+		const next = changedTable(before, change);
+		await this.#store(id, next, change);
+		this.#tellChange(by.member, before, next, change);
+		this.#tellScripts({ type: 'change', by: by.member, set: change.set, gone: change.gone });
 	}
 
 	/* The list of the game's cards (core/open-table/card-list.ts). */
@@ -428,9 +467,17 @@ export class RoomTable {
 			...room.members.map((m) => m.name),
 			...Object.values(numberedNames(room))
 		]);
-		const left = (line: TableDone) => !names.has(line.by);
-		const final = this.#table.log.filter(left).map((line) => line.id);
-		const log = this.#table.log.map((line) => (left(line) ? { ...line, by: '' } : line));
+		const left = (name: string | undefined) => name !== undefined && !names.has(name);
+		const unnamed = ({ from, to, ...line }: TableDone): TableDone => ({
+			...line,
+			by: left(line.by) ? '' : line.by,
+			...(from === undefined || left(from) ? {} : { from }),
+			...(to === undefined || left(to) ? {} : { to })
+		});
+		const final = this.#table.log
+			.filter(({ by, from, to }) => [by, from, to].some(left))
+			.map((line) => line.id);
+		const log = this.#table.log.map(unnamed);
 		await this.#store(id, { ...this.#table, log }, { set: [], gone: [], final });
 	}
 

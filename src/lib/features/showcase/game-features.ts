@@ -365,6 +365,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/join-game' }
 			},
 			{
+				// On the open table, on the device that runs the room (plan M259).
+				id: 'give-hand',
+				icon: 'takeInHand',
+				title: 'showcase.giveHand',
+				line: 'showcase.giveHandLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// The players choose who goes on with it (plan M232).
 				id: 'storyteller-away',
 				icon: 'transfer',

@@ -5,22 +5,26 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
+	import type { Holder } from './missing-hands.ts';
 
 	/**
 	 * Everyone at the open table, in a row over it (Trevor, 2026-12-26, picked "A Table fills the
 	 * screen"): each with their face, in a call their camera, how many cards are in their hand, and
-	 * ringed while they do something.
+	 * ringed while they do something. On the host's device, who holds cards and isn't here is there
+	 * too, faded, last.
 	 */
 	interface Props {
 		people: readonly LobbyPerson[];
+		missing: readonly Holder[];
 		code: string | undefined;
 		hands: HandCounts;
 		/** Who did something just now, by member id. */
 		acting: string | undefined;
 	}
-	let { people, code, hands, acting }: Props = $props();
+	let { people, missing, code, hands, acting }: Props = $props();
 
 	const gameCall = gameCallOf();
 	const faces = $derived(!!gameCall?.call?.on && !!gameCall.onSeats.size);
@@ -41,6 +45,17 @@
 				><CountBadge count={hands[id] ?? 0} /></span
 			>
 			<span class="visually-hidden">{t('open-table.inHand', { name, count: hands[id] ?? 0 })}</span>
+		</li>
+	{/each}
+	{#each missing as { id, name, count } (id)}
+		<li data-away>
+			<span class="face"
+				><AvatarFace avatar="initials" {name} /><span class="moon"><Icon name="phoneAway" /></span
+				></span
+			>
+			<span aria-hidden="true">{name}</span>
+			<span aria-hidden="true"><CountBadge {count} /></span>
+			<span class="visually-hidden">{t('open-table.awayInHand', { name, count })}</span>
 		</li>
 	{/each}
 </ul>
@@ -83,6 +98,27 @@
 		border-radius: 50%;
 		background: var(--surface-raised);
 		container-type: size;
+	}
+	li[data-away] {
+		border: var(--card-border);
+		border-style: dashed;
+		box-shadow: none;
+		color: var(--on-surface-muted);
+	}
+	li[data-away] .face > :global(:first-child) {
+		opacity: 0.45;
+	}
+	.moon {
+		position: absolute;
+		inset-block-end: 0;
+		inset-inline-end: -0.2rem;
+		display: grid;
+		place-items: center;
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		background: var(--surface);
+		font-size: 0.7rem;
 	}
 	li[data-acting] {
 		box-shadow: 0 0 0 calc(0.25 * var(--u)) var(--accent);
