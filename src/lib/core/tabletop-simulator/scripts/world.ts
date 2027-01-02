@@ -26,6 +26,7 @@ import {
 import type { ScriptChange } from '../../open-table/script-change.ts';
 import { diceSides, dieOf, ownSides, readValue, sideUp, type Side } from '../dice.ts';
 import {
+	handsNow,
 	handsOf,
 	headingFrom,
 	headingOf,
@@ -65,7 +66,8 @@ export class World {
 	readonly #source: ScriptSource;
 	readonly #id: () => string;
 	readonly random: () => number;
-	readonly #hands: HandArea[];
+	/** The colours that have a hand in the file, or all of them when none does. */
+	readonly colors: readonly string[];
 	/** Whether the table is shown from its far side. */
 	readonly #far: boolean;
 	/** Every object of the file with a GUID, however deep in a bag. */
@@ -100,7 +102,8 @@ export class World {
 			const guid = typeof save.GUID === 'string' ? save.GUID : this.newGuid();
 			if (!this.things.has(guid)) this.things.set(guid, this.#thing(guid, save));
 		}
-		this.#hands = handsOf(source.json);
+		const own = seatsIn(handsOf(source.json)).map(({ color }) => color);
+		this.colors = own.length ? own : SEAT_COLORS;
 		this.#far = source.far === true;
 	}
 
@@ -130,13 +133,11 @@ export class World {
 		}
 	}
 
-	/** The colours that have a hand in the file, or all of them when none does. */
-	get colors(): string[] {
-		const own = seatsIn(this.#hands).map(({ color }) => color);
-		return own.length ? own : [...SEAT_COLORS];
+	get hands(): HandArea[] {
+		return handsNow(this.things.values(), this.#source.json);
 	}
 	hand(color: string): HandArea | undefined {
-		return this.#hands.find((hand) => hand.color === color);
+		return this.hands.find((hand) => hand.color === color);
 	}
 	seatOf(color: string): Seat | undefined {
 		return this.seats.find((seat) => seat.color.toLowerCase() === color.toLowerCase());
@@ -382,7 +383,7 @@ export class World {
 
 	/** The hand a place is in. One nobody holds goes on for as long as cards lie against each other. */
 	#handAt(thing: Thing, at: Place): HandArea | undefined {
-		const into = this.#hands.find((hand) => within(at, hand));
+		const into = this.hands.find((hand) => within(at, hand));
 		if (into) return into;
 		const beside = [...this.#unheld.keys()].find(
 			(other) =>

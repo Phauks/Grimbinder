@@ -221,6 +221,7 @@
 		right: calc(4 * var(--p));
 		display: flex;
 		font-size: var(--size);
+		--icon-size: 1.25em;
 		pointer-events: none;
 	}
 	.arrow > :global(*) {
@@ -239,7 +240,7 @@
 		width: var(--box);
 		height: var(--box);
 		border-radius: 20%;
-		font-size: calc(0.8 * var(--box));
+		--icon-size: calc(0.8 * var(--box));
 	}
 	input,
 	.track {

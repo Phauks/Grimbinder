@@ -206,4 +206,33 @@ describe("a table's Lua", () => {
 		);
 		expect(call('f')).toEqual([2, true]);
 	});
+
+	it("has that game's vectors and colours", () => {
+		// What its own page shows for each (api.tabletopsimulator.com/vector).
+		const { call } = script(`
+			local vec = Vector(1, 2, 3)
+			function words() return vec:string('Prefix') end
+			function letters()
+				local out = ''
+				for axis, value in pairs(vec) do out = out .. axis .. '=' .. value .. ' ' end
+				return out
+			end
+			function between() return Vector.between(vec, Vector(4, 3, 2)) end
+			function untouched() return vec end
+			function near() return Vector(2, 2, 2) == Vector(1.99, 2.01, 2) end
+			function far() return Vector(2, 2, 2) == Vector(1.9, 2, 2) end
+			function some() return vec:copy():set(nil, 5) end
+			function plane() return Vector(2, 1, 4):projectOnPlane(Vector(0, 1, 0)) end
+			function towards() return Vector(0, 0, 0):moveTowards(Vector(0, 0, 4), 1) end
+			function heading() return math.floor(vec:heading('z') * 100 + 0.5) end`);
+		expect(call('words')).toBe('Prefix: { 1, 2, 3 }');
+		expect(call('letters')).toBe('x=1 y=2 z=3 ');
+		expect(call('between')).toEqual([3, 1, -1]);
+		expect(call('untouched')).toEqual([1, 2, 3]);
+		expect([call('near'), call('far')]).toEqual([true, false]);
+		expect(call('some')).toEqual([1, 5, 3]);
+		expect(call('plane')).toEqual([2, 0, 4]);
+		expect(call('towards')).toEqual([0, 0, 1]);
+		expect(call('heading')).toBe(2657);
+	});
 });

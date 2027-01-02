@@ -45,21 +45,36 @@ export const liesDown = ({ x, z }: Pick<Place, 'x' | 'z'>): boolean => over(x) !
 /** Over about x is over about z and half way round. */
 export const headingOf = ({ x, y }: Pick<Place, 'x' | 'y'>): number => wrap(over(x) ? y + 180 : y);
 
-/** Where each colour's hand is, in the file's own order. */
-export function handsOf(json: Json): HandArea[] {
-	const older = isObject(json.Hands) ? objects(json.Hands.HandTransforms) : [];
-	return [
-		...objects(json.ObjectStates)
-			.filter((save) => save.Name === 'HandTrigger')
-			.map((save) => ({ color: String(save.FogColor), from: transformOf(save) })),
-		...older.map((hand) => ({ color: String(hand.Color), from: transformOf(hand) }))
-	].map(({ color, from }) => ({
-		color,
-		at: placeIn(from, 'pos', 0),
-		turned: number(from.rotY, 0),
-		scale: placeIn(from, 'scale', 1)
+/** The hand an object is; none for anything else. */
+const handIn = (save: Json, at: Place, turned: number, scale: Place): HandArea[] =>
+	save.Name === 'HandTrigger' ? [{ color: String(save.FogColor), at, turned, scale }] : [];
+/** Those an older file lists by themselves. */
+const olderHands = ({ Hands }: Json): HandArea[] =>
+	(isObject(Hands) ? objects(Hands.HandTransforms) : []).map((hand) => ({
+		color: String(hand.Color),
+		...areaOf(transformOf(hand))
 	}));
-}
+const areaOf = (from: Json) => ({
+	at: placeIn(from, 'pos', 0),
+	turned: number(from.rotY, 0),
+	scale: placeIn(from, 'scale', 1)
+});
+/** Where each colour's hand is, in the file's own order. */
+export const handsOf = (json: Json): HandArea[] => [
+	...objects(json.ObjectStates).flatMap((save) => {
+		const { at, turned, scale } = areaOf(transformOf(save));
+		return handIn(save, at, turned, scale);
+	}),
+	...olderHands(json)
+];
+/** The same as they lie now: scripts make some, move them and take them away. */
+export const handsNow = (
+	things: Iterable<{ save: Json; at: Place; turned: Place; scale: Place }>,
+	json: Json
+): HandArea[] => [
+	...[...things].flatMap(({ save, at, turned, scale }) => handIn(save, at, turned.y, scale)),
+	...olderHands(json)
+];
 
 /**
  * Whether nearly all its players look from the far side. Everyone in a room sees the table one way

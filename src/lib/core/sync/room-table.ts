@@ -137,8 +137,8 @@ export const isForTheTable = (message: { type: string }): message is TableServer
  */
 export const MAX_TABLE_FILE_BYTES = 10_000_000;
 export const MAX_TABLE_PICTURE_BYTES = 1_500_000;
-/** A sheet of 70 cards is up to 16 of them. Slay the Spire needs 417, and Root 572. */
-export const MAX_TABLE_PICTURES = 600;
+/** A sheet of 70 cards is up to 16 of them. Slay the Spire needs 417, and Spirit Island 845. */
+export const MAX_TABLE_PICTURES = 1000;
 /** All of its pictures together. */
 export const MAX_TABLE_PICTURES_BYTES = 150_000_000;
 
