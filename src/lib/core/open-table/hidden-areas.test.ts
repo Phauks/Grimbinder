@@ -12,9 +12,10 @@ const SEATING: Seating = {
 		{ x: 140, y: 90, who: 'Ben' }
 	]
 };
+const SHAPE = { id: 'anas', x: 20, y: 80, width: 40, height: 30 };
 /** Behind Ana's screen, at the near left of the table. */
 const ANAS: HiddenArea = {
-	...{ id: 'anas', x: 20, y: 80, width: 40, height: 30 },
+	...SHAPE,
 	seers: { places: [0] }
 };
 
@@ -163,9 +164,8 @@ describe('putting one on the table', () => {
 		expect([at.sees('Ana'), at.sees('Ben')]).toEqual([['Plan'], []]);
 		at.act('Ana', { do: 'area-show', id, people: ['Ana', 'Ben'] });
 		expect([at.sees('Ben'), at.sees('Cleo')]).toEqual([['Plan'], []]);
-		at.act('Ana', { do: 'area-move', id, ...shape, x: 20 });
-		expect(at.sees('Cleo')).toEqual(['Plan']);
 		at.act('Ana', { do: 'area-remove', id });
+		expect(at.sees('Cleo')).toEqual(['Plan']);
 		expect(at.table.hidden).toEqual([]);
 		at.act('Ana', { do: 'undo' });
 		expect(at.table.hidden).toMatchObject([{ id, x: 20, seers: { people: ['Ana', 'Ben'] } }]);
@@ -182,6 +182,20 @@ describe('putting one on the table', () => {
 			expect(played().act('Ana', act)).toBeDefined();
 			expect(played([ANAS], ['Ben', 'Cleo']).act('Ben', act)).toBeDefined();
 		}
+	});
+
+	it('takes what is in it along when it is moved, so that shows nobody anything', () => {
+		const table = played();
+		table.card('Ana', 'Secret', 20, 80);
+		table.card('Ana', 'Open', 100, 20);
+		table.act('Ana', { do: 'area-move', ...SHAPE, x: 90, y: 60 });
+		expect(table.sees('Ben')).toEqual(['Open']);
+		expect(table.sees('Ana')).toEqual(['Secret', 'Open']);
+		table.act('Ana', { do: 'undo' });
+		expect(table.sees('Ben')).toEqual(['Open']);
+		// Made smaller, it stays where it is, and so does what was in it.
+		table.act('Ana', { do: 'area-move', ...SHAPE, x: 35, width: 10 });
+		expect(table.sees('Ben')).toEqual(['Secret', 'Open']);
 	});
 
 	it('is not undone by someone it hides things from', () => {

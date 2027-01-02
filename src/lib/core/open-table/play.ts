@@ -19,6 +19,7 @@ import {
 import {
 	areasOf,
 	inHiding,
+	isIn,
 	keptFrom,
 	MAX_HIDDEN_AREAS,
 	mayChangeArea,
@@ -35,6 +36,7 @@ import {
 	MAX_PIECES,
 	MAX_PILE,
 	onTable,
+	onTheTable,
 	sizeOfPiece,
 	trayUnder,
 	turnsRound,
@@ -112,6 +114,9 @@ function beside(piece: Piece, table: OpenTable): { x: number; y: number } {
 	return [...sides, at(0.5), at(-0.5), at(0.1), at(-0.1)].find(alike) ?? { x, y };
 }
 
+const sameSize = (one: Omit<HiddenArea, 'seers'>, other: Omit<HiddenArea, 'seers'>) =>
+	one.width === other.width && one.height === other.height && one.angle === other.angle;
+
 const sameAreas = (some: readonly HiddenArea[], others: readonly HiddenArea[]) =>
 	some.length === others.length && some.every((area) => others.includes(area));
 
@@ -121,7 +126,8 @@ const sameAreas = (some: readonly HiddenArea[], others: readonly HiddenArea[]) =
  */
 function outOfHiding(table: OpenTable, change: TableChange, id: () => string): TableChange {
 	const { line } = change;
-	if (!line || !table.hidden?.length) return change;
+	// An area that moves takes its pieces along, so none of them comes out.
+	if (!line || !table.hidden?.length || change.hidden) return change;
 	const renamed = new Map<string, string>();
 	const set = change.set.map((piece) => {
 		const was = line.before.find((before) => before.id === piece.id);
@@ -211,8 +217,12 @@ function changeOf(
 	};
 
 	/** Changes the hidden areas, with a line everyone reads. */
-	const hide = (did: TableDeed, next: readonly HiddenArea[]): TableChange => {
-		const { line, ...change } = done(did, undefined, {});
+	const hide = (
+		did: TableDeed,
+		next: readonly HiddenArea[],
+		moved: Pick<TableDone, 'before'> & Pick<TableChange, 'set'> = { before: [], set: [] }
+	): TableChange => {
+		const { line, ...change } = done(did, undefined, moved);
 		return { ...change, hidden: next, line: { ...line!, hidden: areas } };
 	};
 
@@ -360,7 +370,14 @@ function changeOf(
 		void _id;
 		const next =
 			'people' in what ? { ...area, seers: { people: what.people } } : { ...what, seers };
-		return hide(did, [...others, next]);
+		if ('people' in what || !sameSize(area, what)) return hide(did, [...others, next]);
+		// Moved as it is, it takes what is in it along, so that shows nobody what it hides.
+		const before = all.filter((piece) => onTheTable(piece) && isIn(piece, area));
+		const set = before.map((piece) => {
+			const at = onTable(piece.x + what.x - area.x, piece.y + what.y - area.y, table.size);
+			return { ...piece, ...at };
+		});
+		return hide(did, [...others, next], { before, set });
 	}
 
 	const piece = table.pieces.get(act.id);
