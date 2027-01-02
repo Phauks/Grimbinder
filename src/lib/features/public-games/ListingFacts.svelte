@@ -22,7 +22,7 @@
 </script>
 
 <dl class="facts">
-	<dt>{game.game.host}</dt>
+	<dt>{game.game?.host ?? t('public-games.colHost')}</dt>
 	<dd>
 		{#if game.host}<a class="link" href={profileHref(game.host)}>{game.host}</a>{:else}<NoneState
 				inline

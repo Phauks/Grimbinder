@@ -2,7 +2,6 @@
 	import { gameHostBy } from '#lib/features/modes/game-host.ts';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { toScript, type LoadedScript } from '#lib/core/data/index.ts';
 	import {
@@ -355,7 +354,7 @@
 	const author = $derived(authors.map((each) => each.title).join(', ') || listedItem(game)?.author);
 	// The script preview says the chosen game's own words (Villagers, not Townsfolk).
 	useGameWords(() => chosenGame);
-	/** New game's Public games section (not over a game's board, whose room is already open). */
+	/** New game's Public games section: not where a room is open, in the Room or over a board. */
 	let publicSection = $state<NewGamePublic>();
 	let pace = $state<NewGamePace>();
 
@@ -591,7 +590,7 @@
      same things (Trevor, 2026-12-19: "these items on the new game screen should not disappear
      for each game"). A row a game can't do yet stays in place, off and disabled, as for Local.
      Host and Visibility aren't over a game's board: that sheet starts the Storyteller's next
-     game. -->
+     game. The Room has its own Visibility (RoomVisibility, plan M268). -->
 {#snippet who()}
 	{#if !compact}
 		<!-- Who runs the game, a drop-down as Game mode's (Trevor, 2026-10-18: "a dropdown, not
@@ -633,7 +632,7 @@
 
 {#snippet how()}
 	{#if !compact}<NewGamePace bind:this={pace} ruleset={chosenGame} off={paceOff} />{/if}
-	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
+	{#if !compact && !gathered}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
 {/snippet}
 
 <!-- Whose names Keep seats brings (Trevor, 2026-12-23): a leftover name shows before the game. -->

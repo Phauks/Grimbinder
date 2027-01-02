@@ -368,6 +368,39 @@ describe("a table's scripts", () => {
 		expect(play(lua, [], saved).said()).toEqual([`had ${saved!['-1']}`]);
 	});
 
+	it('put buttons on the table itself, which is none of its objects', () => {
+		const { buttons, said, runner } = play(
+			`function onLoad()
+				local count = #getObjects()
+				local top = Tables.getTableObject()
+				top.createButton({ click_function = 'deal', label = 'Deal', width = 500, height = 500,
+					position = { 6, 1, 0 }, rotation = { 0, 180, 0 } })
+				printToAll(tostring(top == Tables.getTableObject()) .. #top.getButtons() .. #getObjects() - count)
+			end
+			function deal(on) printToAll('dealt ' .. tostring(on == Tables.getTableObject())) end`
+		);
+		const [button] = buttons();
+		expect(button).toMatchObject({ label: 'Deal', turn: 0 });
+		expect(button).not.toHaveProperty('on');
+		runner.receive({ type: 'press', by: 'ann', id: button.id });
+		expect(said()).toEqual(['true10', 'dealt true']);
+	});
+
+	it('take an object away by its own command, or another named to it', () => {
+		const { pieces, said } = play(
+			`function onLoad()
+				local block, deck = getObjectFromGUID('block1'), getObjectFromGUID('deck01')
+				deck.destroyObject(block)
+				deck.destroyObject(block)
+				printToAll(tostring(block.isDestroyed()) .. tostring(deck.isDestroyed()))
+				deck:destroyObject()
+				printToAll(tostring(deck.isDestroyed()))
+			end`
+		);
+		expect(said()).toEqual(['truefalse', 'true']);
+		expect(pieces.size).toBe(0);
+	});
+
 	it('go on past a mistake and past commands that do nothing here, and the host is told', () => {
 		const { out, said } = play(
 			`function onLoad()

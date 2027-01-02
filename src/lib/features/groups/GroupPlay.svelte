@@ -19,10 +19,8 @@
 </script>
 
 {#snippet gameLabel(game: GroupGame)}
-	<span class="title">{game.title || t('groups.noGame')}</span>
-	<!-- What it needs first, so a long name never cuts it off. -->
+	<span class="title">{game.title || t('room.noGameYet')}</span>
 	<span class="from">
-		{#if game.needsPlayers}<span class="needs">{t('groups.needsPlayers')} ·</span>{/if}
 		{t('groups.storyteller', { name: accountName(game.storyteller) })}
 	</span>
 {/snippet}
@@ -50,9 +48,6 @@
 <style>
 	.title {
 		display: block;
-	}
-	.needs {
-		color: var(--heading);
 	}
 	.from {
 		display: block;

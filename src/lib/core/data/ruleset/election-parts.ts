@@ -15,6 +15,7 @@ import {
 	obj,
 	oneOf,
 	opt,
+	PICTURE,
 	STR,
 	STRS,
 	T
@@ -27,12 +28,21 @@ import { TYPE_FIELDS } from './parts/types.ts';
 /** What a full track space may hand the leader; `none` for a space that gives nothing. */
 export const POWERS = ['none', 'investigate', 'special-election', 'peek', 'execute'] as const;
 
+const picture = (what: string) =>
+	opt(
+		about(
+			`${what}: a link, or one of the app’s own, such as /data/icons/emoji/scroll.svg.`,
+			PICTURE
+		)
+	);
+
 const CARD = obj({
 	id: about('Lower-case id the rest of the part names.', STR),
 	name: about('Its name, as players read it.', STR),
 	alignment: about('The side it counts for.', STR),
 	playedBy: opt(about('Only these sides may play it; anyone when left out.', STRS)),
-	fails: opt(about('Enough of these played sink a quest.', T))
+	fails: opt(about('Enough of these played sink a quest.', T)),
+	image: picture('Its picture')
 });
 
 const CARDS = about('The cards of the game.', list(CARD));
@@ -125,6 +135,24 @@ const QUESTS = about(
 	})
 );
 
+/** Pictures for what `words` names, by the same names, and the backs of the game's cards. */
+const PICTURES = about(
+	'Pictures on the table. Each one left out is the app’s own, or none.',
+	obj({
+		back: picture('The back of a card'),
+		roleBack: picture('The back of a role'),
+		leader: picture('Beside the leader’s title'),
+		partner: picture('Beside a nominated player’s title'),
+		yes: picture('The vote for'),
+		no: picture('The vote against'),
+		failTrack: picture('The marker that counts failed votes'),
+		investigate: picture('The power to see a player’s team'),
+		specialElection: picture('The power to choose the next leader'),
+		peek: picture('The power to see the top cards'),
+		execute: picture('The power to kill a player')
+	})
+);
+
 const ELECTION = about(
 	'The rounds of a game of elections.',
 	obj({
@@ -166,6 +194,7 @@ const ELECTION = about(
 				)
 			})
 		),
+		pictures: opt(PICTURES),
 		leaderLimitAbove: opt(
 			about(
 				'Term limits: the last elected partner can’t be nominated, nor the last elected leader while more than this many live. None when left out.',
@@ -198,7 +227,8 @@ export const ELECTION_PARTS = {
 							'What it learns of them: each one’s role, or only their side. Their role when left out.',
 							oneOf(['role', 'team'])
 						)
-					)
+					),
+					image: picture('Its picture')
 				})
 			)
 		)

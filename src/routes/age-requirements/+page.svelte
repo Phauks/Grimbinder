@@ -1,137 +1,109 @@
 <script lang="ts">
-	import { AGES } from '#lib/core/ages.ts';
+	import { ADULT_AGE, AGES } from '#lib/core/ages.ts';
 	import AdultRow from '#lib/features/account/AdultRow.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
 
 	// Every age rule in one place (Trevor, 2026-12-22: "a consolidated space to identify age
-	// requirements", its own page, option A). A part of the app that isn't live yet gets its row
-	// when it is: paying (core/ages.ts has its age already).
-	const RULES = [
+	// requirements", its own page, option A), as one section for each age, which its heading alone
+	// names (Trevor, 2027-01-02: "extremely duplicative with ages, can we just have two sections").
+	// A part of the app that isn't live yet gets its row when it is: paying (core/ages.ts has its
+	// age already).
+	interface Rule {
+		/** The parts of the app it is about: their age picks its section. */
+		parts: (keyof typeof AGES)[];
+		name: string;
+		/** Only what the name can't say. */
+		text?: string;
+	}
+	const RULES: Rule[] = [
+		{ parts: ['account'], name: 'Make an account' },
+		{ parts: ['guest', 'call'], name: 'Join a game or its call, with or without an account' },
 		{
-			age: AGES.account,
-			name: 'Make an account',
-			text: 'An account lets you add friends, join groups and publish in the Workshop.'
-		},
-		{
-			age: AGES.guest,
-			name: 'Join a game without an account',
-			text: 'We ask once on each device, before you join your first game.'
-		},
-		{
-			age: AGES.call,
-			name: 'Join a call',
-			text: 'Voice and video with people you know, with or without an account.'
-		},
-		{
-			age: AGES['voice-channel'],
+			parts: ['voice-channel'],
 			name: "Talk in a group's voice channel or a Workshop item's call",
-			text: "Everyone in the group's chat, or working on the item, can join. You may not know them all."
+			text: 'You may not know everyone there.'
 		},
 		{
-			age: AGES['channel-camera'],
-			name: "Use a camera in a group's voice channel or a Workshop item's call",
-			text: 'Sharing your screen there too. We ask once, before the first time.'
+			parts: ['public-games'],
+			name: 'List or join public games',
+			text: 'You may not know the other players.'
 		},
 		{
-			age: AGES['public-games'],
-			name: 'Public games',
-			text: 'Listing or joining one, because you may not know the other players.'
+			parts: ['channel-camera'],
+			name: "Show your camera or screen in a group's voice channel or a Workshop item's call"
 		},
 		{
-			age: AGES['call-host'],
-			name: 'Run a call on your own computer',
-			text: 'Every player in the call can see your internet address. Joining one is like any other call.'
+			parts: ['forum'],
+			name: 'Use the forum and App requests',
+			text: 'Feedback that only the admins read is for any age.'
 		},
 		{
-			age: AGES.forum,
-			name: 'The forum',
-			text: 'Reading and writing in it, App requests included. Feedback only the admins read has no age.'
+			parts: ['public-rulings'],
+			name: 'Ask the general public for rulings, or answer them',
+			text: 'Friends and groups can ask you at any age.'
 		},
 		{
-			age: AGES['public-rulings'],
-			name: 'Rulings with the general public',
-			text: "Asking people you don't know how to rule, or answering them. Friends and groups can ask you at any age."
-		},
-		{
-			age: AGES.recording,
+			parts: ['recording'],
 			name: 'Be recorded in a game',
-			text: 'Your voice or camera, as you choose, because a recording can be downloaded and shared.'
+			text: 'A recording can be downloaded and shared.'
 		},
 		{
-			age: AGES['storyteller-rating'],
-			name: 'Show your Storyteller rating',
-			text: 'On your profile and beside your name, where anyone can see it.'
+			parts: ['streaming'],
+			name: 'Stream a game, or be seen or heard on a stream',
+			text: 'Anyone can watch.'
 		},
 		{
-			age: AGES['profile-links'],
-			name: 'Show your links to everyone',
-			text: 'The links on your profile. Your friends see them at any age.'
+			parts: ['call-host'],
+			name: 'Run a call on your own computer',
+			text: 'Every player in the call can see your internet address.'
 		},
 		{
-			age: AGES['profile-flags'],
-			name: 'Show your flags to everyone',
-			text: 'The flags on your profile. Your friends can see them at any age, if you like.'
+			parts: ['storyteller-rating', 'profile-links', 'profile-flags'],
+			name: 'Show everyone your Storyteller rating, links or flags',
+			text: 'Your friends can see your links and flags at any age.'
 		},
 		{
-			age: AGES.streaming,
-			name: 'Live streams',
-			text: 'Streaming a game, or being seen or heard on one. Anyone can watch.'
-		},
-		{
-			age: AGES.moderator,
+			parts: ['moderator'],
 			name: 'Be an admin or a moderator',
-			text: 'They read what people report, some of it private or upsetting.'
+			text: 'Some reports they read are private or upsetting.'
 		},
-		{
-			age: AGES.code,
-			name: 'Codes for adults',
-			text: 'A code we handed out for adults only. Other codes work at any age.'
-		},
-		{
-			age: AGES.survey,
-			name: 'Surveys for adults',
-			text: 'A few of our short surveys. The others are for any age.'
-		}
+		{ parts: ['code', 'survey'], name: 'Use codes and answer surveys meant for adults' }
 	];
+	const rulesAt = (age: number) => RULES.filter(({ parts }) => parts.some((p) => AGES[p] === age));
 </script>
+
+{#snippet rules(age: number)}
+	<ul>
+		{#each rulesAt(age) as { name, text } (name)}
+			<li>
+				<div>
+					{name}
+					{#if text}<small>{text}</small>{/if}
+				</div>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
 
 <Page legal>
 	<Panel first>
-		<PageSection title="How old you must be" card>
-			<ul class="rules">
-				{#each RULES as rule (rule.name)}
-					<li>
-						<span class="age">{rule.age}<small>or over</small></span>
-						<div>
-							<h3>{rule.name}</h3>
-							<p>{rule.text}</p>
-						</div>
-					</li>
-				{/each}
-			</ul>
+		<PageSection title="{AGES.account} or over" card>
+			{@render rules(AGES.account)}
+			<p>If you're younger, play with a parent or guardian, without an account or calls.</p>
+			<p>
+				In some European countries, a parent has to agree before anyone under 16 uses a microphone
+				or camera.
+			</p>
 		</PageSection>
 		{#snippet second()}
-			<PageSection title="Your answer" card>
-				<AdultRow />
-			</PageSection>
-			<PageSection title="If you're younger" card>
-				<ul class="younger">
-					<li>
-						<strong>Under {AGES.account}:</strong> play with a parent or guardian, without an account
-						or calls.
-					</li>
-					<li>
-						<strong>{AGES.account} to 15:</strong> in some European countries, a parent has to agree before
-						you use a microphone or camera.
-					</li>
-				</ul>
-			</PageSection>
-			<PageSection title="What we keep" card>
+			<PageSection title="{ADULT_AGE} or over" card>
+				{@render rules(ADULT_AGE)}
+				<AdultRow label="Your answer" />
 				<p>
-					Your answer and its date, never your birthday or proof. Without an account, it stays on
-					your device.
+					We keep your answer and its date, never your birthday or proof. Without an account, it
+					stays on your device.
 				</p>
 			</PageSection>
 		{/snippet}
@@ -145,42 +117,22 @@
 		padding: 0;
 		list-style: none;
 	}
-	.rules li {
-		display: grid;
-		grid-template-columns: 4.6rem minmax(0, 1fr);
-		align-items: center;
-		gap: var(--space-4);
+	li {
 		padding: var(--space-3) 0;
+		border-bottom: 1px solid var(--border); /* px-ok: a hairline */
+		color: var(--on-surface);
+		line-height: calc(1.35 * var(--line-spacing));
 	}
-	.rules li + li {
-		border-top: 1px solid var(--border); /* px-ok: a hairline */
+	/* Names, not sentences: the page's justified text would pull them apart. */
+	div {
+		text-align: start;
 	}
-	.rules li:first-child {
+	li:first-child {
 		padding-top: 0;
 	}
-	.rules li:last-child {
-		padding-bottom: 0;
-	}
-	.age {
-		display: grid;
-		justify-items: center;
-		color: var(--heading);
-		font-size: 1.9rem;
-		font-weight: 700;
-		line-height: 1;
-	}
 	small {
-		margin-top: 0.3em;
-		font-size: 0.8rem;
-		font-weight: var(--text-weight);
-	}
-	h3 {
-		color: var(--on-surface);
-		margin: 0 0 0.15em;
-		font-size: 1.05rem;
-		line-height: calc(1.3 * var(--line-spacing));
-	}
-	.younger {
-		gap: var(--space-3);
+		display: block;
+		color: var(--on-surface-muted);
+		font-size: 0.9rem;
 	}
 </style>
