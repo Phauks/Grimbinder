@@ -67,7 +67,14 @@ export async function openGameTab(scope: Page | Locator, name: GameTab): Promise
 		.locator('[data-part="item"][data-state="checked"]');
 	// A tap straight after the page loads can land before the list listens.
 	await expect(async () => {
-		if (!(await tab.isVisible())) await press(chosen);
+		if (!(await gamePage(scope).isVisible())) await press(chosen);
+		await expect(gamePage(scope)).toBeVisible({ timeout: 2000 });
+		// At the largest text on a narrow phone, the tabs that don't fit are in the row's ⋯.
+		if (!(await tab.isVisible())) {
+			const page = 'goto' in scope ? scope : scope.page();
+			await press(gamePage(scope).getByRole('button', { name: 'More tabs' }));
+			await press(page.getByRole('menuitem', { name, exact: true }));
+		}
 		await expect(tab).toBeVisible({ timeout: 2000 });
 		if ((await tab.getAttribute('aria-selected')) !== 'true') await press(tab);
 		await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 2000 });
