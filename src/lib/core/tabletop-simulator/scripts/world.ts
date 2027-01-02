@@ -12,7 +12,9 @@ import {
 	canBag,
 	canHold,
 	cutOf,
+	facesIn,
 	hasBack,
+	MAX_FACES,
 	MAX_PILE,
 	onTable,
 	sizeOfPiece,
@@ -38,49 +40,23 @@ import {
 	type Place
 } from '../lying.ts';
 import { objects, type Json } from '../save-json.ts';
-import { UNIT } from '../to-table.ts';
+import { savedItem, UNIT } from '../to-table.ts';
 import type { ScriptSource } from './source.ts';
-
-export type { Place };
-
-/** Someone at the table, who plays the colour a script knows them by. */
-export interface Seat {
-	member: string;
-	name: string;
-	color: string;
-	host: boolean;
-}
-
-export interface Thing {
-	guid: string;
-	/** As the file has it; a script's changes to its name and such are kept here. */
-	save: Json;
-	/** The piece it is, while it is one on the table or in a hand. */
-	piece?: string;
-	/** Taken off the table by a script that put it out of sight, until it comes back. */
-	away?: Piece;
-	at: Place;
-	turned: Place;
-	scale: Place;
-}
-
-export type Happening =
-	| { what: 'move' | 'turn' | 'shake'; thing: Thing; by: string }
-	| { what: 'spawn' | 'destroy'; thing: Thing }
-	| { what: 'leave' | 'enter'; container: Thing; thing: Thing }
-	| { what: 'zone-in' | 'zone-out'; zone: Thing; thing: Thing };
+import {
+	countAll,
+	holds,
+	plainSave,
+	wasShaken,
+	within,
+	type Happening,
+	type Seat,
+	type Thing
+} from './things.ts';
 
 /** How near its middle a card comes down on another to join it, in that game's units. */
 const JOINS = 0.3;
 
-/** Whether a place is inside a zone, whichever way that is turned. */
-function within(at: Place, zone: { at: Place; turned: number; scale: Place }): boolean {
-	const angle = (zone.turned * Math.PI) / 180;
-	const [x, z] = [at.x - zone.at.x, at.z - zone.at.z];
-	const across = x * Math.cos(angle) - z * Math.sin(angle);
-	const along = x * Math.sin(angle) + z * Math.cos(angle);
-	return Math.abs(across) <= zone.scale.x / 2 && Math.abs(along) <= zone.scale.z / 2;
-}
+const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
 export class World {
 	readonly things = new Map<string, Thing>();
@@ -100,6 +76,8 @@ export class World {
 	#there = new Map<string, number | undefined>();
 	#touched = new Set<string>();
 	readonly #falling = new Set<Thing>();
+	/** What lies where the hand of a colour nobody plays is: face down, as there nobody sees it. */
+	readonly #unheld = new Map<Thing, HandArea>();
 	/** Which things are in each zone, by GUID. */
 	readonly #zones = new Map<string, Set<string>>();
 	/** What is left where a deck was, by the deck's GUID: its last card. */
@@ -117,18 +95,19 @@ export class World {
 		this.#id = id;
 		this.random = random;
 		const all = objects(source.json.ObjectStates);
-		const note = (save: Json) => {
-			if (typeof save.GUID === 'string' && !this.#saves.has(save.GUID))
-				this.#saves.set(save.GUID, save);
-			objects(save.ContainedObjects).forEach(note);
-		};
-		all.forEach(note);
+		for (const save of all) this.#note(save);
 		for (const save of all) {
 			const guid = typeof save.GUID === 'string' ? save.GUID : this.newGuid();
 			if (!this.things.has(guid)) this.things.set(guid, this.#thing(guid, save));
 		}
 		this.#hands = handsOf(source.json);
 		this.#far = source.far === true;
+	}
+
+	#note(save: Json): void {
+		if (typeof save.GUID === 'string' && !this.#saves.has(save.GUID))
+			this.#saves.set(save.GUID, save);
+		for (const inside of objects(save.ContainedObjects)) this.#note(inside);
 	}
 
 	#thing(guid: string, save: Json): Thing {
@@ -190,33 +169,18 @@ export class World {
 			const like = guid;
 			guid = this.newGuid();
 			this.#made.set(`${piece.id}${one ? '' : ':pile'}`, guid);
-			const save = (like !== undefined && this.#saves.get(like)) || this.#plainSave(piece);
+			const save = (like !== undefined && this.#saves.get(like)) || plainSave(piece);
 			this.things.set(guid, this.#thing(guid, { ...save, GUID: guid }));
 		} else if (!there)
 			this.things.set(
 				guid,
-				this.#thing(guid, this.#saves.get(guid) ?? { ...this.#plainSave(piece), GUID: guid })
+				this.#thing(guid, this.#saves.get(guid) ?? { ...plainSave(piece), GUID: guid })
 			);
 		const thing = this.things.get(guid)!;
 		const fresh = thing.piece === undefined;
 		thing.piece = piece.id;
 		delete thing.away;
 		return fresh ? thing : undefined;
-	}
-
-	/** What the file would say of a piece it doesn't have, such as a pile people made. */
-	#plainSave(piece: Piece): Json {
-		const names = {
-			...{ card: 'Card', token: 'Custom_Tile', board: 'Custom_Board', bag: 'Bag' },
-			tray: 'Custom_Board',
-			...{ counter: 'Counter', clock: 'Digital_Clock' },
-			die: piece.die?.sides === 2 ? 'Quarter' : `Die_${piece.die?.sides}`
-		};
-		const many = piece.shape === 'card' && piece.pile.length > 1;
-		return {
-			Name: many ? 'DeckCustom' : names[piece.shape],
-			Nickname: piece.pile.length > 1 ? '' : (piece.pile[0].front.words ?? '')
-		};
 	}
 
 	/** Its place on the table there, from its place on ours. */
@@ -372,7 +336,16 @@ export class World {
 
 	inHand(color: string): Thing[] {
 		const member = this.seatOf(color)?.member;
-		if (member === undefined) return [];
+		if (member === undefined) {
+			const hand = this.hand(color);
+			if (!hand) return [];
+			const { x, z } = { x: Math.cos(rad(hand.turned)), z: -Math.sin(rad(hand.turned)) };
+			return [...this.#unheld]
+				.flatMap(([thing, { color: own }]) =>
+					own === color && this.things.get(thing.guid) === thing ? [thing] : []
+				)
+				.toSorted((a, b) => (a.at.x - b.at.x) * x + (a.at.z - b.at.z) * z);
+		}
 		return [...this.pieces.values()]
 			.filter((piece) => piece.holder === member)
 			.toSorted((a, b) => a.z - b.z)
@@ -407,6 +380,19 @@ export class World {
 		this.pieces.delete(id);
 	}
 
+	/** The hand a place is in. One nobody holds goes on for as long as cards lie against each other. */
+	#handAt(thing: Thing, at: Place): HandArea | undefined {
+		const into = this.#hands.find((hand) => within(at, hand));
+		if (into) return into;
+		const beside = [...this.#unheld.keys()].find(
+			(other) =>
+				other !== thing &&
+				Math.abs(other.at.x - at.x) < this.reach(other).x &&
+				Math.abs(other.at.z - at.z) < this.reach(other).z / 2
+		);
+		return beside && this.#unheld.get(beside);
+	}
+
 	/** Moves it there: into someone's hand, or out of sight when that is under the table. */
 	move(thing: Thing, to: Place): void {
 		thing.at = to;
@@ -419,14 +405,17 @@ export class World {
 			thing.away = piece;
 			return;
 		}
-		const area = this.#hands.find((hand) =>
-			within(to, { ...hand, turned: hand.turned, scale: hand.scale })
-		);
+		const area = this.#handAt(thing, to);
 		const holder =
 			area && canHold(piece.shape) && piece.pile.length === 1
 				? this.seatOf(area.color)?.member
 				: undefined;
-		const { holder: held, ...rest } = piece;
+		const { holder: held, down, ...rest } = piece;
+		const unheld =
+			!!area && canHold(piece.shape) && piece.pile.length === 1 && !this.seatOf(area.color);
+		const over = unheld || (this.#unheld.has(thing) ? liesDown(thing.turned) : down);
+		if (unheld) this.#unheld.set(thing, area);
+		else this.#unheld.delete(thing);
 		// Another id on its way into a hand and out of one, so nobody can follow the card.
 		const id = held === holder && !thing.away ? piece.id : this.#id();
 		if (id !== piece.id && !thing.away) this.#drop(piece.id);
@@ -436,25 +425,40 @@ export class World {
 		this.#put({
 			...rest,
 			id,
+			...(over ? { down: true as const } : {}),
 			...(holder === undefined ? this.onOurs(to) : { x: 0, y: 0, holder }),
 			z: this.#top()
 		});
-		if (piece.shape === 'card' && holder === undefined) this.#falling.add(thing);
+		if (canBag(piece.shape) && holder === undefined && !unheld) this.#falling.add(thing);
 	}
 
-	/** The cards a script has put down since the last look, which may come down on another. */
+	/** What a script has put down since the last look, which may come down on a deck or in a bag. */
 	takeFalling(): Thing[] {
 		const falling = [...this.#falling];
 		this.#falling.clear();
 		return falling;
 	}
 
+	#bagUnder(thing: Thing, { x, y, holder }: Piece): Thing | undefined {
+		if (thing.away || holder !== undefined || this.things.get(thing.guid) !== thing)
+			return undefined;
+		for (const other of this.pieces.values()) {
+			if (other.shape !== 'bag') continue;
+			const bag = this.thingOf(other);
+			const reach = sizeOfPiece(other).width / 4;
+			if (bag && bag.at.y < thing.at.y && Math.hypot(other.x - x, other.y - y) <= reach) return bag;
+		}
+		return undefined;
+	}
+
 	/**
 	 * A card that came down on a card or a deck that lies the same way up is part of that deck, as
-	 * it is once it has fallen there.
+	 * it is once it has fallen there. What came down over a bag is in it.
 	 */
 	land(thing: Thing): Happening[] {
 		const piece = this.pieceOf(thing);
+		const bag = piece && !piece.locked && this.#bagUnder(thing, piece);
+		if (bag && this.putIn(bag, thing)) return [{ what: 'enter', container: bag, thing }];
 		const still = (p: Piece) => p.shape === 'card' && p.holder === undefined && !p.locked;
 		if (!piece || thing.away || this.things.get(thing.guid) !== thing || !still(piece)) return [];
 		const near = (a: number, b: number) => Math.abs(a - b) <= JOINS * UNIT;
@@ -495,7 +499,7 @@ export class World {
 	}
 
 	turn(thing: Thing, to: Place): void {
-		const down = liesDown(to);
+		const down = liesDown(to) || this.#unheld.has(thing);
 		thing.turned = { x: wrap(to.x), y: wrap(to.y), z: wrap(to.z) };
 		const piece = this.pieceOf(thing);
 		if (!piece) return;
@@ -678,6 +682,7 @@ export class World {
 		const [onto, piece] = [this.pieceOf(container), this.pieceOf(thing)];
 		if (!onto || !piece || onto.id === piece.id || !canBag(piece.shape)) return false;
 		if (countAll(onto) + piece.pile.length > MAX_PILE) return false;
+		if (facesIn(onto) + facesIn(piece) > MAX_FACES) return false;
 		if (onto.shape === 'bag') {
 			const item: BagItem = {
 				shape: piece.shape as BagItem['shape'],
@@ -686,7 +691,9 @@ export class World {
 				...(piece.guid === undefined ? {} : { guid: piece.guid }),
 				pile: piece.pile
 			};
-			this.#keep(container, { ...onto, inside: [...(onto.inside ?? []), item] }, true);
+			// One that never runs out keeps giving what it had.
+			if (!onto.endless || !onto.inside?.length)
+				this.#keep(container, { ...onto, inside: [...(onto.inside ?? []), item] }, true);
 		} else {
 			if (onto.shape !== piece.shape || !canHold(piece.shape)) return false;
 			const pile = !!onto.down === !!piece.down ? piece.pile : piece.pile.toReversed();
@@ -707,6 +714,25 @@ export class World {
 		return true;
 	}
 
+	/** Takes out of a bag all that is in it, for good. */
+	empty(bag: Thing): boolean {
+		const piece = this.pieceOf(bag);
+		if (piece?.shape !== 'bag') return false;
+		this.#keep(bag, { ...piece, inside: [] }, true);
+		return true;
+	}
+
+	/** Makes one pile of those that pile up with each other, the last on top of one face down. */
+	group(things: readonly Thing[]): Thing[] {
+		const made: Thing[] = [];
+		for (const thing of things) {
+			const at = made.findIndex((one) => this.putIn(one, thing));
+			if (at < 0) made.push(thing);
+			else if (!this.things.has(made[at].guid)) made[at] = this.latest!;
+		}
+		return made;
+	}
+
 	shuffle(thing: Thing): boolean {
 		const piece = this.pieceOf(thing);
 		if (!piece || (piece.pile.length < 2 && !piece.inside?.length)) return false;
@@ -723,9 +749,21 @@ export class World {
 		return true;
 	}
 
+	/** What a file writes about an object, put where it says; it keeps its GUID when that is free. */
+	addSaved(save: Json): Thing {
+		const { GUID: guid } = save;
+		const free = typeof guid === 'string' && /^[\w-]{1,20}$/.test(guid) && !this.things.has(guid);
+		const item = savedItem(save, new Map(Object.entries(this.#source.copies ?? {})));
+		for (const inside of objects(save.ContainedObjects)) this.#note(inside);
+		const thing = this.add(save, item && { ...item, turn: 0 }, free ? guid : this.newGuid());
+		// Its piece is told where that is.
+		this.move(thing, thing.at);
+		this.turn(thing, thing.turned);
+		return thing;
+	}
+
 	/** A new thing with this piece, or one that is nowhere to be seen. */
-	add(save: Json, piece?: Omit<Piece, 'id' | 'x' | 'y' | 'z'>): Thing {
-		const guid = this.newGuid();
+	add(save: Json, piece?: Omit<Piece, 'id' | 'x' | 'y' | 'z'>, guid = this.newGuid()): Thing {
 		const thing = this.#thing(guid, { ...save, GUID: guid });
 		this.things.set(guid, thing);
 		if (!piece) return thing;
@@ -757,21 +795,3 @@ export class World {
 		return change.set.length || change.gone.length ? change : undefined;
 	}
 }
-
-/** Whether it was rolled, or is a pile that was shuffled: as many, the same way up, another order. */
-const wasShaken = (was: Piece, now: Piece): boolean =>
-	now.die
-		? (now.die.rolls ?? 0) > (was.die?.rolls ?? 0)
-		: now.pile.length > 1 &&
-			now.pile.length === was.pile.length &&
-			!!now.down === !!was.down &&
-			now.rev !== was.rev;
-
-const countAll = (piece: Piece): number => piece.pile.length + (piece.inside?.length ?? 0);
-
-/** Whether this pile or bag has the one of that name in it. */
-const holds = (piece: Piece, guid: string): boolean =>
-	(piece.pile.length > 1 && piece.pile.some((sides) => sides.guid === guid)) ||
-	(piece.inside ?? []).some(
-		(item) => item.guid === guid || (item.pile.length === 1 && item.pile[0].guid === guid)
-	);

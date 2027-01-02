@@ -5,6 +5,7 @@
 import { ownHostKey } from './host-storage.ts';
 import { sayToRoom } from './say-to-room.ts';
 import { RoomPlayer } from './player.svelte.ts';
+import { roomNow } from './room-now.svelte.ts';
 import { deviceKey, forgetRoom } from './room-memory.svelte.ts';
 
 const open = new Map<string, { player: RoomPlayer; users: number }>();
@@ -55,6 +56,7 @@ export async function leaveRoom(code: string): Promise<boolean> {
 		entry.player.stop();
 	}
 	forgetRoom(code);
+	roomNow.end(code);
 	return left;
 }
 

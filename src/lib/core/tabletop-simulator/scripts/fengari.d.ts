@@ -41,6 +41,7 @@ declare module 'fengari' {
 		lua_rawget(L: LuaState, at: number): number;
 		lua_rawgeti(L: LuaState, at: number, key: number): number;
 		lua_rawlen(L: LuaState, at: number): number;
+		lua_topointer(L: LuaState, at: number): unknown;
 		lua_rawset(L: LuaState, at: number): void;
 		lua_rawseti(L: LuaState, at: number, key: number): void;
 		lua_remove(L: LuaState, at: number): void;

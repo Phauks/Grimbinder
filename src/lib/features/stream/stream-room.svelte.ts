@@ -17,6 +17,7 @@ import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { IncomingTrack, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import type { StreamServerMessage } from '#lib/core/stream/stream-protocol.ts';
+import { heardTable, type StreamedTable } from '#lib/core/stream/stream-table.ts';
 import type { ShownStream } from '#lib/core/stream/stream-view.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { CallLock } from '#lib/features/voice/call-lock.ts';
@@ -32,6 +33,8 @@ const MAX_RETRY_MS = 30_000;
 export class StreamRoom {
 	/** What viewers see now; none until the room has let the page in. */
 	view = $state.raw<ShownStream>();
+	/** What lies on the open table, when that is what is streamed. */
+	table = $state.raw<StreamedTable>();
 	/** The stream ended, or this link no longer opens one. */
 	over = $state(false);
 	#tracks = $state.raw<RemoteTracks<RemoteMedia>>(NO_TRACKS);
@@ -98,9 +101,15 @@ export class StreamRoom {
 				if (!message.call) this.#leave();
 				else if (!this.#joined) this.#join();
 				return;
+			case 'stream-table':
+			case 'stream-table-change':
+			case 'stream-table-hold':
+				this.table = heardTable(this.table, message);
+				return;
 			case 'stream-over':
 				this.over = true;
 				this.view = undefined;
+				this.table = undefined;
 				this.stop();
 				return;
 			case 'voice-ice':

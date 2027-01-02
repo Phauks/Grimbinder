@@ -26,6 +26,11 @@
 		hideable?: boolean;
 		/** Fixed text before the code that is never typed ("T-" on a transfer code). */
 		prefix?: string;
+		/**
+		 * A few words before the code, which is then smaller and at the row's end: a window about
+		 * something else, such as Add a Storyteller.
+		 */
+		hint?: string;
 		/** The caller's own icon button after Copy (the Room's Share, when it shows no QR code). */
 		action?: Snippet;
 	}
@@ -37,6 +42,7 @@
 		status,
 		hideable = false,
 		prefix,
+		hint,
 		action
 	}: Props = $props();
 
@@ -59,7 +65,8 @@
 		<h2 class="header" {id}>{label}</h2>
 		{@render status?.()}
 	</div>
-	<div class="code-row">
+	<div class="code-row" class:small={hint}>
+		{#if hint}<span class="hint">{hint}</span>{/if}
 		<!-- The code keeps its place while hidden, under the dots, so nothing moves. -->
 		<p class="code" class:prefixed={!!prefix} aria-labelledby={id}>
 			{#if prefix}<span class="prefix">{prefix}</span>{/if}
@@ -124,6 +131,13 @@
 	/* Eight digits, the prefix, Copy and the eye share a phone's row without running off it. */
 	.code.prefixed {
 		font-size: min(2.6rem, 8vw);
+	}
+	.hint {
+		flex: 1;
+		color: var(--on-surface-muted);
+	}
+	.small .code {
+		font-size: 1.5rem;
 	}
 	.prefix {
 		grid-area: 1 / 1;

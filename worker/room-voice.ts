@@ -12,7 +12,8 @@ import {
 	hasCall,
 	hasMedia,
 	isStoryteller,
-	callOnDiscord,
+	callInApp,
+	callOutside,
 	switchCall,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
@@ -496,7 +497,9 @@ async function voiceStep(
 				const next =
 					message.type === 'voice-on'
 						? switchCall(voice, message.on, message.kind)
-						: callOnDiscord(voice, message.link);
+						: message.external
+							? callOutside(voice, message.link)
+							: callInApp(voice);
 				return await switchedCall(host, voice, next, room);
 			}
 			if (voice && isScreenMessage(message)) {

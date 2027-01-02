@@ -1,4 +1,5 @@
 /** What the room tells everyone in the call that this device only shows. */
+import { discordLink } from '#lib/core/sync/call-link.ts';
 import type { ChannelFace } from '#lib/core/sync/voice-channel.ts';
 import type { StreamGame, StreamNews, StreamStatus } from '#lib/core/stream/stream-protocol.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
@@ -13,7 +14,9 @@ export abstract class CallNotices extends CallChat {
 	people = $state.raw<Readonly<Record<string, ChannelFace>>>({});
 	/** Where the call can run and runs now, and this person's own computer. */
 	abstract readonly servers: CallServersHere;
-	/** Where the room talks instead, on Discord (core/sync/call-link.ts); none while its call is here. */
+	/** The room talks outside the app. */
+	external = $state(false);
+	/** The external call's link, on Discord (core/sync/call-link.ts), when it has one. */
 	discord = $state<`https://${string}`>();
 	/** This month's data is nearly used up (voice-limits.ts), so no phone's camera is on. */
 	camerasOff = $state(false);
@@ -37,6 +40,13 @@ export abstract class CallNotices extends CallChat {
 	mirrored = $state<string[]>([]);
 	/** People whose connection is slow, yours too (signal bars by their name), by speaker id. */
 	slow = $state.raw<readonly string[]>([]);
+
+	/** Whether the room talks outside the app, and where. */
+	protected outside(message: Extract<VoiceServerMessage, { type: 'voice-view' }>): void {
+		this.external = message.external === true;
+		// Checked again here: the button opens only Discord, whatever the server says.
+		this.discord = discordLink(message.discord);
+	}
 
 	/** Takes `message` if it is one of these. */
 	protected noticed(message: VoiceServerMessage | ModerationServerMessage | StreamNews): boolean {

@@ -9,7 +9,7 @@
 	const lines: { who: string; said: string; host?: true }[] = $derived([
 		{ who: 'pixel_pat', said: '!guess Dev' },
 		{ who: 'mothlamp', said: t('twitch.sample.talk') },
-		{ who: 'gooseking', said: '!script' },
+		{ who: 'gooseking', said: '!game' },
 		{
 			who: 'morgan_tells',
 			said: t('twitch.said.script', { name: 'Dry County', link: `${BRAND.domain}/play` }),

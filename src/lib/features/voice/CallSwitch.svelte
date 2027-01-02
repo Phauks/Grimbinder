@@ -30,7 +30,7 @@
 	 * "Players should be allowed to see this, but not edit"); the room refuses it too
 	 * (`storytellerOnly`).
 	 *
-	 * While the room talks on Discord (Servers), Voice and Video are off here and stay in place,
+	 * While the room's call is external (Servers), Voice and Video are off here and stay in place,
 	 * disabled.
 	 */
 	interface Props {
@@ -83,14 +83,14 @@
 		fromRoom
 		label={t('voice.call.voice')}
 		checked={!!call?.room.voice}
-		disabled={off || !!call?.discord || (noCall && !call?.room.voice)}
+		disabled={off || !!call?.external || (noCall && !call?.room.voice)}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'audio' })}
 	/>
 	<Toggle
 		fromRoom
 		label={t('voice.call.video')}
 		checked={!!call?.room.video}
-		disabled={off || !!call?.discord || (noCall && !call?.room.video)}
+		disabled={off || !!call?.external || (noCall && !call?.room.video)}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'video' })}
 	/>
 	<Toggle

@@ -3,6 +3,11 @@
  * of the log is a stored value of its own, so a move writes and sends only the piece that moved.
  * A device is sent the side of a piece that is up, never what is under it, and its own hand alone.
  */
+import {
+	streamedTable,
+	streamHands,
+	type StreamTableMessage
+} from '../src/lib/core/stream/stream-table.ts';
 import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import {
 	MAX_BOOKS,
@@ -49,23 +54,26 @@ import {
 	scriptChange,
 	type ScriptFeed
 } from '../src/lib/core/open-table/script-change.ts';
+import { keyedChange } from '../src/lib/core/open-table/keyed-change.ts';
+import {
+	changedScreens,
+	pressedPart,
+	pressValue,
+	readScreenChange,
+	screensFor,
+	type ScreenChange,
+	type TableScreen
+} from '../src/lib/core/open-table/screens.ts';
 import { steppedClock } from '../src/lib/core/open-table/live-parts.ts';
-import { actAtTable } from '../src/lib/core/open-table/play.ts';
+import { actAtTable, type TableFull } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
-import {
-	PICTURE_HELD_STATUS,
-	type PictureAnswer,
-	type PictureState
-} from '../src/lib/core/protocol/pictures/picture-check.ts';
 import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
-import { isRoomImageType, splitUpload } from '../src/lib/core/sync/room-images.ts';
+import { splitUpload } from '../src/lib/core/sync/room-images.ts';
 import {
 	MAX_TABLE_FILE_BYTES,
 	MAX_TABLE_PICTURE_BYTES,
-	MAX_TABLE_PICTURES,
-	MAX_TABLE_PICTURES_BYTES,
 	parseRoomTablePath,
 	type HandCounts,
 	type TableHostMessage,
@@ -73,6 +81,8 @@ import {
 	type TableScriptMessage,
 	type TableServerMessage
 } from '../src/lib/core/sync/room-table.ts';
+import { deleteMany, putMany } from './many-keys.ts';
+import { RoomTablePictures, type CheckPicture } from './room-table-pictures.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
 
 const PREFIX = 'table:';
@@ -81,16 +91,13 @@ const PIECE = `${PREFIX}piece:`;
 const LINE = `${PREFIX}line:`;
 /** Lines are read back in the order they were written. */
 const lineKey = (seq: number) => `${LINE}${String(seq).padStart(12, '0')}`;
-/** Cloudflare's limit on the keys of one write. */
-const KEYS_AT_ONCE = 128;
 
 /** What the table's scripts put out, while they run. */
 const BUTTONS = `${PREFIX}buttons`;
+/** And each of its screens, with who may see what of it. */
+const SCREEN = `${PREFIX}screen:`;
 /** The list of the game's cards, in parts. */
 const CARDS = `${PREFIX}cards:`;
-const PICTURE = `${PREFIX}picture:`;
-/** Its pictures' names and sizes, kept apart so they are counted and deleted without being read. */
-const PICTURES = `${PREFIX}pictures`;
 
 interface Head {
 	/** The table these pieces are on (`RoomLobby.table`). */
@@ -113,11 +120,6 @@ interface Head {
 interface CardParts {
 	list: string;
 	parts: number;
-}
-
-interface StoredPicture {
-	type: string;
-	bytes: ArrayBuffer;
 }
 
 const NEW_TABLE: OpenTable = { size: TABLE_SIZE, seq: 0, pieces: new Map(), log: [] };
@@ -154,6 +156,10 @@ function handCounts(table: OpenTable): HandCounts {
 	return counts;
 }
 
+/** What the room's table is called, when it was opened from a file. */
+export const tableName = async (storage: DurableObjectStorage): Promise<string | undefined> =>
+	(await storage.get<Head>(HEAD))?.name;
+
 export class RoomTable {
 	readonly #ctx: DurableObjectState;
 	#id: string | undefined;
@@ -165,12 +171,15 @@ export class RoomTable {
 	#scripts: number | undefined;
 	#runner: string | undefined;
 	#buttons: ScriptButton[] = [];
+	#screens: TableScreen[] = [];
+	readonly #pictures: RoomTablePictures;
 	#cards: CardParts | undefined;
 	#cardsHidden = false;
 	#books: TableBook[] = [];
 
 	constructor(ctx: DurableObjectState) {
 		this.#ctx = ctx;
+		this.#pictures = new RoomTablePictures(ctx.storage);
 	}
 
 	/** What someone at the table does; nothing when the room has no table, or they no name in it. */
@@ -222,7 +231,7 @@ export class RoomTable {
 				random
 			});
 		// The device showed it done already, so it is told how the table really stands.
-		if (!change) return this.#tellAll(ws, by, id);
+		if (!change || change === 'full') return this.#tellAll(ws, by, id, change);
 		const next = changedTable(this.#table, change);
 		await this.#store(id, next, change);
 		this.#tellChange(by, before, next, change);
@@ -230,6 +239,31 @@ export class RoomTable {
 		if (set.length || gone.length) this.#tellScripts({ type: 'change', by, set, gone });
 		// Whoever looked, or took one of those they saw, sees what is in there now.
 		if (act.do === 'look' || act.do === 'pick') this.#tellInside(ws, act.id);
+	}
+
+	/** A page the table is streamed through has opened (room-stream.ts): it is shown the whole of it. */
+	async showPage(ws: WebSocket, room: RoomState): Promise<void> {
+		const id = streamedTable(room);
+		if (!id || (ws.deserializeAttachment() as Attachment | null)?.role !== 'stream') return;
+		await this.#read(id);
+		sendText(ws, JSON.stringify(this.#forPages(id)));
+	}
+
+	#forPages(id: string): StreamTableMessage {
+		const { size, pieces } = this.#table;
+		return {
+			type: 'stream-table',
+			size,
+			pieces: [...pieces.values()].filter(onTheTable).map(shownPiece),
+			hands: streamHands(id, handCounts(this.#table))
+		};
+	}
+
+	#tellPages(message: StreamTableMessage): void {
+		const text = JSON.stringify(message);
+		for (const socket of this.#ctx.getWebSockets())
+			if ((socket.deserializeAttachment() as Attachment | null)?.role === 'stream')
+				sendText(socket, text);
 	}
 
 	/** Gives each of these people a place, when they have none and there is one. */
@@ -317,6 +351,13 @@ export class RoomTable {
 				send(socket, { ...message, hand: handOf(next.pieces.values(), who.memberId) });
 			else sendText(socket, text);
 		}
+		if (this.#id && (message.set.length || message.gone.length || hands.size))
+			this.#tellPages({
+				type: 'stream-table-change',
+				set: message.set,
+				gone: message.gone,
+				...(message.hands ? { hands: streamHands(this.#id, message.hands) } : {})
+			});
 	}
 
 	/* The table's own scripts, on the device that runs the room. */
@@ -373,6 +414,8 @@ export class RoomTable {
 			}
 			case 'table-script-buttons':
 				return this.#changeButtons(readButtonChange(message));
+			case 'table-script-screens':
+				return this.#changeScreens(readScreenChange(message));
 		}
 	}
 
@@ -385,6 +428,7 @@ export class RoomTable {
 		}
 		await this.#noteScripts(id, 'scripts-off');
 		await this.#changeButtons({ set: [], gone: [], all: true });
+		await this.#changeScreens({ set: [], gone: [], all: true });
 	}
 
 	/** Writes in everyone's log that the scripts began or stopped: they are sent every hand. */
@@ -413,7 +457,36 @@ export class RoomTable {
 		await this.#ctx.storage.put(BUTTONS, this.#buttons);
 	}
 
+	/** Each person is sent what changed of what they may see, and never that there is more. */
+	async #changeScreens(change: ScreenChange): Promise<void> {
+		const before = this.#screens;
+		if (!before.length && !change.set.length) return;
+		const now = changedScreens(before, change);
+		this.#screens = now;
+		for (const socket of this.#ctx.getWebSockets()) {
+			const who = socket.deserializeAttachment() as Attachment | null;
+			if (who?.role !== 'player') continue;
+			const own = keyedChange(screensFor(before, who.memberId), screensFor(now, who.memberId));
+			if (own) send(socket, { type: 'table-screens', ...own });
+		}
+		const { set = [], gone = [] } = keyedChange(before, now) ?? {};
+		await Promise.all([
+			putMany(
+				this.#ctx.storage,
+				set.map((screen) => [SCREEN + screen.id, screen])
+			),
+			deleteMany(
+				this.#ctx.storage,
+				gone.map((id) => SCREEN + id)
+			)
+		]);
+	}
+
 	#press(by: string, { id, text }: Extract<TableMessage, { type: 'table-press' }>): void {
+		const part = pressedPart(screensFor(this.#screens, by), id);
+		const value = part && pressValue(part, text);
+		if (value !== undefined)
+			return this.#tellScripts({ type: 'press', by, id: String(id), text: value });
 		const button = this.#buttons.find((b) => b.id === id);
 		if (!button || button.kind === 'label') return;
 		const typed = button.kind === 'input' ? readScriptWords(text, MAX_BUTTON_WORDS) : undefined;
@@ -489,27 +562,23 @@ export class RoomTable {
 		this.#lineKeys = new Map();
 		this.#scripts = undefined;
 		this.#buttons = [];
+		this.#screens = [];
 		this.#cards = undefined;
 		this.#cardsHidden = false;
 		this.#books = [];
 		await this.#clearPieces();
-		await this.#dropPictures(() => true);
+		await this.#pictures.clear();
 	}
 
 	async #clearPieces(): Promise<void> {
-		const [pieces, lines, cards] = await Promise.all(
-			[PIECE, LINE, CARDS].map((prefix) => this.#ctx.storage.list({ prefix }))
+		const kept = await Promise.all(
+			[PIECE, LINE, SCREEN, CARDS].map((prefix) => this.#ctx.storage.list({ prefix }))
 		);
-		await this.#delete([HEAD, BUTTONS, ...pieces.keys(), ...lines.keys(), ...cards.keys()]);
-	}
-
-	async #dropPictures(drop: (hash: string) => boolean): Promise<void> {
-		const kept = (await this.#ctx.storage.get<Record<string, number>>(PICTURES)) ?? {};
-		const gone = Object.keys(kept).filter(drop);
-		if (!gone.length) return;
-		for (const hash of gone) delete kept[hash];
-		await this.#ctx.storage.put(PICTURES, kept);
-		await this.#delete(gone.map((hash) => PICTURE + hash));
+		await deleteMany(this.#ctx.storage, [
+			HEAD,
+			BUTTONS,
+			...kept.flatMap((some) => [...some.keys()])
+		]);
 	}
 
 	/**
@@ -520,29 +589,14 @@ export class RoomTable {
 		request: Request,
 		room: RoomState | undefined,
 		touch: () => Promise<void>,
-		checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
+		checked: CheckPicture
 	): Promise<Response | undefined> {
 		const path = parseRoomTablePath(new URL(request.url).pathname);
 		if (!path) return undefined;
 		const refuse = (status: number, why: string) => new Response(why, { status });
 		const id = room?.lobby?.open ? room.lobby.table : undefined;
 		if (!room || !id) return refuse(404, 'No such table');
-		if (path.hash && request.method === 'GET') {
-			const picture = await this.picture(path.hash);
-			// Checked as it is sent too, as an admin may have said no to it since it came.
-			const state = picture && (await checked(picture.bytes, path.hash));
-			// One that is only held may be allowed yet; one removed is not to stay here either.
-			if (state === 'removed') await this.#dropPictures((hash) => hash === path.hash);
-			if (!picture || state !== 'fine') return refuse(404, 'No such picture');
-			return new Response(picture.bytes, {
-				headers: {
-					'Content-Type': picture.type,
-					// Its address names its bytes, so it never changes; an hour, so a removed one goes.
-					'Cache-Control': 'private, max-age=3600',
-					'X-Content-Type-Options': 'nosniff'
-				}
-			});
-		}
+		if (path.hash && request.method === 'GET') return this.#pictures.show(path.hash, checked);
 		if (request.method !== 'PUT') return refuse(405, 'Method not allowed');
 		const most = path.hash ? MAX_TABLE_PICTURE_BYTES : MAX_TABLE_FILE_BYTES;
 		const body = await readCappedBytes(request, most + 130);
@@ -554,7 +608,7 @@ export class RoomTable {
 		if (upload.image.length > most) return refuse(413, 'Too large');
 		await touch();
 		if (path.hash)
-			return this.#keepPicture(
+			return this.#pictures.keep(
 				path.hash,
 				upload.image,
 				request.headers.get('Content-Type'),
@@ -564,33 +618,9 @@ export class RoomTable {
 		return this.#open(id, upload.image, named);
 	}
 
-	/** One of the table's pictures, whatever is thought of it. */
-	picture(hash: string): Promise<StoredPicture | undefined> {
-		return this.#ctx.storage.get<StoredPicture>(PICTURE + hash);
-	}
-
-	async #keepPicture(
-		hash: string,
-		image: Uint8Array,
-		type: string | null,
-		checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
-	): Promise<Response> {
-		if (!isRoomImageType(type)) return new Response('Not a picture', { status: 415 });
-		if ((await sha256Hex(image)) !== hash) return new Response('Wrong hash', { status: 400 });
-		const bytes = image.slice().buffer;
-		const state = await checked(bytes, hash);
-		if (state !== 'fine')
-			return Response.json({ state } satisfies PictureAnswer, { status: PICTURE_HELD_STATUS });
-		const kept = (await this.#ctx.storage.get<Record<string, number>>(PICTURES)) ?? {};
-		const others = Object.entries(kept).filter(([other]) => other !== hash);
-		const used = others.reduce((sum, [, size]) => sum + size, 0);
-		if (others.length >= MAX_TABLE_PICTURES || used + image.length > MAX_TABLE_PICTURES_BYTES)
-			return new Response('The table is full', { status: 507 });
-		await this.#ctx.storage.put({
-			[PICTURE + hash]: { type, bytes } satisfies StoredPicture,
-			[PICTURES]: { ...kept, [hash]: image.length }
-		});
-		return new Response(null, { status: 204 });
+	/** One of the table's pictures, whatever is thought of it, for an admin about to hide it. */
+	pictureToHide(hash: string): ReturnType<RoomTablePictures['toHide']> {
+		return this.#pictures.toHide(hash);
 	}
 
 	/** Puts a file's table in place of what was on this one, for everyone at once. */
@@ -598,7 +628,7 @@ export class RoomTable {
 		const loaded = readLoadedTable(parsed(file), () => crypto.randomUUID());
 		if (!loaded) return new Response('Not a table', { status: 422 });
 		await this.#read(id);
-		const { name, size, pieces, seating, books } = loaded;
+		const { name, size, pieces, pictures, seating, books } = loaded;
 		this.#books = books;
 		this.#table = {
 			...(name ? { name } : {}),
@@ -612,6 +642,7 @@ export class RoomTable {
 		// Another table's scripts have no place at this one.
 		this.#scripts = undefined;
 		this.#buttons = [];
+		this.#screens = [];
 		const cards = cardList(pieces);
 		const parts = Array.from(
 			{ length: Math.ceil(cards.length / CARDS_AT_ONCE) },
@@ -623,13 +654,13 @@ export class RoomTable {
 		this.#cards = parts.length ? { list: crypto.randomUUID(), parts: parts.length } : undefined;
 		this.#cardsHidden = false;
 		await this.#clearPieces();
-		await this.#put([
+		await putMany(this.#ctx.storage, [
 			...parts,
 			...pieces.map((piece): [string, unknown] => [PIECE + piece.id, piece]),
 			[HEAD, this.#head(id, this.#table)]
 		]);
-		const shown = picturesOf(pieces);
-		await this.#dropPictures((hash) => !shown.has(hash));
+		const shown = new Set([...picturesOf(pieces), ...pictures]);
+		await this.#pictures.drop((hash) => !shown.has(hash));
 		// Only people who are here: someone who left has no claim on a place at a new table.
 		const present = presentMembers(this.#ctx);
 		await this.#sit(
@@ -640,6 +671,7 @@ export class RoomTable {
 			const who = socket.deserializeAttachment() as Attachment | null;
 			if (who?.role === 'player') this.#tellAll(socket, who.memberId, id);
 		}
+		this.#tellPages(this.#forPages(id));
 		return new Response(null, { status: 204 });
 	}
 
@@ -671,6 +703,8 @@ export class RoomTable {
 		this.#cardsHidden = !!head.cardsHidden;
 		this.#books = head.books ?? [];
 		this.#buttons = (await this.#ctx.storage.get<ScriptButton[]>(BUTTONS)) ?? [];
+		const screens = await this.#ctx.storage.list<TableScreen>({ prefix: SCREEN });
+		this.#screens = [...screens.values()];
 		const pieces = await this.#ctx.storage.list<Piece>({ prefix: PIECE });
 		const lines = await this.#ctx.storage.list<TableDone>({ prefix: LINE });
 		this.#lineKeys = new Map([...lines].map(([key, line]) => [line.id, key]));
@@ -699,23 +733,15 @@ export class RoomTable {
 		this.#table = next;
 		this.#lineKeys = lines;
 		await Promise.all([
-			this.#put(Object.entries(entries)),
-			this.#delete([...gone.map((piece) => PIECE + piece), ...old])
+			putMany(this.#ctx.storage, Object.entries(entries)),
+			deleteMany(this.#ctx.storage, [...gone.map((piece) => PIECE + piece), ...old])
 		]);
 	}
 
-	async #put(entries: [string, unknown][]): Promise<void> {
-		for (let i = 0; i < entries.length; i += KEYS_AT_ONCE)
-			await this.#ctx.storage.put(Object.fromEntries(entries.slice(i, i + KEYS_AT_ONCE)));
-	}
-
-	async #delete(keys: string[]): Promise<void> {
-		for (let i = 0; i < keys.length; i += KEYS_AT_ONCE)
-			await this.#ctx.storage.delete(keys.slice(i, i + KEYS_AT_ONCE));
-	}
-
-	#tellAll(ws: WebSocket, member: string, table: string): void {
+	/** `full`: what this person just did had no room. */
+	#tellAll(ws: WebSocket, member: string, table: string, full?: TableFull): void {
 		const { seq, name, size, seating, pieces, log } = this.#table;
+		const screens = screensFor(this.#screens, member);
 		send(ws, {
 			type: 'table-all',
 			table,
@@ -728,7 +754,9 @@ export class RoomTable {
 			hands: handCounts(this.#table),
 			hand: handOf(pieces.values(), member),
 			...(this.#buttons.length ? { buttons: this.#buttons } : {}),
+			...(screens.length ? { screens } : {}),
 			...(this.#scripts === undefined ? {} : { scripts: true as const }),
+			...(full ? { full: true as const } : {}),
 			cards: this.#cardsState(),
 			books: this.#books
 		});
@@ -740,15 +768,9 @@ export class RoomTable {
 		const piece = typeof id === 'string' ? this.#table.pieces.get(id) : undefined;
 		if (!piece || !onTheTable(piece) || piece.locked || !Number.isFinite(x) || !Number.isFinite(y))
 			return;
-		this.#tell(
-			{
-				type: 'table-hold',
-				by,
-				id: piece.id,
-				...onTable(x as number, y as number, this.#table.size)
-			},
-			(_member, socket) => socket !== ws
-		);
+		const held = { id: piece.id, ...onTable(x as number, y as number, this.#table.size) };
+		this.#tell({ type: 'table-hold', by, ...held }, (_member, socket) => socket !== ws);
+		this.#tellPages({ type: 'stream-table-hold', ...held });
 	}
 
 	#tell(

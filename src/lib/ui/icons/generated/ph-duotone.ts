@@ -2,6 +2,7 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book_duotone from '~icons/ph/address-book-duotone';
 import ph_anchor_duotone from '~icons/ph/anchor-duotone';
+import ph_app_window_duotone from '~icons/ph/app-window-duotone';
 import ph_archive_duotone from '~icons/ph/archive-duotone';
 import ph_armchair_duotone from '~icons/ph/armchair-duotone';
 import ph_arrow_arc_left_duotone from '~icons/ph/arrow-arc-left-duotone';
@@ -44,6 +45,7 @@ import ph_bookmarks_simple_duotone from '~icons/ph/bookmarks-simple-duotone';
 import ph_books_duotone from '~icons/ph/books-duotone';
 import ph_brackets_curly_duotone from '~icons/ph/brackets-curly-duotone';
 import ph_broadcast_duotone from '~icons/ph/broadcast-duotone';
+import ph_browser_duotone from '~icons/ph/browser-duotone';
 import ph_bug_duotone from '~icons/ph/bug-duotone';
 import ph_butterfly_duotone from '~icons/ph/butterfly-duotone';
 import ph_calculator_duotone from '~icons/ph/calculator-duotone';
@@ -346,6 +348,7 @@ import ph_youtube_logo_duotone from '~icons/ph/youtube-logo-duotone';
 const icons: IconMap = {
 	'ph:address-book-duotone': ph_address_book_duotone,
 	'ph:anchor-duotone': ph_anchor_duotone,
+	'ph:app-window-duotone': ph_app_window_duotone,
 	'ph:archive-duotone': ph_archive_duotone,
 	'ph:armchair-duotone': ph_armchair_duotone,
 	'ph:arrow-arc-left-duotone': ph_arrow_arc_left_duotone,
@@ -388,6 +391,7 @@ const icons: IconMap = {
 	'ph:books-duotone': ph_books_duotone,
 	'ph:brackets-curly-duotone': ph_brackets_curly_duotone,
 	'ph:broadcast-duotone': ph_broadcast_duotone,
+	'ph:browser-duotone': ph_browser_duotone,
 	'ph:bug-duotone': ph_bug_duotone,
 	'ph:butterfly-duotone': ph_butterfly_duotone,
 	'ph:calculator-duotone': ph_calculator_duotone,

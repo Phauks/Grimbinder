@@ -5,7 +5,7 @@ import { iconUrl } from '#lib/features/characters/icon-url.ts';
 import { characterTone } from '#lib/features/reference/game-words.svelte.ts';
 import { phaseText } from '#lib/features/reference/phase-text.ts';
 import { shownScript } from '#lib/features/scripts/shown-script.ts';
-import { scriptOf } from './script-answer.ts';
+import { partyName, scriptOf } from './script-answer.ts';
 
 /** The script viewers read: names and abilities, as this device's reader sees them. */
 function panelScript(game: StreamGame): PanelGame['script'] {
@@ -57,9 +57,10 @@ export function panelGame(
 ): Omit<PanelGame, 'at'> {
 	const script = panelScript(game);
 	const phase = phaseOf(game);
+	const party = partyName(game);
 	return {
 		...(phase && { phase }),
-		...(game.party !== undefined && { party: game.party }),
+		...(party && { party }),
 		seats: game.seats.map(({ seatId, number, name, dead }) => ({
 			number,
 			...(name && { name }),

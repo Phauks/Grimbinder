@@ -66,6 +66,7 @@
 		'motion',
 		'theme',
 		'clock',
+		'dice',
 		'sound'
 	];
 	/** What the row is, in words, where the table has no Kind column (Trevor, 2026-12-23). */

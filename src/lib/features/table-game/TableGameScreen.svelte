@@ -16,6 +16,10 @@
 		wideOnly?: boolean;
 		/** Only on a phone; beside a wide table it is part of the turn. */
 		phoneOnly?: boolean;
+		/** Not there now; it may come while the game is played, so last in the list. */
+		away?: boolean;
+		/** Things in it that are new to this person. */
+		count?: number;
 	}
 
 	/** A player in the ring. */
@@ -40,6 +44,7 @@
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameLogo from '#lib/features/shell/GameLogo.svelte';
+	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
@@ -52,7 +57,7 @@
 	import ScreenMiddle from '#lib/features/voice/ScreenMiddle.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
+	import { besidePlacement, rootRem, SIDE_BY_MENU } from '#lib/ui/layout/beside.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 	import PanelMoveButton from '#lib/ui/layout/PanelMoveButton.svelte';
 	import PaneShutButton from '#lib/ui/layout/PaneShutButton.svelte';
@@ -168,7 +173,7 @@
 	}: Props = $props();
 
 	type Subject = 'game' | 'players' | 'more';
-	// A game's views never change while it is played.
+	// Which views a game has never changes while it is played, only whether one is there.
 	const choice = new PaneChoice<Subject, string>(
 		{
 			game: ['turn', ...untrack(() => views).map((v) => v.value)],
@@ -185,9 +190,16 @@
 		choice.show('chat');
 	});
 
-	let width = $state(0);
+	let screenWidth = $state(0);
 	let height = $state(0);
-	const placement = $derived(choice.placed(besidePlacement(width, height, rootRem())));
+	/** What the app's sidebar leaves beside the Room; the whole screen in a game. */
+	let ownWidth = $state(0);
+	const width = $derived(ownWidth || screenWidth);
+	const placement = $derived(
+		choice.placed(
+			besidePlacement(width, height, rootRem(), navDrawer.beside ? SIDE_BY_MENU : undefined)
+		)
+	);
 	const wide = $derived(!!placement);
 	/** The pane shows beside the table; closed to its tabs, the turn goes where a phone has it. */
 	const beside = $derived(wide && !choice.shut);
@@ -224,7 +236,9 @@
 	/** The table fits its room, and nothing on it scrolls. */
 	const fits = $derived(!!board || !!hand);
 	const isPage = (view: string) => !!views.find(({ value }) => value === view)?.page;
-	const shownViews = $derived(views.filter((v) => (wide ? !v.phoneOnly : !v.wideOnly)));
+	const shownViews = $derived(views.filter((v) => !v.away && (wide ? !v.phoneOnly : !v.wideOnly)));
+
+	const news = $derived(shownViews.reduce((sum, { count = 0 }) => sum + count, 0));
 
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
@@ -273,7 +287,7 @@
 					]
 				: [
 						...(wide ? [{ value: 'turn', ...turnView }] : []),
-						...shownViews.map(({ value, label, icon }) => ({ value, label, icon }))
+						...shownViews.map(({ value, label, icon, count }) => ({ value, label, icon, count }))
 					];
 	const subjects = $derived<
 		{ value: Subject; label: string; icon: IconSlot; count?: number; warn?: boolean }[]
@@ -282,8 +296,18 @@
 			? [
 					// A phone's Game holds only what the game adds: one view is named itself.
 					!wide && shownViews.length === 1
-						? { value: 'game' as const, label: shownViews[0].label, icon: shownViews[0].icon }
-						: { value: 'game' as const, label: t('room.pane.game'), icon: 'script' as const }
+						? {
+								value: 'game' as const,
+								label: shownViews[0].label,
+								icon: shownViews[0].icon,
+								count: news
+							}
+						: {
+								value: 'game' as const,
+								label: t('room.pane.game'),
+								icon: 'script' as const,
+								count: news
+							}
 				]
 			: []),
 		...(people || gameCall
@@ -301,7 +325,7 @@
 	]);
 </script>
 
-<svelte:window bind:innerWidth={width} bind:innerHeight={height} />
+<svelte:window bind:innerWidth={screenWidth} bind:innerHeight={height} />
 
 {#snippet seatFace(at: number, covers: boolean)}<SeatCamera
 		seatId={callSeat(at)}
@@ -371,7 +395,7 @@
 {#snippet captions()}{#if call}<CaptionsStrip {call} />{/if}{/snippet}
 {#snippet callButtons()}{#if call}<CallControls {call} bar />{/if}{/snippet}
 
-<main class="screen" data-testid={testid} data-phase={phase}>
+<main class="screen" bind:clientWidth={ownWidth} data-testid={testid} data-phase={phase}>
 	<PaneScreen
 		{placement}
 		own={choice.own}
@@ -391,7 +415,7 @@
 		<div class="table" class:fits>
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
-				{#if wide}<GameLogo fixed {night} />{/if}
+				{#if wide && !navDrawer.beside}<GameLogo fixed {night} />{/if}
 				<div class="title" class:wide data-frame="words">
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>

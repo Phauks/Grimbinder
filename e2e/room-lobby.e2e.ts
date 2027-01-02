@@ -1,11 +1,4 @@
-import {
-	expect,
-	test,
-	type Browser,
-	type Locator,
-	type Page,
-	type TestInfo
-} from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import jsQR from 'jsqr';
 import { addGameFiles } from './game-files.ts';
 import { closesForEveryone, toCall } from './table-rooms.ts';
@@ -14,6 +7,7 @@ import { startRoomCall, toRoomCall } from './call-service.ts';
 import { sayAdult, signedIn } from './friends.ts';
 import { chooseScript, toBoard, chooseGame, openGameTab } from './new-game.ts';
 import { closePane, openPlayers } from './players.ts';
+import { joins, named, openRoom } from './room-people.ts';
 import { nameSeat } from './seat-name.ts';
 
 /**
@@ -22,41 +16,6 @@ import { nameSeat } from './seat-name.ts';
  * start as a full game room. Like how storyteller sees it"). CI has no Realtime SFU, so the
  * microphone and camera are there and off; media itself is tested in Cloudflare.
  */
-const NAME_KEY = 'grim-games-room-name';
-
-async function named(page: Page, name: string): Promise<Page> {
-	await page.addInitScript(
-		([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
-		[NAME_KEY, name]
-	);
-	return page;
-}
-
-/** Opens this device's Room from Home, and reads its code. */
-async function openRoom(page: Page, name: string): Promise<string> {
-	await named(page, name);
-	await page.goto('/');
-	await page.getByRole('main').getByRole('link', { name: 'Create room' }).tap();
-	await expect(page).toHaveURL(/\/room$/);
-	const code = page.getByTestId('room-code').first();
-	await expect(code).toHaveText(/^\s*\d{3} \d{3}\s*$/);
-	await expect(page.getByTestId('room-status')).toHaveText('1 person');
-	return (await code.textContent())!.replace(/\s/g, '');
-}
-
-async function joins(
-	browser: Browser,
-	testInfo: TestInfo,
-	code: string,
-	name: string
-): Promise<Page> {
-	const context = await browser.newContext({ ...testInfo.project.use });
-	const phone = await named(await context.newPage(), name);
-	await phone.goto(`/join/${code}`);
-	await expect(phone).toHaveURL(new RegExp(`/room#${code}$`));
-	return phone;
-}
-
 const dialog = (page: Page, name: string | RegExp) =>
 	page.getByRole('alertdialog', { name }).or(page.getByRole('dialog', { name }));
 
@@ -366,7 +325,8 @@ test('the Storyteller hands over to someone who says yes, and steps down', async
 
 // Trevor, 2026-12-22, picked "Call on Discord": the room's link on every device, and no call here.
 // 2026-12-31: it is External, and moving there warns that voice and video in the app close.
-test('the Room talks on Discord, in the game too, and comes back to the app', async ({
+// 2027-01-02: a link is optional.
+test('the Room talks outside the app, with a link or none, in the game too, and comes back to the app', async ({
 	page,
 	browser
 }, testInfo) => {
@@ -390,6 +350,7 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	const field = form.getByTestId('call-link');
 	const closes = form.getByText('This closes everyone’s voice and video in the app.');
 	const confirm = form.getByRole('button', { name: 'Confirm' });
+	const save = form.getByRole('button', { name: 'Save' });
 	// Everyone sees where the call runs; only whoever runs the room picks.
 	await bob.getByTestId('room-call-change').tap();
 	const theirs = dialog(bob, 'Where You Talk').getByRole('radio', { name: 'External' });
@@ -400,18 +361,27 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	const place = await under.boundingBox();
 	await where.getByText('External', { exact: true }).tap();
 	await expect(closes).toBeVisible();
-	await expect(confirm).toBeDisabled();
 	// Backed out of, the call stays as it was.
 	await form.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(external).not.toBeChecked();
 	for (const device of [page, bob]) await expect(device.getByTestId('call-mic')).toBeAttached();
 	await where.getByText('External', { exact: true }).tap();
-	await field.fill('https://example.com/aB3xyz');
-	await expect(confirm).toBeDisabled();
-	await expect(closes).toBeVisible();
-	await field.fill('discord.gg/aB3xyz');
+	// A link is never needed (Trevor, 2027-01-02): everyone is told the call is external.
 	await confirm.tap();
 	await expect(external).toBeChecked();
+	await expect(where.getByTestId('call-external')).toContainText('No link');
+	expect(await under.boundingBox()).toEqual(place);
+	for (const device of [page, bob]) {
+		await expect(device.getByTestId('room-call')).toHaveText('External');
+		await expect(device.getByTestId('call-outside')).toBeVisible();
+		await expect(device.getByTestId('call-discord')).toHaveCount(0);
+		await expect(device.getByTestId('call-mic')).toHaveCount(0);
+	}
+	await where.getByRole('button', { name: 'Add link' }).tap();
+	await field.fill('https://example.com/aB3xyz');
+	await expect(save).toBeDisabled();
+	await field.fill('discord.gg/aB3xyz');
+	await save.tap();
 	await expect(where.getByTestId('call-external')).toContainText('discord.gg/aB3xyz');
 	expect(await under.boundingBox()).toEqual(place);
 	// Another link for it closes nothing, so it doesn't warn.
@@ -423,6 +393,7 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	for (const device of [page, bob]) {
 		await expect(device.getByTestId('room-call')).toHaveText('External');
 		await expect(device.getByTestId('call-discord')).toHaveAttribute('href', link);
+		await expect(device.getByTestId('call-outside')).toHaveCount(0);
 		await expect(device.getByTestId('call-mic')).toHaveCount(0);
 	}
 

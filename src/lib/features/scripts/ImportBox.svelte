@@ -19,6 +19,7 @@
 		backgroundKey,
 		bundleKey,
 		clockKey,
+		diceKey,
 		converterKey,
 		motionKey,
 		themeKey,
@@ -35,9 +36,11 @@
 	import { isThemeFile, readThemeFile } from '#lib/core/themes/theme-file.ts';
 	import { themeProblem } from '#lib/features/themes/theme-text.ts';
 	import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
+	import { isDiceSetFile, readDiceSetFile } from '#lib/core/dice-sets/dice-set-file.ts';
 	import { isClockFile, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 	import { isConverterFile, readConverterFile } from '#lib/core/converters/converter-file.ts';
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
+	import { diceSets } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { steamItem } from '#lib/core/tabletop-simulator/steam-game.ts';
 	import { isTableFile } from '#lib/core/tabletop-simulator/table-file.ts';
@@ -191,6 +194,7 @@
 			if (isInfoTokenSetFile(json)) return shelved(addCards(json));
 			if (isThemeFile(json)) return addTheme(json);
 			if (isClockFile(json)) return addClock(json);
+			if (isDiceSetFile(json)) return addDice(json);
 			if (isConverterFile(json)) return addConverter(json);
 			if (isSoundPackFile(json)) return addSounds(json, fetched.text.length);
 			if (isDataPackFile(json)) return shelved(addDataPack(json));
@@ -286,6 +290,18 @@
 		await nominationClocks.add(read.clock);
 		addOpen = false;
 		onadded?.({ kind: 'item', key: clockKey(read.clock.id) });
+	}
+
+	/** A dice set goes into this device's sets and opens in the Library (plan M249). */
+	async function addDice(json: unknown) {
+		const read = readDiceSetFile(json);
+		if (!read.ok) {
+			fail([t(`dice-sets.problem.${read.problem}`, { where: read.where ?? '' })]);
+			return;
+		}
+		await diceSets.add(read.set);
+		addOpen = false;
+		onadded?.({ kind: 'item', key: diceKey(read.set.id) });
 	}
 
 	/** A converter goes into this device's converters and opens in the Library (2026-12-24). */

@@ -4,6 +4,9 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { channelNow } from '#lib/features/voice-channels/channel-now.svelte.ts';
+	import { roomNow } from '#lib/features/room/room-now.svelte.ts';
+	import { page } from '$app/state';
+	import { showsAppShell } from './shell.ts';
 	import NavAccount from '#lib/features/account/NavAccount.svelte';
 	import AppName from './AppName.svelte';
 	import NavList from './NavList.svelte';
@@ -20,6 +23,8 @@
 	});
 	onDestroy(() => (navDrawer.sidebarMounted = false));
 	const channel = $derived(channelNow.call);
+	/** The Room's own screen has all of it. */
+	const RoomBar = $derived(roomNow.shown && showsAppShell(page.data) && roomNow.parts?.Bar);
 </script>
 
 <!-- The left sidebar on wide screens. There is no app header (2026-10-22): the app's
@@ -40,6 +45,8 @@
 						call={channel.held.main}
 						place={channel.place}
 					/>{/await}
+			{:else if navDrawer.wide && RoomBar && roomNow.room}
+				{#key roomNow.room}<RoomBar room={roomNow.room} />{/key}
 			{/if}
 			<NavAccount />
 		</div>

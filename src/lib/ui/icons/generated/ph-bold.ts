@@ -2,6 +2,7 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book_bold from '~icons/ph/address-book-bold';
 import ph_anchor_bold from '~icons/ph/anchor-bold';
+import ph_app_window_bold from '~icons/ph/app-window-bold';
 import ph_archive_bold from '~icons/ph/archive-bold';
 import ph_armchair_bold from '~icons/ph/armchair-bold';
 import ph_arrow_arc_left_bold from '~icons/ph/arrow-arc-left-bold';
@@ -44,6 +45,7 @@ import ph_bookmarks_simple_bold from '~icons/ph/bookmarks-simple-bold';
 import ph_books_bold from '~icons/ph/books-bold';
 import ph_brackets_curly_bold from '~icons/ph/brackets-curly-bold';
 import ph_broadcast_bold from '~icons/ph/broadcast-bold';
+import ph_browser_bold from '~icons/ph/browser-bold';
 import ph_bug_bold from '~icons/ph/bug-bold';
 import ph_butterfly_bold from '~icons/ph/butterfly-bold';
 import ph_calculator_bold from '~icons/ph/calculator-bold';
@@ -346,6 +348,7 @@ import ph_youtube_logo_bold from '~icons/ph/youtube-logo-bold';
 const icons: IconMap = {
 	'ph:address-book-bold': ph_address_book_bold,
 	'ph:anchor-bold': ph_anchor_bold,
+	'ph:app-window-bold': ph_app_window_bold,
 	'ph:archive-bold': ph_archive_bold,
 	'ph:armchair-bold': ph_armchair_bold,
 	'ph:arrow-arc-left-bold': ph_arrow_arc_left_bold,
@@ -388,6 +391,7 @@ const icons: IconMap = {
 	'ph:books-bold': ph_books_bold,
 	'ph:brackets-curly-bold': ph_brackets_curly_bold,
 	'ph:broadcast-bold': ph_broadcast_bold,
+	'ph:browser-bold': ph_browser_bold,
 	'ph:bug-bold': ph_bug_bold,
 	'ph:butterfly-bold': ph_butterfly_bold,
 	'ph:calculator-bold': ph_calculator_bold,

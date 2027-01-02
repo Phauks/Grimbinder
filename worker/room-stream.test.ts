@@ -136,6 +136,58 @@ describe('a game streamed through its page', () => {
 		await ann.until(() => status(ann)?.on && status(ann)?.game, 'a game to stream');
 	});
 
+	it('shows an open table as nobody at it sees it: no hand, no card that is down, no log', async () => {
+		const { code, host } = await openRoom();
+		say(host, { type: 'lobby', place: 'online' });
+		say(host, { type: 'lobby-table', table: 'table-one' });
+		const people = [];
+		for (const name of ['Ann', 'Bob']) {
+			const phone = await RoomPhone.connect(code, 'player');
+			await phone.until(() => phone.last('player-view'), 'joining');
+			say(phone, { type: 'voice-ready' });
+			say(phone, { type: 'request', name });
+			people.push(phone);
+		}
+		const [ann, bob] = people;
+		say(host, { type: 'stream-allow', on: true });
+		await ann.until(() => status(ann)?.on && status(ann)?.game, 'a table to stream');
+		const { secret, hash } = await link();
+		say(ann, start(hash));
+		await ann.until(() => status(ann)?.live, 'the stream');
+		type Change = { set: { id: string }[]; gone: string[]; hands?: Record<string, number> };
+		const done = (phone: RoomPhone) =>
+			phone.messages.filter((m) => m.type === 'table-change') as unknown as Change[];
+		const add = (words: string, x: number) =>
+			say(ann, {
+				type: 'table-act',
+				act: { do: 'add', shape: 'card', words, colour: '#c0392b', count: 1, x, y: 50 }
+			});
+		add('Queen', 30);
+		const queen = (await ann.until(() => done(ann)[0], 'the first card')).set[0].id;
+		say(ann, { type: 'table-act', act: { do: 'turn-over', id: queen } });
+		await ann.until(() => done(ann)[1], 'it turned over');
+
+		const page = await RoomPhone.connect(code, 'stream', secret);
+		const whole = await page.until(() => page.last('stream-table'), 'the table');
+		expect(whole).toMatchObject({ pieces: [{ id: queen, down: true, face: {} }], hands: {} });
+		await page.until(() => view(page)?.seats.length === 2, 'the people');
+
+		const moves = () =>
+			page.messages.filter((m) => m.type === 'stream-table-change') as unknown as Change[];
+		say(bob, { type: 'table-act', act: { do: 'take', id: queen, to: 'hand' } });
+		const taken = await page.until(() => moves()[0], 'Bob taking it');
+		expect(taken.gone).toEqual([queen]);
+		const seats = (view(page) as unknown as { seats: { seatId: string }[] }).seats;
+		expect(taken.hands).toEqual({ [seats[1].seatId]: 1 });
+		add('Seven', 60);
+		await page.until(() => moves()[1], 'a card that is up');
+		expect(JSON.stringify(page.messages)).toContain('Seven');
+		expect(JSON.stringify(page.messages)).not.toMatch(/Queen|Ann|Bob|"log"|"by"/);
+
+		say(host, { type: 'lobby-table', table: null });
+		await page.until(() => page.closed, 'the table being put away');
+	});
+
 	it('shows chat’s guesses on the page alone, and the game to the streamer alone', async () => {
 		const { code, host, ann, bob } = await game();
 		const { secret, hash } = await link();

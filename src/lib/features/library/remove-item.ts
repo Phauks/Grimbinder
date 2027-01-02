@@ -9,6 +9,7 @@ import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts'
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+import { diceSets } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
@@ -23,6 +24,7 @@ import {
 	bundleAt,
 	cardSetAt,
 	clockAt,
+	diceAt,
 	connectorAt,
 	converterAt,
 	laurelAt,
@@ -79,6 +81,8 @@ export async function removeItem(key: string, contents: LibraryContents): Promis
 	if (art) return characterArt.remove(art.id);
 	const clock = clockAt(key);
 	if (clock) return void (await nominationClocks.remove(clock.id));
+	const dice = diceAt(key);
+	if (dice) return void (await diceSets.remove(dice.id));
 	const data = dataAt(key);
 	if (data) return dataPacks.remove(data.id);
 	const sounds = soundAt(key);

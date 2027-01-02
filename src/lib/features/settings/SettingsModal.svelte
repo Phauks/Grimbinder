@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { tick } from 'svelte';
-	import { locale, say, t } from '#lib/i18n/locale.svelte.ts';
+	import { say, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import BackButton from '#lib/ui/primitives/BackButton.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -9,8 +9,8 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { groupedSections, sectionLabel, settingsSections } from './registry.ts';
-	import SettingsIndex from './SettingsIndex.svelte';
 	import { settingsDialog } from './settings-dialog.svelte.ts';
+	import { settingsIndex } from './settings-index.svelte.ts';
 	import { installApp } from './install-app.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
@@ -35,20 +35,18 @@
 		if (content) content.scrollTop = 0;
 	});
 
-	// Search across every section (Trevor, 2026-10-27), once they are read (SettingsIndex); read
-	// again after a language change.
+	// Search across every section (Trevor, 2026-10-27), once they are read (settingsIndex); read
+	// again with each search, as some settings come and go with others.
 	let query = $state('');
-	let found = $state<SettingEntry[] | null>(null);
+	const found = $derived(settingsIndex.entries);
 	const searching = $derived(query.trim() !== '');
 	const results = $derived(found ? searchSettings(found, query) : []);
 	$effect(() => {
-		void locale.current;
-		found = null;
+		if (searching) settingsIndex.refresh();
 	});
 	$effect(() => {
 		if (settingsDialog.open) return;
 		query = '';
-		found = null;
 		settingsDialog.reveal = null;
 	});
 
@@ -163,7 +161,6 @@
 			</section>
 		{/if}
 	</div>
-	{#if searching && !found}<SettingsIndex onread={(all) => (found = all)} />{/if}
 </Dialog>
 
 <ConfirmDialog

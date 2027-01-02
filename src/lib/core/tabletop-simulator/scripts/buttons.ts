@@ -3,7 +3,8 @@ import { MAX_BUTTON_WORDS, type ScriptButton } from '../../open-table/script-but
 import { text } from '../save-json.ts';
 import { UNIT } from '../to-table.ts';
 import { color, num, place, words, type Table } from './values.ts';
-import type { Thing, World } from './world.ts';
+import type { Thing } from './things.ts';
+import type { World } from './world.ts';
 
 /** One as the script gave it, with its defaults (https://api.tabletopsimulator.com/object/#createbutton). */
 export interface ThingButton {
