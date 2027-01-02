@@ -110,10 +110,12 @@ test("Join game shows each game's script logo beside its name", async ({ page })
 	// Trevor (2026-10-18): "resume game should include script logo".
 	await startGame(page);
 	await page.goto('/join-game');
-	const row = page.getByRole('region', { name: 'Saved games' }).getByRole('listitem').first();
+	const row = page.getByTestId('your-games').getByRole('listitem').first();
 	const logo = row.getByTestId('script-logo');
 	await expect(logo).toHaveAttribute('data-logo', LOGO);
-	await expect.poll(() => loaded(page, '.games [data-testid="script-logo"] img')).toBe(true);
+	await expect
+		.poll(() => loaded(page, '[data-testid="your-games"] [data-testid="script-logo"] img'))
+		.toBe(true);
 	const box = (await logo.boundingBox())!;
 	const name = (await row.getByText('Storm Front').boundingBox())!;
 	expect(name.x).toBeGreaterThan(box.x + box.width);

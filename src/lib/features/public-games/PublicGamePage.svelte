@@ -1,18 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import {
-		asksRecordingConsent,
-		seatedCount,
-		shownTags,
-		type PublicGame
-	} from '#lib/core/sync/public-games.ts';
+	import { seatedCount, shownTags, type PublicGame } from '#lib/core/sync/public-games.ts';
 	import type { SlowTerms } from '#lib/core/sync/slow-game.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
-	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
-	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -22,22 +14,17 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
+	import JoinListedGame from './JoinListedGame.svelte';
 	import ListingFacts from './ListingFacts.svelte';
 	import ListingSeats from './ListingSeats.svelte';
 	import ListingTags from './ListingTags.svelte';
-	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
-	import { acceptRoomRules, termsToAgree } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { loadPublicGame, pingPublicGame } from './public-games-api.ts';
-	import NeedsDialog from '#lib/features/room/NeedsDialog.svelte';
 	import NeedsList from '#lib/features/room/NeedsList.svelte';
 	import OwnFileInspect from '#lib/features/room/OwnFileInspect.svelte';
 	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
 	import OwnMark from '#lib/features/room/OwnMark.svelte';
-	import { fetchRoomPreview, streamedText } from '#lib/features/room/room-preview.ts';
-	import { untrusted } from '#lib/features/room/room-answers.svelte.ts';
-	import { unanswered } from '#lib/features/room/room-needs.svelte.ts';
-	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
+	import { fetchRoomPreview, slowTerms, streamedText } from '#lib/features/room/room-preview.ts';
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 
 	/**
@@ -52,15 +39,10 @@
 	let missing = $state<'gone' | 'failed'>();
 	let ping = $state<number>();
 	let streamedBy = $state<string>();
-	/** What a slow game keeps (plan M198), agreed to with the rules. */
+	/** What a slow game keeps (plan M198), for its Join. */
 	let slow = $state.raw<SlowTerms>({});
 	let now = $state(Date.now());
 	let sharing = $state(false);
-	/** Asking about the Workshop items the game uses that this player lacks (room-needs.ts). */
-	let asking = $state(false);
-	const lacking = $derived(unanswered(code, game?.needs));
-	/** The Storyteller's own files, not on the Workshop, this player hasn't trusted yet. */
-	const own = $derived(untrusted(code, game?.own));
 	let inspecting = $state<OwnFile>();
 
 	async function load() {
@@ -72,8 +54,7 @@
 			]);
 			game = listed;
 			streamedBy = room?.streamedBy;
-			const { slow: isSlow, standIn } = room?.joinRules ?? {};
-			slow = { ...(isSlow && { slow: isSlow }), ...(standIn && { standIn }) };
+			slow = slowTerms(room);
 			missing = game ? undefined : 'gone';
 			now = Date.now();
 		} catch {
@@ -94,38 +75,11 @@
 			: ''
 	);
 
-	/** Join game's Public tab (JoinTabs). */
-	const publicTab = `${resolve('/join-game')}#public` as ResolvedPathname;
+	/** Join game, at its Find a game. */
+	const findGames = `${resolve('/join-game')}#public` as ResolvedPathname;
 
-	/**
-	 * The game's rules, accepted before joining (core/join-rules; Trevor picked A, 2026-12-19),
-	 * and its being recorded or streamed, agreed to the same way (Trevor, 2026-12-24).
-	 */
-	let accepting = $state(false);
-	const rules = $derived(game?.listing.rules);
-	const recorded = $derived(game ? asksRecordingConsent(game.listing) : false);
 	const tags = $derived(game ? shownTags(game) : []);
-
-	async function join() {
-		if (!(await ensureSignedIn(t('public-games.signInBody')))) return;
-		if (!(await ensureAdult('public-games'))) return;
-		else if (termsToAgree(code, { rules, recorded: recorded || undefined, ...slow }))
-			accepting = true;
-		else accepted();
-	}
-
-	function accepted() {
-		if (lacking.length || own.length) asking = true;
-		else enter();
-	}
-
-	function accept(rules: JoinRules | undefined) {
-		acceptRoomRules(code, { rules, recorded: recorded || undefined, ...slow });
-		accepting = false;
-		accepted();
-	}
-
-	const enter = () => void goto(resolve('/join/[code]', { code }));
+	let joining = $state<JoinListedGame>();
 </script>
 
 <Page title={game?.listing.name ?? t('public-games.title')}>
@@ -158,8 +112,11 @@
 	{#snippet side()}
 		{#if game}
 			<div class="side">
-				<Button variant="accent" icon="join" onclick={join} data-testid="public-game-join"
-					>{t('public-games.join')}</Button
+				<Button
+					variant="accent"
+					icon="join"
+					onclick={() => game && void joining?.join(game, slow)}
+					data-testid="public-game-join">{t('public-games.join')}</Button
 				>
 				<ListingFacts {game} {ping} {now} />
 				{#if streamedBy !== undefined}<p class="streamed">{streamedText(streamedBy)}</p>{/if}
@@ -168,7 +125,7 @@
 	{/snippet}
 	{#if missing}
 		<NoneState text={t(missing === 'gone' ? 'public-games.gone' : 'public-games.loadFailed')} />
-		<Button icon="players" href={publicTab}>{t('public-games.backToList')}</Button>
+		<Button icon="players" href={findGames}>{t('public-games.backToList')}</Button>
 	{:else if game}
 		<PageSection title={t('public-games.about')}>
 			{#if game.listing.description}<p class="about">{game.listing.description}</p>{/if}
@@ -204,15 +161,7 @@
 	{/if}
 </Page>
 
-<AcceptRulesSheet
-	bind:open={accepting}
-	name={game?.listing.name ?? ''}
-	{rules}
-	{recorded}
-	{slow}
-	onAccept={accept}
-/>
-<NeedsDialog bind:open={asking} {code} needs={lacking} {own} onDone={enter} />
+<JoinListedGame bind:this={joining} />
 <OwnFileInspect {code} bind:file={inspecting} />
 <Dialog bind:open={sharing} title={t('public-games.share')}>
 	<SharePanel

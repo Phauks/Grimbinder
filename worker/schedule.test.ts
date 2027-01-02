@@ -66,6 +66,9 @@ const ringer = (id: string) =>
 const ringsAt = (id: string) =>
 	runInDurableObject(ringer(id), (_, state) => state.storage.getAlarm());
 
+const groups = (who: Person, action: string, body: object) =>
+	who.post(`/api/friends/groups/${action}`, body);
+
 describe('a new scheduled game', () => {
 	it('is never turned down for what its group’s random code spells', async () => {
 		// Not Ann's group, so it is refused, but for that and not for a stopped word.
@@ -320,9 +323,6 @@ describe('a game scheduled in a group', () => {
 	const endpoint = (who: Person) => `https://fcm.googleapis.com/fcm/send/${who.id}`;
 	const heard = async (who: Person) =>
 		(await friendBook(testEnv, who.id).pushDevice(endpoint(who), 'groups')).pushedAt;
-	const groups = (who: Person, action: string, body: object) =>
-		who.post(`/api/friends/groups/${action}`, body);
-
 	/** A device that hears of the games in the account's groups. */
 	async function device(who: Person) {
 		const keys = {
@@ -404,5 +404,26 @@ describe('friends going', () => {
 		// A private game lists for those in it.
 		await act(cat, id, 'answer', { answer: 'maybe' });
 		expect((await mine(cat)).find((game) => game.id === id)).toMatchObject({ friends: 1 });
+	});
+});
+
+describe('a list', () => {
+	it('says where each game shows, naming only the groups the viewer is in', async () => {
+		const [poster, stranger] = await Promise.all([person(), person()]);
+		for (const who of [poster, stranger]) await who.put('/api/account/adult', { adult: true });
+		await groups(poster, 'create', { name: 'Regulars' });
+		const list = (await (await poster.get('/api/friends/groups')).json()) as GroupsResponse;
+		const { code } = list.groups[0];
+		const both = await schedule(poster, { visibility: ['public', code], tags: ['casual'] });
+		const alone = await schedule(poster, { visibility: [] });
+		const own = await mine(poster);
+		expect(own.find((game) => game.id === both)).toMatchObject({
+			shownIn: { public: true, groups: ['Regulars'] },
+			tags: ['casual'],
+			players: 'everyone'
+		});
+		expect(own.find((game) => game.id === alone)?.shownIn).toEqual({});
+		const open = (await (await stranger.get('/api/scheduled/public')).json()) as ScheduleList;
+		expect(open.games.find((game) => game.id === both)?.shownIn).toEqual({ public: true });
 	});
 });

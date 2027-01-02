@@ -76,6 +76,7 @@ export const schedule = {
 	'schedule.hereNow': 'Here now',
 	'schedule.goingOf': '{going} of {seats}',
 	'schedule.friends': { one: '{count} friend', other: '{count} friends' },
+	'schedule.friendsGoing': { one: '{count} friend going', other: '{count} friends going' },
 	'schedule.friend': 'Friend',
 	'schedule.clash.title': 'Go to both?',
 	'schedule.clash.going': 'You’re also going to {name} at {time}.',

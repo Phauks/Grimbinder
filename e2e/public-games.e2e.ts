@@ -10,9 +10,10 @@ import { openTab } from './tabs.ts';
 import { letIn } from './waiting.ts';
 import { crampedTables } from './tables.ts';
 import { tapStartGame } from './start-game.ts';
+import { foundGame } from './join-game-page.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
-// their game from the game's Session, and anyone finds it on Join game's Public tab (Trevor,
+// their game from the game's Session, and anyone finds it on Join game (Trevor,
 // 2026-12-18: one screen) and on its own page, with the seats as the game has them (Trevor:
 // "seats should be able to change whenever from within the app"). Joining needs an account.
 
@@ -47,10 +48,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 
 	// A stranger, not signed in, finds it.
 	await page.goto('/join-game');
-	// Private, the room code, until Public is picked; then Public is the tab Join game opens on.
-	await expect(page.getByRole('tab', { name: 'Private' })).toHaveAttribute('aria-selected', 'true');
-	await page.getByRole('tab', { name: 'Public' }).tap();
-	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
+	const row = foundGame(page, name);
 	await expect(row).toBeVisible();
 	await expect(row).toContainText('0 of 8');
 	// Every language at first, each row saying which (a column, or a phone row's second line).
@@ -79,8 +77,9 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page).toHaveURL(new RegExp(`/sign-in#/public-games/${code}$`));
 	await expect(page.getByTestId('sign-in')).toBeVisible();
 	await page.goto('/join-game');
-	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
-	await expect(row).toBeVisible();
+	// The same from its row's own button.
+	await row.getByRole('button', { name: `Join ${name}` }).tap();
+	await expect(page).toHaveURL(/\/sign-in#\/join-game$/);
 
 	// Signed in, joining shows the rules first, and that the game may be recorded or streamed
 	// (Trevor, 2026-12-24: "consent before joining"); agreeing goes on to the game.
@@ -143,10 +142,10 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(dialog).toBeHidden();
 	await page.goto(`/public-games/${code}`);
 	await expect(page.getByText('This game is no longer listed.')).toBeVisible();
-	// Its way back is Join game's Public tab.
-	await page.getByRole('link', { name: 'Public games' }).tap();
+	// Its way back is Join game, at the list.
+	await page.getByRole('link', { name: 'Find a game' }).tap();
 	await expect(page).toHaveURL(/\/join-game#public$/);
-	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('heading', { name: 'Find a game' })).toBeInViewport();
 });
 
 // Other sites and apps read the public games as schema.org Events (plan M199; Trevor, 2026-12-23).
@@ -438,10 +437,9 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 	await settings.getByText('Spectators can join', { exact: true }).tap();
 	await expect(join).not.toBeChecked();
 
-	// Public games says so: a crossed-out eye by the name, or a Spectators column on the widest
-	// tables (a laptop's).
+	// The list says so: a crossed-out eye by the name.
 	await page.goto('/join-game#public');
-	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
+	const row = foundGame(page, name);
 	await expect(row.getByRole('img', { name: 'No spectators' })).toBeVisible();
 	expect(await crampedTables(page)).toEqual([]);
 	await page.goto(`/public-games/${code}`);

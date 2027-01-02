@@ -112,15 +112,9 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 
-	// Join game: its own section, between the rooms and the Storyteller's games.
+	// Join game: in Your games, with the rooms and the Storyteller's games.
 	await page.goto('/join-game');
-	await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-		'Coming up',
-		'As player',
-		'Players only',
-		'As Storyteller'
-	]);
-	const row = page.getByTestId('players-only-games').getByRole('button');
+	const row = page.getByTestId('your-games').getByRole('button');
 	await expect(row).toHaveCount(1);
 	await expect(row).toContainText('First Round');
 	await expect(row).toContainText('6 seats · 1 dead');
@@ -155,7 +149,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	await expect.poll(noteSummaries(notes)).not.toContain('Bob claims Card Counter');
 	expect(await storedNotes(page)()).not.toContain('Bob claims Card Counter');
 	await page.goto('/join-game');
-	await expect(page.getByTestId('players-only-games').getByRole('button')).toContainText('7 seats');
+	await expect(page.getByTestId('your-games').getByRole('button')).toContainText('7 seats');
 });
 
 test('New game in More clears a Local board and its notes', async ({ page }) => {

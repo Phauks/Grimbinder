@@ -3,7 +3,7 @@ import { expectInRoom, expectRoomClosed } from './player-status.ts';
 import { kitesFrame, oliveFrame } from './laurels.ts';
 import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
 import { expectNothingCovered } from './occlusion.ts';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	addNote,
 	assignNote,
@@ -45,6 +45,7 @@ import { openBoardTheme } from './theme.ts';
 import { withMotion } from './motion.ts';
 import { addSpecialRules } from './special-rules.ts';
 import { addGameModes } from './game-mode-files.ts';
+import { allYourGames } from './join-game-page.ts';
 
 /** Olive in red: a laurel's id carries its wreath, so the room needs no download. */
 const OLIVE_DEMON = oliveFrame('demon');
@@ -133,7 +134,7 @@ test("Your games shows each room's whole line on a phone, however long the Story
 	await phone.goto(`/join/${code}`);
 	await expectInRoom(phone);
 	await phone.goto('/join-game');
-	const row = phone.getByTestId('recent-rooms').getByRole('button');
+	const row = phone.getByTestId('your-games').getByRole('link');
 	await expect(row).toContainText('Storyteller: Trevor Goldsmith');
 	// The code form names no Storyteller before a room is joined (Trevor, 2026-10-26).
 	await expect(phone.getByText('Storyteller: Trevor Goldsmith', { exact: true })).toHaveCount(0);
@@ -232,11 +233,10 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	// game lists the room, and opening it shows the seat this phone already has. It is listed
 	// as played, not with the games this phone is storytelling (Trevor, 2026-10-28).
 	await phone.goto('/join-game');
-	await expect(phone.getByRole('region', { name: 'Saved games' }).getByRole('link')).toHaveCount(0);
-	const recent = phone.getByTestId('recent-rooms').getByRole('button');
+	const recent = phone.getByTestId('your-games').getByRole('link');
 	await expect(recent).toHaveCount(1);
 	await expect(recent).toContainText('First Round');
-	await expect(recent).toContainText(`${code.slice(0, 3)} ${code.slice(3)}`);
+	await expect(recent).toContainText('Player');
 	// When this phone last opened it.
 	await expect(recent).toContainText(String(new Date().getFullYear()));
 	await recent.tap();
@@ -278,11 +278,11 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await expect(page.getByTestId('share-code')).not.toHaveText(code.replace(/^(\d{3})/, '$1 '));
 	// A closed room leaves the list.
 	await phone.goto('/join-game');
-	await expect(phone.getByTestId('recent-rooms')).toHaveCount(0);
+	await expect(phone.getByTestId('your-games')).toHaveCount(0);
 	await phoneContext.close();
 });
 
-test('a room closed while the phone was away is not listed under As player', async ({ page }) => {
+test('a room closed while the phone was away is not in Your games', async ({ page }) => {
 	// Trevor, 2026-10-29: a closed game is removed; what happened in it is in History.
 	await page.addInitScript(() =>
 		localStorage.setItem(
@@ -295,7 +295,7 @@ test('a room closed while the phone was away is not listed under As player', asy
 	await expect
 		.poll(() => page.evaluate(() => localStorage.getItem('grim-games:room-recent')))
 		.toBe('[]');
-	await expect(page.getByTestId('recent-rooms')).toHaveCount(0);
+	await expect(page.getByTestId('your-games')).toHaveCount(0);
 });
 
 test('End game keeps the room open and tells its phones the game is over', async ({
@@ -1529,26 +1529,16 @@ test('Share and Copy link carry the room code as well as the link', async ({ pag
 	await opened.close();
 });
 
-// Trevor, 2026-12-24: "Scanning a join code didn't route my app to the proper page". Join game
-// opened on Public, the tab last used, with the scanned code filled in out of sight on Private.
-test('a scanned code shows its game on a device that last used Public', async ({ page }) => {
+// Trevor, 2026-12-24: "Scanning a join code didn't route my app to the proper page".
+test('a scanned code shows its game at the top of Join game', async ({ page }) => {
 	const box = page.getByRole('textbox', { name: 'Room Code' });
-	const privateTab = page.getByRole('tab', { name: 'Private' });
-	const usePublic = async () => {
-		await page.getByRole('tab', { name: 'Public' }).tap();
-		await expect(box).toBeHidden();
-	};
-	await page.goto('/join-game');
-	await usePublic();
-
 	// The room's QR, opened by the device's camera app.
 	await page.goto('/join/000001#pick');
-	await expect(privateTab).toHaveAttribute('aria-selected', 'true');
 	await expect(box).toHaveValue(/^000\s?001$/);
+	await expect(box).toBeInViewport();
 	await expect(page.getByTestId('room-preview')).toHaveText('There’s no open game with this code.');
 
-	// A link to another room, pressed while Join game is open on Public.
-	await usePublic();
+	// A link to another room, pressed while Join game is open.
 	await page.evaluate(() => {
 		const link = document.createElement('a');
 		link.href = '/join-game#000002';
@@ -1556,14 +1546,57 @@ test('a scanned code shows its game on a device that last used Public', async ({
 		link.click();
 		link.remove();
 	});
-	await expect(privateTab).toHaveAttribute('aria-selected', 'true');
 	await expect(box).toHaveValue(/^000\s?002$/);
 
 	// One frame of an animated code that names a live room opens the scanner for the rest.
-	await usePublic();
 	await page.goto('/');
 	await page.goto('/join-game#r=000001&q=GB2:a:900:1:AAAA');
 	await expect(page.getByRole('dialog', { name: 'Scan a code' })).toBeVisible();
+});
+
+// Plan M273 (Trevor, 2027-01-02, picked "A: Code, your games, one list").
+test('Join game is one page: the code, your games, then every game to join', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			'grim-games:room-recent',
+			JSON.stringify([{ code: '222111', script: 'Bad Blood', at: Date.now() }])
+		)
+	);
+	await page.route('**/api/room/222111', (route) =>
+		route.fulfill({
+			json: {
+				open: true,
+				script: { name: 'Bad Blood' },
+				storyteller: 'Jonas',
+				seats: 9,
+				seated: 6
+			}
+		})
+	);
+	await page.goto('/join-game');
+	await expect(page.getByRole('tab')).toHaveCount(0);
+	const box = page.getByRole('textbox', { name: 'Room Code' });
+	const mine = page.getByTestId('your-games');
+	const find = page.getByTestId('find-games');
+	await expect(mine).toContainText('Storyteller: Jonas');
+	for (const part of ['Open now', 'Coming up'])
+		await expect(find.getByRole('heading', { name: part })).toBeVisible();
+	const top = async (at: Locator) => (await at.boundingBox())!.y;
+	const before = await top(mine);
+	expect(await top(box)).toBeLessThan(before);
+	expect(before).toBeLessThan(await top(find));
+
+	// The code's game shows in place: nothing under it moves.
+	await box.fill('222111');
+	await expect(page.getByTestId('room-preview')).toContainText(/Storyteller: Jonas.*6 of 9 seated/);
+	await expect(page.getByRole('button', { name: 'Join as player' })).toBeEnabled();
+	expect(await top(mine)).toBeCloseTo(before, 0);
+
+	// See all has each game's way out.
+	const all = await allYourGames(page);
+	await all.getByRole('button', { name: 'Leave Bad Blood' }).tap();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(all.getByText('No games', { exact: true })).toBeVisible();
 });
 
 test('a phone can type a code, and wrong codes say so', async ({ page }) => {
@@ -1576,20 +1609,6 @@ test('a phone can type a code, and wrong codes say so', async ({ page }) => {
 	// No room has this code, so the page says so before anyone joins (Trevor, 2026-10-19).
 	await expect(page.getByTestId('room-preview')).toHaveText('There’s no open game with this code.');
 	await expect(join).toBeDisabled();
-	// With no game there is no logo, so the line sits in the middle of the box (Trevor, 2026-10-31).
-	const box = await page.getByTestId('room-preview').boundingBox();
-	const text = await page
-		.getByRole('status')
-		.filter({ hasText: 'No open game' })
-		.evaluate((el) => {
-			const range = document.createRange();
-			range.selectNodeContents(el);
-			const r = range.getBoundingClientRect();
-			return { left: r.left, right: r.right };
-		});
-	expect(box).toBeTruthy();
-	const boxMid = box!.x + box!.width / 2;
-	expect(Math.abs((text.left + text.right) / 2 - boxMid)).toBeLessThan(box!.width * 0.03);
 });
 
 test('a typed code shows the game it opens before the phone joins', async ({
@@ -1613,18 +1632,10 @@ test('a typed code shows the game it opens before the phone joins', async ({
 	await field.tap();
 	await field.pressSequentially(code);
 	await expect(preview.getByText('First Round', { exact: true })).toBeVisible();
-	await expect(preview).toContainText('8 seats, 0 taken');
+	await expect(preview).toContainText('0 of 8 seated');
 	await expect(preview.getByTestId('game-storyteller')).toHaveText('Storyteller: Sam');
 	// The game fills space kept for it: nothing moves.
 	expect((await preview.boundingBox())!.height).toBeCloseTo(before.height, 0);
-	// The code boxes sit in the middle of the page.
-	const boxes = phone.locator('.code-field .box');
-	const first = (await boxes.first().boundingBox())!;
-	const last = (await boxes.last().boundingBox())!;
-	const page_ = phone.viewportSize()!;
-	expect(Math.abs((first.x + last.x + last.width) / 2 - page_.width / 2)).toBeLessThan(
-		page_.width / 8
-	);
 	await join.tap();
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 	await expectInRoom(phone);

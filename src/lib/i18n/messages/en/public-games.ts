@@ -6,7 +6,12 @@ export const publicGames = {
 	'public-games.title': 'Public games',
 	/** The name other sites see on the list of open games (open-games-feed.ts). */
 	'public-games.feedTitle': 'Open public games',
+	// Join game's list of every game to join (plan M273).
+	'public-games.find': 'Find a game',
+	'public-games.openNow': 'Open now',
+	'public-games.from': 'From',
 	'public-games.host': 'Host a public game',
+	'public-games.hostOrSchedule': 'Host or schedule a game',
 	'public-games.search': 'Search games',
 	'public-games.searchHint': 'Name, code, script or host',
 	'public-games.filters': 'Filters',
@@ -28,7 +33,6 @@ export const publicGames = {
 	'public-games.loadFailed': 'Couldn’t load Public games. Check your connection.',
 	// The list's columns.
 	'public-games.colHost': 'Host',
-	'public-games.colCode': 'Code',
 	'public-games.colSeats': 'Seats',
 	'public-games.colStarts': 'Starts',
 	'public-games.colPing': 'Ping',
@@ -79,10 +83,17 @@ export const publicGames = {
 	'public-games.about': 'About',
 	'public-games.open': 'Open',
 	'public-games.join': 'Join',
+	// A row's own button: what it does, and its name for a screen reader.
+	'public-games.way.join': 'Join',
+	'public-games.way.watch': 'Watch',
+	'public-games.way.full': 'Full',
+	'public-games.wayNamed.join': 'Join {name}',
+	'public-games.wayNamed.watch': 'Watch {name}',
+	'public-games.wayNamed.full': '{name} is full',
 	'public-games.share': 'Share',
 	'public-games.linkCopied': 'Link copied',
 	'public-games.gone': 'This game is no longer listed.',
-	'public-games.backToList': 'Public games',
+	'public-games.backToList': 'Find a game',
 	// Public games need an account, so players can report and block each other.
 	'public-games.signInBody':
 		'You need an account to play public games. A friend’s game only needs its code.',

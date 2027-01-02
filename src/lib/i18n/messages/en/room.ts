@@ -357,9 +357,6 @@ export const room = {
 	'room.refreshText': 'Everyone leaves the room, and the old code stops working.',
 	// Players' join pages
 	'room.joinTitle': 'Join Game',
-	// Join game's tabs, in New game's Visibility words (Trevor, 2026-12-18).
-	'room.tabPrivate': 'Private',
-	'room.tabPublic': 'Public',
 	'room.pageTitle': 'Room',
 	'room.notACode': 'Room codes have six digits.',
 	'room.closedOrWrong': 'That room is closed, or the code is wrong.',

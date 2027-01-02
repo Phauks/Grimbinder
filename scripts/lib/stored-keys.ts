@@ -389,7 +389,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'an admin was signed in here last, so admin pages show their layout while they ask'
 	},
-	'grim-games:join-tab': { home: 'device', why: 'the tab last open on Join game' },
 	'grim-games:last-game-hidden': { home: 'device', why: "Home's last game card, hidden here" },
 	'grim-games:library-closed-folders': { home: 'device', why: 'folders folded on this screen' },
 	'grim-games:library-collections-before-sync': { home: 'device', why: "sync's bookkeeping" },

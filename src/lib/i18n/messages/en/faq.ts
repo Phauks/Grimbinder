@@ -32,7 +32,7 @@ export const faq = {
 	'faq.speed.run': 'Running that game’s call on your computer',
 	'faq.otherSites': 'Can another site or app show your public games?',
 	'faq.otherSites.answer':
-		"Yes. {address} lists what anyone can see on {join}'s {public} tab, without players' names. It's a list of schema.org Events, updated every minute.",
+		"Yes. {address} lists the public games on {join}, without players' names. It's a list of schema.org Events, updated every minute.",
 	'faq.stream': 'Can I stream a game on Twitch or YouTube?',
 	'faq.stream.answer':
 		'Yes, if you’re 18 or over. In Call, turn on {streaming} under {settings}, then choose {stream}. Viewers only see and hear people who say yes.',

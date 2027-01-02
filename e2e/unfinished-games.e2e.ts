@@ -62,8 +62,8 @@ test(
 		// The table is in the list, by its name, and opens with its pieces.
 		await page.goto('/join-game');
 		await page
-			.getByTestId('recent-rooms')
-			.getByRole('button', { name: /Open table/ })
+			.getByTestId('your-games')
+			.getByRole('link', { name: /Open table/ })
 			.tap();
 		await expect(card).toBeVisible();
 		await expect(page.getByTestId('open-table-add')).toBeEnabled();
