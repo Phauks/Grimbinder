@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { expectAccessible } from './accessible.ts';
-import { openTableSession } from './table-rooms.ts';
+import { openTableSession, openTableView } from './table-rooms.ts';
 
 /**
  * The open table (plan M204; Trevor, 2026-12-26, picked "A Table fills the screen"): pieces
@@ -304,10 +304,6 @@ test('dice are rolled, a counter counts and a clock runs for everyone', async ({
 	await expect(page.locator('[data-rolling]')).toHaveCount(0);
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await expect(piece(bob, /^Raid, \d$/)).toHaveCount(2);
-	await bob
-		.getByRole('tab', { name: 'Log' })
-		.or(bob.getByRole('button', { name: 'Log' }))
-		.first()
-		.tap();
+	await openTableView(bob, 'Log');
 	await expect(bob.getByTestId('open-table-log')).toContainText(/rolled \d/);
 });

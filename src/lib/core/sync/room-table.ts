@@ -7,6 +7,7 @@
 import type { TableLine } from '../open-table/acts.ts';
 import type { ButtonChange, ScriptButton } from '../open-table/script-buttons.ts';
 import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
+import type { CardsState, ListedCard } from '../open-table/card-list.ts';
 import type { OwnPiece, ShownPiece, Size } from '../open-table/pieces.ts';
 
 /** From a device at the table, every field unchecked. */
@@ -18,7 +19,12 @@ export type TableMessage =
 	/** Where a piece is while someone still holds it: passed on, never kept. */
 	| { type: 'table-hold'; id: unknown; x: unknown; y: unknown }
 	/** Presses a button the table's scripts put out, or writes `text` in a box of theirs. */
-	| { type: 'table-press'; id: unknown; text?: string };
+	| { type: 'table-press'; id: unknown; text?: string }
+	/** Asks for the list of the game's cards, on coming to read it. */
+	| { type: 'table-cards' };
+
+/** From the device that runs the room: whether people may read the list of the game's cards. */
+export type TableHostMessage = { type: 'table-cards-show'; on: unknown };
 
 /** From the device that runs the room, for the table's scripts that run on it; all unchecked. */
 export type TableScriptMessage =
@@ -57,7 +63,12 @@ export type TableServerMessage =
 			buttons?: ScriptButton[];
 			/** Its scripts run, so the device that runs the room is sent every hand. */
 			scripts?: true;
+			cards: CardsState;
 	  }
+	/** The host let people read the list of its cards, or stopped it. */
+	| { type: 'table-cards-are'; cards: CardsState }
+	/** Some of that list, in its order, to who asked: part `part` of `of`. */
+	| { type: 'table-cards'; part: number; of: number; cards: ListedCard[] }
 	| ({ type: 'table-buttons' } & ButtonChange)
 	/** What the table's scripts tell this device's person; `loud` is not to be missed. */
 	| { type: 'table-said'; words: string; loud?: true }
@@ -85,6 +96,8 @@ export type TableServerMessage =
 const FOR_THE_TABLE = {
 	'table-all': true,
 	'table-buttons': true,
+	'table-cards': true,
+	'table-cards-are': true,
 	'table-change': true,
 	'table-hold': true,
 	'table-inside': true,
