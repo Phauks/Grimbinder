@@ -192,6 +192,7 @@ function streaming() {
 		stream: {
 			type: 'stream-status',
 			on: true,
+			game: true,
 			me: { voice: false, camera: false },
 			live: { by: 'me', name: 'Morgan', at: 1, layout: 'table' }
 		} as Partial<StreamStatus>,
@@ -225,6 +226,22 @@ describe('chat on a streamed game', () => {
 		await vi.waitFor(() => expect(sent).toHaveLength(2), { timeout: 5000 });
 		expect(sent[1]).toMatchObject({ chat: { voters: 2, seats: { a: 1, b: 1 } } });
 		expect(JSON.stringify(sent)).not.toContain('viewer');
+	});
+
+	it('asks nothing of a game with no board, where nobody need hide', async () => {
+		await connected({ guesses: true, panel: true });
+		const { sent, call } = streaming();
+		await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
+		sent.length = 0;
+		call.streamGame = { type: 'stream-game', party: 'Hearts', seats: call.streamGame.seats };
+		await vi.waitFor(() => expect(FakeSocket.all[0].closed).toBe(true));
+		expect(sent).toEqual([]);
+		await vi.waitFor(async () => {
+			const last = there.bodies('extensions/pubsub').at(-1);
+			const shown = await readPanel(String(last?.message));
+			expect(shown).toMatchObject({ party: 'Hearts', votes: [] });
+			expect(shown?.guess).toBeUndefined();
+		}, 5000);
 	});
 
 	it('posts the guesses once the game is over, for a streamer who waits until then', async () => {

@@ -34,6 +34,8 @@ export interface StreamStatus {
 	type: 'stream-status';
 	/** Whoever runs the room allows this game to be streamed. */
 	on: boolean;
+	/** There is a game to stream: not in the Room before one, nor once it is over. */
+	game: boolean;
 	/** The game streams now: who streams it, by speaker id and name, since when. */
 	live?: { by: string; name: string; at: number; layout: StreamLayout; town?: number };
 	/** This person's own yes to their voice and their camera on it. */
@@ -50,6 +52,8 @@ export interface StreamGame {
 	now?: PlayersPhase;
 	/** Its script's name, empty for one without; absent in a game played with none. */
 	script?: string;
+	/** The name of a game played without a board: nobody need hide in it, and it has no script. */
+	party?: string;
 	/** The nomination being voted on; `votes` once hands are counted in front of everyone. */
 	vote?: { nominee: string; votes?: number; needed?: number };
 }

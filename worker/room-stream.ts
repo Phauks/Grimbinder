@@ -208,6 +208,7 @@ function tellStatus(
 		const status: StreamStatus = {
 			type: 'stream-status',
 			on: state.on,
+			game: state.game !== undefined && !state.over,
 			...(link && {
 				live: {
 					by: link.by,
