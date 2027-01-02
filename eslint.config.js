@@ -33,6 +33,8 @@ const SHARE_TODO = [];
  * (Trevor, 2026-10-24: every player name is the grim's name badge).
  */
 const PLAYER_BADGE_TODO = [];
+/** Files that still write a short month (grim/full-months); only ever shrinks. */
+const FULL_MONTHS_TODO = ['src/lib/features/events/event-text.ts'];
 // Files that still draw a script's logo beside its name by hand (grim/script-name). Only
 // shrinks: the board's corner title is measured line by line (corner-room.ts).
 const SCRIPT_NAME_TODO = ['src/lib/features/grimoire/BoardCorner.svelte'];
@@ -526,6 +528,14 @@ export default defineConfig(
 		files: ['src/**/*.svelte'],
 		plugins: { grim },
 		rules: { 'grim/caret-section': 'error' }
+	},
+	{
+		// A date has its month in full, from the one list of shapes (Trevor, 2027-01-02). The
+		// status page's days.ts reads a day's parts, and shows none of them.
+		files: ['src/**/*.svelte', 'src/**/*.ts', 'worker/**/*.ts'],
+		ignores: ['src/lib/core/text/dates.ts', 'worker/status/days.ts', ...FULL_MONTHS_TODO],
+		plugins: { grim },
+		rules: { 'grim/full-months': 'error' }
 	},
 	{
 		// A worked-out number sits in a filled CountBadge, not loose (Trevor, 2026-10-27).

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ADULT_AGE } from '#lib/core/ages.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -24,8 +24,7 @@
 	let { onProfile = false, label = t('account.adult.row', { age: ADULT_AGE }) }: Props = $props();
 	const adult = $derived(account.user ? account.user.adult : deviceAge.atLeast(ADULT_AGE));
 	const at = $derived(account.user ? account.user.adultAt : deviceAge.at);
-	const date = (at: number) =>
-		new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+	const date = (at: number) => intl.date(at);
 	const answer = $derived(
 		adult && at ? t('account.adult.said', { date: date(at) }) : t('account.adult.notSaid')
 	);

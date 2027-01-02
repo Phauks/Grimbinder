@@ -12,7 +12,7 @@
 
 	const copies = $derived(adminStatus.current?.copies);
 	const bad = $derived(copies !== undefined && copies.health !== 'ok');
-	const time = (ms: number) => intl.date(ms, { dateStyle: 'medium', timeStyle: 'short' });
+	const time = (ms: number) => intl.date(ms, 'dayTime');
 	const title = $derived(copies ? t(`server.copies.${copies.health}`) : t('server.copies.unknown'));
 	const detail = $derived.by(() => {
 		if (!copies) return t('server.copies.unknownDetail');

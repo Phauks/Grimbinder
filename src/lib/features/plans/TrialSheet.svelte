@@ -24,9 +24,7 @@
 	let { open = $bindable(false), offer }: Props = $props();
 
 	let busy = $state(false);
-	const date = $derived(
-		open ? intl.date(trialEnds(Date.now()), { month: 'long', day: 'numeric' }) : ''
-	);
+	const date = $derived(open ? intl.date(trialEnds(Date.now()), 'monthDay') : '');
 	const rows = $derived([
 		[t('plans.trial.video'), t('plans.trial.videoFor')],
 		[t('plans.trial.record'), t('plans.record.pro')],

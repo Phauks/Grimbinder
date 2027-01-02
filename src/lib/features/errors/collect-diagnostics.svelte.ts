@@ -1,7 +1,7 @@
 import { buildInfo } from '#lib/build-info.ts';
 import { REPOSITORY_URL } from '#lib/features/about/report-issue.ts';
 import { BUILD_CACHE_PREFIX, RUNTIME_CACHE } from '#lib/features/offline/cache-rules.ts';
-import { locale, t } from '#lib/i18n/locale.svelte.ts';
+import { intl, locale, t } from '#lib/i18n/locale.svelte.ts';
 import { ownApp } from '#lib/ui/own-app.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { scrubUrls } from './app-error.ts';
@@ -15,9 +15,7 @@ import { errorLog } from './report.svelte.ts';
 
 /** Local date and time to the second, in the interface language. */
 const dateTime = (at: number | string): string =>
-	new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'medium' }).format(
-		new Date(at)
-	);
+	intl.date(new Date(at), { dateStyle: 'long', timeStyle: 'medium' });
 
 const yesNo = (value: boolean | undefined): string =>
 	value === undefined

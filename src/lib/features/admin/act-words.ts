@@ -43,7 +43,7 @@ export function reasonWords(rule: ActReason | undefined): string {
 	return t(rule === 'asked' ? 'act.asked' : `reports.rule.${rule}`);
 }
 
-const logTime = (at: number) => intl.date(at, { dateStyle: 'medium', timeStyle: 'short' });
+const logTime = (at: number) => intl.date(at, 'dayTime');
 
 /** Why, what a new or changed key may do, or which backup came back. */
 export function whyWords({ action, scopes = [], backup, rule, reason }: StoredLogLine): string {

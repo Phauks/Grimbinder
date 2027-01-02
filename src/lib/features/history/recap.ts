@@ -6,7 +6,7 @@
 /* eslint-disable grim/names-as-badges -- a saved text file, where names can only be words */
 import { isExiled } from '#lib/core/model/late-players.ts';
 import { loggedOn, winnerText } from '#lib/features/reference/game-words.svelte.ts';
-import { t } from '#lib/i18n/locale.svelte.ts';
+import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import { plainText } from '#lib/core/text/rich.ts';
 import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 import { applyEvent, type LogEntry } from '#lib/core/engine/index.ts';
@@ -38,7 +38,6 @@ export interface RecapSource {
 }
 
 const time = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
-const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 function seatName(game: Game, seatId: SeatId | undefined): string {
 	if (!seatId) return 'A seat';
@@ -136,7 +135,7 @@ export function buildRecap(source: RecapSource): GameRecap {
 		title: game.script.meta?.name || 'Game',
 		...(game.script.meta?.author ? { author: game.script.meta.author } : {}),
 		...(game.storytellerName ? { storyteller: game.storytellerName } : {}),
-		played: date.format(firstAt),
+		played: intl.date(firstAt),
 		result: winnerText(source.winner),
 		...(source.winner && howEnded ? { howEnded } : {}),
 		days: game.pastDays.length,

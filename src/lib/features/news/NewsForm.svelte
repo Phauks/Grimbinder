@@ -18,7 +18,7 @@
 		startOf,
 		tomorrowAt
 	} from '#lib/features/schedule/schedule-when.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
@@ -33,7 +33,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { news } from './news.svelte.ts';
 	import { readPicture, readVideo, uploadFile } from './news-files.ts';
-	import { dayText, lengthText, sizeText } from './news-text.ts';
+	import { lengthText, sizeText } from './news-text.ts';
 
 	/**
 	 * Writes a news post or changes one (`start`), for admins: its words, when it goes live, and
@@ -262,7 +262,7 @@
 				options={[
 					{
 						value: 'now',
-						label: live?.at ? t('news.postedOn', { day: dayText(live.at) }) : t('news.now')
+						label: live?.at ? t('news.postedOn', { day: intl.date(live.at) }) : t('news.now')
 					},
 					{ value: 'date', label: t('news.onDate') },
 					{ value: 'draft', label: t('news.notYet') }

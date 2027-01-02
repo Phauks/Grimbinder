@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { copyText } from '#lib/ui/clipboard.ts';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -21,16 +21,11 @@
 	let openKey = $state<string>();
 	let detailsOpen = $state(false);
 	const current = $derived(errorLog.entries.find((e) => e.key === openKey));
-	const time = $derived(
-		new Intl.DateTimeFormat(locale.current, { dateStyle: 'short', timeStyle: 'short' })
-	);
-	const clock = $derived(new Intl.DateTimeFormat(locale.current, { timeStyle: 'short' }));
-	const day = $derived(new Intl.DateTimeFormat(locale.current, { dateStyle: 'short' }));
+	const time = (at: number) => intl.date(at, 'dayTime');
 	/** The table's Last seen: the time for today's problems, else the date (details have both). */
 	function seen(at: number): string {
-		return new Date(at).toDateString() === new Date().toDateString()
-			? clock.format(at)
-			: day.format(at);
+		const today = new Date(at).toDateString() === new Date().toDateString();
+		return intl.date(at, today ? 'time' : 'monthDay');
 	}
 
 	type Column = 'problem' | 'area' | 'page' | 'last' | 'count';
@@ -161,9 +156,9 @@
 			<dt>{t('errors.page')}</dt>
 			<dd>{current.page}</dd>
 			<dt>{t('errors.firstSeen')}</dt>
-			<dd>{time.format(current.firstAt)}</dd>
+			<dd>{time(current.firstAt)}</dd>
 			<dt>{t('errors.lastSeen')}</dt>
-			<dd>{time.format(current.lastAt)}</dd>
+			<dd>{time(current.lastAt)}</dd>
 			<dt>{t('errors.times')}</dt>
 			<dd>{current.count}</dd>
 		</dl>

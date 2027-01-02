@@ -22,8 +22,8 @@ describe('a link preview', () => {
 	it("gives a scheduled game's start in the poster's time zone, and says which", () => {
 		const text = (zone?: string) =>
 			scheduledLinkPreview({ ...game, zone }, ['Mafia']).description.replace(/\s/g, ' ');
-		expect(text('America/New_York')).toBe('Thu, Jan 7, 7:00 PM ET Mafia, online, 12 seats');
-		expect(text()).toBe('Fri, Jan 8, 12:00 AM UTC Mafia, online, 12 seats');
+		expect(text('America/New_York')).toBe('Thu, January 7 at 7:00 PM ET Mafia, online, 12 seats');
+		expect(text()).toBe('Fri, January 8 at 12:00 AM UTC Mafia, online, 12 seats');
 	});
 
 	it("takes the place of the app's own on its page, whatever is written in it", () => {

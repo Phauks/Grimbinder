@@ -61,7 +61,7 @@
 	const leaveFirst = $derived(!mine && given?.shared === true);
 	const offer = $derived(status?.plans.find(({ plan }) => plan === mine?.plan));
 	const every = $derived(offer?.every ?? (mine?.plan.startsWith('yearly') ? 'year' : 'month'));
-	const day = (at: number) => intl.date(at, { day: 'numeric', month: 'short', year: 'numeric' });
+	const day = (at: number) => intl.date(at);
 
 	const next = $derived.by(() => {
 		if (!mine) return given ? givenWords(given) : line;

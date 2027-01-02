@@ -3,7 +3,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
 	import ResumeGameRow from '#lib/features/room/ResumeGameRow.svelte';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { localTownVisits, type LocalTownVisit } from './local-town-visits.svelte.ts';
 	import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
@@ -17,9 +17,7 @@
 	 * games) are here too, with their players (Trevor, 2026-12-18, from the Clocktower-only
 	 * audit): a tap opens the game's own screen.
 	 */
-	const lastSeen = $derived(
-		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
-	);
+	const lastSeen = (at: number) => intl.date(at, 'dayTime');
 
 	/** Home shows this list too, so what reads the towns downloads only on a device with one. */
 	let towns = $state.raw<typeof import('./players-only-games.svelte.ts')>();
@@ -77,7 +75,7 @@
 							name={game.script.name}
 							logo={scriptLogo(game.script)}
 							line={towns?.playersOnlyLine(game.seats, game.dead) ?? ''}
-							when={lastSeen.format(game.visit.at)}
+							when={lastSeen(game.visit.at)}
 							onclick={() => void open(game)}
 						/>
 					{:else}
@@ -85,7 +83,7 @@
 							name={row.play.name}
 							empty="&nbsp;"
 							line={t('common.players', { count: row.play.players })}
-							when={lastSeen.format(row.play.at)}
+							when={lastSeen(row.play.at)}
 							href={row.play.href}
 						/>
 					{/if}

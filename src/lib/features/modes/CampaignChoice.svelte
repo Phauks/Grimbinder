@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import type { Campaign } from './campaigns.ts';
 
@@ -37,7 +37,7 @@
 				value: c.campaignId,
 				label: t('modes.campaign.ongoing', {
 					name: c.games[0]?.script?.meta?.name ?? modeName,
-					date: new Date(c.createdAt).toLocaleDateString()
+					date: intl.date(c.createdAt)
 				}),
 				description: t('library.campaignVersions', { count: c.games.length })
 			}))

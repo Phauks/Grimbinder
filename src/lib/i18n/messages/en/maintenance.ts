@@ -15,6 +15,7 @@ export const maintenance = {
 	'maintenance.ok': 'OK',
 
 	'maintenance.soon': 'Maintenance starts at {time}',
+	'maintenance.soonOn': 'Maintenance starts on {time}',
 	'maintenance.soonUntil': 'The site will be closed until around {time}.',
 	'maintenance.soonDetail': 'The site will be closed for a while.',
 	'maintenance.finishUntil':

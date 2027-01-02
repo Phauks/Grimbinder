@@ -3,6 +3,7 @@
 Shared pieces, one list line each, in alphabetical order. How this list works: [shared-components.md](../shared-components.md).
 
 - A count in the menu from a store that loads only once someone is signed in: `features/account/signed-in-store.svelte.ts` (messages, rulings; enforced by `npm run check:load-size`)
+- A date or time people read: `intl.date(at)` (`i18n/locale.svelte.ts`), "January 8, 2027", or another shape by name (`intl.date(at, 'dayTime')`) from the one list, `core/text/dates.ts`: the month is in full (Trevor, 2027-01-02) except on a chart and a chat line; the server, the service worker and link previews use the same list (enforced by `grim/full-months`)
 - A fake phone camera in an e2e test: `e2e/camera.ts` (`aimCamera`, one picture or frames in turn) (enforced by review)
 - A language's name, or a drop-down of languages: `languageName` and `languageChoices` (`i18n/language-name.ts`), each in its own language; an item's words in the reader's language come through `core/workshop/languages/item-languages.ts` (`itemIn`, `translationOf`), never from the words read directly, since one whose original has changed no longer counts (enforced by review)
 - A list under one key that account sync follows: `StoredList` (`ui/stored-list.ts`) with `syncedList` (`features/account/sync/synced-list.svelte.ts`)

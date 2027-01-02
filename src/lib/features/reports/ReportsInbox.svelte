@@ -3,7 +3,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import { untrack } from 'svelte';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import LoadFailed from '#lib/features/account/LoadFailed.svelte';
@@ -92,10 +92,8 @@
 	const current = $derived(reports?.find((r) => r.id === openId));
 	/** It asks about a picture nobody has decided about, which must come first. */
 	const undecided = $derived(current?.kind === 'picture' && !isClosedStatus(current.status));
-	const time = $derived(
-		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
-	);
-	const day = $derived(new Intl.DateTimeFormat(locale.current, { dateStyle: 'short' }));
+	const time = (at: number) => intl.date(at, 'dayTime');
+	const day = (at: number) => intl.date(at);
 	const statusOptions = $derived(
 		REPORT_STATUSES.map((value) => ({ value, label: t(`reports.status.${value}`) }))
 	);
@@ -117,7 +115,7 @@
 		id: 'sent',
 		flush: true,
 		label: t('reports.sentAt'),
-		width: 'minmax(5.5rem, 12fr)',
+		width: 'minmax(clamp(6.5rem, 12vw, 10rem), 12fr)',
 		wide: true,
 		value: (r) => r.createdAt
 	});
@@ -480,7 +478,7 @@
 									{:else if column.id === 'status'}
 										{t(`reports.status.${report.status}`)}
 									{:else}
-										{day.format(report.createdAt)}
+										{day(report.createdAt)}
 									{/if}
 								</button>
 							{/snippet}
@@ -537,7 +535,7 @@
 				<dt>{t('reports.rule')}</dt>
 				<dd>{current.rule ? t(`reports.rule.${current.rule}`) : t('common.none')}</dd>
 				<dt>{t('reports.sentAt')}</dt>
-				<dd>{time.format(current.createdAt)}</dd>
+				<dd>{time(current.createdAt)}</dd>
 				<!-- A moderator reads nothing of who sent it, or what it was sent with. -->
 				{#if !moderates}
 					<dt>{t('reports.reporter')}</dt>

@@ -209,7 +209,7 @@ test.describe('on a computer', () => {
 		await main.getByRole('link', { name: 'Older versions' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Older versions' })).toBeVisible();
 		await expect(app.getByRole('listitem')).toHaveText([
-			/^1\.0\.6 Dec 30, 2026.*Windows\s*11\.3 MB · \.exe/s
+			/^1\.0\.6 December 30, 2026.*Windows\s*11\.3 MB · \.exe/s
 		]);
 		await downloads(
 			app.getByRole('button', { name: 'Download Windows' }),

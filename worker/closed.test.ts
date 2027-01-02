@@ -35,6 +35,7 @@ import {
 import { itemPath } from '../src/lib/core/workshop/workshop.ts';
 import { directoryStub, userStub } from './account/objects.ts';
 import { ADMIN_COPIES_TAKE } from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
+import { utcText } from '../src/lib/core/text/dates.ts';
 import { Device, FIRST_PASSWORD, signedIn, testEnv } from './testing/client.ts';
 import { published } from './testing/publish.ts';
 import { endOldData } from './time-limits.ts';
@@ -144,7 +145,7 @@ describe('an account an admin deleted', () => {
 
 		// Its person hears the day, and an admin sees whose it was and who did it.
 		const until = erasedAt(Date.now());
-		expect(emails('account was deleted')[0]).toContain(new Date(until).toUTCString());
+		expect(emails('account was deleted')[0]).toContain(utcText(until));
 		expect((await accounts()).find((a) => a.id === ann.id)).toMatchObject({
 			username: ann.name,
 			closing: { until, rule: 'spam' }

@@ -19,6 +19,7 @@ import '#lib/i18n/english-at-start.ts';
 import { english, hasAllEnglish } from '#lib/i18n/english.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
+import { DATE_SHAPES, type DateShape } from '#lib/core/text/dates.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 export const LOCALE_KEY = 'grim-games:locale:v1';
@@ -142,8 +143,20 @@ export const intl = {
 	/** The same in its parts, so an item in it can be a link. */
 	listParts: (items: readonly string[], options?: Intl.ListFormatOptions) =>
 		new Intl.ListFormat(locale.current, options).formatToParts(items),
-	date: (value: Date | number, options?: Intl.DateTimeFormatOptions) =>
-		new Intl.DateTimeFormat(locale.current, options).format(value),
+	/**
+	 * A date in one of the app's shapes, "January 8, 2027" unless another is named. A time zone is
+	 * given for a day that is the same day everywhere. Options of its own are for a rare shape, its
+	 * month in full too (`grim/full-months`).
+	 */
+	date: (
+		value: Date | number,
+		shape: DateShape | Intl.DateTimeFormatOptions = 'day',
+		timeZone?: string
+	) =>
+		new Intl.DateTimeFormat(locale.current, {
+			...(typeof shape === 'string' ? DATE_SHAPES[shape] : shape),
+			...(timeZone && { timeZone })
+		}).format(value),
 	relative: (value: number, unit: Intl.RelativeTimeFormatUnit) =>
 		new Intl.RelativeTimeFormat(locale.current, { numeric: 'auto' }).format(value, unit),
 	compare: (a: string, b: string) => a.localeCompare(b, locale.current),

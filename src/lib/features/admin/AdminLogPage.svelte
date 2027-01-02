@@ -47,8 +47,8 @@
 
 	const ICON: Record<LogSource, IconSlot> = { person: 'profile', key: 'api', app: 'settings' };
 	const none = $derived(t('common.none'));
-	const day = (at: number) => intl.date(at, { day: 'numeric', month: 'short' });
-	const time = (at: number) => intl.date(at, { hour: 'numeric', minute: '2-digit' });
+	const day = (at: number) => intl.date(at, 'monthDay');
+	const time = (at: number) => intl.date(at, 'time');
 
 	const WORDS = { what: doneWords, by: byWords, about: aboutWords, why: whyWords };
 	/** The key a change came with, by its name, or that a moderator made it. */
@@ -64,14 +64,14 @@
 			label: t('admin-log.what'),
 			rowHeader: true,
 			flush: true,
-			width: 'minmax(8rem, 20fr)',
+			width: 'minmax(7.25rem, 20fr)',
 			value: doneWords
 		},
 		{
 			id: 'by',
 			label: t('admin-log.by'),
 			flush: true,
-			width: 'minmax(5.5rem, 14fr)',
+			width: 'minmax(5.25rem, 14fr)',
 			secondLine: true,
 			filterKind: 'pick',
 			value: byWords
@@ -80,7 +80,7 @@
 			id: 'source',
 			label: t('admin-log.source'),
 			flush: true,
-			width: 'minmax(6.5rem, 17fr)',
+			width: 'minmax(5.5rem, 17fr)',
 			secondLine: true,
 			filterKind: 'pick',
 			// Both, so the filter offers every key's changes and one key's.
@@ -109,7 +109,7 @@
 			id: 'when',
 			label: t('admin-log.when'),
 			flush: true,
-			width: 'minmax(4.75rem, 9fr)',
+			width: 'minmax(6.75rem, 9fr)',
 			secondLine: true,
 			filterKind: 'text',
 			value: (line) => intl.date(line.at)

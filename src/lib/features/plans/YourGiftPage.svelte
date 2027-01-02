@@ -93,7 +93,7 @@
 				<p role="status">
 					{#if state === 'yours'}{t('plans.open.yours')}
 					{:else if 'until' in look && look.until}{t('plans.open.until', {
-							date: intl.date(look.until, { day: 'numeric', month: 'long', year: 'numeric' })
+							date: intl.date(look.until)
 						})}
 					{:else}{t('plans.open.waits')}{/if}
 				</p>

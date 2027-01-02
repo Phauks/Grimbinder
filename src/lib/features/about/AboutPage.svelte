@@ -58,10 +58,7 @@
 	// "Checked 18:58" today, with the date on other days.
 	function checkedText(at: number): string {
 		const today = new Date().toDateString() === new Date(at).toDateString();
-		const time = intl.date(
-			at,
-			today ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' }
-		);
+		const time = intl.date(at, today ? 'time' : 'monthDayTime');
 		return t('shell.updateCheckedAt', { time });
 	}
 	// While a check runs, only where it has got: checking, then the download (Trevor,
@@ -113,7 +110,7 @@
 					<!-- The day first: the number stays the same from one update to the next. -->
 					<p class="updated">
 						{t('about.updated', {
-							date: intl.date(Date.parse(info.builtAt), { dateStyle: 'long' })
+							date: intl.date(Date.parse(info.builtAt))
 						})}
 					</p>
 					<p class="muted">

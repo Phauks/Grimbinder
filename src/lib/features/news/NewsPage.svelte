@@ -2,13 +2,12 @@
 	import { resolve } from '$app/paths';
 	import { paragraphs, type AdminNewsPost } from '#lib/core/news/news.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { news } from './news.svelte.ts';
-	import { dayText } from './news-text.ts';
 	import NewsRows from './NewsRows.svelte';
 	import NewsTrouble from './NewsTrouble.svelte';
 	import NewsVideo from './NewsVideo.svelte';
@@ -56,7 +55,7 @@
 				<article data-testid="news-lead">
 					{#if lead.video}<NewsVideo post={{ ...lead, video: lead.video }} />{/if}
 					<div class="words">
-						<p class="day">{dayText(lead.at, 'long')}</p>
+						<p class="day">{intl.date(lead.at)}</p>
 						<h2>{lead.title}</h2>
 						<p>{paragraphs(lead.text)[0]}</p>
 						<div>

@@ -117,7 +117,7 @@
 				line={t('plans.gifts.line', {
 					length: giftLength(months),
 					price: money(paid, currency),
-					date: intl.date(paidAt, { day: 'numeric', month: 'short', year: 'numeric' })
+					date: intl.date(paidAt)
 				})}
 			>
 				{#snippet state()}{stateOf(gift)}{/snippet}

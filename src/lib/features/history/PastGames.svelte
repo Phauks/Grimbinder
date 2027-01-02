@@ -117,8 +117,8 @@
 					team: intl.list(row.teams.map((team) => teamName(row.game, team)))
 				})
 			: t(row.nobody ? 'history.nobodyWon' : 'history.noWinner');
-	const date = (row: Row) => intl.date(row.endedAt, { dateStyle: 'medium' });
-	const when = (row: Row) => intl.date(row.endedAt, { dateStyle: 'medium', timeStyle: 'short' });
+	const date = (row: Row) => intl.date(row.endedAt);
+	const when = (row: Row) => intl.date(row.endedAt, 'dayTime');
 
 	type Column = 'game' | 'result' | 'date' | 'players' | 'days' | 'actions';
 	const width = (u: number, share = 1) => `minmax(calc(${u} * var(--u)), ${share}fr)`;
@@ -145,9 +145,10 @@
 			label: t('history.date'),
 			secondLine: true,
 			sortable: true,
-			width: width(7),
+			// Fits the longest date in one line, smaller on a phone.
+			width: 'minmax(8.75rem, 1.2fr)',
 			// Filtered by month.
-			value: (row) => intl.date(row.endedAt, { month: 'long', year: 'numeric' })
+			value: (row) => intl.date(row.endedAt, 'month')
 		},
 		{
 			id: 'players',
@@ -261,7 +262,7 @@
 						text={result(row)}
 					/>{:else}{result(row)}{/if}
 			{:else if column.id === 'date'}
-				{date(row)}
+				<span class="date">{date(row)}</span>
 			{:else if column.id === 'players'}
 				{intl.number(row.players)}
 			{:else if column.id === 'days'}
@@ -314,5 +315,10 @@
 	.actions {
 		display: inline-flex;
 		justify-content: flex-end;
+	}
+	@container data-table (max-width: 40rem) {
+		.date {
+			font-size: 0.85em;
+		}
 	}
 </style>

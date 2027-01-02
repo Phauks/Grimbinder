@@ -4,7 +4,7 @@
 	import { paragraphs } from '#lib/core/news/news.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -14,7 +14,7 @@
 	import WebText from '#lib/ui/primitives/WebText.svelte';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { news } from './news.svelte.ts';
-	import { dayText, whenLive } from './news-text.ts';
+	import { whenLive } from './news-text.ts';
 	import NewsTrouble from './NewsTrouble.svelte';
 	import NewsVideo from './NewsVideo.svelte';
 
@@ -48,7 +48,7 @@
 	<title>{title}</title>
 </svelte:head>
 
-{#snippet subtitle()}{#if live}{dayText(live.at, 'long')}{:else if post}{post.at === null
+{#snippet subtitle()}{#if live}{intl.date(live.at)}{:else if post}{post.at === null
 			? t('news.draft')
 			: t('news.goesLiveAt', { when: whenLive(post) })}{/if}{/snippet}
 {#snippet actions()}

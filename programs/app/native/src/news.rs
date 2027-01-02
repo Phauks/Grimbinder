@@ -269,7 +269,7 @@ fn with_time(news: &Shown) -> String {
     };
     let when = at.with_timezone(&chrono::Local);
     news.body
-        .replace("{when}", &when.format("%a, %b %-d, %-I:%M %p").to_string())
+        .replace("{when}", &when.format("%a, %B %-d at %-I:%M %p").to_string())
 }
 
 #[command]
@@ -369,7 +369,7 @@ mod tests {
             at,
             ..news("/", None)
         });
-        assert!(said.contains("Dec 2") && said.ends_with('M'), "{said}");
+        assert!(said.contains("December 2") && said.ends_with('M'), "{said}");
     }
 
     #[test]

@@ -83,9 +83,7 @@
 		<dd>{active}</dd>
 		<dt>{t('api-keys.colLastUsed')}</dt>
 		<dd>
-			{key.lastUsedAt === null
-				? t('api-keys.never')
-				: intl.date(key.lastUsedAt, { dateStyle: 'medium', timeStyle: 'short' })}
+			{key.lastUsedAt === null ? t('api-keys.never') : intl.date(key.lastUsedAt, 'dayTime')}
 		</dd>
 	</dl>
 </article>

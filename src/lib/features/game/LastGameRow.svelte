@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ResumeGameRow from '#lib/features/room/ResumeGameRow.svelte';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import {
@@ -24,16 +24,13 @@
 
 	let { onChoose }: Props = $props();
 
-	const when = $derived(
-		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
-	);
 	// Looks again on every screen, as leaving, saving or ending a game changes the lists.
 	$effect(() => {
 		void page.url.pathname;
 		void lastGame.refresh();
 	});
 	const game = $derived(lastGame.current);
-	const card = $derived(game && lastGameCard(game, when));
+	const card = $derived(game && lastGameCard(game));
 	const href = $derived(game && lastGameHref(game));
 	const current = $derived(!!href && page.url.pathname.startsWith(href));
 

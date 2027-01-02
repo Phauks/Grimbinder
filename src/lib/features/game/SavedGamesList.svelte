@@ -21,7 +21,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { gameStageText, storytellerGames } from './storyteller-games.ts';
 	import { gameModeName } from './game-mode-name.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 
 	// ── Saved games ──
 	let all = $state<SavedGameSummary[]>([]);
@@ -48,7 +48,7 @@
 		untrack(() => void refresh());
 	});
 
-	const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+	const when = (at: number) => intl.date(at, 'dayTime');
 
 	let deleting = $state<string>();
 	let deleteOpen = $state(false);
@@ -96,13 +96,13 @@
 				<a class="open" href={resolve('/game/[gameId]', { gameId: game.gameId })}>
 					<!-- An alternative mode is named beside the script (Trevor, 2026-10-18). -->
 					<ScriptName name={game.scriptName} logo={game.scriptLogo}
-						>{@render modeName(game)}{#snippet sub()}{stageText(game)} · {game.seatCount} seats · {when.format(
+						>{@render modeName(game)}{#snippet sub()}{stageText(game)} · {game.seatCount} seats · {when(
 								game.savedAt
 							)}{/snippet}</ScriptName
 					>
 				</a>
 				<DeleteButton
-					label={`Delete ${game.scriptName ?? 'game'} saved ${when.format(game.savedAt)}`}
+					label={`Delete ${game.scriptName ?? 'game'} saved ${when(game.savedAt)}`}
 					onclick={() => {
 						deleting = game.gameId;
 						deleteOpen = true;

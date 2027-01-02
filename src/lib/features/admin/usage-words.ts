@@ -13,7 +13,7 @@ export const usd = (amount: number): string =>
 
 /** `2026-12` as December 2026. */
 export const monthName = (month: string): string =>
-	intl.date(new Date(`${month}-01`), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+	intl.date(new Date(`${month}-01`), 'month', 'UTC');
 
 export const sizeWords = (bytes: number): string => (bytes ? formatBytes(bytes) : t('common.none'));
 

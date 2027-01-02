@@ -97,6 +97,8 @@ test('players already in the room are told when its game becomes a slow one', as
 	page,
 	browser
 }, testInfo) => {
+	// 15 s alone, and past its 30 s on a busy runner (#2651, 2027-01-02).
+	test.slow();
 	const code = await demoRoom(page);
 	const board = new URL(page.url()).pathname;
 	const phone = await join(browser, testInfo.project.use, code, 'Cat');

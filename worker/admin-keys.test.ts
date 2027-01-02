@@ -336,5 +336,5 @@ it('the admin key email says what the key may do and when it ends', () => {
 	expect(subject).toContain('admin key made: Triage agent');
 	expect(text).toContain('Server, Feedback');
 	expect(text).toContain('@trevor');
-	expect(text).toContain('23 Jan 2027');
+	expect(text).toContain('January 23, 2027');
 });

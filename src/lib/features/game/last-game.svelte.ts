@@ -17,7 +17,7 @@ import type { PlayersOnlyGame } from '#lib/features/player/players-only-games.sv
 import { recentRoomWhen } from '#lib/features/room/recent-room-when.ts';
 import { recentRooms } from '#lib/features/room/recent-rooms.ts';
 import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
-import { t } from '#lib/i18n/locale.svelte.ts';
+import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 export type LastGame =
@@ -162,11 +162,13 @@ export async function openLastGame(game: LastGame): Promise<void> {
 }
 
 /** The card's name, logo and lines, as Join game's row for it says them. */
-export function lastGameCard(
-	game: LastGame,
-	when: Intl.DateTimeFormat
-): { name: string | undefined; logo?: string; line: string; when: string } {
-	const at = when.format(game.at);
+export function lastGameCard(game: LastGame): {
+	name: string | undefined;
+	logo?: string;
+	line: string;
+	when: string;
+} {
+	const at = intl.date(game.at, 'dayTime');
 	if (game.kind === 'storyteller')
 		return {
 			name: game.name,
@@ -178,7 +180,7 @@ export function lastGameCard(
 		return {
 			name: game.name,
 			line: formatRoomCode(game.code),
-			when: recentRoomWhen(game, when)
+			when: recentRoomWhen(game)
 		};
 	if (game.kind === 'table')
 		return {

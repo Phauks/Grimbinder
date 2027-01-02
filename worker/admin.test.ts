@@ -722,7 +722,7 @@ describe('what an admin does about someone', () => {
 	it('emails which rule and what happened, and how to have it looked at again', () => {
 		const until = Date.UTC(2026, 11, 29);
 		const suspended = suspendedEmail('a@example.com', { until, ...broke }, true).text;
-		expect(suspended).toContain('29 Dec 2026');
+		expect(suspended).toContain('December 29, 2026');
 		expect(suspended).toContain('Someone reported this.');
 		const deleted = deletedEmail('a@example.com', 'spam', broke.reason, false, UNTIL).text;
 		expect(deleted).toContain('We found this ourselves.');

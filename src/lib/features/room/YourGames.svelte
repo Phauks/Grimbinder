@@ -1,6 +1,6 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import ResumeGameRow from './ResumeGameRow.svelte';
@@ -21,10 +21,6 @@
 
 	let { onOpen }: Props = $props();
 
-	// When this phone last opened each of its games, as Resume game dates saved games.
-	const lastSeen = $derived(
-		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
-	);
 	// The rooms this phone joined, read once so the list keeps its rows while each is looked up.
 	const recent = recentRooms();
 	const previews = recentPreviews(() => recent.map((room) => room.code));
@@ -52,7 +48,7 @@
 						line={game?.storyteller
 							? t('room.recentLine', { code: shownRoomCode(room.code), name: game.storyteller })
 							: shownRoomCode(room.code)}
-						when={recentRoomWhen(room, lastSeen)}
+						when={recentRoomWhen(room)}
 						onclick={() => onOpen(room.code, !!room.town)}
 					/>
 				</li>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { Kept, SomeVersion } from './kept.ts';
@@ -18,7 +18,6 @@
 	let { versions, checksums = false, download }: Props = $props();
 
 	const words = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
-	const day = $derived(new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium' }));
 </script>
 
 <ul data-testid="downloads-versions">
@@ -27,7 +26,7 @@
 		<li class="version">
 			<div>
 				<strong>{version ?? when}</strong>
-				{#if version}<span class="note">{at ? day.format(new Date(at)) : when}</span>{/if}
+				{#if version}<span class="note">{at ? intl.date(new Date(at)) : when}</span>{/if}
 			</div>
 			<div class="files">
 				{#each files as file (file.path)}

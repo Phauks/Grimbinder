@@ -53,14 +53,7 @@
 	const owner = $derived(known.some((listing) => listing?.owner));
 	const used = $derived(storageUsed(known));
 	const now = Date.now();
-	const day = (at: number) =>
-		intl.date(at, {
-			weekday: 'short',
-			day: 'numeric',
-			month: 'short',
-			hour: 'numeric',
-			minute: '2-digit'
-		});
+	const day = (at: number) => intl.date(at, 'weekdayTime');
 
 	function facts(recording: KeptKeys): string {
 		const listing = listings[recording.id];

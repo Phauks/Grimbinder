@@ -3,6 +3,7 @@ import { BRAND, SITE_URL } from '../../src/lib/core/brand.ts';
 import type { PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
 import { CANCEL_HASH } from '../../src/lib/core/payments/payments-api.ts';
 import { TRIAL_DAYS, TRIAL_REMIND_DAYS } from '../../src/lib/core/payments/trials.ts';
+import { DATE_SHAPES } from '../../src/lib/core/text/dates.ts';
 import { designed, type Email } from '../account/email.ts';
 import type { EmailBlock } from '../account/email-design.ts';
 
@@ -12,7 +13,7 @@ export interface FirstPayment extends Pick<PlanOffer, 'amount' | 'currency' | 'e
 }
 
 const dayOf = (at: number) =>
-	new Date(at).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+	new Intl.DateTimeFormat('en-US', { ...DATE_SHAPES.day, timeZone: 'UTC' }).format(at);
 const priceOf = ({ amount, currency, every }: FirstPayment) =>
 	`${(amount / 100).toLocaleString('en-US', { style: 'currency', currency })} a ${every}, before tax`;
 

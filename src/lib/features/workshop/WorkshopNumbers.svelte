@@ -79,8 +79,7 @@
 		];
 	});
 	const since = $derived(
-		numbers?.since &&
-			intl.date(new Date(`${numbers.since}T00:00:00Z`), { dateStyle: 'medium', timeZone: 'UTC' })
+		numbers?.since && intl.date(new Date(`${numbers.since}T00:00:00Z`), 'day', 'UTC')
 	);
 
 	// Every column is a number beside its name, newest or latest changed first.

@@ -15,7 +15,7 @@
 	import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
 	import { adminAccess } from '#lib/features/account/admin-access.svelte.ts';
 	import AdminGate from '#lib/features/account/AdminGate.svelte';
-	import { intl, locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import StatCards from '#lib/ui/layout/StatCards.svelte';
@@ -56,11 +56,9 @@
 	};
 	const dayText = (key: string) => {
 		const [y, m, d] = key.split('-').map(Number);
-		return intl.date(new Date(y, m - 1, d), { weekday: 'short', day: 'numeric', month: 'short' });
+		return intl.date(new Date(y, m - 1, d), 'weekday');
 	};
-	const time = $derived(
-		new Intl.DateTimeFormat(locale.current, { dateStyle: 'short', timeStyle: 'short' })
-	);
+	const time = (at: number) => intl.date(at, 'dayTime');
 	const count = (n: number) => intl.number(n);
 	const length = (ms: number | undefined) => {
 		if (ms === undefined) return t('common.none');
@@ -204,7 +202,7 @@
 		{
 			id: 'ended',
 			label: t('room.gameHistory.ended'),
-			width: 'minmax(5.5rem, 14fr)',
+			width: 'minmax(6.5rem, 14fr)',
 			value: (g) => g.ended
 		},
 		{
@@ -387,7 +385,7 @@
 			>
 				{#snippet cell(g, column)}
 					{#if column.id === 'ended'}
-						{time.format(g.ended)}
+						{time(g.ended)}
 					{:else if column.id === 'script'}
 						{g.script ?? t('common.none')}
 					{:else if column.id === 'players'}

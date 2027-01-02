@@ -140,7 +140,7 @@
 			id: 'lastUsed',
 			flush: true,
 			label: t('account.admin.lastUsed'),
-			width: '6.5rem',
+			width: '9.5rem',
 			sortable: true,
 			secondLine: true,
 			value: (a) => a.lastSeenAt
@@ -150,7 +150,7 @@
 			flush: true,
 			label: t('account.you.since'),
 			wider: true,
-			width: '6rem',
+			width: '9.5rem',
 			wide: true,
 			sortable: true,
 			value: (a) => a.createdAt
