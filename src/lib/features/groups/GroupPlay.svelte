@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
+	import { useSharedWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { roomJoinPath } from '#lib/features/room/join-link.ts';
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -16,6 +17,7 @@
 	 * games, what is coming up, and its polls.
 	 */
 	let { group }: { group: GroupSummary } = $props();
+	useSharedWords();
 </script>
 
 {#snippet gameLabel(game: GroupGame)}

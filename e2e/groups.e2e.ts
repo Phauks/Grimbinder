@@ -119,7 +119,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await expect(async () => {
 		await bob.page.reload();
 		await openPlace(bob.page, 'Games and polls');
-		await expect(game).toContainText(`Storyteller: ${ann.username}`, { timeout: 2000 });
+		await expect(game).toContainText(`Host: ${ann.username}`, { timeout: 2000 });
 	}).toPass();
 	await game.getByRole('link', { name: 'Join' }).tap();
 	await expect(bob.page).toHaveURL(/\/join-game#\w+$/);
