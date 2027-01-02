@@ -88,7 +88,7 @@
 	"imports": {
 		"#lib/*": "./src/lib/*"
 	},
-	"description": "Touch-first host's board for social deduction games",
+	"description": "Touch-first app for hosting and playing games",
 	"engines": {
 		"node": ">=22"
 	},

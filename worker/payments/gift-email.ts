@@ -23,7 +23,7 @@ export function giftEmail(
 		blocks: [
 			...(message ? [{ text: `“${message}”` }] : []),
 			{
-				text: `${BRAND.name} is an app to run and play social deduction games, together or far apart.`
+				text: `${BRAND.name} is an app to play games with your friends, around a table or far apart.`
 			},
 			{
 				facts: [

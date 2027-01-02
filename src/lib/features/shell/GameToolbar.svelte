@@ -97,7 +97,7 @@
 			display: inline;
 		}
 	}
-	@container beside (min-width: 720px) and (max-width: 843.98px) {
+	@container beside (min-width: 720px) and (max-width: 895.98px) {
 		.toolbar:has(> :global([data-in-toolbar])) :global(.button:has(.tool-label)) {
 			min-width: var(--tap-target);
 			padding: 0;
@@ -107,9 +107,23 @@
 			display: none;
 		}
 	}
+	/* Beside the pane the row ends in the button that closes it (PaneShutButton), so the words wait
+	   for its 52px too. Every width below counts it. */
+	@container beside (max-width: 771.98px) {
+		.toolbar:not(.seating):has(> :global([data-pane-shut])) {
+			& :global(.button:has(.tool-label)) {
+				min-width: var(--tap-target);
+				padding: 0;
+				gap: 0;
+			}
+			& :global(.tool-label) {
+				display: none;
+			}
+		}
+	}
 	/* A computer's row has one more button at its end, the pane's own window (PaneWindowButton),
 	   and words on it while the pane is out, so the others' words wait for that much more room. */
-	@container beside (max-width: 779.98px) {
+	@container beside (max-width: 831.98px) {
 		.toolbar:not(.seating):has(> :global([data-pane-window])) :global(.button:has(.tool-label)) {
 			min-width: var(--tap-target);
 			padding: 0;
@@ -119,7 +133,7 @@
 			display: none;
 		}
 	}
-	@container beside (max-width: 951.98px) {
+	@container beside (max-width: 983.98px) {
 		.toolbar:not(.seating):is(
 				:has(> :global([data-pane-window='out'])),
 				:has(> :global([data-pane-window])):has(> :global([data-in-toolbar]))
@@ -137,7 +151,7 @@
 			display: none;
 		}
 	}
-	@container beside (max-width: 1071.98px) {
+	@container beside (max-width: 1123.98px) {
 		.toolbar:has(> :global([data-pane-window='out'])):has(> :global([data-in-toolbar]))
 			:global(.button:has(.tool-label)) {
 			min-width: var(--tap-target);
@@ -152,7 +166,7 @@
 	/* Beside the pane there is one more button, which moves the panels (PanelMoveButton): the
 	   words wait for its 52px too, and in a call what the pane also opens gives way and the gaps
 	   close that much sooner. */
-	@container beside (max-width: 771.98px) {
+	@container beside (max-width: 883.98px) {
 		.toolbar:not(.seating):has(> :global([data-move-panels])) {
 			& :global(.button:has(.tool-label)) {
 				min-width: var(--tap-target);
@@ -164,19 +178,7 @@
 			}
 		}
 	}
-	@container beside (max-width: 831.98px) {
-		.toolbar:not(.seating):has(> :global([data-move-panels])):has(> :global([data-pane-window])) {
-			& :global(.button:has(.tool-label)) {
-				min-width: var(--tap-target);
-				padding: 0;
-				gap: 0;
-			}
-			& :global(.tool-label) {
-				display: none;
-			}
-		}
-	}
-	@container beside (max-width: 1003.98px) {
+	@container beside (max-width: 1055.98px) {
 		.toolbar:not(.seating):has(> :global([data-move-panels])):has(
 				> :global([data-pane-window='out'])
 			) {
@@ -190,7 +192,7 @@
 			}
 		}
 	}
-	@container beside (max-width: 1123.98px) {
+	@container beside (max-width: 1175.98px) {
 		.toolbar:not(.seating):has(> :global([data-move-panels])):has(
 				> :global([data-pane-window='out'])
 			):has(> :global([data-in-toolbar])) {
@@ -205,19 +207,19 @@
 		}
 	}
 	/* With the words back, their buttons are a little tighter, which makes up for the button in a
-	   call and leaves the whole logo its room on a 1280px screen. */
-	@container beside (min-width: 772px) and (max-width: 1019.98px) {
+	   call. A 1280px screen has its room for the whole logo instead of the words. */
+	@container beside (min-width: 884px) and (max-width: 1071.98px) {
 		.toolbar:not(.seating):has(> :global([data-move-panels])) :global(.button:has(.tool-label)) {
 			padding-inline: var(--space-2);
 		}
 	}
-	@container beside (max-width: 743.98px) {
+	@container beside (max-width: 795.98px) {
 		.toolbar:has(> :global([data-move-panels])):has(> :global([data-in-toolbar]))
 			> :global([data-in-pane='script']) {
 			display: none;
 		}
 	}
-	@container beside (max-width: 683.98px) {
+	@container beside (max-width: 735.98px) {
 		.toolbar:has(> :global([data-move-panels])):has(> :global([data-in-toolbar])) {
 			& > :global([data-in-pane='share']),
 			& > :global([data-pane-window='beside']) {
@@ -225,20 +227,20 @@
 			}
 		}
 	}
-	@container beside (max-width: 587.98px) {
+	@container beside (max-width: 639.98px) {
 		.toolbar:has(> :global([data-move-panels])):has(> :global([data-in-toolbar])) {
 			gap: calc(0.25 * var(--menu-gap));
 		}
 	}
 	/* No room for it at all beside the pane, in a browser window made very narrow. */
-	@container beside (max-width: 499.98px) {
+	@container beside (max-width: 551.98px) {
 		.toolbar > :global([data-pane-window='beside']) {
 			display: none;
 		}
 	}
 	/* A tablet held upright: where the row would run past its end, what the pane beside it also
 	   opens gives way, Script (its own view) and then Share (Session's Room). */
-	@container beside (max-width: 479.98px) {
+	@container beside (max-width: 531.98px) {
 		.toolbar > :global([data-in-pane='script']) {
 			display: none;
 		}
@@ -250,23 +252,60 @@
 			padding-inline: var(--space-1) var(--space-2);
 		}
 	}
-	@container beside (max-width: 535.98px) {
+	@container beside (max-width: 587.98px) {
 		.toolbar:has(> :global([data-in-toolbar])) {
 			gap: calc(0.25 * var(--menu-gap));
 		}
 	}
 	/* The narrowest, a tablet 800 to 820 wide: the buttons touch, each still its full size. */
-	@container beside (max-width: 439.98px) {
+	@container beside (max-width: 491.98px) {
 		.toolbar:has(> :global([data-in-toolbar])) {
 			gap: 0;
 		}
 	}
-	@container beside (max-width: 691.98px) {
+	/* A little wider, where the panels can be moved too: the same two give way, Script first. */
+	@container beside (max-width: 639.98px) {
+		.toolbar:has(> :global([data-move-panels])):has(> :global([data-pane-window]))
+			> :global([data-in-pane='script']) {
+			display: none;
+		}
+	}
+	@container beside (max-width: 587.98px) {
+		.toolbar:has(> :global([data-move-panels])) {
+			& :global([data-timer-run]) {
+				display: none;
+			}
+			& :global([data-timer-open] > .clock) {
+				padding-inline: var(--space-1) var(--space-2);
+			}
+		}
+	}
+	/* On an upright tablet, the timer's Start gives way with no call on too, and in one See as Town: closing the
+	   sidebar brings both back. */
+	@container beside (max-width: 475.98px) {
+		.toolbar:has(> :global([data-pane-shut])) {
+			gap: calc(0.5 * var(--menu-gap));
+			& :global([data-timer-run]) {
+				display: none;
+			}
+			& :global([data-timer-open] > .clock) {
+				padding-inline: var(--space-1) var(--space-2);
+			}
+		}
+		.toolbar:has(> :global([data-pane-shut])):has(> :global([data-in-toolbar])) {
+			gap: 0;
+			padding-inline: var(--space-1);
+			& > :global([data-see-as-town]) {
+				display: none;
+			}
+		}
+	}
+	@container beside (max-width: 743.98px) {
 		.toolbar:has(> :global([data-in-toolbar])) > :global([data-in-pane='script']) {
 			display: none;
 		}
 	}
-	@container beside (max-width: 631.98px) {
+	@container beside (max-width: 683.98px) {
 		.toolbar:has(> :global([data-in-toolbar])) > :global([data-in-pane='share']),
 		.toolbar:has(> :global([data-in-toolbar])) > :global([data-pane-window='beside']) {
 			display: none;

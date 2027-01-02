@@ -34,14 +34,30 @@ const LIGHT = {
 const widthOf = (shape: keyof typeof LIGHT, phase: number) =>
 	Number(LIGHT[shape](phase).toFixed(3));
 
-/** Both sides of each new and full moon in a move, where the lit half turns over at once. */
-function turnovers(move: MoonMove, index: number): number[] {
+/** Both sides of each moment in a move when something about the light changes over. */
+function changes(
+	move: MoonMove,
+	index: number,
+	is: (light: ReturnType<typeof lightOn>) => boolean
+): number[] {
 	const parts = Array.from({ length: 2001 }, (_, step) => step / 2000);
-	const waxing = parts.map((part) => lightOn(phaseAt(move, part, index)).waxing);
+	const now = parts.map((part) => is(lightOn(phaseAt(move, part, index))));
 	return parts.flatMap((part, step) =>
-		step > 0 && waxing[step] !== waxing[step - 1] ? [parts[step - 1], part] : []
+		step > 0 && now[step] !== now[step - 1] ? [parts[step - 1], part] : []
 	);
 }
+
+/** New and full moon, where the lit half turns over at once. */
+const turnovers = (move: MoonMove, index: number) => changes(move, index, (light) => light.waxing);
+
+/**
+ * The even steps, and each half moon: there one ellipse goes and the other comes. Without a step
+ * at that moment both show at once for a while, as a thin line down the middle of the moon.
+ */
+const ellipseSteps = (move: MoonMove, index: number, even: number[]) =>
+	[...new Set([...even, ...changes(move, index, (light) => light.bulge > 0)])].sort(
+		(a, b) => a - b
+	);
 
 /** How moon `index` stands a part of the way through its own move, whatever its stagger. */
 const poseIn = (move: MoonMove, part: number, index: number): Pose =>
@@ -72,17 +88,21 @@ export function loadingStyles(): string {
 	const even = Array.from({ length: STEPS + 1 }, (_, step) => step / STEPS);
 	const rules: string[] = [];
 	LOGO_ART.moons.forEach((moon, index) => {
+		const ellipse = (move: MoonMove) => ellipseSteps(move, index, even);
+		const partsOf = {
+			moon: () => even,
+			half: (move: MoonMove) => [0, ...turnovers(move, index), 1],
+			dark: ellipse,
+			lit: ellipse
+		};
 		for (const shape of ['moon', 'half', 'dark', 'lit'] as const) {
 			const animations: string[] = [];
 			const add = (kind: string, move: MoonMove, start: number, rest: string) => {
 				const name = `${kind}-${shape}-${index}`;
-				const written = keyframes(
-					name,
-					shape === 'half' ? [0, ...turnovers(move, index), 1] : even,
-					(part) =>
-						shape === 'moon'
-							? moonTransform(moon, poseIn(move, part, index))
-							: `scaleX(${widthOf(shape, phaseAt(move, part, index))})`
+				const written = keyframes(name, partsOf[shape](move), (part) =>
+					shape === 'moon'
+						? moonTransform(moon, poseIn(move, part, index))
+						: `scaleX(${widthOf(shape, phaseAt(move, part, index))})`
 				);
 				if (!written) return;
 				rules.push(written);

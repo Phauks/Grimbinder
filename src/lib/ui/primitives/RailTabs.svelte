@@ -33,10 +33,14 @@
 		label: string;
 		/** Down the left, or along the top. */
 		along?: 'left' | 'top';
+		/** Only the rail shows, with no view open; pressing any opens it. */
+		shut?: boolean;
 	}
 
-	let { value = $bindable(), groups, panel, label, along = 'left' }: Props = $props();
+	let { value = $bindable(), groups, panel, label, along = 'left', shut = false }: Props = $props();
 
+	/** With no view open, the keyboard comes in at the first. */
+	const FIRST = { tabindex: 0 };
 	const views = $derived(groups.flat());
 	const keep = keepTabs<T>();
 	const panels = $derived(keep(views.map((view) => view.value)));
@@ -65,9 +69,10 @@
 
 <div class="rail-tabs" data-along={along} data-style={look.current.tabs}>
 	<Tabs.Root
-		value={value ?? views[0]?.value}
+		value={shut ? null : (value ?? views[0]?.value)}
 		onValueChange={(details) => (value = details.value as T)}
 		orientation={along === 'left' ? 'vertical' : 'horizontal'}
+		activationMode={shut ? 'manual' : 'automatic'}
 		lazyMount
 	>
 		<Tabs.List aria-label={label} {@attach moreGlow} {@attach followChosen}>
@@ -76,10 +81,11 @@
 					<Tabs.Trigger
 						value={view.value}
 						data-group={i}
+						{...shut && !i && !j ? FIRST : {}}
 						data-group-start={(i > 0 && j === 0) || undefined}
 					>
 						<span class="icon">
-							<Icon name={view.icon} weight={view.value === value ? 'fill' : undefined} />
+							<Icon name={view.icon} weight={view.value === value && !shut ? 'fill' : undefined} />
 						</span><span>{view.label}</span>{#if view.count}<span class="count"
 								><CountBadge count={view.count} warn={view.warn} /></span
 							>{/if}

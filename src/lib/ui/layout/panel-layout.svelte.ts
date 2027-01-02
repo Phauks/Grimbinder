@@ -69,6 +69,16 @@ export class PanelLayout<V extends string> {
 	#faces = $state.raw<readonly PanelFace<V>[]>([]);
 	/** Whether the screen has room to move any (an upright tablet hasn't). */
 	readonly offered = $derived(roomToMove(this.room));
+	#shut = $state(false);
+	/** The sidebar is closed, down to its tabs, so the board has its room (Trevor, 2027-01-01). */
+	get shut(): boolean {
+		return this.#shut;
+	}
+	set shut(shut: boolean) {
+		if (shut === this.#shut) return;
+		this.#shut = shut;
+		this.#keep(this.#chosen);
+	}
 	#moving = $state(false);
 	/** Panels are being moved (PanelMover). */
 	get moving(): boolean {
@@ -92,6 +102,7 @@ export class PanelLayout<V extends string> {
 		if (kept?.version !== VERSION) return;
 		this.#chosen = readArrangement(kept, views);
 		this.#sizes = readSizes(kept, views);
+		this.#shut = (kept as { shut?: unknown }).shut === true;
 		if (Array.isArray(kept.turned)) this.#turned = kept.turned;
 	}
 
@@ -246,7 +257,15 @@ export class PanelLayout<V extends string> {
 		if (this.#key)
 			writeStored(
 				this.#key,
-				this.usual ? undefined : { version: VERSION, ...next, ...this.#sizes, turned: this.#turned }
+				this.usual && !this.#shut
+					? undefined
+					: {
+							version: VERSION,
+							...next,
+							...this.#sizes,
+							turned: this.#turned,
+							shut: this.#shut || undefined
+						}
 			);
 	}
 }

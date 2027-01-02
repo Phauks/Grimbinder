@@ -42,6 +42,40 @@ async function befriend(
 }
 
 describe("an account's Profile outside games", () => {
+	it('gives a key only what its name, scripts and games are, though its page is open to everyone', async () => {
+		const bob = await signedIn('bob-keyed@example.com', 'BobKeyed');
+		const ann = await signedIn('ann-keyed@example.com', 'AnnKeyed');
+		await bob.put('/api/account/adult', { adult: true });
+		await profile(bob, { ...PROFILE, sharePronouns: true, publicProfile: true });
+		await picture(bob, { picture: PNG });
+		const open = await pageOf('BobKeyed');
+		expect(open.look).toMatchObject({ pronouns: 'they/them', avatar: 'initials' });
+
+		const keyWith = async (scope: string) => {
+			const made = await ann.post('/api/account/keys', { name: 'Look up', scopes: [scope] });
+			return { Authorization: `Bearer ${((await made.json()) as { key: string }).key}` };
+		};
+		const ask = async (name: string, headers: Record<string, string>) =>
+			new Device().get(`/api/v1/profiles/${name}`, headers);
+		const key = await keyWith('friends.profiles:read');
+		const answer = await ask('bobkeyed', key);
+		expect(await answer.json()).toEqual({
+			username: 'BobKeyed',
+			icon: open.icon,
+			scripts: [],
+			games: 0
+		});
+		const nobody = await ask('NobodyAtAll', key);
+		const refused = await ask('no such name!', key);
+		expect([nobody.status, refused.status]).toEqual([404, 404]);
+		expect(await nobody.json()).toEqual(await refused.json());
+
+		// No picture either, nothing with another permission, and nothing with no key.
+		expect((await new Device().get('/api/profiles/BobKeyed/picture/1', key)).status).toBe(401);
+		expect((await ask('BobKeyed', await keyWith('friends.friends:read'))).status).toBe(401);
+		expect((await ask('BobKeyed', {})).status).toBe(401);
+	});
+
 	it('shows friends its picture, tag-line and details, and its pronouns only once shared', async () => {
 		const ann = await signedIn('ann-look@example.com', 'AnnLook');
 		const bob = await signedIn('bob-look@example.com', 'BobLook');

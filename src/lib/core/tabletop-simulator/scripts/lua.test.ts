@@ -121,6 +121,36 @@ describe("a table's Lua", () => {
 		expect(call('g')).toBe(3);
 	});
 
+	it.each([
+		['100000 * 100000', 10000000000],
+		['2147483647 + 1', 2147483648],
+		['-2147483648 - 1', -2147483649],
+		[
+			'(function() local s = 42 for _ = 1, 3 do s = s * 16807 % 2147483647 end return s end)()',
+			1579310009
+		],
+		['math.floor(99999.5) * math.ceil(99999.5)', 9999900000],
+		['math.random(50000, 50000) * math.random(50000, 50000)', 2500000000],
+		['tonumber("50000") * tonumber("50000")', 2500000000],
+		['tonumber("0xFFFFFFFF")', 4294967295],
+		['tonumber("-zz", 36) + tonumber("+10", 2)', -1293],
+		['tonumber("12", 2) == nil and tonumber("x") == nil', true],
+		['n * n', 2500000000],
+		['bit32.band(0xFFFFFFFF, 0xF0000000)', 4026531840],
+		['bit32.rshift(0xFFFFFFFF, 28)', 15],
+		['tostring(100000 * 100000) .. " " .. 7 .. " " .. 10 / 2', '10000000000 7 5'],
+		[
+			'string.format("%d %5d%% %x %s", 3000000000, 7, 4294967295, 2)',
+			'3000000000     7% ffffffff 2'
+		],
+		['({ "a", "b", [3000000000] = "c" })[1000000000 * 3]', 'c'],
+		['({ "a", "b" })[4 / 2]', 'b'],
+		['("abc"):sub(2, 3) .. #{ 1, 2, 3 }', 'bc3']
+	])('counts as Tabletop Simulator does: %s', (sum, answer) => {
+		const { call } = script(`function f(n) return ${sum} end`);
+		expect(call('f', 50000)).toBe(answer);
+	});
+
 	it('says which line went wrong, and goes on after it', () => {
 		const { call } = script('function f() local a\n return a.b end function g() return 1 end');
 		expect(() => call('f')).toThrow(/^Global:2: attempt to index a nil value/);

@@ -17,6 +17,7 @@
 		label={t('room.town.see')}
 		outlined
 		aria-pressed={townPreview.on}
+		data-see-as-town
 		data-testid="see-as-town"
 		onclick={() => townPreview.toggle()}
 	/>{/if}

@@ -9,6 +9,7 @@ import {
 	parseProfilePicturePath,
 	PUBLISH_SCRIPT_API,
 	isLastingHash,
+	keyedProfile,
 	readFriendScript,
 	SEND_SCRIPT_API,
 	UNPUBLISH_SCRIPT_API,
@@ -20,7 +21,7 @@ import {
 	normaliseUsername,
 	usernameKey
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
-import { readBody } from '../account/routes.ts';
+import { getRequester, isKeyRequest, readBody } from '../account/routes.ts';
 import { nameStub, userStub } from '../account/objects.ts';
 import { allowed } from '../rate-limits.ts';
 import type { ShareEnv } from '../share.ts';
@@ -105,7 +106,8 @@ export type ProfilesEnv = FriendsEnv & Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_L
  * picture (at `/picture/<rev>` below it) and words once it opens the page to everyone. No
  * sign-in needed (Trevor, 2026-10-30: "instead of having to login ... point at their
  * profile"). Lookups are limited per address, as share codes are, so names can't be tried
- * one after another. Undefined for any other path.
+ * one after another. A key with Profiles, Read gets less of it (`keyedProfile`), under the same
+ * limit for its account too. Undefined for any other path.
  */
 export async function handleProfiles(
 	request: Request,
@@ -121,6 +123,14 @@ export async function handleProfiles(
 	if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) {
 		return fail(429, 'Too many attempts. Wait a minute, then try again.');
 	}
+	const keyed = isKeyRequest(request);
+	if (keyed) {
+		const reader = await getRequester(request, env, 'friends.profiles:read');
+		if (!reader || pictured) return fail(401, 'This key isn’t valid, or can’t look up profiles.');
+		if (!(await allowed(env, env.SHARE_LOOKUPS, reader.userId))) {
+			return fail(429, 'Too many attempts. Wait a minute, then try again.');
+		}
+	}
 	const notFound = fail(404, 'Nobody has that username.');
 	const username = normaliseUsername(typed);
 	if (!username) return notFound;
@@ -134,17 +144,18 @@ export async function handleProfiles(
 	if (pictured) return publicPicture(env, holder, pictured.rev);
 	const [games, look, rating] = await Promise.all([
 		book.gamesPlayed().catch(() => undefined),
-		publicLook(env, holder, user.username, new URL(request.url)),
+		keyed ? undefined : publicLook(env, holder, user.username, new URL(request.url)),
 		userStub(env, holder)
 			.storytellerRating(Date.now())
 			.catch(() => undefined)
 	]);
-	return json({
+	const shown: ProfileResponse = {
 		username: user.username,
 		icon: user.icon,
 		scripts: await book.published(),
 		...(games === undefined ? {} : { games }),
 		...(look ? { look } : {}),
 		...(rating ? { rating } : {})
-	} satisfies ProfileResponse);
+	};
+	return json(keyed ? keyedProfile(shown) : shown);
 }
