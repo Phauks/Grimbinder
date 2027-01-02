@@ -78,7 +78,8 @@ export async function hostTransfer(
 		return host.save(next);
 	}
 	const now = Date.now();
-	const open = openTransfer(room, message.codeHash, message.bringGame, now, message.together);
+	const { codeHash, bringGame, together, town } = message;
+	const open = openTransfer(room, codeHash, bringGame, now, together, town);
 	const next = message.to === undefined ? open : offerTransferToMember(open, message.to, now);
 	const phones = message.to === undefined ? [] : memberPhones(host.ctx, message.to);
 	// Handed to someone who has left, or has no name: nothing opens, and this device hears so.
@@ -354,7 +355,8 @@ async function joinStorytellers(
 	await host.ctx.storage.delete(TRANSFER_GAME);
 	await host.save(next);
 	if (!runsRoom(next, keyHash)) return send(ws, { type: 'transfer-denied' });
-	send(ws, { type: 'transferred', together: true });
+	const game = room.townGames?.[room.transfer?.town ?? 0];
+	send(ws, { type: 'transferred', together: true, ...(game && { game }) });
 	closeSocket(ws, 1000, 'Joined the Storytellers');
 	tellStorytellers(host.ctx, next);
 	await askForGame(host.ctx, next);

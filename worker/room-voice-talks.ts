@@ -17,11 +17,13 @@ import {
 	type VoiceMember,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
+import { inEachCall, voiceIn, withVoiceIn } from '../src/lib/core/sync/room-voice-towns.ts';
 import { blockedEither, type Asked } from './room-follow.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { settledScreen } from './room-screens.ts';
 import { loadModeration } from './room-voice-moderation.ts';
 import { serial } from './room-voice-queue.ts';
+import type { CallTown } from './room-voice-towns.ts';
 import { speakersOf } from './room-voice-roster.ts';
 
 const VOICE_KEY = 'voice';
@@ -100,25 +102,30 @@ async function settled(
 ): Promise<VoiceState> {
 	const members = present(mod, roster);
 	const talks = voice.talks ? settleTalks(await keptApart(live, voice, members), members) : voice;
-	return settledScreen(await clearedRooms(live, talks, members), roster, mod);
+	const cleared = await clearedRooms(live, talks, members);
+	// One shared in another town is none of this one's.
+	const { screen } = voice;
+	const elsewhere = !!screen && !isHere(voice, roster, screen);
+	return elsewhere ? cleared : settledScreen(cleared, roster, mod);
 }
 
 /** What `sender` asked of private talks, saved; `undefined` when it changed nothing. */
 export async function talkMessage(
 	live: Asked,
-	roster: VoiceMember[],
+	{ town, roster }: Pick<CallTown, 'town' | 'roster'>,
 	sender: string,
 	message: TalkClientMessage
 ): Promise<VoiceState | undefined> {
 	const { ctx } = live;
-	const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
+	const whole = await ctx.storage.get<VoiceState>(VOICE_KEY);
 	const mod = await loadModeration(ctx);
-	if (!voice || isRemoved(mod, sender)) return undefined;
+	if (!whole || isRemoved(mod, sender)) return undefined;
+	const voice = voiceIn(whole, town);
 	const at = { id: `talk-${crypto.randomUUID().slice(0, 8)}`, now: Date.now() };
 	const members = present(mod, roster);
 	const applied = applyTalk(voice, members, sender, message, at);
 	if (applied === voice) return undefined;
-	const next = await settled(live, roster, applied, mod);
+	const next = withVoiceIn(whole, town, await settled(live, roster, applied, mod));
 	await ctx.storage.put(VOICE_KEY, next);
 	return next;
 }
@@ -128,7 +135,7 @@ async function savedOutOfPlaces(
 	voice: VoiceState,
 	gone: (who: string) => boolean
 ): Promise<VoiceState> {
-	const next = outOfPlaces(voice, gone);
+	const next = await inEachCall(voice, (heard) => outOfPlaces(heard, gone));
 	if (next !== voice) await ctx.storage.put(VOICE_KEY, next);
 	return next;
 }
@@ -151,15 +158,27 @@ export function storytellersToTown(ctx: DurableObjectState, who: string[]): Prom
 	});
 }
 
+/** Whether `who` is in the town `voice` is heard in. */
+const isHere = (voice: VoiceState, roster: readonly VoiceMember[], who: string): boolean =>
+	voice.heardIn === undefined ||
+	(isStoryteller(who)
+		? (voice.openTowns?.[who] ?? 0) === voice.heardIn
+		: roster.some((m) => m.memberId === who));
+
 /** `voice` once all who are apart in it are where they may be (`settled`); saved when that changes it. */
 export async function settledTalks(
 	live: Asked,
 	roster: VoiceMember[],
 	voice: VoiceState
 ): Promise<VoiceState> {
-	if (!voice.talks && !voice.screen && !voice.cleared && !anyoneAlong(roster)) return voice;
+	const apart = voice.talks ?? voice.cleared ?? voice.towns;
+	if (!apart && !voice.screen && !anyoneAlong(roster)) return voice;
 	const { ctx } = live;
-	const next = await settled(live, roster, voice, await loadModeration(ctx));
+	const mod = await loadModeration(ctx);
+	const next = await inEachCall(voice, (heard, town) => {
+		const here = voice.towns ? roster.filter(({ place }) => place === town) : roster;
+		return settled(live, here, heard, mod);
+	});
 	if (next !== voice) await ctx.storage.put(VOICE_KEY, next);
 	return next;
 }

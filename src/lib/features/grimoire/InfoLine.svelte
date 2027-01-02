@@ -70,6 +70,7 @@
 							inline
 						/>{/if}</span
 				>{/if}
+			{#if text.town}<span data-testid="board-town">{text.town}</span>{/if}
 			{#if text.phase}<span class="phase" data-testid="board-phase">{text.phase}</span>{/if}
 			{#if text.gameTime}<span class="clock" data-testid="board-game-clock"
 					><span class="label">{t('history.gameLength')}:</span>

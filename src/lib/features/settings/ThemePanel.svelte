@@ -7,6 +7,7 @@
 	import BoardBackgroundRows from './sections/BoardBackgroundRows.svelte';
 	import BookRows from './sections/BookRows.svelte';
 	import BoardRows from './sections/BoardRows.svelte';
+	import DiceRows from './sections/DiceRows.svelte';
 	import FontPreview from './sections/FontPreview.svelte';
 	import ReadingRows from './sections/ReadingRows.svelte';
 	import IconsSection from './sections/IconsSection.svelte';
@@ -24,6 +25,7 @@
 		'text',
 		'background',
 		'book',
+		'dice',
 		'board',
 		'characterTokens',
 		'reminderTokens',
@@ -32,11 +34,11 @@
 		'colours'
 	] as const;
 	interface Props {
-		/** Only these bands, for a game whose table shows no more (TableGameScreen); all by default. */
+		/** Only these bands, for a game whose table shows no more (TableGameScreen); all but the dice by default. */
 		bands?: readonly (typeof BANDS)[number][];
 	}
 
-	let { bands = BANDS }: Props = $props();
+	let { bands = BANDS.filter((name) => name !== 'dice') }: Props = $props();
 
 	const tokens = $derived(preferences.current.tokenAppearance);
 	const setTokens = (tokenAppearance: typeof tokens) => preferences.update({ tokenAppearance });
@@ -51,6 +53,9 @@
 	{/if}
 	{#if bands.includes('book')}
 		{@render band('theme-book', t('settings.theme.book'), bookRows)}
+	{/if}
+	{#if bands.includes('dice')}
+		{@render band('theme-dice', t('settings.theme.dice'), diceRows)}
 	{/if}
 	{#if bands.includes('board')}
 		{@render band('theme-board', t('settings.theme.board'), board)}
@@ -81,6 +86,7 @@
 {#snippet readingRows()}<ReadingRows />{/snippet}
 {#snippet background()}<BoardBackgroundRows />{/snippet}
 {#snippet bookRows()}<BookRows />{/snippet}
+{#snippet diceRows()}<DiceRows />{/snippet}
 {#snippet board()}<BoardRows />{/snippet}
 {#snippet characterTokens()}
 	<TokenAppearanceSettings

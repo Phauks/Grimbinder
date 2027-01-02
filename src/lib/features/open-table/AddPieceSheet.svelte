@@ -27,7 +27,11 @@
 	// What was added last stays, as the next one is often much the same.
 	let shape = $state<PieceShape | 'deck'>('card');
 	let words = $state('');
-	let colour = $state<string>(PIECE_COLOURS[0].colour);
+	/** Until one is picked: felt for a tray, and red, which shows on it, for the rest. */
+	const RED = PIECE_COLOURS[0].colour;
+	const FELT = PIECE_COLOURS.find(({ id }) => id === 'green')!.colour;
+	let ownColour = $state<string>();
+	const colour = $derived(ownColour ?? (shape === 'tray' ? FELT : RED));
 	let count = $state(1);
 	let sides = $state<number>(6);
 
@@ -95,7 +99,7 @@
 				colour
 			}))}
 			value={colour}
-			onChange={(value) => (colour = (value ?? PIECE_COLOURS[0].colour).toLowerCase())}
+			onChange={(value) => (ownColour = value?.toLowerCase())}
 		/>
 		<NumberSelect
 			label={t('open-table.howMany')}

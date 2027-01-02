@@ -25,6 +25,8 @@ export interface Die {
 	faces?: PieceFace[];
 	/** Counts its rolls, so a device knows a new one from a side someone chose. */
 	rolls?: number;
+	/** Its last roll was a Big one, up close (dice-3d/big-roll.ts). */
+	big?: true;
 }
 
 export interface TableClock extends DayTimer {
@@ -39,8 +41,8 @@ export interface LiveParts {
 	clock?: TableClock;
 }
 
-/** How long a die is on its way, before its side can be read. */
-export const ROLL_MS = 900;
+/** How long a die rolls at most, before its side can be read. */
+export const ROLL_MS = 2_300;
 export const MAX_COUNT = 999_999;
 /** A clock shows at most this, 99:59:59 there. */
 export const MAX_CLOCK_SECONDS = 359_999;
@@ -53,8 +55,10 @@ export const upFace = ({ faces, up }: Die): PieceFace => faces?.[up] ?? {};
 export const upWords = (die: Die, up = die.up): string => die.faces?.[up]?.words ?? String(up + 1);
 
 /** Any side, each as likely as the others. */
-export function rolled(die: Die, random: () => number): Die {
-	return { ...die, up: Math.floor(random() * die.sides), rolls: (die.rolls ?? 0) + 1 };
+export function rolled(die: Die, random: () => number, big = false): Die {
+	const next: Die = { ...die, up: Math.floor(random() * die.sides), rolls: (die.rolls ?? 0) + 1 };
+	delete next.big;
+	return big ? { ...next, big } : next;
 }
 
 export const counted = (value: number): number =>

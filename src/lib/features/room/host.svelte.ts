@@ -38,6 +38,7 @@ import type { ScriptVoteTally } from '#lib/core/sync/script-vote.ts';
 import { HostScriptVote } from './host-script-vote.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { townsOf } from '#lib/features/modes/game-towns.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import type { BoardNotes } from './board-notes.ts';
@@ -56,6 +57,7 @@ import { SlowNewsLink } from './slow-news-link.ts';
 import { hostRoom, inAppFrame, type StoredRoom } from './host-storage.ts';
 import { HostGrimoire } from './host-grimoire.svelte.ts';
 import { HostPhase } from './host-phase.svelte.ts';
+import { HostTowns } from './game-towns/host-towns.svelte.ts';
 import { HostStorytellers } from './storytellers/host-storytellers.svelte.ts';
 import { HostTable } from './host-table.svelte.ts';
 import { HostLinked } from './host-linked.ts';
@@ -118,6 +120,8 @@ export class RoomHost {
 	readonly grimoire = new HostGrimoire(this);
 	/** Others who run the room too (plan M237). */
 	readonly storytellers = new HostStorytellers(this);
+	/** The towns of a game with several (plan M246). */
+	readonly gameTowns = new HostTowns(this);
 	/** Where the game is up to, as players see it. */
 	readonly phase = new HostPhase((m) => this.send(m));
 	#openingRoom: Promise<void> | undefined;
@@ -232,7 +236,10 @@ export class RoomHost {
 		if (this.table.game === game) return;
 		untrack(() => this.#phones.apply(game, this.members)); // Looks the room told before.
 		this.#linked.run(this.code, game);
-		untrack(() => this.storytellers.attach(game));
+		untrack(() => {
+			this.gameTowns.attach(game);
+			this.storytellers.attach(game);
+		});
 		this.table.follow(game, notes);
 	}
 
@@ -267,7 +274,7 @@ export class RoomHost {
 		return this.#socket?.send({ type: 'town-sound', to, ...who, ...command }) ?? false;
 	}
 
-	#connect(room: StoredRoom): void {
+	#connect(room: StoredRoom, game = this.table.game?.game.gameId): void {
 		this.#socket?.stop();
 		this.code = room.code;
 		this.passed = undefined;
@@ -280,11 +287,13 @@ export class RoomHost {
 				key: room.key,
 				protocol: ROOM_PROTOCOL,
 				builtAt: buildInfo.builtAt,
-				inbox: true
+				inbox: true,
+				game
 			},
 			(m) => this.#receive(m),
 			() => {
 				this.storytellers.connected();
+				this.gameTowns.connected();
 				this.resend();
 				this.waiting.opened();
 				this.#news?.opened();
@@ -339,6 +348,11 @@ export class RoomHost {
 		return this.#socket?.send(message) ?? false;
 	}
 
+	/** What this device says of itself as its line to the room opens again. */
+	hello(part: { game?: GameId }): void {
+		this.#socket?.greet(part);
+	}
+
 	/** Lets go of the game last on the table here, so the room is never told of it again. */
 	clearGame(): void {
 		this.table.clear();
@@ -347,20 +361,22 @@ export class RoomHost {
 
 	/**
 	 * Makes the room `code` this device's, with its new host key (Room transfer); `slowGame`'s own
-	 * when it came with one, gone to as that game opens. `together` with those who run it already.
+	 * when it came with one, gone to as that game opens. `together` with those who run it already,
+	 * in the town whose game is `game` when there are several.
 	 */
-	adopt(code: string, key: string, slowGame?: GameId, together?: true): void {
+	adopt(code: string, key: string, slowGame?: GameId, together?: true, game?: GameId): void {
 		if (slowGame) return void hostRoom.write({ code, key }, slowGame);
 		this.clearGame();
 		const others = together && {};
 		hostRoom.write({ code, key, ...(others && { together: others }) });
 		this.storytellers.restore(others);
-		this.#connect({ code, key });
+		this.#connect({ code, key }, game);
 	}
 
 	#receive(message: ServerMessage): void {
 		this.onMessage?.(message);
-		if (this.waiting.receive(message) || this.storytellers.receive(message)) return;
+		if (this.waiting.receive(message) || this.gameTowns.receive(message)) return;
+		if (this.storytellers.receive(message)) return;
 		if (message.type === 'host-view') {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
@@ -464,6 +480,7 @@ export class RoomHost {
 		this.listing.clear();
 		this.waiting.clear();
 		this.storytellers.clear();
+		this.gameTowns.clear();
 		this.spectators.clear();
 		this.table.forgetRoles();
 		this.seatLooks.clear();
@@ -478,6 +495,10 @@ export function roomHost(): RoomHost {
 	host ??= new RoomHost();
 	return host;
 }
+
+/** Every town's game beside this one, in order: the room's, or this device's own; none with one. */
+export const gameTownsOf = ({ gameTowns }: RoomHost, gameId: GameId): readonly GameId[] =>
+	gameTowns.games.includes(gameId) ? gameTowns.games : townsOf(gameId);
 
 /** Starts opening this device's room early; see `RoomHost.prepare`. */
 export function prepareRoom(): void {

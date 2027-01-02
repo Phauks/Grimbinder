@@ -23,6 +23,7 @@ import {
 	type VoiceTalk
 } from './room-voice-talk-state.ts';
 import type { TalksView } from './room-voice-talks.ts';
+import { inOtherTowns, voiceFor, type VoiceTowns } from './room-voice-towns.ts';
 
 /** Town's room id: everyone is here unless they went somewhere else. */
 export const TOWN = 'town';
@@ -66,7 +67,7 @@ export interface VoiceRoom {
 }
 
 /** The room's voice state, kept by the room. */
-export interface VoiceState {
+export interface VoiceState extends VoiceTowns {
 	phase: VoicePhase;
 	/** The rooms besides Town. */
 	rooms: VoiceRoom[];
@@ -155,7 +156,10 @@ export interface VoiceMember extends ChannelStanding {
 	seatId?: string;
 	/** The seat shows as dead to the town. */
 	dead?: true;
-	/** Where the game itself has them (Two Cabins): they reach only people in the same place. */
+	/**
+	 * Where the game itself has them (Two Cabins), or their town in a room with several
+	 * (room-voice-towns.ts): they reach only people in the same place.
+	 */
 	place?: number;
 	/** Follows this player, who takes them along into private talks (room-follow.ts). */
 	along?: string;
@@ -374,13 +378,15 @@ export function cantSend(
  * Storyteller still sees every seat, as at a real table at night.
  */
 export function reaches(
-	voice: VoiceState,
+	whole: VoiceState,
 	members: readonly VoiceMember[],
 	listener: string,
 	speaker: string,
 	channel: 'voice' | 'video' | 'chat',
 	fromOutside = false
 ): boolean {
+	if (inOtherTowns(whole, members, listener, speaker)) return false;
+	const voice = voiceFor(whole, members, listener);
 	const mode = modeOf(voice, channel);
 	if (listener === speaker || mode === 'off') return false;
 	const st = isStoryteller;

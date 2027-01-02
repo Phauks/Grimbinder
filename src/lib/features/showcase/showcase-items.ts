@@ -15,7 +15,8 @@ import { OTHER_FEATURES } from './other-features.ts';
  * since M169 (Trevor, 2026-12-23, picked A).
  */
 export type ShowcaseTarget =
-	{ demo: 'day' | 'over'; view: PaneView | 'board' } | Extract<FrameTarget, { page: unknown }>;
+	| { demo: 'day' | 'over' | 'towns'; view: PaneView | 'board' }
+	| Extract<FrameTarget, { page: unknown }>;
 
 export interface ShowcaseItem {
 	id: string;

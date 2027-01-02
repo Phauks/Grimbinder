@@ -1,3 +1,4 @@
+import { isDiceLook, type DiceLook } from '#lib/core/open-table/dice-looks.ts';
 import { parseSoundTags, type SoundTag } from '#lib/core/sound/sound-tags.ts';
 import type { FontId, MadeFonts } from '#lib/core/data/fonts.ts';
 import { FONT_ROLES, isFontFor, type FontRole } from '#lib/ui/fonts/catalogue.ts';
@@ -65,6 +66,8 @@ export interface Preferences {
 	styles: Partial<ThemeStyles>;
 	/** The look picked for the book and the leather round a game's screen (M241); null, the theme's. */
 	bookLook: BookLook | null;
+	/** What this person's dice are made of on the open table (M249). */
+	diceLook: DiceLook;
 	/** The colours changed in each look, kept apart so a press on another look loses none. */
 	bookColors: Partial<Record<BookLook, OwnBookColors>>;
 	/**
@@ -438,6 +441,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	colors: {},
 	styles: {},
 	bookLook: null,
+	diceLook: 'plain',
 	bookColors: {},
 	fonts: {},
 	creatorFonts: true,
@@ -534,6 +538,7 @@ export function parsePreferences(raw: unknown): Preferences {
 		colors: parseColors(input.colors),
 		styles: knownStyles(input.styles),
 		bookLook: isBookLook(input.bookLook) ? input.bookLook : null,
+		diceLook: isDiceLook(input.diceLook) ? input.diceLook : DEFAULT_PREFERENCES.diceLook,
 		bookColors: parseBookColors(input.bookColors),
 		fonts: parseFonts(input),
 		creatorFonts: input.creatorFonts !== false,

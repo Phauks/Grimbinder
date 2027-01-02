@@ -35,6 +35,8 @@ export const showcase = {
 	'showcase.openTable': 'Open table',
 	'showcase.openTableLine':
 		'Put cards, dice and counters on a table everyone in the room can move.',
+	'showcase.dice': '3D dice',
+	'showcase.diceLine': 'Roll dice up close, in a tray or across the open table.',
 	'showcase.cardReader': 'Read any card',
 	'showcase.cardReaderLine':
 		'Open a card up close, or hold Alt over it. Cards lists every card in an imported game.',
@@ -210,6 +212,8 @@ export const showcase = {
 	'showcase.storytellerAwayLine': 'After 3 minutes, someone can offer to run the online game.',
 	'showcase.secondStoryteller': 'A second {Host}',
 	'showcase.secondStorytellerLine': 'Run one game together, each on your own device.',
+	'showcase.townStorytellers': 'A {Host} for each town',
+	'showcase.townStorytellersLine': 'Play several towns in one room, each on its own board.',
 	'showcase.slowGames': 'Slow games',
 	'showcase.slowGamesLine': 'Play by text over weeks, with days that last up to three days.',
 	'showcase.scheduled': 'Scheduled games',

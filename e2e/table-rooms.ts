@@ -70,12 +70,13 @@ export async function openTableView(page: Page, name: string): Promise<void> {
 	await view.tap();
 }
 
-/** Opens Session beside a table, or under a phone's More. */
-export async function openTableSession(page: Page): Promise<void> {
-	const session = page.getByRole('tab', { name: 'Session', exact: true });
-	if (!(await session.count())) await page.getByRole('tab', { name: 'More', exact: true }).tap();
-	await session.tap();
+/** Opens one of these tabs beside a table, or under a phone's More. */
+export async function openTableTab(page: Page, name: 'Session' | 'Theme'): Promise<void> {
+	const tab = page.getByRole('tab', { name, exact: true });
+	if (!(await tab.count())) await page.getByRole('tab', { name: 'More', exact: true }).tap();
+	await tab.tap();
 }
+export const openTableSession = (page: Page): Promise<void> => openTableTab(page, 'Session');
 
 /**
  * Closes the room from Session on the device that runs it (Trevor, 2026-12-24: "Needs to be a way

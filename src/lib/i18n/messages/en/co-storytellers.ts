@@ -10,6 +10,9 @@ export const coStorytellers = {
 	'co-storytellers.leave': 'Stop running this game',
 	'co-storytellers.leaveText': 'The others go on without you. Their notes leave this device.',
 	'co-storytellers.add': 'Add a {Host}',
+	'co-storytellers.addTo': 'Add a {Host} to town {number}',
+	/** Which town they run. */
+	'co-storytellers.runsTown': 'Runs',
 	/** Under Add a Storyteller, before anyone is asked. */
 	'co-storytellers.addText':
 		'They’ll see and change everything here, your earlier notes too. You’ll both keep the game.',

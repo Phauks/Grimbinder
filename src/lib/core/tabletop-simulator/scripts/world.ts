@@ -211,6 +211,7 @@ export class World {
 	#plainSave(piece: Piece): Json {
 		const names = {
 			...{ card: 'Card', token: 'Custom_Tile', board: 'Custom_Board', bag: 'Bag' },
+			tray: 'Custom_Board',
 			...{ counter: 'Counter', clock: 'Digital_Clock' },
 			die: piece.die?.sides === 2 ? 'Quarter' : `Die_${piece.die?.sides}`
 		};

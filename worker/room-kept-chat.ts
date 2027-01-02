@@ -14,6 +14,7 @@ import { CHAT_MAX_MS, chatKept } from '../src/lib/core/sync/slow-chat.ts';
 import { PRIVATE } from '../src/lib/core/sync/room-chat.ts';
 import { TOWN, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { withoutHistory, type ChatLine } from '../src/lib/core/sync/chat-lines.ts';
+import { everyTown } from '../src/lib/core/sync/room-game-towns.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { speakersOf } from './room-voice-roster.ts';
 
@@ -171,13 +172,12 @@ export function forgetChat({ ctx, townChat }: ChatHost): void {
  */
 export function settleChat(host: ChatHost, room: RoomState, now = Date.now()): void {
 	if (host.townChat === false) return;
-	if (!chatKept(room)) return forgetChat(host);
+	// With several towns, each town's goes with its own game.
+	const games = everyTown(room).flatMap((town) => (chatKept(town) ? [town.gameId ?? null] : []));
+	if (!games.length) return forgetChat(host);
 	const sql = tables(host.ctx.storage);
-	sql.exec(
-		'DELETE FROM kept_chat WHERE at <= ? OR game IS NOT ?',
-		now - CHAT_MAX_MS,
-		room.gameId ?? null
-	);
+	const others = games.map(() => 'game IS NOT ?').join(' AND ');
+	sql.exec(`DELETE FROM kept_chat WHERE at <= ? OR (${others})`, now - CHAT_MAX_MS, ...games);
 	const here = new Set(speakersOf(room));
 	for (const { who } of sql.exec<{ who: string }>('SELECT who FROM kept_chat_reader').toArray()) {
 		if (!here.has(who)) forgetReader(host, who);
