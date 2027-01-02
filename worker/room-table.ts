@@ -21,6 +21,7 @@ import {
 	type Piece,
 	type Size
 } from '../src/lib/core/open-table/pieces.ts';
+import { seated, type Seating } from '../src/lib/core/open-table/places.ts';
 import {
 	cardList,
 	CARDS_AT_ONCE,
@@ -90,6 +91,7 @@ interface Head {
 	seq: number;
 	name?: string;
 	size?: Size;
+	seating?: Seating;
 	/** The table's scripts run on the device that runs the room: the turn of `ScriptFeed`. */
 	scripts?: number;
 	/** That device, by its host key's hash: they end when another one takes the room over. */
@@ -183,9 +185,10 @@ export class RoomTable {
 		if (who.role !== 'player') return;
 		await this.#read(id);
 		const by = who.memberId;
-		if (message.type === 'table-get') return this.#tellAll(ws, by, id);
 		if (message.type === 'table-cards') return this.#tellCards(ws);
 		const own = room.members.find((m) => m.memberId === by)?.name;
+		if (own) await this.#sit(id, [by]);
+		if (message.type === 'table-get') return this.#tellAll(ws, by, id);
 		if (!own) return;
 		if (message.type === 'table-hold') return this.#hold(ws, by, message);
 		if (message.type === 'table-press') return this.#press(by, message);
@@ -212,6 +215,20 @@ export class RoomTable {
 		if (set.length || gone.length) this.#tellScripts({ type: 'change', by, set, gone });
 		// Whoever looked, or took one of those they saw, sees what is in there now.
 		if (act.do === 'look' || act.do === 'pick') this.#tellInside(ws, act.id);
+	}
+
+	/** Gives each of these people a place, when they have none and there is one. */
+	async #sit(id: string, members: readonly string[]): Promise<void> {
+		const before = this.#table;
+		const present = presentMembers(this.#ctx);
+		const seating = members.reduce(
+			(now, member) => seated(now, member, (who) => present.has(who)) ?? now,
+			before.seating
+		);
+		if (!seating || seating === before.seating) return;
+		this.#table = { ...before, seating };
+		this.#tell({ type: 'table-seating', seating });
+		await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
 	}
 
 	/* The list of the game's cards (core/open-table/card-list.ts). */
@@ -476,7 +493,8 @@ export class RoomTable {
 				request.headers.get('Content-Type'),
 				checked
 			);
-		return this.#open(id, upload.image);
+		const named = room.members.filter((m) => m.name).map((m) => m.memberId);
+		return this.#open(id, upload.image, named);
 	}
 
 	/** One of the table's pictures, whatever is thought of it. */
@@ -509,14 +527,15 @@ export class RoomTable {
 	}
 
 	/** Puts a file's table in place of what was on this one, for everyone at once. */
-	async #open(id: string, file: Uint8Array): Promise<Response> {
+	async #open(id: string, file: Uint8Array, named: readonly string[]): Promise<Response> {
 		const loaded = readLoadedTable(parsed(file), () => crypto.randomUUID());
 		if (!loaded) return new Response('Not a table', { status: 422 });
 		await this.#read(id);
-		const { name, size, pieces } = loaded;
+		const { name, size, pieces, seating } = loaded;
 		this.#table = {
 			...(name ? { name } : {}),
 			size,
+			...(seating ? { seating } : {}),
 			seq: this.#table.seq + 1,
 			pieces: new Map(pieces.map((piece) => [piece.id, piece])),
 			log: []
@@ -543,6 +562,12 @@ export class RoomTable {
 		]);
 		const shown = picturesOf(pieces);
 		await this.#dropPictures((hash) => !shown.has(hash));
+		// Only people who are here: someone who left has no claim on a place at a new table.
+		const present = presentMembers(this.#ctx);
+		await this.#sit(
+			id,
+			named.filter((member) => present.has(member))
+		);
 		for (const socket of this.#ctx.getWebSockets()) {
 			const who = socket.deserializeAttachment() as Attachment | null;
 			if (who?.role === 'player') this.#tellAll(socket, who.memberId, id);
@@ -550,12 +575,13 @@ export class RoomTable {
 		return new Response(null, { status: 204 });
 	}
 
-	#head(id: string, { seq, name, size }: OpenTable): Head {
+	#head(id: string, { seq, name, size, seating }: OpenTable): Head {
 		return {
 			id,
 			seq,
 			...(name ? { name } : {}),
 			...(size === TABLE_SIZE ? {} : { size }),
+			...(seating ? { seating } : {}),
 			...(this.#scripts === undefined ? {} : { scripts: this.#scripts, runner: this.#runner }),
 			...(this.#cards ? { cards: this.#cards } : {}),
 			...(this.#cardsHidden ? { cardsHidden: true as const } : {})
@@ -581,6 +607,7 @@ export class RoomTable {
 		this.#table = {
 			...(head.name ? { name: head.name } : {}),
 			size: head.size ?? TABLE_SIZE,
+			...(head.seating ? { seating: head.seating } : {}),
 			seq: head.seq,
 			pieces: new Map([...pieces.values()].map((piece) => [piece.id, piece])),
 			log: [...lines.values()]
@@ -618,13 +645,14 @@ export class RoomTable {
 	}
 
 	#tellAll(ws: WebSocket, member: string, table: string): void {
-		const { seq, name, size, pieces, log } = this.#table;
+		const { seq, name, size, seating, pieces, log } = this.#table;
 		send(ws, {
 			type: 'table-all',
 			table,
 			seq,
 			...(name ? { name } : {}),
 			size,
+			...(seating ? { seating } : {}),
 			pieces: [...pieces.values()].filter(onTheTable).map(shownPiece),
 			log: log.map(shownLine),
 			hands: handCounts(this.#table),
