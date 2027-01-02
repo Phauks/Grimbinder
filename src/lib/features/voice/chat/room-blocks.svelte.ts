@@ -17,7 +17,7 @@ import {
 	type RoomBlocksRequest,
 	type RoomBlocksResponse
 } from '#lib/core/protocol/friends/friends-protocol.ts';
-import { MAX_RECENT_ROOMS, MAX_SLOW_ROOMS } from '#lib/features/room/recent-rooms.ts';
+import { MAX_RECENT_ROOMS, MAX_GOING_ROOMS } from '#lib/features/room/recent-rooms.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:room-blocks:v1';
@@ -50,7 +50,7 @@ function keep(room: Kept): void {
 	const others = readParsed(KEY, parseKept).filter((kept) => kept.code !== room.code);
 	const all = room.people.length ? [room, ...others] : others;
 	const next = [
-		...all.filter((kept) => kept.slow).slice(0, MAX_SLOW_ROOMS),
+		...all.filter((kept) => kept.slow).slice(0, MAX_GOING_ROOMS),
 		...all.filter((kept) => !kept.slow).slice(0, MAX_RECENT_ROOMS)
 	];
 	writeStored(KEY, next.length ? next : undefined);

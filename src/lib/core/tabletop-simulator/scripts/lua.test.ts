@@ -36,6 +36,9 @@ describe("a table's Lua", () => {
 		);
 		for (const value of [[1, 'two', true], { a: 1, b: [2] }, { guid: 'abc123' }, { player: 'Red' }])
 			expect(call('same', value as LuaValue)).toEqual(value);
+		// A table that holds itself is read once.
+		const { call: own } = script('function loop() local t = { a = 1 } t.own = t return t end');
+		expect(own('loop')).toEqual({ a: 1, own: undefined });
 		const add = call('f');
 		if (!isLuaFunction(add)) throw new Error('not a function');
 		expect(lua.run(add, [2])).toBe(3);
@@ -98,6 +101,13 @@ describe("a table's Lua", () => {
 		);
 		lua.resume();
 		expect(asked).toEqual([['print', 'true\ttrue']]);
+	});
+
+	it('joins a list up to its first gap', () => {
+		const { call } = script(
+			`function join(from) local all = {} all[2] = 'b' all[3] = 'c' return table.concat(all, '-', from) end`
+		);
+		expect([call('join'), call('join', 2)]).toEqual(['', 'b-c']);
 	});
 
 	it('finds a command written with a capital', () => {

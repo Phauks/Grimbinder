@@ -73,6 +73,7 @@ import { setAdult } from './adult.ts';
 import { codeRefused, handleConfirm } from './confirm-routes.ts';
 import { handleKeyRequest } from './key-access.ts';
 import { handleKeys } from './key-routes.ts';
+import { handleWebhooks } from '../webhooks/routes.ts';
 import {
 	activeCookie,
 	activeSession,
@@ -104,6 +105,7 @@ export type Env = AccountEnv &
 	ItemDraftEnv &
 	FriendsEnv & {
 		AUTH_STARTS?: RateLimit;
+		SHARE_CREATES: RateLimit;
 		AUTH_PASSWORDS?: RateLimit;
 		/** "off" only in tests: leaked passwords aren't asked about (index.ts). */
 		OTHER_SITES?: string;
@@ -691,6 +693,8 @@ export async function handleAccount(
 	}
 	const keys = await handleKeys(request, env, url, auth);
 	if (keys) return keys;
+	const webhooks = await handleWebhooks(request, env, url, auth.userId);
+	if (webhooks) return webhooks;
 	if (path === '/api/account/export' && method === 'GET') {
 		return exportAccount(user, await accountExport(env, auth.userId));
 	}

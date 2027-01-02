@@ -10,6 +10,7 @@ import type { RoomHost } from '#lib/features/room/host.svelte.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import {
+	dropOldScripts,
 	forgetScripts,
 	keepScripts,
 	keptScripts,
@@ -29,6 +30,23 @@ const MAX_PROBLEMS = 20;
 export interface ScriptProblem {
 	script: string;
 	problem: string;
+}
+
+/** A change too large for one message, in parts to be made one after the other. */
+function inParts<T extends { set: readonly unknown[]; gone: readonly unknown[] }>(change: T): T[] {
+	const sets: unknown[][] = [[]];
+	let length = 0;
+	for (const one of change.set) {
+		const more = JSON.stringify(one).length;
+		if (length && length + more > MAX_CHANGE) {
+			sets.push([]);
+			length = 0;
+		}
+		sets.at(-1)!.push(one);
+		length += more;
+	}
+	const [first, ...rest] = sets;
+	return [{ ...change, set: first }, ...rest.map((set) => ({ set, gone: [] }) as unknown as T)];
 }
 
 class TableScripts {
@@ -52,9 +70,12 @@ class TableScripts {
 		if (this.kept?.table === table) return this.#settle();
 		this.#end();
 		this.kept = undefined;
-		const kept = await keptScripts();
-		if (kept && kept.table !== table) await forgetScripts();
-		else this.kept = kept;
+		if (!table) return this.#settle();
+		const turn = this.#start;
+		const kept = await keptScripts(table);
+		// Another table was opened while these were read.
+		if (turn !== this.#start) return;
+		this.kept = kept;
 		if (this.kept && startAgain(this.kept)) await this.start();
 		else this.#settle();
 	}
@@ -70,7 +91,15 @@ class TableScripts {
 		this.#end();
 		this.#host = host;
 		this.kept = source && { table, source, on: false, at: Date.now() };
-		await (this.kept ? keepScripts(this.kept) : forgetScripts());
+		await (this.kept ? keepScripts(this.kept) : forgetScripts(table));
+		await dropOldScripts();
+	}
+
+	/** The table was put away, and is nowhere to come back to. */
+	putAway(table: string): void {
+		this.#end();
+		this.kept = undefined;
+		void forgetScripts(table);
 	}
 
 	async start(): Promise<void> {
@@ -84,7 +113,7 @@ class TableScripts {
 			const box = await openScriptBox((message) => this.#hear(message));
 			if (start !== this.#start) return box.close();
 			this.#box = box;
-			box.send({ type: 'start', source: kept.source, saved: kept.saved });
+			box.send({ type: 'start', source: kept.source, saved: kept.saved, screens: kept.screens });
 			box.send({ type: 'people', people: this.#people });
 			const host = this.#host!;
 			const ask = () => host.send({ type: 'table-script-start' });
@@ -168,6 +197,9 @@ class TableScripts {
 			}
 			case 'buttons':
 				return this.#send({ ...message, type: 'table-script-buttons' });
+			case 'screens':
+				for (const part of inParts(message)) this.#send({ ...part, type: 'table-script-screens' });
+				return;
 			case 'missing':
 				this.missing = [...this.missing, message.name].slice(0, 200);
 				return;
@@ -178,25 +210,16 @@ class TableScripts {
 				return;
 			}
 			case 'saved':
-				this.#keep({ saved: message.saved });
+				this.#keep({ saved: message.saved, screens: message.screens });
 		}
 	}
 
-	/** Large ones go in parts; the room says it has made the change once it has the last. */
+	/** The room says it has made the change once it has the last part. */
 	#change(turn: number, n: number, { set, gone }: ScriptChange): void {
-		let part: ScriptChange = { set: [], gone };
-		let length = 0;
-		for (const one of set) {
-			const more = JSON.stringify(one).length;
-			if (length && length + more > MAX_CHANGE) {
-				this.#send({ type: 'table-script-change', turn, change: part });
-				part = { set: [], gone: [] };
-				length = 0;
-			}
-			part.set.push(one);
-			length += more;
-		}
-		this.#send({ type: 'table-script-change', turn, n, change: part });
+		const parts = inParts({ set, gone });
+		const last = parts.length - 1;
+		for (const [at, change] of parts.entries())
+			this.#send({ type: 'table-script-change', turn, ...(at === last ? { n } : {}), change });
 	}
 
 	#send(message: Parameters<RoomHost['send']>[0]): void {

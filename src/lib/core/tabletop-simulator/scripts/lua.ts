@@ -45,8 +45,10 @@ export const NUMBERED = '\u0001';
 const LONGEST_MS = 4000;
 /** How many of Lua's steps go by between looks at the clock. */
 const STEPS = 100_000;
-/** How deep a table in a table is read, so one that holds itself ends. */
-const DEEPEST = 12;
+/** How deep a table in a table is read: a screen's has two for each part that is in another. */
+const DEEPEST = 60;
+/** How many tables are read of one value, so many that hold each other end. */
+const MOST_TABLES = 200_000;
 
 const has = (value: object, key: string) => Object.hasOwn(value, key);
 export const isLuaFunction = (value: LuaValue): value is LuaFunction =>
@@ -265,6 +267,10 @@ export class Lua {
 		lua.lua_call(L, 1, 1);
 	}
 
+	/** The tables being read now, and how many this value had so far. */
+	readonly #within = new Set<unknown>();
+	#tables = 0;
+
 	#read(L: LuaState, at: number, depth = 0): LuaValue {
 		switch (lua.lua_type(L, at)) {
 			case lua.LUA_TBOOLEAN:
@@ -284,7 +290,19 @@ export class Lua {
 	}
 
 	#readTable(L: LuaState, at: number, depth: number): LuaValue {
-		if (depth > DEEPEST) return undefined;
+		if (!depth) this.#tables = 0;
+		const self = lua.lua_topointer(L, at);
+		// One that holds itself is read once.
+		if (depth > DEEPEST || ++this.#tables > MOST_TABLES || this.#within.has(self)) return undefined;
+		this.#within.add(self);
+		try {
+			return this.#readFields(L, at, depth);
+		} finally {
+			this.#within.delete(self);
+		}
+	}
+
+	#readFields(L: LuaState, at: number, depth: number): LuaValue {
 		lauxlib.luaL_checkstack(L, 8, null);
 		const raw = (name: string): LuaValue => {
 			lua.lua_pushstring(L, to_luastring(name));

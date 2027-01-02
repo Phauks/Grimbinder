@@ -91,6 +91,7 @@ import type { Maintenance } from '../src/lib/core/maintenance/maintenance.ts';
 import { DeviceSockets } from './device-sockets.ts';
 import type { RoomEnv } from './room-env.ts';
 import { nextRoomMoment, notExpired, setRoomAlarm } from './room-alarm.ts';
+import { backIn, noteLeft } from './room-away.ts';
 import { KEEPS_GAME, rest, restedEnough, resting, wakeFor } from './room-rest.ts';
 import { passSlowMoment, slowMessage } from '../src/lib/core/sync/slow-room.ts';
 import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
@@ -335,7 +336,7 @@ export class Room extends DurableObject<RoomEnv> {
 	/** A picture on its open table and whose room it is, for an admin with the picture's link. */
 	async tablePicture(hash: string) {
 		const room = await this.load();
-		const picture = room && (await this.table.picture(hash));
+		const picture = room && (await this.table.pictureToHide(hash));
 		return picture && { ...picture, account: (await reportedRoom(this.ctx, room))?.account };
 	}
 
@@ -443,7 +444,11 @@ export class Room extends DurableObject<RoomEnv> {
 		if (who?.role === 'admin') return adminHello(this.ctx, ws, message, room);
 		await this.touch(room);
 
-		if (message.type === 'hello') return hello(live, ws, message, room);
+		if (message.type === 'hello') {
+			const back = await backIn(this.ctx, this.table, room, ws);
+			if (back !== room) await this.save(back);
+			return hello(live, ws, message, back);
+		}
 		if (!who || who.role === 'call-host') return;
 		if (message.type === 'move-offer') return offerMove(ws, who, message.ticket);
 		if (who.role === 'claim') return void (await claimMessage(live, ws, who, message, room));
@@ -520,6 +525,7 @@ export class Room extends DurableObject<RoomEnv> {
 		const who = ws.deserializeAttachment() as Attachment | null;
 		if (who?.role === 'host' || who?.role === 'player') {
 			this.followPro(ws);
+			await noteLeft(this.ctx, ws);
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, false).catch(() => {}));
 		}
 		if (who?.role === 'admin') tellAdminWatching(this.ctx, { going: ws });

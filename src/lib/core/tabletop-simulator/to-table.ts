@@ -604,6 +604,31 @@ export function withPictures(
 	{ pieces }: TableLayout,
 	pictures: ReadonlyMap<string, RoomPicture>
 ): Piece[] {
+	const finish = finisher(pictures);
+	return pieces.map((piece) => ({
+		...(finish(piece) as unknown as Piece),
+		...(piece.inside ? { inside: piece.inside.map((item) => finish(item) as BagItem) } : {})
+	}));
+}
+
+/** One object of a file as a piece without its place, with what of its pictures is in the room. */
+export function savedItem(
+	save: Json,
+	pictures: ReadonlyMap<string, RoomPicture>
+): Omit<Piece, 'id' | 'x' | 'y' | 'z' | 'turn'> | undefined {
+	const item = itemOf(save);
+	if (!item) return undefined;
+	const finish = finisher(pictures);
+	const inside = 'inside' in item ? item.inside : undefined;
+	return {
+		...(finish(item) as Omit<Piece, 'id' | 'x' | 'y' | 'z' | 'turn'>),
+		...(inside ? { inside: inside.map((one) => finish(one) as BagItem) } : {}),
+		...(save.Locked === true ? { locked: true as const } : {})
+	};
+}
+
+/** Puts the room's own pictures on a piece or what is in a bag, and gives it its height. */
+function finisher(pictures: ReadonlyMap<string, RoomPicture>) {
 	const face = ({ picture, ...rest }: PieceFace): PieceFace => {
 		if (!picture) return rest;
 		const { copy, square } = copyOf(picture);
@@ -637,7 +662,7 @@ export function withPictures(
 		ratios.set(sheet, ratio);
 		return ratio;
 	};
-	const finish = <T extends Pick<Piece, 'pile' | 'die'> & { size?: LaidSize }>(item: T) => {
+	return <T extends Pick<Piece, 'pile' | 'die'> & { size?: LaidSize }>(item: T) => {
 		const { size, pile, die, ...rest } = item;
 		const ratio = ratioOf(pile[0].front);
 		const height =
@@ -659,8 +684,4 @@ export function withPictures(
 			pile: pile.map((sides) => ({ ...sides, front: face(sides.front), back: face(sides.back) }))
 		};
 	};
-	return pieces.map((piece) => ({
-		...(finish(piece) as unknown as Piece),
-		...(piece.inside ? { inside: piece.inside.map((item) => finish(item) as BagItem) } : {})
-	}));
 }

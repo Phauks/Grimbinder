@@ -31,16 +31,22 @@ export interface LoadedTable {
 	name: string;
 	size: Size;
 	pieces: Piece[];
+	/** The files of its screens' pictures in the room (screens.ts), which are on no piece. */
+	pictures: string[];
 	seating?: Seating;
 }
 
 const MAX_NAME = 60;
+const MAX_SCREEN_PICTURES = 600;
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 const list = (value: unknown, most: number): unknown[] =>
 	Array.isArray(value) ? value.slice(0, most) : [];
+/** The SHA-256 a picture is called by in the room. */
+const isFile = (value: unknown): value is string =>
+	typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 const colour = (value: unknown) =>
 	typeof value === 'string' && /^#[0-9a-f]{6}$/.test(value) ? value : undefined;
 const between = (value: unknown, low: number, high: number): number | undefined =>
@@ -66,7 +72,7 @@ function readFace(raw: unknown): PieceFace {
 	// One square of a sheet too large to have been checked is never shown.
 	const checked =
 		!isObject(picture.square) || (!!columns && !!rows && columns * rows <= MAX_SQUARES);
-	const file = checked && typeof picture.file === 'string' && /^[0-9a-f]{64}$/.test(picture.file);
+	const file = checked && isFile(picture.file);
 	const at = columns && rows ? wholeBetween(sheet.at, 0, columns * rows - 1) : undefined;
 	return {
 		...(words ? { words } : {}),
@@ -157,8 +163,12 @@ export function readLoadedTable(json: unknown, id: () => string): LoadedTable | 
 	});
 	const sides = pieces.flatMap((p) => [p.pile, ...(p.inside ?? []).map((one) => one.pile)]);
 	if (sides.reduce((sum, pile) => sum + pile.length, 0) > MAX_SIDES) return undefined;
+	const pictures = list(json.pictures, MAX_SCREEN_PICTURES).filter(isFile);
 	const seating = readSeating(json.seating, size);
-	return { name: readWords(json.name, MAX_NAME), size, pieces, ...(seating ? { seating } : {}) };
+	return {
+		...{ name: readWords(json.name, MAX_NAME), size, pieces, pictures },
+		...(seating ? { seating } : {})
+	};
 }
 
 /** The pictures its pieces show, by the names their files have in the room. */

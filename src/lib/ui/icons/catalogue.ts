@@ -306,6 +306,8 @@ export const ICON_SLOTS = {
 	exitFullScreen: { label: 'Exit full screen', choices: ['ph:arrows-in', 'ph:corners-in'] },
 	/** Moves the panels beside a game's board (plan M225). */
 	movePanels: { label: 'Move panels', choices: ['ph:layout', 'ph:squares-four'] },
+	/** The menus and panels a game on the open table brings with it (plan M251). */
+	gameScreens: { label: 'Game screens', choices: ['ph:app-window', 'ph:browser'] },
 	/** A laptop's game pane across the screen, apart from Full screen's corners beside it. */
 	paneFullWidth: {
 		label: 'Full width',

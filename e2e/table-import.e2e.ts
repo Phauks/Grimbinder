@@ -104,6 +104,15 @@ test("a table's cards are sorted into a draft game, with their pictures", async 
 	await expect(summary(page)).toContainText('1 reminder');
 	await expect(summary(page)).toContainText('1 left out');
 
+	// A card keeps its own shape in its tile, here a square of a picture of the screen.
+	const { width, height } = page.viewportSize()!;
+	await expect
+		.poll(async () => {
+			const shape = await tile(page, 'Landlady').getByTestId('table-picture').boundingBox();
+			return shape ? Math.abs(shape.width / shape.height - width / height) : 1;
+		})
+		.toBeLessThan(0.02);
+
 	await page.getByRole('button', { name: '1 unfinished' }).tap();
 	await fields(page).getByRole('textbox', { name: 'Name' }).fill('Frost');
 	await fields(page).getByRole('combobox', { name: 'Team' }).tap();
@@ -422,5 +431,103 @@ test("a table's own scripts run once the host says so, and people press their bu
 	await expect(button).not.toHaveAttribute('data-script', before);
 	await button.tap();
 	await expect(bob.getByTestId('open-table-held')).toHaveCount(2);
+	await bob.context().close();
+});
+
+test("a game's own screens open large from the table, and each person sees their own", async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	await importTable(page, {
+		...table,
+		XmlUI: `
+			<Panel>
+				<Panel width="300" height="160" rectAlignment="UpperRight" color="#223344">
+					<Text color="white">Your turn</Text>
+					<Button id="pass" onClick="pass" visibility="White" width="200" height="50"
+						rectAlignment="LowerCenter">Pass</Button>
+				</Panel>
+				<TableLayout width="300" height="120" rectAlignment="LowerLeft">
+					<Row><Cell columnSpan="2"><Dropdown id="map" onValueChanged="told">
+						<Option selected="true">Small map</Option><Option>Large map</Option>
+					</Dropdown></Cell></Row>
+					<Row>
+						<Cell><InputField id="team" onEndEdit="told" placeholder="Team name"/></Cell>
+						<Cell><Toggle id="fast" onValueChanged="told" textColor="white">Fast</Toggle></Cell>
+					</Row>
+				</TableLayout>
+			</Panel>`,
+		LuaScript: `
+			function pass(player) broadcastToAll(player.steam_name .. ' passed') end
+			function told(player, value, id) broadcastToAll(id .. ': ' .. value) end
+			function choose(player, value, id)
+				getObjectFromGUID('b10c00').UI.setAttribute('chosen', 'text', 'Chosen: ' .. id)
+			end`,
+		ObjectStates: [
+			{ ...table.ObjectStates[0], Transform: { posX: -14, posZ: 8, rotY: 180 } },
+			{
+				...{ Name: 'BlockSquare', GUID: 'b10c00', Nickname: 'Heroes', Locked: true },
+				Transform: { posX: 0, posZ: 0, rotY: 180, scaleX: 3, scaleZ: 3 },
+				XmlUI: `
+					<Panel width="300" height="200" color="#553311" position="0 0 -60">
+						<Text id="chosen" rectAlignment="UpperCenter" height="60" color="white">Choose a hero</Text>
+						<HorizontalLayout height="80" rectAlignment="LowerCenter" spacing="10">
+							<Button id="Knight" onClick="Global/choose">Knight</Button>
+							<Button id="Witch" onClick="Global/choose">Witch</Button>
+						</HorizontalLayout>
+					</Panel>`
+			},
+			...['White', 'Red'].map((FogColor, i) => ({
+				Name: 'HandTrigger',
+				FogColor,
+				Transform: { posX: i * 20 - 10, posZ: -20, scaleX: 10, scaleZ: 5 }
+			}))
+		]
+	});
+	await openOnTable(page);
+	await page
+		.getByRole('alertdialog', { name: "Run this table's scripts?" })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	const onTable = page.getByTestId('open-table-screen');
+	await expect(onTable).toBeVisible();
+
+	// Pressed on the table it opens large, and what is pressed there shows on the table.
+	await onTable.getByText('Choose a hero').click();
+	const knight = page.getByRole('button', { name: 'Knight', exact: true });
+	await expect(knight).toBeVisible();
+	await knight.tap();
+	await expect(onTable).toContainText('Chosen: Knight');
+	if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
+
+	const { bob } = await bobComes(page, browser, testInfo);
+	await expect(bob.getByTestId('open-table-screen')).toContainText('Chosen: Knight');
+
+	// What goes over the whole view has a place in the panel, and covers nothing.
+	for (const own of [page, bob]) {
+		await openTableView(own, 'Screens');
+		await expect(own.getByText('Your turn')).toBeVisible();
+	}
+	await expect(bob.getByRole('button', { name: 'Pass' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Pass' }).tap();
+	const told = (words: string) =>
+		expect(bob.getByText(words).filter({ visible: true }).first()).toBeVisible();
+	await told('Ann passed');
+
+	// A drop-down, a switch and something to write in, each told to the script and kept.
+	const map = page.getByTestId('open-table-large-screen').locator('select');
+	await map.selectOption('Large map');
+	await told('map: Large map');
+	await expect(map).toHaveValue('1');
+	const fast = page.getByRole('switch', { name: 'Fast' });
+	await fast.getByText('Fast').tap();
+	await told('fast: True');
+	await expect(fast).toBeChecked();
+	await page.getByRole('button', { name: 'Team name' }).tap();
+	await page.getByRole('dialog').getByRole('textbox').fill('Foxes');
+	await page.getByRole('dialog').getByRole('textbox').press('Enter');
+	await told('team: Foxes');
+	await expect(page.getByRole('button', { name: 'Foxes' })).toBeVisible();
 	await bob.context().close();
 });

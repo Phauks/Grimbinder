@@ -5,7 +5,7 @@
 (function () {
 	// Copied from src/lib/core/brand.ts by `npm run brand:sync`, since this file can't import it.
 	var APP_NAME = 'The Midnight Saloon'; // brand: name
-	var REPOSITORY_URL = 'https://github.com/Phauks/Grimbinder'; // brand: repository
+	var REPOSITORY_URL = 'https://github.com/Phauks/the-midnight-saloon'; // brand: repository
 	var errors = [];
 	/** The first error's kind, for the count. */
 	var firstName = '';

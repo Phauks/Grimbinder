@@ -3,8 +3,8 @@
  */
 import { clockSeconds, steppedClock, type ClockStep } from '../../open-table/live-parts.ts';
 import { MAX_WORDS } from '../../open-table/pieces.ts';
-import { headingOf, liesDown } from '../lying.ts';
-import { isObject, text, type Json } from '../save-json.ts';
+import { headingOf, liesDown, type Place } from '../lying.ts';
+import { isObject, objects, text, type Json } from '../save-json.ts';
 import type { ThingButton } from './buttons.ts';
 import {
 	GLOBAL,
@@ -15,8 +15,11 @@ import {
 	type LuaValue,
 	type ThingRef
 } from './lua.ts';
+import type { Screens } from './screens.ts';
+import type { Notebook } from './notebook.ts';
 import { color, isPlace, list, num, place, table, words, type Table } from './values.ts';
-import { type Place, type Seat, type Thing, type World } from './world.ts';
+import type { Seat, Thing } from './things.ts';
+import type { World } from './world.ts';
 
 /** What a command may use besides the world: the script's own Lua, and time. */
 export interface CommandHost {
@@ -27,6 +30,8 @@ export interface CommandHost {
 	/** The time of day, in milliseconds, which a clock on the table runs by. */
 	readonly time: number;
 	readonly buttons: Map<string, ThingButton[]>;
+	readonly screens: Screens;
+	readonly notebook: Notebook;
 	/** Shows this to everyone, or to one person. */
 	say(words: string, loud: boolean, to?: Seat): void;
 	missing(name: string): void;
@@ -35,6 +40,8 @@ export interface CommandHost {
 	/** It was rolled, by this colour when there is one, and is on its way for a moment. */
 	rolled(thing: Thing, by?: string): void;
 	isRolling(thing: Thing): boolean;
+	/** Gives whoever plays one colour another that nobody has; false when that can't be. */
+	reseat(from: string, to: string): boolean;
 	wait(waiting: Omit<Waiting, 'id'>): number;
 	stopWaiting(which: (waiting: Waiting) => boolean): boolean;
 }
@@ -431,6 +438,14 @@ export const THING: Record<string, ThingCommand> = {
 	getTransformForward: (_host, thing) => vector(outward(thing, { x: 0, y: 0, z: 1 })),
 	getTransformRight: (_host, thing) => vector(outward(thing, { x: 1, y: 0, z: 0 })),
 	getTransformUp: (_host, thing) => vector(outward(thing, { x: 0, y: 1, z: 0 })),
+	/** Where things fall into place on it: makers look there for what lies on a board. */
+	getSnapPoints: (_host, { save }) =>
+		objects(save.AttachedSnapPoints).map((point) => ({
+			position: vector(place(point.Position as LuaValue, NONE)),
+			rotation: vector(place(point.Rotation as LuaValue, NONE)),
+			rotation_snap: isObject(point.Rotation),
+			tags: Array.isArray(point.Tags) ? point.Tags.map(text) : []
+		})),
 	positionToWorld: (_host, thing, [at]) =>
 		vector(add(thing.at, outward(thing, scaled(place(at, NONE), thing.scale)))),
 	positionToLocal: (_host, thing, [at]) => {
@@ -479,6 +494,7 @@ export const THING: Record<string, ThingCommand> = {
 		// Two cards made a deck, which is on the table where the first of them was.
 		return host.world.things.has(thing.guid) ? ref(thing) : ref(host.world.latest);
 	},
+	reset: (host, thing) => host.world.empty(thing),
 	deal,
 	dealToAll: (host, thing, [count]) => deal(host, thing, [count]),
 	getQuantity: quantity,
@@ -652,10 +668,7 @@ export const THING: Record<string, ThingCommand> = {
 		].map((name) => [name, yes])
 	),
 	...Object.fromEntries(
-		['getVectorLines', 'getDecals', 'getSnapPoints', 'getAttachments', 'getJoints'].map((name) => [
-			name,
-			empty
-		])
+		['getVectorLines', 'getDecals', 'getAttachments', 'getJoints'].map((name) => [name, empty])
 	),
 	getVelocity: () => vector(NONE),
 	getAngularVelocity: () => vector(NONE)
@@ -701,7 +714,7 @@ export const WRITE: Record<string, (host: CommandHost, thing: Thing, value: LuaV
 /** Commands and values the maker's guide lists that have no counterpart here. */
 export const THING_MISSING = new Set([
 	...['setState', 'shuffleStates', 'setInvisibleTo', 'setHiddenFrom'],
-	...['attachHider', 'attachInvisibleHider', 'cut', 'split', 'spread', 'reset', 'search'],
+	...['attachHider', 'attachInvisibleHider', 'cut', 'split', 'spread', 'search'],
 	...['dealToColorWithOffset', 'getSelectingPlayers', 'addToPlayerSelection', 'getComponent'],
 	...['removeFromPlayerSelection', 'attachTo'],
 	...['getComponents', 'getChildren', 'getChild', 'removeAttachments', 'destroyAttachment'],

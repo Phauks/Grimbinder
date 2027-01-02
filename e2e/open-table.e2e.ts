@@ -409,6 +409,11 @@ test('dice are picked, rolled in a tray and sorted, the same for everyone', asyn
 		.toBe(true);
 	await expect(bob.locator('[data-testid="open-table-piece"][aria-label="Felt"]')).toBeVisible();
 
+	// A roll that came out in order by itself is no row yet.
+	const heights = (on: Page) =>
+		raid(on).evaluateAll((dice) => new Set(dice.map((die) => (die as HTMLElement).style.top)).size);
+	await expect.poll(() => heights(page)).toBe(1);
+
 	// Up close each has a place of its own, and none of them moves on the table.
 	const lay = await placesOf(raid(page));
 	const up = page.getByTestId('open-table-big-roll');

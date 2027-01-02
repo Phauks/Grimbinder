@@ -6,13 +6,23 @@
 	import { canUndo, type TableAct } from '#lib/core/open-table/acts.ts';
 	import {
 		onTable,
+		pieceUnder,
 		pileUnder,
 		TABLE_SIZE,
 		type OwnPiece,
+		type ShownPiece,
 		type PieceShape
 	} from '#lib/core/open-table/pieces.ts';
 	import { placeOf } from '#lib/core/open-table/places.ts';
 	import { canRead, readableOn, type ReadGroup } from '#lib/core/open-table/readable.ts';
+	import { blockNamed, blocksOf, type ShownScreen } from '#lib/core/open-table/screen-blocks.ts';
+	import {
+		controlsOf,
+		MAX_SCREEN_WORDS,
+		pressedPart,
+		screenTitle,
+		valueOfPress
+	} from '#lib/core/open-table/screens.ts';
 	import { sortedDice } from '#lib/core/open-table/sort-dice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { roomBefore } from '#lib/features/lobby/room-before.svelte.ts';
@@ -40,6 +50,7 @@
 	import LookSheet from './LookSheet.svelte';
 	import OpeningTable from './OpeningTable.svelte';
 	import { setTableRoom } from './piece-look.ts';
+	import LargeScreens from './screens/LargeScreens.svelte';
 	import ScriptSwitch from './ScriptSwitch.svelte';
 	import ScriptWriting from './ScriptWriting.svelte';
 	import { tableScripts } from './table-scripts.svelte.ts';
@@ -62,7 +73,7 @@
 	 * room's code in the hash, and goes back to the Room when it is put away.
 	 */
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);
-	const room = roomBefore(() => joined);
+	const room = roomBefore(() => joined, { kind: 'table' });
 	const view = new SurfaceView();
 	setTableRoom(() => room.code);
 
@@ -148,14 +159,36 @@
 		});
 		tableScripts.seat(people);
 	});
+	function putAway() {
+		if (lobby?.table) tableScripts.putAway(lobby.table);
+		room.host.send({ type: 'lobby-table', table: null });
+	}
 	async function opened(source: ScriptSource | undefined) {
 		if (!lobby?.table) return;
 		await tableScripts.opened(room.host, lobby.table, source);
 		asking = !!source;
 	}
+	/** The box that is written in, one of a script's buttons or on a game's own screen. */
 	let writing = $state<string>();
-	function press(id: string) {
-		if (table?.buttons.find((button) => button.id === id)?.kind === 'input') writing = id;
+	const box = $derived.by(() => {
+		if (writing === undefined) return undefined;
+		const part = pressedPart(table?.screens ?? [], writing);
+		if (part) {
+			const { words: value, longest = MAX_SCREEN_WORDS, lines } = part;
+			return { label: part.tip ?? part.hint, value, longest, lines };
+		}
+		const button = table?.buttons.find(({ id }) => id === writing);
+		return button && { label: button.label || button.tip, value: button.value };
+	});
+	function pressScreen(id: string, value: string | undefined) {
+		if (value === undefined) writing = id;
+		else table?.press(id, value);
+	}
+	function press(id: string, beside: boolean) {
+		const part = pressedPart(table?.screens ?? [], id);
+		if (part) pressScreen(id, valueOfPress(part));
+		else if (blockNamed(table?.screens ?? [], id)) openScreen(id, beside);
+		else if (table?.buttons.find((button) => button.id === id)?.kind === 'input') writing = id;
 		else table?.press(id);
 	}
 
@@ -171,6 +204,35 @@
 	const held = $derived(table?.hand.find(({ id }) => id === chosen));
 	const inside = $derived(table?.inside);
 	const looked = $derived(inside && table?.pieces?.get(inside.id));
+	// The game's own screens: what is over the whole view has a place in the panel, and what lies
+	// on the table opens beside it, or in a sheet on a phone.
+	const blocks = $derived(
+		(table?.screens ?? [])
+			.filter(({ at }) => !at)
+			.flatMap((screen) => blocksOf(screen).map((block) => ({ screen, block })))
+	);
+	let seen = $state.raw<readonly number[]>([]);
+	const unseen = $derived(blocks.filter(({ block }) => !seen.includes(block.id)).length);
+	let shownScreen = $state<string>();
+	/** How many were opened, each of which turns the pane to it. */
+	let opens = $state(0);
+	const loose = $derived(blockNamed(table?.screens ?? [], shownScreen));
+	/** What it lies on, such as a board its maker put there for it. */
+	const underLoose = $derived(
+		loose?.screen.at &&
+			pieceUnder(
+				loose.screen.at,
+				(loose.screen.width * loose.screen.at.unit) / 2,
+				table?.pieces?.values() ?? []
+			)
+	);
+	const onPiece = $derived(
+		piece
+			? table!.screens
+					.filter(({ at, parts }) => at?.on === piece.id && controlsOf(parts).length)
+					.map((screen) => ({ screen }))
+			: []
+	);
 	const insideTitle = $derived(looked ? pieceName(looked) : t('open-table.look'));
 	const named = $derived(!!player?.view?.me.name);
 	const disabled = $derived(!online || !table?.pieces || !named);
@@ -180,6 +242,7 @@
 	 * the ones picked before it, or put back, and the sheet waits until it is asked for.
 	 */
 	function choose(id: string | undefined, beside: boolean) {
+		shownScreen = undefined;
 		if (id !== undefined && table?.pieces?.get(id)?.die) {
 			const next = pickedDice.map((die) => die.id).filter((other) => other !== id);
 			if (!picked.has(id)) next.push(id);
@@ -191,6 +254,13 @@
 		picked = new Set();
 		chosen = id;
 		sheet = id !== undefined && !beside;
+	}
+	function openScreen(id: string, beside: boolean) {
+		chosen = undefined;
+		picked = new Set();
+		shownScreen = id;
+		opens++;
+		sheet = !beside;
 	}
 	function act(what: TableAct) {
 		// Up close only their order changes there, not where they lie.
@@ -274,7 +344,7 @@
 			onclose={closeUp}
 			bind:solid
 			onchoose={(id) => choose(id, beside)}
-			onbutton={press}
+			onbutton={(id) => press(id, beside)}
 			offline={disabled}
 			{coming}
 			bind:overHand
@@ -317,8 +387,27 @@
 		data-testid="open-table-add"
 	/>
 {/snippet}
+{#snippet large(blocks: readonly ShownScreen[], on?: ShownPiece)}<LargeScreens
+		{blocks}
+		piece={on}
+		offline={disabled}
+		onpress={pressScreen}
+	/>{/snippet}
+{#snippet pieceScreens()}{@render large(onPiece, piece)}{/snippet}
+{#snippet screens()}<LargeScreens
+		{blocks}
+		offline={disabled}
+		onseen={() => (seen = blocks.map(({ block }) => block.id))}
+		onpress={pressScreen}
+	/>{/snippet}
 {#snippet turn()}
-	{#if piece}<PieceActions {piece} {disabled} onact={act} onread={() => read(piece.id)} />
+	{#if loose}{@render large([loose], underLoose)}
+	{:else if piece}{@render pieceScreens()}<PieceActions
+			{piece}
+			{disabled}
+			onact={act}
+			onread={() => read(piece.id)}
+		/>
 	{:else if held}<HandActions
 			piece={held}
 			onread={() => read(held.id)}
@@ -361,7 +450,7 @@
 	<TableGameScreen
 		name={table?.name || t('open-table.title')}
 		{status}
-		phase="table"
+		phase="table-{opens}"
 		themeBands={['text', 'book', 'dice', 'icons', 'colours']}
 		seats={[]}
 		{board}
@@ -370,7 +459,15 @@
 		turnView={{ label: t('open-table.piece'), icon: 'deal' }}
 		views={[
 			{ value: 'cards', label: t('open-table.cards'), icon: 'deck', content: cards },
-			{ value: 'log', label: t('open-table.log'), icon: 'history', content: log }
+			{ value: 'log', label: t('open-table.log'), icon: 'history', content: log },
+			{
+				value: 'screens',
+				label: t('open-table.screens'),
+				icon: 'gameScreens',
+				content: screens,
+				away: !blocks.length,
+				count: unseen
+			}
 		]}
 		{people}
 		{session}
@@ -390,15 +487,19 @@
 	onConfirm={() => void tableScripts.start()}
 />
 <ScriptWriting
-	box={table?.buttons.find((button) => button.id === writing)}
+	{box}
 	onwrite={(text) => writing !== undefined && table?.press(writing, text)}
 	onclose={() => (writing = undefined)}
 />
 <CardReader groups={readable} bind:reading />
 <CardPeek find={(id) => table?.pieces?.get(id) ?? table?.hand.find((held) => held.id === id)} />
 <AddPieceSheet bind:open={adding} onadd={add} />
-{#if piece}<BottomSheet bind:open={sheet} title={pieceName(piece)}
-		><PieceActions
+{#if loose}<BottomSheet
+		bind:open={sheet}
+		title={screenTitle(loose.block ?? loose.screen) ?? t('open-table.screen')}
+		>{@render large([loose], underLoose)}</BottomSheet
+	>{:else if piece}<BottomSheet bind:open={sheet} title={pieceName(piece)}
+		>{@render pieceScreens()}<PieceActions
 			onread={() => read(piece.id)}
 			{piece}
 			titled
@@ -429,5 +530,5 @@
 	title={t('open-table.putAwayTitle')}
 	description={t('open-table.putAwayText')}
 	danger
-	onConfirm={() => room.host.send({ type: 'lobby-table', table: null })}
+	onConfirm={putAway}
 />

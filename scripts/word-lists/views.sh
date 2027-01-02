@@ -10,7 +10,7 @@ MONTH=${1:-$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%Y-%m)}
 MIN=${2:-300}
 Y=${MONTH%-*}; M=${MONTH#*-}
 UNZIP=bzip2; command -v lbzip2 >/dev/null && UNZIP=lbzip2
-curl -sfL -A "GrimbinderWordLists/1.0 (https://github.com/Phauks/Grimbinder)" \
+curl -sfL -A "GrimbinderWordLists/1.0 (https://github.com/Phauks/the-midnight-saloon)" \
   "https://dumps.wikimedia.org/other/pageview_complete/monthly/$Y/$Y-$M/pageviews-$Y$M-user.bz2" |
   $UNZIP -dc 2>/dev/null |
   awk -v min="$MIN" '
