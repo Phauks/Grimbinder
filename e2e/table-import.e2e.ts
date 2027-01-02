@@ -207,6 +207,46 @@ test('a table opens in the room as its maker laid it out, with its pictures', as
 	await bob.context().close();
 });
 
+test('a table goes on loading while its host is elsewhere, and starts again after a reload @data-check', async ({
+	page
+}) => {
+	await importTable(page);
+	let asked = 0;
+	/** The sheet's copy, held back until the test lets it go; the page shows it in the meantime. */
+	let send = () => {};
+	await page.route(SHEET, async (route) => {
+		if (route.request().resourceType() === 'fetch') {
+			asked++;
+			await new Promise<void>((resolve) => (send = resolve));
+		}
+		await route.fallback();
+	});
+	await openOnTable(page);
+	const loading = page.getByRole('dialog', { name: 'Opening The Frozen Inn' });
+	await expect(loading).toBeVisible();
+	await expect.poll(() => asked).toBe(1);
+
+	await page.goBack();
+	await page.waitForURL('**/import-table');
+	await expect(loading).toBeHidden();
+	await page.getByRole('button', { name: 'Open on table' }).tap();
+	await expect(loading).toBeVisible();
+	expect(asked).toBe(1);
+
+	// The page itself is gone, and with it what was on its way.
+	await page.reload();
+	await expect(loading).toBeVisible();
+	await expect.poll(() => asked).toBe(2);
+
+	await page.goBack();
+	await page.waitForURL('**/import-table');
+	send();
+	await expect(page.getByText('The table is ready')).toBeVisible();
+	await page.goForward();
+	await expect(page.getByTestId('open-table-piece')).toHaveCount(2);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('any card is read up close, and the host can close the list of them all', async ({
 	page,
 	browser
