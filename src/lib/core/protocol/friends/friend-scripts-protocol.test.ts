@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	keyedProfile,
 	isLastingHash,
 	MAX_SCRIPT_HASH,
 	MAX_SCRIPT_NAME,
@@ -55,5 +56,26 @@ describe('profile paths', () => {
 		expect(parseProfilePath('/api/profiles')).toBeUndefined();
 		expect(parseProfilePath('/api/profiles/ann/scripts')).toBeUndefined();
 		expect(parseProfilePath('/api/profiles/%E0%A4%A')).toBeUndefined();
+	});
+});
+
+describe('a profile for a key', () => {
+	it('has these fields and no others, whatever the page gains', () => {
+		const shown = {
+			username: 'RiverM',
+			icon: null,
+			scripts: [{ name: 'Friday Mix', hash: '#e=tb', at: 1 }],
+			games: 3,
+			look: { tagline: 'Always the quiet one.', pronouns: 'they/them' },
+			rating: { rating: 4.5, players: 5, games: 3, accolades: [] },
+			later: 'something new'
+		};
+		expect(Object.keys(keyedProfile(shown)).sort()).toEqual([
+			'games',
+			'icon',
+			'rating',
+			'scripts',
+			'username'
+		]);
 	});
 });

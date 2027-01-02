@@ -84,7 +84,7 @@ export function countOff(): void {
  * A phone, or a pane turned to another view, keeps them in the bar.
  */
 export function seatingInPane(): boolean {
-	return !!sidePane.beside && sidePane.view === 'seats';
+	return !!sidePane.beside && !sidePane.shut && sidePane.view === 'seats';
 }
 
 /** Whether the pane's Seats is open beside the board, so its seats drag with no hold first. */
@@ -101,7 +101,7 @@ export function mapInPane(seatArr: SeatArranging): boolean {
 export function enterSeating(seatArr: SeatArranging, what: 'seats' | 'map' = 'seats'): void {
 	tools = what;
 	seatArr.start(what === 'seats');
-	if (sidePane.beside) sidePane.turnTo('seats');
+	if (sidePane.beside && !sidePane.shut) sidePane.turnTo('seats');
 	// A phone came for the map: its tools are open over the board already.
 	else roomMapSheet.open = what === 'map';
 }

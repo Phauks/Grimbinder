@@ -56,6 +56,11 @@ export class PaneChoice<S extends string, V extends string> {
 		return this.own.out ? 'side' : at;
 	}
 
+	/** Closed beside the board, down to its tabs. In its own window it is whole. */
+	get shut(): boolean {
+		return this.layout.shut && !!this.beside && !this.own.out;
+	}
+
 	/** The subject a view belongs to; the first subject for a view none has. */
 	subjectOf(view: V): S {
 		const subjects = Object.keys(this.#all) as S[];
@@ -81,11 +86,19 @@ export class PaneChoice<S extends string, V extends string> {
 
 	/** Whether the view shows now: beside the board, or open over the board on a phone. */
 	shows(view: V): boolean {
-		return this.layout.fronts(view) || (this.view === view && (!!this.beside || this.open));
+		return (
+			this.layout.fronts(view) || (this.view === view && !this.shut && (!!this.beside || this.open))
+		);
+	}
+
+	/** A view's tab was pressed: turns to it, and opens the closed pane at it. */
+	pick(view: V): void {
+		this.turnTo(view);
+		if (this.shut && !this.layout.holds(view)) this.layout.shut = false;
 	}
 
 	show(view: V): void {
-		this.turnTo(view);
+		this.pick(view);
 		this.open = true;
 	}
 

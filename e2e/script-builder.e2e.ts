@@ -275,6 +275,8 @@ test('Show only selected lists the chosen characters from every source together'
 test('editing a built script keeps its Library folder, and Save as new keeps the original', async ({
 	page
 }) => {
+	// Six pages open in turn: 13 s on its own, and past 30 on a busy runner.
+	test.slow();
 	const libraryRows = () =>
 		page.getByTestId('library-table').getByRole('button', { name: /^Edited here/ });
 	const search = () =>

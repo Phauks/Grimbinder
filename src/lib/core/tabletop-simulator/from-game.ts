@@ -35,9 +35,10 @@ export interface TablePictures {
 	reminder: (character: Character, words: string) => string;
 }
 
-function copiesOf(character: Character, ruleset: Ruleset): number {
+/** How many of a character's card the biggest table needs. */
+export function characterCopies(file: GameFile, character: Character): number {
 	if (!isBagDuplicate(character)) return 1;
-	return Math.max(1, typeSpan(ruleset.setup, character.type)?.most ?? 1);
+	return Math.max(1, typeSpan(gameFileRuleset(file).setup, character.type)?.most ?? 1);
 }
 
 /** "6 players: 4 Villagers, 2 Werewolves", one line for each number of players. */
@@ -75,11 +76,8 @@ export function tableCharacters(file: GameFile): Character[] {
 	});
 }
 
-export function tableFromGame(
-	file: GameFile,
-	pictures: TablePictures,
-	words: TableWords
-): TableGame {
+/** What the game says beside its cards: its rules, who is dealt, who wakes when, every character. */
+export function gameNotes(file: GameFile, words: TableWords): { title: string; body: string }[] {
 	const ruleset = gameFileRuleset(file);
 	const characters = tableCharacters(file);
 	const byId = new Map<string, Character>(characters.map((c) => [c.id, c]));
@@ -88,17 +86,24 @@ export function tableFromGame(
 			.flatMap((id) => byId.get(id)?.name ?? [])
 			.map((name, i) => `${i + 1}. ${name}`)
 			.join('\n');
-	const notes = [
+	return [
 		{ title: words.about, body: inTypeWords(file.about ?? '', ruleset) },
 		{ title: words.players, body: countLines(ruleset, words).join('\n') },
 		{ title: words.firstNight, body: inOrder(ruleset.nightSheet?.firstNight) },
 		{ title: words.otherNights, body: inOrder(ruleset.nightSheet?.otherNight) },
 		{ title: words.roles, body: characters.map((c) => `${c.name}: ${c.ability}`).join('\n\n') }
-	];
+	].filter((note) => note.body);
+}
+
+export function tableFromGame(
+	file: GameFile,
+	pictures: TablePictures,
+	words: TableWords
+): TableGame {
 	return {
 		name: file.name,
 		back: pictures.back,
-		characters: characters.map((character) => ({
+		characters: tableCharacters(file).map((character) => ({
 			name: character.name,
 			ability: character.ability,
 			face: pictures.face(character),
@@ -106,8 +111,8 @@ export function tableFromGame(
 				name,
 				picture: pictures.reminder(character, name)
 			})),
-			copies: copiesOf(character, ruleset)
+			copies: characterCopies(file, character)
 		})),
-		notes: notes.filter((note) => note.body)
+		notes: gameNotes(file, words)
 	};
 }

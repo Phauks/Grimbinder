@@ -88,6 +88,12 @@ export const GUIDE_TOP: GuideField[] = [
 		about: 'The app’s Helper wrote some of it, so Publish says AI helped.'
 	},
 	{
+		name: 'imported',
+		type: 'true or false',
+		required: false,
+		about: 'Made from a Tabletop Simulator table, so the app doesn’t offer to print it.'
+	},
+	{
 		name: 'unconfirmed',
 		type: 'list of setup section names',
 		required: false,

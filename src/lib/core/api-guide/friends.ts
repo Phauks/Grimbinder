@@ -10,6 +10,14 @@ import {
 	type KeyedFriends,
 	type KeyedRequests
 } from '#lib/core/protocol/friends/friends-protocol.ts';
+import {
+	type KeyedProfile,
+	profileApi,
+	PROFILES_API,
+	type PublishedScript
+} from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
+import type { StorytellerRating } from '#lib/core/feedback/index.ts';
+import { SITE_URL } from '#lib/core/brand.ts';
 import { rows } from '#lib/core/workshop/file-guide/guide.ts';
 import type { ApiCall, CallFields } from './guide.ts';
 import { versioned } from './version.ts';
@@ -136,5 +144,60 @@ export const ANSWER_CALL: ApiCall = {
 		path: versioned(FRIEND_ANSWER_API),
 		body: { username: FRIEND, answer: 'accept' } satisfies KeyedAnswer,
 		answer: { ok: true }
+	}
+};
+
+export const PROFILE_CALL: ApiCall = {
+	id: 'profile',
+	name: 'A public profile',
+	method: 'GET',
+	path: versioned(`${PROFILES_API}/<username>`),
+	about: 'What someone’s profile page shows everyone, without their picture and words.',
+	needs: 'friends.profiles:read',
+	notes: [
+		'<username> is the whole username. There’s no search.',
+		`The page itself is ${SITE_URL}/u/<username>.`,
+		'You can look up 30 a minute.'
+	],
+	fields: [
+		{
+			title: 'The answer',
+			fields: rows<KeyedProfile>({
+				username: { type: 'username', about: 'Their username, as they write it.' },
+				icon: { type: 'text or null', about: 'Their profile icon, if they chose one.' },
+				scripts: { type: 'list of scripts', about: 'The scripts they show on it.' },
+				games: {
+					type: 'number',
+					optional: true,
+					about: 'How many games they’ve finished with others.'
+				},
+				rating: {
+					type: 'rating',
+					optional: true,
+					about: 'How players rate them as a Storyteller, if they show it.'
+				}
+			})
+		},
+		{
+			title: 'Each script',
+			fields: rows<PublishedScript>({
+				name: { type: 'text', about: 'Its name.' },
+				hash: { type: 'text', about: 'The end of its share link, from the # on.' },
+				at: { type: 'time', about: 'When they put it there.' }
+			})
+		},
+		{
+			title: 'A rating',
+			fields: rows<StorytellerRating>({
+				rating: { type: 'number', about: 'The average, out of 5.' },
+				players: { type: 'number', about: 'How many people rated them.' },
+				games: { type: 'number', about: 'In how many games.' },
+				accolades: { type: 'list of objects', about: 'Each accolade’s id, and its count.' }
+			})
+		}
+	],
+	example: {
+		path: versioned(profileApi(FRIEND)),
+		answer: { username: FRIEND, icon: null, scripts: [], games: 0 } satisfies KeyedProfile
 	}
 };

@@ -93,6 +93,8 @@ export const showcase = {
 	'showcase.paneWindow': 'Sidebar in its own window',
 	'showcase.paneWindowLine':
 		'Put the sidebar on a second screen, and give the board the whole window.',
+	'showcase.closeSidebar': 'Close the sidebar',
+	'showcase.closeSidebarLine': 'Leave only its tabs at the edge, and give the board the room.',
 	'showcase.characterFullScreen': 'A character, full screen',
 	'showcase.characterFullScreenLine':
 		"Press the eye in a character's details to fill the screen with it.",
@@ -286,11 +288,14 @@ export const showcase = {
 	'showcase.languages': 'Items in several languages',
 	'showcase.languagesLine':
 		'Translate something’s words side by side, and publish every language as one item.',
-	'showcase.tableExport': 'Download for Tabletop Simulator',
-	'showcase.tableExportLine': 'Download a game’s cards, tokens and night order as a table.',
+	'showcase.printExport': 'Print or export a game',
+	'showcase.printExportLine':
+		'Cards, tokens and rules for The Game Crafter, other printers, home or Tabletop Simulator.',
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
 		'Play a table you saved there, with its own buttons, or turn its cards into a game.',
+	'showcase.tableGet': 'Get a game from Steam',
+	'showcase.tableGetLine': 'Paste its Workshop link, or choose from the games on your computer.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'Everything you’ve saved, made or added from the Workshop.',
 	'showcase.skipSounds': 'Sounds to skip',
