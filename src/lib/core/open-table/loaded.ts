@@ -8,11 +8,12 @@ import {
 	canHold,
 	facesOf,
 	hasBack,
+	MAX_ABOUT,
+	MAX_NAME_WORDS,
 	MAX_PIECES,
 	MAX_PILE,
 	MAX_SQUARES,
 	MAX_TABLE_SIZE,
-	MAX_WORDS,
 	onTable,
 	PIECE_SHAPES,
 	TABLE_SIZE,
@@ -55,7 +56,8 @@ function readWords(raw: unknown, most: number): string {
 
 function readFace(raw: unknown): PieceFace {
 	if (!isObject(raw)) return {};
-	const words = readWords(raw.words, MAX_WORDS);
+	const words = readWords(raw.words, MAX_NAME_WORDS);
+	const about = readWords(raw.about, MAX_ABOUT);
 	const [ground, ink] = [colour(raw.colour), colour(raw.ink)];
 	const picture = isObject(raw.picture) ? raw.picture : {};
 	const sheet = isObject(picture.square) ? picture.square : {};
@@ -68,6 +70,7 @@ function readFace(raw: unknown): PieceFace {
 	const at = columns && rows ? wholeBetween(sheet.at, 0, columns * rows - 1) : undefined;
 	return {
 		...(words ? { words } : {}),
+		...(about ? { about } : {}),
 		...(ground ? { colour: ground } : {}),
 		...(ink ? { ink } : {}),
 		...(file

@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import { canRead } from '#lib/core/open-table/readable.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import PieceFace from './PieceFace.svelte';
 	import { cornersOf, ratioOf } from './piece-look.ts';
@@ -17,9 +18,11 @@
 		/** Whether one can be put on the table: not the only one of a pile, which is there already. */
 		canPutOut: boolean;
 		onpick: (at: number, to: TakeTo) => void;
+		/** Opens one up close. */
+		onread: (id: string) => void;
 		onclose: () => void;
 	}
-	let { title, pieces, disabled, canPutOut, onpick, onclose }: Props = $props();
+	let { title, pieces, disabled, canPutOut, onpick, onread, onclose }: Props = $props();
 
 	let chosen = $state<string>();
 	const piece = $derived(pieces?.find(({ id }) => id === chosen));
@@ -58,6 +61,11 @@
 			>
 			<Button icon="takeInHand" disabled={disabled || !single} onclick={() => pick('hand')}
 				>{t('open-table.toHand')}</Button
+			>
+			<Button
+				icon="search"
+				disabled={!piece || !canRead(piece)}
+				onclick={() => piece && onread(piece.id)}>{t('open-table.readIt')}</Button
 			>
 		</div>
 	</div>
@@ -102,5 +110,8 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-2);
+	}
+	.actions > :global(:last-child) {
+		grid-column: 1 / -1;
 	}
 </style>

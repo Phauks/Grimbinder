@@ -147,6 +147,7 @@ export const ICON_SLOTS = {
 	support: { label: 'Support', choices: ['ph:coffee', 'ph:hand-coins'] },
 	/** The Support page, for giving more than Pro costs (Trevor, 2026-12-24). */
 	sponsor: { label: 'Sponsor', choices: ['ph:hand-heart', 'ph:heart'] },
+	deck: { label: 'Cards', choices: ['ph:cards'] },
 	back: { label: 'Back', choices: ['ph:caret-left', 'ph:arrow-left'] },
 	forward: { label: 'Forward', choices: ['ph:caret-right', 'ph:arrow-right'] },
 	check: { label: 'Selected', choices: ['ph:check'] },
