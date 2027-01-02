@@ -253,7 +253,8 @@
 			face down on the table, until they are switched off or the table is put away. They can't start
 			while someone who holds cards is away. The host could look at them there with a browser's
 			tools. Everyone at the table is told, and the top of the table says so for as long as they
-			run. All of it is deleted when the table is put away, and with the room.
+			run. A rulebook the host shares from their device is kept there too, and everyone at the table
+			can open it. All of it is deleted when the table is put away, and with the room.
 		</p>
 		<p>
 			A player's device, and the Storyteller's, also sends the room what they wrote about themselves

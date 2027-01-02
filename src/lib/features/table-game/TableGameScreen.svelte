@@ -134,6 +134,8 @@
 		themeBands?: ComponentProps<typeof ThemePanelType>['bands'];
 		/** The turn's view as the pane names it, when it isn't a turn. */
 		turnView?: { label: string; icon: IconSlot };
+		/** Opens the pane at a view, each time there is another of it. */
+		opens?: { view: string };
 		/** Beside the table the pane starts on the chat, where this screen is mostly for talking. */
 		startOnChat?: boolean;
 		testid: string;
@@ -163,6 +165,7 @@
 		session,
 		themeBands = ['text', 'book', 'icons', 'colours'],
 		turnView = { label: t('room.pane.turn'), icon: 'vote' },
+		opens,
 		startOnChat = false,
 		testid
 	}: Props = $props();
@@ -204,6 +207,10 @@
 		() => phase,
 		() => choice.turnTo('turn')
 	);
+	$effect.pre(() => {
+		const view = opens?.view;
+		if (view) untrack(() => choice.show(view));
+	});
 
 	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"); none on one
 	// device passed round. Everyone's face is on their seat, yours too. Your microphone and camera

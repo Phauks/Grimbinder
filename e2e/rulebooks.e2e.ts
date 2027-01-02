@@ -30,12 +30,22 @@ async function rulebook(page: Page): Promise<Buffer> {
 	return pdf;
 }
 
-async function openTable(page: Page): Promise<void> {
-	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ana"'));
+const named = (page: Page, name: string) =>
+	page.addInitScript(
+		(me) => localStorage.setItem('grim-games-room-name', JSON.stringify(me)),
+		name
+	);
+
+/** Opens the table from Ana's Room, and gives the room's code. */
+async function openTable(page: Page): Promise<string> {
+	await named(page, 'Ana');
 	await page.goto('/room');
-	await expect(page.getByTestId('room-code').first()).toHaveText(/^\s*\d{3} \d{3}\s*$/);
+	const shown = page.getByTestId('room-code').first();
+	await expect(shown).toHaveText(/^\s*\d{3} \d{3}\s*$/);
+	const code = (await shown.textContent())!.replace(/\s/g, '');
 	await page.getByTestId('room-open-table').tap();
 	await expect(page.getByTestId('open-table-add')).toBeEnabled();
+	return code;
 }
 
 /** As the host, from the Rules tab with nothing in it. */
@@ -96,6 +106,58 @@ test('the host adds a rulebook, and its pages turn, zoom and can be searched', a
 	await found.tap();
 	await expect(rules.getByTestId('rulebook-page')).toContainText('4 of 5');
 	await expect(pageOf(page, 4).locator('mark')).toHaveText(['light-', 'house']);
+});
+
+test('the host shares a PDF from their device, and shows everyone a page of it', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(60_000);
+	const pdf = await rulebook(page);
+	const code = await openTable(page);
+	await openTableView(page, 'Rules');
+	await page.getByRole('button', { name: 'Add a rulebook' }).tap();
+	const sheet = page.getByRole('dialog', { name: 'Rulebooks' });
+	const file = sheet.getByTestId('rulebook-file');
+	await file.setInputFiles({
+		name: 'x.pdf',
+		mimeType: 'application/pdf',
+		buffer: Buffer.from('no')
+	});
+	await expect(page.getByText("This file isn't a PDF.")).toBeVisible();
+	await file.setInputFiles({ name: 'Harbour_rules.pdf', mimeType: 'application/pdf', buffer: pdf });
+	await expect(sheet.getByTestId('rulebook-name')).toHaveValue('Harbour rules');
+	await expectAccessible(page);
+	await sheet.getByRole('button', { name: 'Add a rulebook' }).tap();
+	await expect(sheet.getByRole('button', { name: 'Remove Harbour rules' })).toBeVisible();
+	await sheet.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(pageOf(page, 1)).toHaveAttribute('data-drawn', { timeout: 30_000 });
+
+	const bob = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+	await named(bob, 'Bob');
+	await bob.goto(`/join/${code}`);
+	const gold = bob.getByTestId('shown-page');
+	await expect(bob.getByTestId('open-table-people')).toContainText(/Ana.*Bob/s);
+	await expect(gold).toBeHidden();
+	const names = () =>
+		bob.getByTestId('open-table-people').getByText('Bob', { exact: true }).boundingBox();
+	const before = await names();
+
+	await reading(page).getByRole('button', { name: 'Next page' }).tap();
+	const show = reading(page).getByRole('button', { name: 'Show everyone' });
+	await show.tap();
+	await expect(show).toHaveAttribute('aria-pressed', 'true');
+	// Nothing moves on Bob's screen, who goes there when they like.
+	await expect(gold).toHaveText('Page 2');
+	expect(await names()).toEqual(before);
+	await expect(reading(bob)).toBeHidden();
+	await gold.tap();
+	await expect(pageOf(bob, 2)).toBeInViewport({ timeout: 30_000 });
+	await expect(pageOf(bob, 2)).toContainText('Take a boat.');
+
+	await show.tap();
+	await expect(gold).toBeHidden();
+	await bob.context().close();
 });
 
 test('on a laptop the rulebook opens wide, and can be made narrow', async ({ page }) => {

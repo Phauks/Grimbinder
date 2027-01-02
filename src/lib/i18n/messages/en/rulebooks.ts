@@ -26,10 +26,17 @@ export const rulebooks = {
 	'rulebooks.stop.blocked': 'This rulebook only opens in its own tab.',
 	'rulebooks.stop.locked': 'This rulebook needs a password.',
 	'rulebooks.stop.broken': "Couldn't read this as a PDF.",
+	'rulebooks.show': 'Show everyone',
+	'rulebooks.shows': '{name} shows page {page}',
 	'rulebooks.newTab': 'Open in new tab',
 	'rulebooks.again': 'Try again',
 	'rulebooks.add': 'Add a rulebook',
 	'rulebooks.name': 'Name',
 	'rulebooks.link': 'Link to a PDF',
+	'rulebooks.choose': 'Choose a PDF',
+	'rulebooks.share': 'Share a PDF',
+	'rulebooks.large': 'A PDF can be up to 25 MB.',
+	'rulebooks.other': "This file isn't a PDF.",
+	'rulebooks.full': "Couldn't share the PDF. Check your connection, or remove a rulebook.",
 	'rulebooks.remove': 'Remove {name}'
 } as const;

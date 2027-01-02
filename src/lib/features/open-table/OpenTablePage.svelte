@@ -255,10 +255,21 @@
 			{ name: t('open-table.onTable'), cards: readableOn(table?.pieces?.values() ?? []) }
 		];
 	});
-	const shelf = new RuleShelf();
+	const shelf = new RuleShelf(() => room.code);
 	$effect(() => () => shelf.read(undefined));
 	/** Where the host adds the game's rulebooks. */
 	let shelving = $state(false);
+	let opens = $state.raw<{ view: string }>();
+	/** Someone goes to the page the host shows; nobody's own page turns by itself. */
+	function goToShown() {
+		const shown = table?.shown;
+		if (!shown) return;
+		shelf.read(
+			table?.books.find(({ id }) => id === shown.book),
+			shown.page
+		);
+		opens = { view: 'rules' };
+	}
 	const status = $derived.by(() => {
 		if (room.host.problem && !room.code) return t('room.openFailed');
 		if (!online) return t('room.connecting');
@@ -274,6 +285,9 @@
 		code={room.code}
 		hands={table?.hands ?? {}}
 		acting={table?.acting}
+		shows={room.runner && table?.books.length
+			? { by: room.runner.id, page: table.shown?.page, go: goToShown }
+			: undefined}
 	/>
 	{#if table}<TableSurface
 			{table}
@@ -342,6 +356,10 @@
 		books={table?.books ?? []}
 		{beside}
 		onadd={room.hosting && online ? () => (shelving = true) : undefined}
+		shown={table?.shown}
+		onshow={room.hosting && online
+			? (shown) => room.host.send({ type: 'table-page-show', shown })
+			: undefined}
 	/>{/snippet}
 {#snippet log()}<TableLog log={table?.log ?? []} said={table?.said ?? []} />{/snippet}
 {#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
@@ -404,6 +422,7 @@
 		]}
 		{people}
 		{session}
+		{opens}
 		testid="open-table"
 	/>
 {/if}

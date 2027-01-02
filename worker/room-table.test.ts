@@ -12,6 +12,7 @@ import type { ReportList } from '../src/lib/core/protocol/reports/reports-protoc
 import type { ClientMessage } from '../src/lib/core/sync/room.ts';
 import {
 	MAX_TABLE_PICTURE_BYTES,
+	roomBookPartPath,
 	roomTablePath,
 	roomTablePicturePath,
 	type TableScriptFeed,
@@ -393,6 +394,50 @@ describe('a table opened from a file', () => {
 		const one = await ana.until(() => books()[1], 'the book gone');
 		expect(one.books).toMatchObject([rules]);
 		expect((await come(ana)).books).toEqual(one.books);
+	});
+
+	it('keeps a rulebook the host shares from their device, until they take it away', async () => {
+		const { code, host, people } = await atTable('Ana');
+		const [ana] = people;
+		const books = () => heard(ana).filter((m) => m.type === 'table-books');
+		const share = async (key: string, ...parts: Uint8Array[]) => {
+			const hashes = await Promise.all(parts.map((part) => sha256Hex(part)));
+			const paths = hashes.map((hash) => roomBookPartPath(code, hash));
+			const answers = [];
+			for (const [i, part] of parts.entries())
+				answers.push((await put(paths[i], key, part)).status);
+			return { hashes, paths, answers };
+		};
+		const [start, end] = [bytes('%PDF-1.7 the start'), bytes('the end')];
+		expect((await share(ana.key, start)).answers).toEqual([403]);
+		const { hashes, paths, answers } = await share(host.key, start, end);
+		expect(answers).toEqual([204, 204]);
+		// One with a part missing, or that is no PDF, is not added.
+		const add = (parts: string[]) =>
+			say(host, { type: 'table-book-add', book: { name: 'Rules', file: { parts } } });
+		add([hashes[0], 'f'.repeat(64)]);
+		add([hashes[1]]);
+		add(hashes);
+		const now = await ana.until(() => books()[0], 'the rulebook');
+		expect(now.books).toMatchObject([{ name: 'Rules', file: { parts: hashes } }]);
+		const part = await device.fetch(paths[1]);
+		expect(new Uint8Array(await part.arrayBuffer())).toEqual(end);
+		// A browser sent to its address saves it, and never shows it as a page of ours.
+		expect(part.headers.get('Content-Disposition')).toBe('attachment');
+
+		const [{ id }] = now.books;
+		say(ana, { type: 'table-page-show', shown: { book: id, page: 2 } });
+		say(host, { type: 'table-page-show', shown: { book: id, page: 5 } });
+		const shown = await ana.until(() => books()[1], 'the page');
+		expect(shown.shown).toEqual({ book: id, page: 5 });
+		expect((await come(ana)).shown).toEqual(shown.shown);
+
+		say(host, { type: 'table-book-remove', id });
+		expect(await ana.until(() => books()[2], 'it gone')).toEqual({
+			type: 'table-books',
+			books: []
+		});
+		await expect.poll(async () => (await device.fetch(paths[0])).status).toBe(404);
 	});
 
 	it('is taken only from the device that runs the room', async () => {

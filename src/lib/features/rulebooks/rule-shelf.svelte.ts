@@ -8,6 +8,7 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import type { PdfBox } from '#lib/ui/pdf/pdf-box.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { fetchBook } from './share-book.ts';
 
 /** A big scan on a slow connection. */
 const LOAD_MS = 5 * 60_000;
@@ -36,9 +37,15 @@ export class OpenBook {
 	texts = $state.raw<readonly PageText[]>([]);
 	#reading = false;
 	#ends = new AbortController();
+	readonly #code: string | undefined;
+	/** The page it opens at. */
+	#first: number;
 
-	constructor(book: TableBook) {
+	/** `code` is the room's, which keeps the files its host shared. */
+	constructor(book: TableBook, code: string | undefined, page = book.page ?? 1) {
 		this.book = book;
+		this.#code = code;
+		this.#first = page;
 		void this.load();
 	}
 
@@ -59,7 +66,7 @@ export class OpenBook {
 			if (typeof pdf === 'string') this.stop = { why: pdf };
 			else {
 				this.pdf = pdf;
-				this.go(this.book.page ?? 1);
+				this.go(this.#first);
 			}
 		} catch {
 			if (!signal.aborted) this.stop = { why: 'offline' };
@@ -67,7 +74,9 @@ export class OpenBook {
 	}
 
 	async #download(sure: boolean, signal: AbortSignal): Promise<ArrayBuffer | undefined> {
-		const answer = await fetchWithTimeout(this.book.link, {
+		const { link, file } = this.book;
+		if (file) return fetchBook(file, this.#code ?? '', (share) => (this.share = share), signal);
+		const answer = await fetchWithTimeout(link, {
 			credentials: 'omit',
 			referrerPolicy: 'no-referrer',
 			timeoutMs: LOAD_MS,
@@ -99,7 +108,9 @@ export class OpenBook {
 
 	/** Turns to a page, or to a place some part of the way down it. */
 	go(page: number, part = 0): void {
-		this.page = Math.min(Math.max(page, 1), this.pdf?.pages.length ?? 1);
+		// Not here yet, so it opens there.
+		if (!this.pdf) return void (this.#first = page);
+		this.page = Math.min(Math.max(page, 1), this.pdf.pages.length);
 		this.place = { page: this.page, part };
 	}
 
@@ -127,6 +138,11 @@ export class RuleShelf {
 	view = $state<'read' | 'search' | 'pages'>('read');
 	query = $state('');
 	#wide = $state(readStored(WIDE_KEY) !== false);
+	readonly #code: () => string | undefined;
+
+	constructor(code: () => string | undefined) {
+		this.#code = code;
+	}
 
 	/** Beside a game it has the room to read a page; remembered on the device. */
 	get wide(): boolean {
@@ -137,10 +153,17 @@ export class RuleShelf {
 		writeStored(WIDE_KEY, wide ? undefined : false);
 	}
 
-	read(book: TableBook | undefined): void {
-		if (book?.id === this.open?.book.id) return;
+	/** Opens a book where it was left, or at `page`. */
+	read(book: TableBook | undefined, page?: number): void {
+		if (book?.id === this.open?.book.id) {
+			if (page) {
+				this.view = 'read';
+				this.open?.go(page);
+			}
+			return;
+		}
 		this.open?.close();
-		this.open = book && new OpenBook(book);
+		this.open = book && new OpenBook(book, this.#code(), page);
 		this.view = 'read';
 		this.query = '';
 	}

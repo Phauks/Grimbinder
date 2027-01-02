@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { TableBook } from '#lib/core/open-table/books.ts';
+	import type { ShownPage, TableBook } from '#lib/core/open-table/books.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -26,8 +26,11 @@
 		beside: boolean;
 		/** Opens where books are added, for who may. */
 		onadd?: () => void;
+		/** The page the host shows everyone now, and for the host, shows another or none. */
+		shown?: ShownPage;
+		onshow?: (shown: ShownPage | null) => void;
 	}
-	let { shelf, books, beside, onadd }: Props = $props();
+	let { shelf, books, beside, onadd, shown, onshow }: Props = $props();
 
 	// The one that was read, or the first; one that was taken away is closed.
 	$effect(() => {
@@ -40,6 +43,8 @@
 	const name = $derived(book ? bookName(books, book.book) : '');
 	const stop = $derived(book?.stop);
 	const turn = (view: typeof shelf.view) => (shelf.view = shelf.view === view ? 'read' : view);
+	const here = $derived(!!book && shown?.book === book.book.id && shown.page === book.page);
+	const show = () => book && onshow?.(here ? null : { book: book.book.id, page: book.page });
 	function closeSearch() {
 		shelf.query = '';
 		shelf.view = 'read';
@@ -75,6 +80,15 @@
 						/>
 					{:else}<h3>{name}</h3>{/if}
 				</div>
+				{#if onshow}<span class="narrow"
+						><IconButton
+							icon="show"
+							label={t('rulebooks.show')}
+							disabled={!pdf}
+							aria-pressed={here}
+							onclick={show}
+						/></span
+					>{/if}
 				<IconButton
 					icon="search"
 					label={t('rulebooks.search')}
@@ -115,9 +129,13 @@
 							>{t('rulebooks.again')}</Button
 						>
 					{/if}
-					{#if stop.why !== 'offline'}
+					{#if stop.why !== 'offline' && book.book.link}
 						<Button icon="openItem" variant="quiet" href={book.book.link as `https://${string}`}
 							>{t('rulebooks.newTab')}</Button
+						>
+					{/if}
+					{#if stop.why === 'blocked' && onadd}
+						<Button icon="uploadFile" variant="quiet" onclick={onadd}>{t('rulebooks.share')}</Button
 						>
 					{/if}
 				</div>
@@ -170,6 +188,11 @@
 					disabled={book.zoom >= MOST_ZOOM}
 					onclick={() => (book.zoom = Math.min(MOST_ZOOM, book.zoom * ZOOM_STEP))}
 				/>
+				{#if onshow}<span class="broad"
+						><Button icon="show" variant="quiet" aria-pressed={here} onclick={show}
+							>{t('rulebooks.show')}</Button
+						></span
+					>{/if}
 			</div>
 		{/if}
 	{/if}
@@ -181,6 +204,19 @@
 		flex-direction: column;
 		block-size: 100%;
 		min-block-size: 0;
+		container: rules / inline-size;
+	}
+	/* Where a page is as wide as paper there is room for the word. */
+	.broad {
+		display: none;
+	}
+	@container rules (min-width: 34rem) {
+		.broad {
+			display: block;
+		}
+		.narrow {
+			display: none;
+		}
 	}
 	.head,
 	.foot {

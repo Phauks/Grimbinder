@@ -32,7 +32,7 @@ import { allowed, type LimitsEnv } from './rate-limits.ts';
  * nomination clock, `/api/room/<code>/background/<hash>` its layered background,
  * `/api/room/<code>/place/<hash>` the background of one of its places,
  * `/api/room/<code>/table` the pieces of a table opened from a file and `.../table/<hash>` one of
- * its pictures; `/api/room/<code>/call-host` is for the program that carries its call
+ * its pictures, `.../table/book/<hash>` a part of a rulebook; `/api/room/<code>/call-host` is for the program that carries its call
  * (call-host.ts), and `/api/room/<code>/move` for someone going between their browser and our app
  * (room-move.ts).
  * Returns undefined for other paths.

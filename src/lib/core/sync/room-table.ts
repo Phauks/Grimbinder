@@ -4,7 +4,7 @@
  * nobody has a seat to be given and someone who joins late plays too. Its pieces are kept apart
  * from the room, and a change sends only what changed, never the whole room's view.
  */
-import type { TableBook } from '../open-table/books.ts';
+import type { ShownPage, TableBook } from '../open-table/books.ts';
 import type { TableLine } from '../open-table/acts.ts';
 import type { ButtonChange, ScriptButton } from '../open-table/script-buttons.ts';
 import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
@@ -31,7 +31,9 @@ export type TableHostMessage =
 	| { type: 'table-cards-show'; on: unknown }
 	/** One more rulebook for everyone (core/open-table/books.ts), or one less. */
 	| { type: 'table-book-add'; book: unknown }
-	| { type: 'table-book-remove'; id: unknown };
+	| { type: 'table-book-remove'; id: unknown }
+	/** Shows everyone this page of one (`ShownPage`), or with `null` no longer does. */
+	| { type: 'table-page-show'; shown: unknown };
 
 /** From the device that runs the room, for the table's scripts that run on it; all unchecked. */
 export type TableScriptMessage =
@@ -73,8 +75,10 @@ export type TableServerMessage =
 			scripts?: true;
 			cards: CardsState;
 			books: TableBook[];
+			/** The page of one that the host shows everyone. */
+			shown?: ShownPage;
 	  }
-	| { type: 'table-books'; books: TableBook[] }
+	| { type: 'table-books'; books: TableBook[]; shown?: ShownPage }
 	/** Someone sat down. */
 	| { type: 'table-seating'; seating: Seating }
 	/** The host let people read the list of its cards, or stopped it. */
@@ -135,10 +139,22 @@ export const roomTablePath = (code: string): string => `/api/room/${code}/table`
 export const roomTablePicturePath = (code: string, hash: string): string =>
 	`${roomTablePath(code)}/${hash}`;
 
-/** What a path of the room's table names: a picture, or its pieces; undefined for any other. */
-export function parseRoomTablePath(pathname: string): { code: string; hash?: string } | undefined {
-	const match = pathname.match(/^\/api\/room\/([^/]+)\/table(?:\/([0-9a-f]{64}))?$/);
-	return match ? { code: match[1], ...(match[2] ? { hash: match[2] } : {}) } : undefined;
+/** One part of a rulebook the host shared (core/open-table/books.ts), by its SHA-256 too. */
+export const roomBookPartPath = (code: string, hash: string): string =>
+	`${roomTablePath(code)}/book/${hash}`;
+
+interface RoomTablePath {
+	code: string;
+	hash?: string;
+	/** `hash` is a part of a rulebook, not a picture. */
+	book?: true;
+}
+/** What a path of the room's table names: a picture, a part of a rulebook, or its pieces; undefined for any other. */
+export function parseRoomTablePath(pathname: string): RoomTablePath | undefined {
+	const match = pathname.match(/^\/api\/room\/([^/]+)\/table(?:\/(book\/)?([0-9a-f]{64}))?$/);
+	if (!match) return undefined;
+	const [, code, book, hash] = match;
+	return { code, ...(hash ? { hash } : {}), ...(book ? { book: true } : {}) };
 }
 
 /** The table's own id, which the device that runs the room makes; none when it isn't one. */
