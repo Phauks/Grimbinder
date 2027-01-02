@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { expectAccessible } from './accessible.ts';
-import { openImport } from './library-actions.ts';
+import { itemAction, libraryItem, libraryTable, openImport } from './library-actions.ts';
 import { expectWayBack } from './shell.ts';
 import { signInQuietly } from './sign-in.ts';
 import { openTableSession, openTableView } from './table-rooms.ts';
@@ -289,6 +290,54 @@ test('any card is read up close, and the host can close the list of them all', a
 	await shows.tap();
 	await expect(list.getByRole('button', { name: 'Cook' })).toBeVisible();
 	await bob.context().close();
+});
+
+// Trevor, 2027-01-01 (M254): an import becomes a table of our own, kept in the Library.
+test('a table is kept in the Library, opened from there and saved as it stands', async ({
+	page
+}) => {
+	test.slow();
+	const [deck] = table.ObjectStates;
+	const faceDown = { posX: 0, posZ: 0, rotY: 180, rotZ: 180 };
+	await importTable(page, { ...table, ObjectStates: [{ ...deck, Transform: faceDown }] });
+	await page.evaluate(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
+	await page.reload();
+	await page.getByRole('button', { name: 'Save to Library' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeDisabled();
+
+	const kept = (name: string) =>
+		libraryTable(page).getByRole('button', { name: new RegExp(`^${name}`) });
+	await page.goto('/library');
+	await kept('The Frozen Inn').tap();
+	await libraryItem(page, 'The Frozen Inn').getByRole('button', { name: 'Open on table' }).tap();
+	await page.waitForURL('**/open-table');
+	await expect(page.getByText('The table is ready')).toBeVisible();
+	const surface = page.getByTestId('open-table-surface');
+	await surface.getByRole('button', { name: 'Roles' }).tap();
+	await page.getByTestId('piece-actions').getByRole('button', { name: 'Turn over' }).tap();
+	// A phone has the piece's buttons in a sheet over the table.
+	if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
+	await expect(surface.getByRole('button', { name: 'Cook' })).toBeVisible();
+
+	await openTableSession(page);
+	await page.getByRole('button', { name: 'Save to Library' }).tap();
+	const asks = page.getByRole('dialog', { name: 'Save to Library' });
+	await expect(asks.getByRole('textbox', { name: 'Name' })).toHaveValue('The Frozen Inn');
+	await asks.getByRole('textbox', { name: 'Name' }).fill('Half way');
+	await asks.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByText('Saved to your Library')).toBeVisible();
+
+	// The new one has the deck as it was left, its pictures still where their maker put them.
+	await page.goto('/library');
+	await expect(kept('The Frozen Inn')).toBeVisible();
+	await kept('Half way').tap();
+	const loading = page.waitForEvent('download');
+	await (await itemAction(libraryItem(page, 'Half way'), 'Download')).tap();
+	const file = JSON.parse(await readFile(await (await loading).path(), 'utf8'));
+	expect(file).toMatchObject({ kind: 'table', name: 'Half way', imported: true });
+	expect(file.pieces).toHaveLength(1);
+	expect(file.pieces[0].down).not.toBe(true);
+	expect(JSON.stringify(file.pieces)).toContain(SHEET);
 });
 
 test('our server gets the pictures a browser may not read, once someone is signed in @data-check', async ({

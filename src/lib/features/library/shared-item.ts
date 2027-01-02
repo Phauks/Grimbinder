@@ -9,8 +9,8 @@ import { savedIdOf, type CharacterCollection } from './library-collections.ts';
 import type { LibraryContents } from './library-contents.svelte.ts';
 import type { ItemKind } from './library-items.ts';
 
-/** Each Library kind's own in the Workshop. */
-const WORKSHOP_KIND: Readonly<Record<ItemKind, SharedKind>> = {
+/** Each Library kind's own in the Workshop, which has no tables yet. */
+const WORKSHOP_KIND: Readonly<Record<Exclude<ItemKind, 'table'>, SharedKind>> = {
 	script: 'script',
 	character: 'character',
 	collection: 'collection',
@@ -61,7 +61,7 @@ export interface SharedItem {
 /** The item at `key`, or undefined while it isn't in the Library. */
 export function sharedItem(key: string, contents: LibraryContents): SharedItem | undefined {
 	const found = contents.items.find((item) => item.key === key);
-	if (!found) return undefined;
+	if (!found || found.kind === 'table') return undefined;
 	const { name } = found;
 	const kind = WORKSHOP_KIND[found.kind];
 	const script = contents.script(key);

@@ -225,6 +225,24 @@ describe('a game left half way', () => {
 		expect(kept).toContain('Bo');
 		const table = await tableLeft();
 		expect(await left(table.code, table.ana)).not.toContain('Ana');
+
+		// Nor in the log, where her hand was given to someone while she was away.
+		const { code, host, ana } = await tableLeft();
+		const bo = await RoomPhone.connect(code, 'player');
+		await bo.until(() => view(bo), 'joining');
+		bo.send({ type: 'request', name: 'Bo' });
+		const people = () => view(bo)?.lobby?.people ?? [];
+		await bo.until(() => people().length === 2, 'both there');
+		const [anaId, boId] = ['Ana', 'Bo'].map((name) => people().find((p) => p.name === name)!.id);
+		host.send({ type: 'lobby', place: 'online', by: boId });
+		ana.close();
+		await bo.until(() => people().length === 1, 'Ana away');
+		host.send({ type: 'table-give-hand', from: anaId, to: boId });
+		await bo.until(() => JSON.stringify(bo.messages).includes('give-hand'), 'her hand');
+		const again = await RoomPhone.connect(code, 'player', ana.key);
+		const log = await left(code, again);
+		expect(log).toContain('give-hand');
+		expect(log).not.toContain('Ana');
 	});
 
 	it('of two weeks with nobody in a slow game rests the same', async () => {

@@ -2,10 +2,9 @@
 	import { untrack } from 'svelte';
 	import { upFace, upWords, type Die } from '#lib/core/open-table/live-parts.ts';
 	import { pieceInk } from '#lib/core/open-table/piece-colours.ts';
-	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 	import { DIE_SHAPES, PIPS } from './die-shapes.ts';
-	import { pictureStyle, tableRoomOf } from './piece-look.ts';
+	import { pictureStyle, tablePicturesOf } from './piece-look.ts';
 
 	/**
 	 * A die of the open table with the side that is up, in its own colour: dots on a plain die of
@@ -14,7 +13,7 @@
 	 * can't draw solid ones (DiceLayer).
 	 */
 	let { die, colour }: { die: Die; colour: string } = $props();
-	const room = tableRoomOf();
+	const pathOf = tablePicturesOf();
 
 	/** How long it tumbles, and how long each side shows on the way. */
 	const TUMBLE_MS = 900;
@@ -78,7 +77,7 @@
 	{#if picture}<span
 			class="picture"
 			data-round={die.sides === 2 || undefined}
-			style={pictureStyle(picture, roomTablePicturePath(room() ?? '', picture.file))}
+			style={pictureStyle(picture, pathOf(picture.file))}
 		></span>{/if}
 </span>
 

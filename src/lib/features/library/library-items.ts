@@ -23,6 +23,7 @@ export const ITEM_KINDS = [
 	'info-tokens',
 	'theme',
 	'clock',
+	'table',
 	'dice',
 	'sound',
 	'data',
@@ -60,6 +61,8 @@ export const cardSetKey = (id: string) => `cards:${id}`;
 export const themeKey = (id: string) => `theme:${id}`;
 /** A nomination clock made or added on this device (Trevor, 2026-12-22), by its id. */
 export const clockKey = (id: string) => `clock:${id}`;
+/** A table kept on this device (plan M254), by its id. */
+export const tableKey = (id: string) => `table:${id}`;
 /** A dice set made or added on this device (plan M249), by its id. */
 export const diceKey = (id: string) => `dice:${id}`;
 /** A sound pack made or added on this device (Trevor, 2026-12-18), by its id. */

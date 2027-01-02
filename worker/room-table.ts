@@ -8,11 +8,10 @@ import {
 	streamHands,
 	type StreamTableMessage
 } from '../src/lib/core/stream/stream-table.ts';
-import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import {
-	MAX_BOOKS,
 	readBook,
-	withoutSame,
+	withBook,
+	withoutBook,
 	type TableBook
 } from '../src/lib/core/open-table/books.ts';
 import {
@@ -54,6 +53,7 @@ import {
 	scriptChange,
 	type ScriptFeed
 } from '../src/lib/core/open-table/script-change.ts';
+import { giveHand } from '../src/lib/core/open-table/hands.ts';
 import { keyedChange } from '../src/lib/core/open-table/keyed-change.ts';
 import {
 	changedScreens,
@@ -68,20 +68,22 @@ import { steppedClock } from '../src/lib/core/open-table/live-parts.ts';
 import { actAtTable, type TableFull } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
-import { sha256Hex } from '../src/lib/core/codes/hash.ts';
-import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
-import { splitUpload } from '../src/lib/core/sync/room-images.ts';
 import {
 	MAX_TABLE_FILE_BYTES,
 	MAX_TABLE_PICTURE_BYTES,
 	parseRoomTablePath,
-	type HandCounts,
+	TABLE_IN_HAND_STATUS,
+	type GiveHandMessage,
 	type TableHostMessage,
 	type TableMessage,
 	type TableScriptMessage,
-	type TableServerMessage
+	type TableServerMessage,
+	type WholeTable
 } from '../src/lib/core/sync/room-table.ts';
 import { deleteMany, putMany } from './many-keys.ts';
+import { handToGive } from './room-give-hand.ts';
+import { hostUpload, parsed, refusedAsHost } from './room-table-files.ts';
+import { awayWithCards, handCounts, unnamedLog } from './room-table-hands.ts';
 import { RoomTablePictures, type CheckPicture } from './room-table-pictures.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
 
@@ -139,22 +141,7 @@ const isScriptMessage = (
 /** From the platform's own source of chance, as cards are dealt by it. */
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-function parsed(file: Uint8Array): unknown {
-	try {
-		return JSON.parse(new TextDecoder().decode(file));
-	} catch {
-		return undefined;
-	}
-}
-
 const onTheTable = (piece: Piece) => piece.holder === undefined;
-
-function handCounts(table: OpenTable): HandCounts {
-	const counts: HandCounts = {};
-	for (const { holder } of table.pieces.values())
-		if (holder !== undefined) counts[holder] = (counts[holder] ?? 0) + 1;
-	return counts;
-}
 
 /** What the room's table is called, when it was opened from a file. */
 export const tableName = async (storage: DurableObjectStorage): Promise<string | undefined> =>
@@ -200,6 +187,11 @@ export class RoomTable {
 			if (who.role !== 'host' || typeof message.on !== 'boolean') return;
 			await this.#read(id);
 			return this.#showCards(id, message.on);
+		}
+		if (message.type === 'table-give-hand') {
+			if (who.role !== 'host') return;
+			await this.#read(id);
+			return this.#giveHand(id, message, room);
 		}
 		if (message.type === 'table-book-add' || message.type === 'table-book-remove') {
 			if (who.role !== 'host') return;
@@ -280,6 +272,20 @@ export class RoomTable {
 		await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
 	}
 
+	/** Hands on the cards of someone who isn't here, to someone who is, or to the table. */
+	async #giveHand(id: string, message: GiveHandMessage, room: RoomState): Promise<void> {
+		const before = this.#table;
+		const given = handToGive(message, room, presentMembers(this.#ctx), before.size);
+		const chance = { id: () => crypto.randomUUID(), now: Date.now(), random };
+		const change = given && giveHand(before, given, chance);
+		if (!change) return;
+		const next = changedTable(before, change);
+		await this.#store(id, next, change);
+		const by = room.lobby!.runner!;
+		this.#tellChange(by, before, next, change);
+		this.#tellScripts({ type: 'change', by, set: change.set, gone: change.gone });
+	}
+
 	/* The list of the game's cards (core/open-table/card-list.ts). */
 
 	#cardsState(): CardsState {
@@ -299,12 +305,11 @@ export class RoomTable {
 		id: string,
 		change: Extract<TableHostMessage, { type: `table-book-${string}` }>
 	): Promise<void> {
-		const adds = change.type === 'table-book-add';
-		const added = adds ? readBook(change.book, crypto.randomUUID()) : undefined;
-		const next = adds
-			? withoutSame([...this.#books, ...(added ? [added] : [])])
-			: this.#books.filter((book) => book.id !== change.id);
-		if (next.length === this.#books.length || next.length > MAX_BOOKS) return;
+		const next =
+			change.type === 'table-book-add'
+				? withBook(this.#books, readBook(change.book, crypto.randomUUID()))
+				: withoutBook(this.#books, change.id);
+		if (!next) return;
 		this.#books = next;
 		await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
 		this.#tell({ type: 'table-books', books: next });
@@ -372,13 +377,10 @@ export class RoomTable {
 			// Everyone is told before the first hand is sent.
 			if (this.#scripts === undefined) {
 				const present = presentMembers(this.#ctx);
-				const hands = handCounts(this.#table);
-				const away = room.members.filter((m) => hands[m.memberId] && !present.has(m.memberId));
-				const names = away.flatMap((m) => m.name ?? []);
-				if (away.length)
-					return send(ws, { type: 'table-script', feed: { type: 'waiting', names } });
+				const names = awayWithCards(this.#table, room, present);
+				if (names) return send(ws, { type: 'table-script', feed: { type: 'waiting', names } });
 				this.#runner = room.hostKeyHash;
-				await this.#noteScripts(id, 'scripts-on');
+				await this.#note(id, 'scripts-on');
 			}
 			const who = ws.deserializeAttachment() as Extract<Attachment, { role: 'host' }>;
 			ws.serializeAttachment({ ...who, scripts: true } satisfies Attachment);
@@ -426,13 +428,13 @@ export class RoomTable {
 			if (who?.role === 'host' && who.scripts)
 				socket.serializeAttachment({ ...who, scripts: undefined } satisfies Attachment);
 		}
-		await this.#noteScripts(id, 'scripts-off');
+		await this.#note(id, 'scripts-off');
 		await this.#changeButtons({ set: [], gone: [], all: true });
 		await this.#changeScreens({ set: [], gone: [], all: true });
 	}
 
-	/** Writes in everyone's log that the scripts began or stopped: they are sent every hand. */
-	async #noteScripts(id: string, did: 'scripts-on' | 'scripts-off'): Promise<void> {
+	/** Writes in everyone's log that hidden cards go, or no longer go, to the host's device. */
+	async #note(id: string, did: 'scripts-on' | 'scripts-off' | 'save'): Promise<void> {
 		const own = { id: crypto.randomUUID(), by: '', at: Date.now() };
 		const line = { ...own, did, before: [], added: [], final: true as const };
 		const change: TableChange = { set: [], gone: [], line };
@@ -525,14 +527,7 @@ export class RoomTable {
 		await this.#read(id);
 		if (!id) return;
 		if (this.#scripts !== undefined) await this.#stopScripts(id);
-		// Who left the room isn't named in its log either.
-		const names = new Set([
-			...room.members.map((m) => m.name),
-			...Object.values(numberedNames(room))
-		]);
-		const left = (line: TableDone) => !names.has(line.by);
-		const final = this.#table.log.filter(left).map((line) => line.id);
-		const log = this.#table.log.map((line) => (left(line) ? { ...line, by: '' } : line));
+		const { log, final } = unnamedLog(this.#table.log, room);
 		await this.#store(id, { ...this.#table, log }, { set: [], gone: [], final });
 	}
 
@@ -597,25 +592,33 @@ export class RoomTable {
 		const id = room?.lobby?.open ? room.lobby.table : undefined;
 		if (!room || !id) return refuse(404, 'No such table');
 		if (path.hash && request.method === 'GET') return this.#pictures.show(path.hash, checked);
+		if (!path.hash && request.method === 'POST') return this.#whole(id, request, room);
 		if (request.method !== 'PUT') return refuse(405, 'Method not allowed');
 		const most = path.hash ? MAX_TABLE_PICTURE_BYTES : MAX_TABLE_FILE_BYTES;
-		const body = await readCappedBytes(request, most + 130);
-		if (!body) return refuse(413, 'Too large');
-		const upload = splitUpload(body);
-		if (!upload) return refuse(400, 'Bad request');
-		if (!runsRoom(room, await sha256Hex(upload.key)))
-			return refuse(403, 'Not the device that runs the room');
-		if (upload.image.length > most) return refuse(413, 'Too large');
+		const file = await hostUpload(request, room, most);
+		if (file instanceof Response) return file;
 		await touch();
 		if (path.hash)
-			return this.#pictures.keep(
-				path.hash,
-				upload.image,
-				request.headers.get('Content-Type'),
-				checked
-			);
+			return this.#pictures.keep(path.hash, file, request.headers.get('Content-Type'), checked);
 		const named = room.members.filter((m) => m.name).map((m) => m.memberId);
-		return this.#open(id, upload.image, named);
+		return this.#open(id, file, named);
+	}
+
+	/** All of the table, for the device that runs the room to keep; its host key is the body. */
+	async #whole(id: string, request: Request, room: RoomState): Promise<Response> {
+		const refused = await refusedAsHost(request, room);
+		if (refused) return refused;
+		await this.#read(id);
+		const pieces = [...this.#table.pieces.values()];
+		if (!pieces.every(onTheTable))
+			return new Response('Someone holds cards', { status: TABLE_IN_HAND_STATUS });
+		const { size, seating } = this.#table;
+		const books = this.#books;
+		// Everyone is told before it is sent.
+		await this.#note(id, 'save');
+		return Response.json({ size, pieces, seating, books } satisfies WholeTable, {
+			headers: { 'Cache-Control': 'no-store' }
+		});
 	}
 
 	/** One of the table's pictures, whatever is thought of it, for an admin about to hide it. */
@@ -625,7 +628,7 @@ export class RoomTable {
 
 	/** Puts a file's table in place of what was on this one, for everyone at once. */
 	async #open(id: string, file: Uint8Array, named: readonly string[]): Promise<Response> {
-		const loaded = readLoadedTable(parsed(file), () => crypto.randomUUID());
+		const loaded = readLoadedTable(parsed(file), () => crypto.randomUUID(), random);
 		if (!loaded) return new Response('Not a table', { status: 422 });
 		await this.#read(id);
 		const { name, size, pieces, pictures, seating, books } = loaded;

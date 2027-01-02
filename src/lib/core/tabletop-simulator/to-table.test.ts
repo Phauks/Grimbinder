@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import {
 	facesIn,
 	MAX_FACES,
@@ -7,8 +8,8 @@ import {
 	MAX_PILE,
 	TABLE_SIZE
 } from '../open-table/pieces.ts';
-import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
-import { layTable, pictureCopies, withPictures } from './to-table.ts';
+import { pictureCopies, withPictures } from '../open-table/table-pictures.ts';
+import { layTable } from './to-table.ts';
 
 const FRONTS = 'https://example.org/fronts.png';
 const BACK = 'https://example.org/back.png';
@@ -178,7 +179,7 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		const deck = { Name: 'Deck', GUID: 'abc123', CustomDeck: { 3: sheet }, ...at(0, 0) };
 		const { pieces, lostCards } = lay({ ...deck, ContainedObjects: cards(CARDS) });
 		expect(pieces.map(({ pile }) => pile.length)).toEqual([MAX_PILE, 200]);
-		expect(pieces.map(({ guid }) => guid)).toEqual(['abc123', undefined]);
+		expect(pieces.map(({ ref }) => ref)).toEqual(['abc123', undefined]);
 		expect(wordsOf(pieces[0].pile).at(-1)).toBe(`${CARDS - 1}`);
 		expect(wordsOf([...pieces[1].pile, ...pieces[0].pile])).toEqual(
 			cards(CARDS).map(({ Nickname }) => Nickname)
@@ -268,9 +269,9 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 
 	it('swaps each link for its picture in the room, and takes its shape from it', () => {
 		const layout = lay(token('wide'), token('gone', 5));
-		const [wide, gone] = pictureCopies(layout).map(({ link }) => link);
+		const [wide, gone] = pictureCopies(layout.pieces).map(({ link }) => link);
 		expect([wide, gone]).toEqual(['https://example.org/wide.png', 'https://example.org/gone.png']);
-		const pieces = withPictures(layout, new Map([[wide, { file: file(1), ratio: 2 }]]));
+		const pieces = withPictures(layout.pieces, new Map([[wide, { file: file(1), ratio: 2 }]]));
 		expect(pieces[0].pile[0].front.picture).toEqual({ file: file(1) });
 		expect(pieces[0].size!.width / pieces[0].size!.height).toBeCloseTo(2);
 		// One that couldn't be copied says its name instead, and never the link.
@@ -285,7 +286,7 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 				token('small'),
 				{ Name: 'Bag', Nickname: 'Bag', ContainedObjects: inBag, ...at(5, 5) },
 				token('board', 0, 0, at(0, 0, { scaleX: 9, scaleZ: 9 }))
-			)
+			).pieces
 		).map(({ link }) => link.replace(/.*\/|\.png$/g, ''));
 		expect(links).toEqual(['board', 'small', 'often', 'rare']);
 	});
@@ -299,10 +300,10 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 			});
 		};
 		const layout = lay(tile('wide', 0), tile('round', 2));
-		const room = pictureCopies(layout).map(
+		const room = pictureCopies(layout.pieces).map(
 			({ key }) => [key, { file: file(1), ratio: 2 }] as const
 		);
-		const [wide, round] = withPictures(layout, new Map(room)).map(({ size }) => size!);
+		const [wide, round] = withPictures(layout.pieces, new Map(room)).map(({ size }) => size!);
 		expect(wide).toEqual({ width: round.width * 2, height: round.height });
 		expect(round.width).toBe(round.height);
 	});
@@ -349,7 +350,7 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 			card(300, { 3: { ...mat, FaceURL: 'https://example.org/gone.png' } })
 		);
 		// The last card's part of the sheet came out a hair wider than the first one's.
-		const room = pictureCopies(layout).flatMap(({ key, link, part }) =>
+		const room = pictureCopies(layout.pieces).flatMap(({ key, link, part }) =>
 			link.includes('gone')
 				? []
 				: [
@@ -359,7 +360,7 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 						] as const
 					]
 		);
-		const sizes = withPictures(layout, new Map(room)).map(({ size }) => size!);
+		const sizes = withPictures(layout.pieces, new Map(room)).map(({ size }) => size!);
 		const [wide, first, last, gone] = sizes;
 		expect(wide.width / wide.height).toBeCloseTo(2);
 		expect(first.width / first.height).toBeCloseTo(0.7);
@@ -373,7 +374,7 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		const board = { Name: 'Custom_Board', CustomImage: { ImageURL: FRONTS, WidthScale: 0.5 } };
 		const layout = lay({ ...board, ...at(0, 0) });
 		expect(layout.pieces[0].size).toMatchObject({ width: 45, height: 90 });
-		const [shown] = withPictures(layout, new Map([[FRONTS, { file: file(1), ratio: 2 }]]));
+		const [shown] = withPictures(layout.pieces, new Map([[FRONTS, { file: file(1), ratio: 2 }]]));
 		expect(shown.size).toEqual({ width: 180, height: 90 });
 	});
 
@@ -385,7 +386,7 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 			CustomDeck: { 1: sheet },
 			...at(0, 0)
 		});
-		const copies = pictureCopies(layout);
+		const copies = pictureCopies(layout.pieces);
 		const whole = { columns: 10, rows: 7 };
 		expect(copies.map(({ link, part }) => [link, part])).toEqual([
 			[FRONTS, { ...whole, column: 9, row: 6, across: 1, down: 1 }],
@@ -393,7 +394,7 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 			[FRONTS, { ...whole, column: 0, row: 0, across: 3, down: 2 }]
 		]);
 		const room = new Map(copies.map(({ key }, i) => [key, { file: file(i), ratio: 1 }]));
-		const [deck] = withPictures(layout, room);
+		const [deck] = withPictures(layout.pieces, room);
 		expect(deck.pile.map(({ front }) => front.picture)).toEqual([
 			{ file: file(2), square: { columns: 3, rows: 2, at: 0 } },
 			{ file: file(2), square: { columns: 3, rows: 2, at: 4 } },
@@ -408,6 +409,6 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 			CustomDeck: { 1: { ...sheet, NumWidth: 2, NumHeight: 3 } },
 			...at(0, 0)
 		});
-		expect(pictureCopies(layout)).toContainEqual({ key: FRONTS, link: FRONTS });
+		expect(pictureCopies(layout.pieces)).toContainEqual({ key: FRONTS, link: FRONTS });
 	});
 });

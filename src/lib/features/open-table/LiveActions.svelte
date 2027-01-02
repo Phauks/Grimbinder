@@ -7,6 +7,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import { COUNTS, FIRST_LENGTH, LENGTHS } from './live-choices.ts';
 
 	/** What can be done with a die, a counter or a clock: what PieceActions shows for one. */
 	interface Props {
@@ -18,12 +19,6 @@
 	const id = $derived(piece.id);
 
 	const COUNT_BY = [-1, 1, -10, 10] as const;
-	const COUNTS = [0, 1, 2, 3, 4, 5, 10, 15, 20, 25, 30, 40, 50, 100, 200, 500, 1000, 1500, 2000];
-	/** In seconds. */
-	const LENGTHS = [
-		10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 420, 600, 900, 1200, 1800, 2700, 3600
-	];
-	const FIRST_LENGTH = 60;
 
 	const clock = $derived(piece.clock);
 	const length = $derived(

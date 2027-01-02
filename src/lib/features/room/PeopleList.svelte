@@ -15,6 +15,8 @@
 		phone?: Phone;
 		/** What they are, beside their name: the Storyteller, a spectator. */
 		role?: string;
+		/** They left the room, so the call and Remove from room have nothing to do for them. */
+		left?: true;
 	}
 </script>
 
@@ -82,8 +84,8 @@
 					<Menu
 						label={t('room.lobby.more', { name: person.name })}
 						items={[
-							...callEntries(gameCall?.call, person.id),
-							...(out?.entries(person.id, person.name) ?? []),
+							...(person.left ? [] : callEntries(gameCall?.call, person.id)),
+							...(person.left ? [] : (out?.entries(person.id, person.name) ?? [])),
 							...(more?.(person) ?? [])
 						]}
 					/>

@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
+	import { making } from '#lib/features/table-maker/making.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/ui/primitives/Menu.svelte';
@@ -48,7 +49,16 @@
 			value: 'game',
 			label: t('library.add.game'),
 			icon: 'buildMode',
-			onSelect: () => void goto(resolve('/game-designer'))
+			onSelect: () => {
+				making.table = false;
+				void goto(resolve('/game-designer'));
+			}
+		},
+		{
+			value: 'table',
+			label: t('library.add.table'),
+			icon: 'deal',
+			onSelect: () => void goto(resolve('/game-designer#table'))
 		},
 		{
 			value: 'background',

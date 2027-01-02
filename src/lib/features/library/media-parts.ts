@@ -6,6 +6,7 @@ import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readDiceSetFile } from '#lib/core/dice-sets/dice-set-file.ts';
 import { readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
+import { readSavedTable } from '#lib/core/open-table/table-file.ts';
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { artPackFiles } from '#lib/features/art/art-store.ts';
@@ -28,6 +29,9 @@ import { diceSetFiles, ownDiceFiles } from '#lib/features/dice-sets/dice-set-sto
 import { diceSets, myDice } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 import { clockFiles } from '#lib/features/nomination-clock/clock-store.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
+import { keptPictures } from '#lib/features/open-table/kept-pictures.svelte.ts';
+import { savedTableFiles } from '#lib/features/open-table/saved-table-store.ts';
+import { savedTables } from '#lib/features/open-table/saved-tables.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 import { soundPackFiles } from '#lib/features/sound/sound-pack-store.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
@@ -54,7 +58,7 @@ function parsed(text: string): unknown {
 	}
 }
 
-/** Art packs, sound packs, nomination clocks or the Library's backgrounds: their stored text is the file. */
+/** Art packs, sound packs, nomination clocks, tables or the Library's backgrounds: their stored text is the file. */
 function packs<P extends { id: string }>(
 	files: { ids(): Promise<string[]>; text(id: string): Promise<string | undefined> },
 	shown: { add(pack: P): Promise<void>; remove(id: string): Promise<void> },
@@ -157,6 +161,16 @@ export const MEDIA_PARTS: Readonly<Record<string, MediaPart>> = {
 		const read = readClockFile(parsed(text), text.length);
 		return read.ok ? read.clock : undefined;
 	}),
+	table: packs(savedTableFiles, savedTables, (text) => {
+		const read = readSavedTable(parsed(text), text.length);
+		return read.ok ? read.table : undefined;
+	}),
+	'table-picture': {
+		ids: () => keptPictures.ids(),
+		read: (hash) => keptPictures.saved(hash),
+		write: (hash, picture) => keptPictures.write(hash, picture),
+		remove: (hash) => keptPictures.remove(hash)
+	},
 	dice: packs(diceSetFiles, diceSets, readDice),
 	'own-dice': packs(ownDiceFiles, myDice, readDice),
 	scene: packs(backgroundFiles, libraryBackgrounds, (text) => {

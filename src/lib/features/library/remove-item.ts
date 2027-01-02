@@ -11,6 +11,7 @@ import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 import { diceSets } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
+import { savedTables } from '#lib/features/open-table/saved-tables.svelte.ts';
 import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
 import { dataPacks } from '#lib/features/word-games/data-packs.svelte.ts';
@@ -24,6 +25,7 @@ import {
 	bundleAt,
 	cardSetAt,
 	clockAt,
+	tableAt,
 	diceAt,
 	connectorAt,
 	converterAt,
@@ -81,6 +83,8 @@ export async function removeItem(key: string, contents: LibraryContents): Promis
 	if (art) return characterArt.remove(art.id);
 	const clock = clockAt(key);
 	if (clock) return void (await nominationClocks.remove(clock.id));
+	const table = tableAt(key);
+	if (table) return void (await savedTables.remove(table.id));
 	const dice = diceAt(key);
 	if (dice) return void (await diceSets.remove(dice.id));
 	const data = dataAt(key);

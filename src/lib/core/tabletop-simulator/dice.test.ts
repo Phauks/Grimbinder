@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { upWords } from '../open-table/live-parts.ts';
-import { layTable, pictureCopies, withPictures } from './to-table.ts';
+import { pictureCopies, withPictures } from '../open-table/table-pictures.ts';
+import { layTable } from './to-table.ts';
 import type { Json } from './save-json.ts';
 
 const lying = (rotX: number, rotZ: number, more: Json = {}) => ({
@@ -58,20 +59,20 @@ describe('dice, counters and clocks of a Tabletop Simulator table', () => {
 		const over = die?.faces?.map(({ picture }) => !!picture?.over);
 		expect(over).toEqual([true, false, false, false, false, true]);
 		// Its picture is cut as a sheet of cards is, so the check can make the sides out.
-		const copies = pictureCopies(layout).sort((a, b) => a.part!.row - b.part!.row);
+		const copies = pictureCopies(layout.pieces).sort((a, b) => a.part!.row - b.part!.row);
 		expect(copies.map(({ part }) => part && [part.row, part.down])).toEqual([
 			[0, 2],
 			[2, 1]
 		]);
 		const pictures = new Map([[copies[0].key, { file: 'a'.repeat(64), ratio: 1 }]]);
-		const [there] = withPictures(layout, pictures);
+		const [there] = withPictures(layout.pieces, pictures);
 		expect(there.die?.faces?.[3]).toEqual({
 			words: 'Claw',
 			picture: { file: 'a'.repeat(64), square: { columns: 3, rows: 2, at: 4 } }
 		});
 		expect(there.die?.faces?.[0]).toEqual({});
 		const lower = new Map([[copies[1].key, { file: 'b'.repeat(64), ratio: 1 }]]);
-		expect(withPictures(layout, lower)[0].die?.faces?.[0].picture).toEqual({
+		expect(withPictures(layout.pieces, lower)[0].die?.faces?.[0].picture).toEqual({
 			file: 'b'.repeat(64),
 			square: { columns: 3, rows: 1, at: 0 },
 			over: true

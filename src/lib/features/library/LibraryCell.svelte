@@ -66,6 +66,7 @@
 		'motion',
 		'theme',
 		'clock',
+		'table',
 		'dice',
 		'sound'
 	];

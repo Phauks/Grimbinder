@@ -11,11 +11,11 @@
 	import { DIE_SIDES, type DieSides } from '#lib/core/open-table/live-parts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
-	import ColourSwatches from '#lib/ui/primitives/ColourSwatches.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import PieceColour from './PieceColour.svelte';
 
 	/** A new piece for the open table, its words, its colour and how many, or a deck of cards. */
 	interface Props {
@@ -90,17 +90,7 @@
 			oninput={(value) => (words = value)}
 			testid="open-table-words"
 		/>
-		<ColourSwatches
-			label={t('open-table.colour')}
-			customLabel={t('open-table.colour.any')}
-			options={PIECE_COLOURS.map(({ id, colour }) => ({
-				value: colour,
-				label: t(`open-table.colour.${id}`),
-				colour
-			}))}
-			value={colour}
-			onChange={(value) => (ownColour = value?.toLowerCase())}
-		/>
+		<PieceColour value={colour} onChange={(value) => (ownColour = value)} />
 		<NumberSelect
 			label={t('open-table.howMany')}
 			bind:value={count}

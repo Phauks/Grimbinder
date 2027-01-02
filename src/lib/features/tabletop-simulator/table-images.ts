@@ -5,7 +5,7 @@
  */
 import type { TablePicture } from '#lib/core/tabletop-simulator/table-file.ts';
 import { fitting, written } from '#lib/ui/kept-picture.ts';
-import { cutOut, loadedPicture } from './sheet.ts';
+import { cutOut, loadedPicture } from '#lib/features/open-table/sheet.ts';
 
 /** For all of them, in characters: a game must fit in an account's document (MAX_DOC_BYTES). */
 const ROOM = 800_000;

@@ -17,6 +17,7 @@ import { recentScripts, restoreScripts } from '#lib/features/scripts/current-scr
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { diceSets } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
+import { savedTables } from '#lib/features/open-table/saved-tables.svelte.ts';
 import { describeSource } from '#lib/features/scripts/saved-scripts.ts';
 import {
 	localListings,
@@ -44,6 +45,7 @@ export async function loadLibrary(): Promise<GameData> {
 	void restoreScripts();
 	void characterArt.load();
 	void nominationClocks.load();
+	void savedTables.load();
 	void diceSets.load();
 	void libraryBackgrounds.load();
 	if (account.user && profileScripts.status === 'idle') void profileScripts.refresh();

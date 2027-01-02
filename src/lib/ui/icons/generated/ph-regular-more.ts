@@ -96,7 +96,6 @@ import ph_plug from '~icons/ph/plug';
 import ph_plus_circle from '~icons/ph/plus-circle';
 import ph_prohibit_inset from '~icons/ph/prohibit-inset';
 import ph_qr_code from '~icons/ph/qr-code';
-import ph_rectangle from '~icons/ph/rectangle';
 import ph_reddit_logo from '~icons/ph/reddit-logo';
 import ph_scales from '~icons/ph/scales';
 import ph_scan from '~icons/ph/scan';
@@ -236,7 +235,6 @@ const icons: IconMap = {
 	'ph:plus-circle': ph_plus_circle,
 	'ph:prohibit-inset': ph_prohibit_inset,
 	'ph:qr-code': ph_qr_code,
-	'ph:rectangle': ph_rectangle,
 	'ph:reddit-logo': ph_reddit_logo,
 	'ph:scales': ph_scales,
 	'ph:scan': ph_scan,

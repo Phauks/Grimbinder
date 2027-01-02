@@ -155,7 +155,7 @@ export class World {
 		const one = piece.shape !== 'bag' && piece.pile.length === 1;
 		return (
 			this.#made.get(`${piece.id}${one ? '' : ':pile'}`) ??
-			(one ? (piece.pile[0].guid ?? piece.guid) : piece.guid)
+			(one ? (piece.pile[0].ref ?? piece.ref) : piece.ref)
 		);
 	}
 
@@ -636,7 +636,7 @@ export class World {
 
 	/** What the file, or a script, calls something in a deck or a bag. */
 	saveOf(item: BagItem): Json {
-		const guid = item.pile.length === 1 ? (item.pile[0].guid ?? item.guid) : item.guid;
+		const guid = item.pile.length === 1 ? (item.pile[0].ref ?? item.ref) : item.ref;
 		const known = guid === undefined ? undefined : this.#saves.get(guid);
 		return known ?? { GUID: guid ?? '', Nickname: item.pile[0].front.words ?? '' };
 	}
@@ -688,7 +688,7 @@ export class World {
 				shape: piece.shape as BagItem['shape'],
 				...(piece.down ? { down: true } : {}),
 				...cutOf(piece),
-				...(piece.guid === undefined ? {} : { guid: piece.guid }),
+				...(piece.ref === undefined ? {} : { ref: piece.ref }),
 				pile: piece.pile
 			};
 			// One that never runs out keeps giving what it had.

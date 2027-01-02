@@ -171,6 +171,8 @@ export const ICON_SLOTS = {
 	openInNewTab: { label: 'Open in a new tab', choices: ['ph:arrow-square-out'] },
 	zoomIn: { label: 'Zoom in', choices: ['ph:plus'] },
 	zoomOut: { label: 'Zoom out', choices: ['ph:minus'] },
+	/** A dice tray on the open table. */
+	tray: { label: 'Dice tray', choices: ['ph:rectangle', 'ph:square'] },
 	/** Every page of a rulebook, small. */
 	pages: { label: 'Pages', choices: ['ph:squares-four'] },
 	search: { label: 'Search', choices: ['ph:magnifying-glass'] },

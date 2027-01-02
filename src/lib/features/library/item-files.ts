@@ -23,6 +23,7 @@ import { characterCollections } from './library-collections.svelte.ts';
 import { characterKey, collectionKey } from './library-items.ts';
 import { soundAt, soundItems } from './sound-items.ts';
 import { dataAt, dataItems } from './data-items.ts';
+import { tableAt, tableItems } from './table-items.ts';
 import { themeAt, themeItems, themeJson } from './theme-items.ts';
 import { modeAt, modeItems, modeJson } from './mode-items.ts';
 
@@ -41,6 +42,7 @@ export {
 	motionAt,
 	soundAt,
 	dataAt,
+	tableAt,
 	themeAt
 };
 
@@ -55,6 +57,7 @@ export const storeItemAt = (key: string | undefined): boolean =>
 		cardSetAt(key) ||
 		themeAt(key) ||
 		clockAt(key) ||
+		tableAt(key) ||
 		diceAt(key) ||
 		soundAt(key) ||
 		dataAt(key) ||
@@ -77,6 +80,7 @@ export const storeItems = () => [
 	...cardSetItems(),
 	...themeItems(),
 	...clockItems(),
+	...tableItems(),
 	...diceItems(),
 	...soundItems(),
 	...dataItems(),
@@ -111,7 +115,12 @@ export function itemJson(key: string): unknown {
 	const dice = diceAt(key);
 	if (dice) return diceJson(dice);
 	const other =
-		soundAt(key) ?? dataAt(key) ?? backgroundAt(key) ?? connectorAt(key)?.file ?? converterAt(key);
+		tableAt(key) ??
+		soundAt(key) ??
+		dataAt(key) ??
+		backgroundAt(key) ??
+		connectorAt(key)?.file ??
+		converterAt(key);
 	if (other) return other;
 	const cards = cardSetAt(key);
 	return cards && cardSetJson(cards.set);

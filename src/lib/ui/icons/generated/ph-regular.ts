@@ -154,6 +154,7 @@ import ph_push_pin_slash from '~icons/ph/push-pin-slash';
 import ph_puzzle_piece from '~icons/ph/puzzle-piece';
 import ph_question from '~icons/ph/question';
 import ph_record from '~icons/ph/record';
+import ph_rectangle from '~icons/ph/rectangle';
 import ph_scroll from '~icons/ph/scroll';
 import ph_shapes from '~icons/ph/shapes';
 import ph_share_network from '~icons/ph/share-network';
@@ -362,6 +363,7 @@ const icons: IconMap = {
 	'ph:puzzle-piece': ph_puzzle_piece,
 	'ph:question': ph_question,
 	'ph:record': ph_record,
+	'ph:rectangle': ph_rectangle,
 	'ph:scroll': ph_scroll,
 	'ph:shapes': ph_shapes,
 	'ph:share-network': ph_share_network,

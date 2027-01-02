@@ -27,7 +27,8 @@
 	 * die, and + and - change a counter.
 	 */
 	interface Props {
-		table: TableLink;
+		/** The room's (TableLink), or one being made (features/table-maker). */
+		table: Pick<TableLink, 'pieces' | 'held' | 'buttons' | 'screens' | 'act' | 'hold' | 'settle'>;
 		view: SurfaceView;
 		/** The chosen piece's id. */
 		chosen: string | undefined;

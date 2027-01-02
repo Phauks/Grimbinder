@@ -19,6 +19,7 @@
 		backgroundKey,
 		bundleKey,
 		clockKey,
+		tableKey,
 		diceKey,
 		converterKey,
 		motionKey,
@@ -40,6 +41,11 @@
 	import { isClockFile, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 	import { isConverterFile, readConverterFile } from '#lib/core/converters/converter-file.ts';
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
+	import { unpacked } from '#lib/core/open-table/kept-pictures.ts';
+	import { readSavedTable } from '#lib/core/open-table/table-file.ts';
+	import { isSavedTable } from '#lib/core/open-table/table-kind.ts';
+	import { keptPictures } from '#lib/features/open-table/kept-pictures.svelte.ts';
+	import { savedTables } from '#lib/features/open-table/saved-tables.svelte.ts';
 	import { diceSets } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { steamItem } from '#lib/core/tabletop-simulator/steam-game.ts';
@@ -199,6 +205,7 @@
 			if (isSoundPackFile(json)) return addSounds(json, fetched.text.length);
 			if (isDataPackFile(json)) return shelved(addDataPack(json));
 			if (isBackgroundFile(json)) return addBackground(json);
+			if (isSavedTable(json)) return addTable(json);
 			if (isTableFile(json)) return sortTable(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
 			if (guess.kind !== 'script') {
@@ -290,6 +297,17 @@
 		await nominationClocks.add(read.clock);
 		addOpen = false;
 		onadded?.({ kind: 'item', key: clockKey(read.clock.id) });
+	}
+
+	/** A table goes into this device's tables and opens in the Library (plan M254). */
+	async function addTable(json: unknown) {
+		const { table, pictures } = await unpacked(json);
+		const read = readSavedTable(table);
+		if (!read.ok) return fail([t(`open-table.problem.${read.problem}`)]);
+		await keptPictures.addPacked(pictures);
+		await savedTables.add(read.table);
+		addOpen = false;
+		onadded?.({ kind: 'item', key: tableKey(read.table.id) });
 	}
 
 	/** A dice set goes into this device's sets and opens in the Library (plan M249). */

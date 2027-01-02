@@ -51,6 +51,29 @@ export function readBooks(raw: unknown, id: () => string): TableBook[] {
 	return withoutSame(books).slice(0, MAX_BOOKS);
 }
 
+/** A book in a file, which the room it is opened in gives an id. */
+export type FileBook = Omit<TableBook, 'id'>;
+export const fileBooks = (raw: unknown): FileBook[] =>
+	readBooks(raw, () => '').map(({ id: _id, ...book }) => {
+		void _id;
+		return book;
+	});
+
 /** Each link once, where it first is. */
 export const withoutSame = <T extends { link: string }>(books: readonly T[]): T[] =>
 	[...new Map(books.toReversed().map((book) => [book.link, book])).values()].toReversed();
+
+/** These and one more; none when it is no book, one of them already, or one too many. */
+export function withBook(
+	books: readonly TableBook[],
+	book: TableBook | undefined
+): TableBook[] | undefined {
+	const has = !book || books.length >= MAX_BOOKS || books.some(({ link }) => link === book.link);
+	return has ? undefined : [...books, book];
+}
+
+/** These without that one; none when it isn't among them. */
+export function withoutBook(books: readonly TableBook[], id: unknown): TableBook[] | undefined {
+	const left = books.filter((book) => book.id !== id);
+	return left.length === books.length ? undefined : left;
+}

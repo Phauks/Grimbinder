@@ -1,10 +1,10 @@
-/** A sheet of cards a Tabletop Simulator table names, loaded from its link and cut up. */
+/** A sheet of cards a table names, loaded from its link and cut up. */
 import {
 	FETCHED_PICTURE_API,
 	isFetchedForUs,
 	type PictureWanted
 } from '#lib/core/tabletop-simulator/fetched-pictures.ts';
-import type { SheetPart } from '#lib/core/tabletop-simulator/to-table.ts';
+import type { SheetPart } from '#lib/core/open-table/table-pictures.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { callForFile } from '#lib/features/account/account-api.ts';
 import { SLOW_FETCH_TIMEOUT_MS, fetchWithTimeout } from '#lib/ui/fetch.ts';

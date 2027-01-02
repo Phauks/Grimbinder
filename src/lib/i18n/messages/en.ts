@@ -72,6 +72,7 @@ import { together } from '#lib/i18n/messages/en/together.ts';
 import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { openTable } from '#lib/i18n/messages/en/open-table.ts';
+import { tableMaker } from '#lib/i18n/messages/en/table-maker.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { besideCall } from '#lib/i18n/messages/en/beside-call.ts';
 import { voiceChannels } from '#lib/i18n/messages/en/voice-channels.ts';
@@ -200,6 +201,7 @@ export const en = {
 	...together,
 	...elections,
 	...openTable,
+	...tableMaker,
 	...secretChoice,
 	...nominationVote,
 	...events,

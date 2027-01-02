@@ -53,6 +53,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/accounts': 'admins only',
 	'/codes': 'admins only',
 	'/codes/new-code': 'admins only',
+	'/game-designer/cards': 'one deck of the Table maker, which is shown',
 	'/surveys': 'admins only',
 	'/surveys/new-survey': 'admins only',
 	'/surveys/[id]': 'admins only',

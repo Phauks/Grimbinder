@@ -63,6 +63,8 @@ export const MAX_FACES = 3_400;
 export const MAX_PIECE_LENGTH = 900_000;
 /** The most of one piece added at once. */
 export const MAX_COPIES = 20;
+/** The most each person is dealt at the start. */
+export const MAX_DEAL = 20;
 export const MAX_WORDS = 40;
 /** Of a piece that came in a file: its name, and what its maker wrote about it. */
 export const MAX_NAME_WORDS = 80;
@@ -101,7 +103,7 @@ export interface PieceSides {
 	front: PieceFace;
 	back: PieceFace;
 	/** What the file it was opened from calls it, for that table's own scripts; never shown. */
-	guid?: string;
+	ref?: string;
 }
 
 /** What a bag holds: a piece, or a pile of them, as it was put in. */
@@ -111,7 +113,7 @@ export interface BagItem extends LiveParts {
 	size?: Size;
 	square?: true;
 	pile: PieceSides[];
-	guid?: string;
+	ref?: string;
 }
 
 export interface Piece extends LiveParts {
@@ -139,8 +141,12 @@ export interface Piece extends LiveParts {
 	endless?: true;
 	/** Whose hand it is in, by member id: always one card or token, and no longer on the table. */
 	holder?: string;
-	/** A deck's or a bag's own (`PieceSides.guid`). */
-	guid?: string;
+	/** A deck's or a bag's own (`PieceSides.ref`). */
+	ref?: string;
+	/** What its maker calls it, for everyone to see: a deck of "Shops". */
+	name?: string;
+	/** How many of it everyone is dealt the first time, when its maker says; then it is one each. */
+	deal?: number;
 	/** Changes with what is in the pile or the bag, so a look inside is known to be out of date. */
 	rev?: number;
 }
@@ -148,7 +154,7 @@ export interface Piece extends LiveParts {
 /** A piece as every device at the table sees it: the side that is up, and how many are under it. */
 export interface ShownPiece extends Omit<
 	Piece,
-	'pile' | 'inside' | 'endless' | 'holder' | 'guid' | 'rev'
+	'pile' | 'inside' | 'endless' | 'holder' | 'ref' | 'rev'
 > {
 	/** How many are in the pile, or in the bag. */
 	count: number;
@@ -210,7 +216,7 @@ export const facesIn = (piece: Pick<Piece, 'pile' | 'die' | 'inside'>): number =
 
 /** An allow-list, so nothing under the side that is up ever reaches a device. */
 export function shownPiece(piece: Piece): ShownPiece {
-	const { id, shape, x, y, z, turn, down, locked } = piece;
+	const { id, shape, x, y, z, turn, down, locked, name, deal } = piece;
 	return {
 		id,
 		shape,
@@ -220,6 +226,8 @@ export function shownPiece(piece: Piece): ShownPiece {
 		turn,
 		...(down ? { down } : {}),
 		...(locked ? { locked } : {}),
+		...(name ? { name } : {}),
+		...(deal ? { deal } : {}),
 		...cutOf(piece),
 		count: countOf(piece),
 		face: faceUp(piece)
@@ -306,6 +314,15 @@ export function pileUnder(
 		})
 		.sort(drawnOrder)
 		.at(-1);
+}
+
+export function shuffled<T>(items: readonly T[], random: () => number): T[] {
+	const out = [...items];
+	for (let i = out.length - 1; i > 0; i--) {
+		const j = Math.floor(random() * (i + 1));
+		[out[i], out[j]] = [out[j], out[i]];
+	}
+	return out;
 }
 
 /** The piece that lies under a place: the topmost at least this wide. */

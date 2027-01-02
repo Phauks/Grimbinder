@@ -74,6 +74,15 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games-art': { home: 'synced', why: 'art packs (kind media)' },
 	'grim-games-clocks': { home: 'synced', why: 'nomination clocks (kind media)' },
+	'grim-games-table-links': {
+		home: 'device',
+		why: 'where the pictures of the table that is out were copied from, for this host alone'
+	},
+	'grim-games-tables': { home: 'synced', why: 'tables to open in a room (kind media)' },
+	'grim-games-table-pictures': {
+		home: 'synced',
+		why: 'pictures on tables made here (kind media)'
+	},
 	'grim-games-dice-sets': { home: 'synced', why: 'dice sets (kind media)' },
 	'grim-games-own-dice': { home: 'synced', why: 'pictures on your own dice (kind media)' },
 	'grim-games-library-backgrounds': { home: 'synced', why: 'backgrounds added (kind media)' },
@@ -191,6 +200,14 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games-background-builder': {
 		home: 'device',
 		why: 'the background being made, until it is saved in the Library'
+	},
+	'grim-games-table-maker': {
+		home: 'device',
+		why: 'the table being made, until it is saved to the Library'
+	},
+	'grim-games:table-maker:v1': {
+		home: 'device',
+		why: 'whether the Game designer has a table on it'
 	},
 	'grim-games-tabletop-folder': {
 		home: 'device',

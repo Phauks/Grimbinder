@@ -1,19 +1,18 @@
 /**
- * The file of an imported table that has scripts, kept on this device alone: from the import until
- * it is opened on a table, and then for as long as a room keeps that table, so a refresh of the page
- * starts them again and a table left half way has them when its people are back (plan M259). Large,
- * so in IndexedDB; never synced, shared or published.
+ * The scripts of imported tables, kept on this device alone: beside the table's file for as long
+ * as that is here, and for as long as a room keeps the table they were opened on, so a refresh of
+ * the page starts them again and a table left half way has them when its people are back (plan
+ * M259). Each is the whole file it came in, so in IndexedDB; never synced, shared or published.
  */
-import type { Json } from '#lib/core/tabletop-simulator/save-json.ts';
 import type { KeptScreens } from '#lib/core/tabletop-simulator/scripts/screens.ts';
-import { hasScripts, type ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
+import type { ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 import { roomIdleMs } from '#lib/core/sync/slow-game.ts';
 import { UNFINISHED_MS } from '#lib/core/sync/unfinished-game.ts';
 import { idbStore } from '#lib/ui/idb-store.ts';
 
 const store = idbStore('grim-games-table-scripts', 'tables');
-const IMPORTED = 'imported';
-const keyOf = (table: string) => `table:${table}`;
+const OPENED = 'table:';
+const keyOf = (table: string) => OPENED + table;
 
 export interface KeptScripts {
 	/** The room's table they belong to. */
@@ -45,15 +44,17 @@ async function quietly<T>(run: () => Promise<T>): Promise<T | undefined> {
 	}
 }
 
-/** Keeps the file being imported, when it has scripts; one with none takes its place too. */
-export const keepImported = (json: Json) =>
-	quietly<unknown>(() =>
-		hasScripts(json)
-			? store.run('readwrite', (files) => files.put(json, IMPORTED))
-			: store.run('readwrite', (files) => files.delete(IMPORTED))
-	);
-export const importedJson = () =>
-	quietly(() => store.run<Json | undefined>('readonly', (files) => files.get(IMPORTED)));
+/** What the scripts of a table in the Library, or of one just brought in, start from. */
+export type FileScripts = Pick<KeptScripts, 'source' | 'saved' | 'screens'>;
+const ofFile = (id: string) => `file:${id}`;
+
+/** Keeps them under the table's own id, on this device alone; a table without any has none. */
+export const keepFileScripts = (id: string, scripts: FileScripts) =>
+	quietly(() => store.run('readwrite', (files) => files.put(scripts, ofFile(id))));
+export const forgetFileScripts = (id: string) =>
+	quietly(() => store.run('readwrite', (files) => files.delete(ofFile(id))));
+export const fileScripts = (id: string) =>
+	quietly(() => store.run<FileScripts | undefined>('readonly', (files) => files.get(ofFile(id))));
 
 export const keepScripts = (kept: KeptScripts) =>
 	quietly(() => store.run('readwrite', (files) => files.put(kept, keyOf(kept.table))));
@@ -71,7 +72,8 @@ export const dropOldScripts = () =>
 				const file = each.result;
 				if (!file) return;
 				const { at } = file.value as Partial<KeptScripts>;
-				if (file.key !== IMPORTED && !(Date.now() - (at ?? 0) < UNFINISHED_MS)) file.delete();
+				const opened = String(file.key).startsWith(OPENED);
+				if (opened && !(Date.now() - (at ?? 0) < UNFINISHED_MS)) file.delete();
 				file.continue();
 			};
 			return each;

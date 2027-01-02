@@ -75,6 +75,7 @@ describe('folderSize', () => {
 describe('ITEM_KINDS', () => {
 	// A kind missing here downloads into the Library and is never seen again, as sound packs,
 	// backgrounds and connectors were until 2026-12-23. A new Workshop kind fails the type check.
+	// Tables aren't in the Workshop yet.
 	const LISTED_AS: Record<WorkshopKind, ItemKind> = {
 		script: 'script',
 		character: 'character',
@@ -98,6 +99,8 @@ describe('ITEM_KINDS', () => {
 		converter: 'converter'
 	};
 	it('lists every kind of Workshop item once', () => {
-		expect(Object.values(LISTED_AS).sort()).toEqual([...ITEM_KINDS].sort());
+		expect(Object.values(LISTED_AS).sort()).toEqual(
+			ITEM_KINDS.filter((kind) => kind !== 'table').sort()
+		);
 	});
 });

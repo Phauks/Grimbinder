@@ -69,7 +69,7 @@ export const countAll = (piece: Piece): number => piece.pile.length + (piece.ins
 
 /** Whether this pile or bag has the one of that name in it. */
 export const holds = (piece: Piece, guid: string): boolean =>
-	(piece.pile.length > 1 && piece.pile.some((sides) => sides.guid === guid)) ||
+	(piece.pile.length > 1 && piece.pile.some((sides) => sides.ref === guid)) ||
 	(piece.inside ?? []).some(
-		(item) => item.guid === guid || (item.pile.length === 1 && item.pile[0].guid === guid)
+		(item) => item.ref === guid || (item.pile.length === 1 && item.pile[0].ref === guid)
 	);

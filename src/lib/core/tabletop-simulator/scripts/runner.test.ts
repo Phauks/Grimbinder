@@ -3,7 +3,8 @@ import { ROLL_MS } from '../../open-table/live-parts.ts';
 import type { Piece } from '../../open-table/pieces.ts';
 import { changedButtons, type ScriptButton } from '../../open-table/script-buttons.ts';
 import type { Json } from '../save-json.ts';
-import { layTable, withPictures } from '../to-table.ts';
+import { withPictures } from '../../open-table/table-pictures.ts';
+import { layTable } from '../to-table.ts';
 import { ScriptRunner, type ScriptOutput, type ScriptPerson } from './runner.ts';
 import { hasScripts } from './source.ts';
 
@@ -50,7 +51,7 @@ function play(LuaScript: string, ObjectStates: Json[] = [DECK, BLOCK], saved = {
 		ObjectStates: [...ObjectStates, hand('White', -8), hand('Red', 8)]
 	};
 	const layout = layTable(json, 'A table');
-	const pieces = new Map(withPictures(layout, new Map()).map((piece) => [piece.id, piece]));
+	const pieces = new Map(withPictures(layout.pieces, new Map()).map((piece) => [piece.id, piece]));
 	const out: ScriptOutput[] = [];
 	let [time, ids, seed] = [0, 0, 1];
 	const runner = new ScriptRunner({
@@ -684,7 +685,7 @@ describe("a table's scripts", () => {
 			]
 		};
 		const layout = layTable(json, 'A table');
-		const [piece] = withPictures(layout, new Map());
+		const [piece] = withPictures(layout.pieces, new Map());
 		expect(piece).toMatchObject({ turn: 0 });
 		expect(piece.y).toBeGreaterThan(layout.origin.y);
 		const out: ScriptOutput[] = [];

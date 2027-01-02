@@ -206,7 +206,8 @@ it('takes none from a file that lacks what it has to have', () => {
 				{ ...piece, shape: 'die', die: { sides: 2, up: 1, faces: [face, { words: 'Tails' }] } }
 			]
 		},
-		() => 'id'
+		() => 'id',
+		() => 0
 	);
 	expect(read?.pieces).toMatchObject([
 		{ clock: { mode: 'up', durationMs: 0, elapsedMs: 5, startedAt: 9 } },

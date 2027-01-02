@@ -236,6 +236,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// Pieces as they lay, kept from a room's open table or an import (plan M254).
+				id: 'saved-tables',
+				icon: 'deal',
+				title: 'showcase.savedTables',
+				line: 'showcase.savedTablesLine',
+				target: { page: '/library' }
+			},
+			{
 				// A game's cards and tokens to print, or as a table for Tabletop Simulator, from its
 				// ⋯ (2026-12-25; printing 2027-01-01, plan M258).
 				id: 'print-export',
@@ -345,6 +353,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
 				line: 'showcase.buildModeLine',
+				target: { page: '/game-designer' }
+			},
+			{
+				// A game of one's own cards, tokens and dice, moved by hand (plan M254).
+				id: 'build-table',
+				icon: 'deal',
+				title: 'showcase.buildTable',
+				line: 'showcase.buildTableLine',
 				target: { page: '/game-designer' }
 			},
 			{

@@ -86,8 +86,12 @@ export type TableDeed =
 	| Exclude<TableAct['do'], 'undo' | 'pick' | 'add-deck' | 'settle' | 'clock'>
 	| ('clock-set' | 'clock-go' | 'clock-pause')
 	| ('stack' | 'put-in' | 'draw' | 'unlock')
+	/** The hand of someone who isn't there, given away or put down by the host (hands.ts). */
+	| ('give-hand' | 'put-hand')
 	/** Nobody's act: an imported table's scripts were let run, which see every hand, or stopped. */
-	| ('scripts-on' | 'scripts-off');
+	| ('scripts-on' | 'scripts-off')
+	/** Nobody's act either: the host's device was sent the whole table, hidden sides too, to keep. */
+	| 'save';
 
 /** A line of the table's log, as everyone may read it. */
 export interface TableLine {
@@ -104,6 +108,9 @@ export interface TableLine {
 	count?: number;
 	/** What it reads now: the sides dice came up, or a counter's number. */
 	reads?: string;
+	/** Whose hand was given away, and to whom, by name; none for someone who left the room. */
+	from?: string;
+	to?: string;
 	/** The table's scripts have changed its pieces since, so it can't be undone. */
 	final?: true;
 }
@@ -255,7 +262,7 @@ export function changedTable(table: OpenTable, change: TableChange): OpenTable {
 
 /** The line without what undoes it, which holds the hidden sides of its pieces. */
 export function shownLine(line: TableDone): TableLine {
-	const { id, by, at, did, shape, words, count, reads, final } = line;
+	const { id, by, at, did, shape, words, count, reads, from, to, final } = line;
 	return {
 		id,
 		by,
@@ -265,6 +272,8 @@ export function shownLine(line: TableDone): TableLine {
 		...(words ? { words } : {}),
 		...(count ? { count } : {}),
 		...(reads ? { reads } : {}),
+		...(from ? { from } : {}),
+		...(to ? { to } : {}),
 		...(final ? { final } : {})
 	};
 }

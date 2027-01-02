@@ -10,7 +10,7 @@ import type { ButtonChange, ScriptButton } from '../open-table/script-buttons.ts
 import type { ScreenChange, TableScreen } from '../open-table/screens.ts';
 import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
 import type { CardsState, ListedCard } from '../open-table/card-list.ts';
-import type { OwnPiece, ShownPiece, Size } from '../open-table/pieces.ts';
+import type { OwnPiece, Piece, ShownPiece, Size } from '../open-table/pieces.ts';
 import type { Seating } from '../open-table/places.ts';
 
 /** From a device at the table, every field unchecked. */
@@ -35,7 +35,13 @@ export type TableHostMessage =
 	| { type: 'table-cards-show'; on: unknown }
 	/** One more rulebook for everyone (core/open-table/books.ts), or one less. */
 	| { type: 'table-book-add'; book: unknown }
-	| { type: 'table-book-remove'; id: unknown };
+	| { type: 'table-book-remove'; id: unknown }
+	| GiveHandMessage;
+
+/** Gives the hand of member `from`, who isn't here, to member `to`, or puts it down here. */
+export type GiveHandMessage =
+	| { type: 'table-give-hand'; from: unknown; to: unknown }
+	| { type: 'table-give-hand'; from: unknown; x: unknown; y: unknown };
 
 /** From the device that runs the room, for the table's scripts that run on it; all unchecked. */
 export type TableScriptMessage =
@@ -133,7 +139,9 @@ export const isForTheTable = (message: { type: string }): message is TableServer
 
 /**
  * A table opened from a file (core/open-table/loaded.ts), put in the room by the device that runs
- * it: its pictures one by one, each named by the SHA-256 of its bytes, then its pieces.
+ * it: its pictures one by one, each named by the SHA-256 of its bytes, then its pieces. That
+ * device alone also gets the whole table back, hidden sides too, to keep it in its Library: while
+ * nobody holds a card, and with a line in everyone's log.
  */
 export const MAX_TABLE_FILE_BYTES = 10_000_000;
 export const MAX_TABLE_PICTURE_BYTES = 1_500_000;
@@ -145,6 +153,16 @@ export const MAX_TABLE_PICTURES_BYTES = 150_000_000;
 export const roomTablePath = (code: string): string => `/api/room/${code}/table`;
 export const roomTablePicturePath = (code: string, hash: string): string =>
 	`${roomTablePath(code)}/${hash}`;
+
+/** What the device that runs the room is sent to keep. */
+export interface WholeTable {
+	size: Size;
+	pieces: Piece[];
+	seating?: Seating;
+	books: TableBook[];
+}
+/** Refused while someone has cards in their hand. */
+export const TABLE_IN_HAND_STATUS = 409;
 
 /** What a path of the room's table names: a picture, or its pieces; undefined for any other. */
 export function parseRoomTablePath(pathname: string): { code: string; hash?: string } | undefined {
