@@ -16,6 +16,21 @@ describe('pictureHosts', () => {
 		expect(pictureHosts(script)).toEqual(['logos.example.org', 'art.example.net']);
 	});
 
+	it("names the hosts of an election game's cards, roles and other pictures", () => {
+		const game = {
+			types: [{ id: 'outlaw', image: 'https://roles.example.org/o.png' }],
+			election: {
+				policies: { cards: [{ id: 'fair', image: 'https://cards.example.org/f.png' }] },
+				pictures: { back: 'https://backs.example.org/b.png', yes: '/icons/yes.svg' }
+			}
+		};
+		expect(pictureHosts({ game }).toSorted()).toEqual([
+			'backs.example.org',
+			'cards.example.org',
+			'roles.example.org'
+		]);
+	});
+
 	it("leaves out links that aren't pictures, and pictures held in the file", () => {
 		expect(
 			pictureHosts({

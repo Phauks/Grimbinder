@@ -19,6 +19,7 @@
 	import EntryHead from './EntryHead.svelte';
 	import JsonField from './JsonField.svelte';
 	import LinksField from './LinksField.svelte';
+	import PictureField from './PictureField.svelte';
 	import { secondsText } from './seconds-text.ts';
 
 	/**
@@ -258,6 +259,12 @@
 		<Button icon="add" onclick={() => onChange([...entries, newFields(ctl.fields)])}>
 			{t('modes.builder.addItem', { part: label })}
 		</Button>
+	{:else if ctl.kind === 'picture'}
+		<PictureField
+			{label}
+			value={text(value)}
+			onChange={(v) => onChange(v === '' && !field.required ? undefined : v)}
+		/>
 	{:else if ctl.kind === 'json'}
 		<JsonField {label} {value} {onChange} />
 	{:else}
