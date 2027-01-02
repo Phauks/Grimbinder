@@ -7,6 +7,8 @@ import { readStoredText, writeStoredText } from '#lib/ui/stored.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { SAVED_GAME_VERSION } from '#lib/core/engine/saved-game-version.ts';
 import { loadAt } from '#lib/features/offline/load-at.ts';
+import { fetchHistory } from './change-history.ts';
+import { changesBetween } from './changelog.ts';
 import { askWaitingBuild, type WaitingBuild } from './waiting-build.ts';
 import { isPrecacheProgress, percentDone } from './update-progress.ts';
 import {
@@ -262,12 +264,22 @@ export async function fetchChanges(): Promise<Changes | null> {
 	}
 }
 
-/** The commits in a build's notes since the running build, asking GitHub when they stop short. */
+/**
+ * The commits in a build's notes since the running build. Notes hold 100, so further behind than
+ * that it reads the whole history the Changelog shows. GitHub is asked only when that can't
+ * say, as it lists no more than 250 commits and stopped short after about a week away
+ * (Trevor, 2027-01-02).
+ */
 async function changesFrom(notes: BuildNotes): Promise<Changes> {
-	const fromNotes = changesSince(notes, buildInfo.commit);
-	return fromNotes.complete
-		? fromNotes
-		: ((await compareOnGitHub(buildInfo.commit, notes.commit)) ?? fromNotes);
+	const running = buildInfo.commit;
+	const fromNotes = changesSince(notes, running);
+	if (fromNotes.complete) return fromNotes;
+	const history = await fetchHistory();
+	return (
+		(history && changesBetween(history, running, notes.commit)) ??
+		(await compareOnGitHub(running, notes.commit)) ??
+		fromNotes
+	);
 }
 
 /** The commits between two builds from GitHub, or null if it can't be reached. */
