@@ -53,7 +53,7 @@ export const showcase = {
 	'showcase.pushToTalk': 'Push to talk',
 	'showcase.pushToTalkLine': 'Hold a button or key to talk, and set how loud each person is.',
 	'showcase.discordCall': 'External call',
-	'showcase.discordCallLine': 'Give everyone in the room a button that opens your Discord call.',
+	'showcase.discordCallLine': 'Talk on Discord or anywhere else, with a link if you like.',
 	'showcase.quality': 'Video quality test',
 	'showcase.qualityLine': 'See if your camera, computer and internet are ready for 1080p.',
 	'showcase.ownCall': 'Call on your own computer',

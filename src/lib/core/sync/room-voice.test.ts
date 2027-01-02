@@ -23,7 +23,8 @@ import {
 	silenced,
 	STORYTELLER,
 	switchCall,
-	callOnDiscord,
+	callInApp,
+	callOutside,
 	hasMedia,
 	chatOn,
 	TOWN,
@@ -526,27 +527,43 @@ describe('voice and video apart', () => {
 	});
 });
 
-describe('the call on Discord (Trevor, 2026-12-22)', () => {
+describe('an external call (Trevor, 2026-12-22 and 2027-01-02)', () => {
 	const link = 'https://discord.gg/aB3xyz';
 
-	it('nobody hears or sees anyone here, and chat stays as it was', () => {
-		const away = callOnDiscord(newVoiceState(), link);
-		expect(away.discord).toBe(link);
-		expect(hasMedia(away)).toBe(false);
-		expect(chatOn(away)).toBe(true);
-		expect(chatOn(callOnDiscord(undefined, link))).toBe(false);
+	it.each([link, undefined])(
+		'nobody hears or sees anyone here, and chat stays as it was, with link %s',
+		(to) => {
+			const away = callOutside(newVoiceState(), to);
+			expect(away.external).toBe(true);
+			expect(away.discord).toBe(to);
+			expect(hasMedia(away)).toBe(false);
+			expect(chatOn(away)).toBe(true);
+			expect(chatOn(callOutside(undefined, to))).toBe(false);
+		}
+	);
+
+	it('gains a link and loses it again', () => {
+		const away = callOutside(newVoiceState());
+		expect(callOutside(away, link).discord).toBe(link);
+		expect(callOutside(callOutside(away, link))).toEqual(away);
 	});
 
-	it('stays there with chat off, and comes back with voice and video', () => {
-		const quiet = switchCall(callOnDiscord(newVoiceState(), link), false, 'chat')!;
-		expect(quiet.discord).toBe(link);
-		expect(callOnDiscord(callOnDiscord(newVoiceState(), link))).toEqual(newVoiceState());
-	});
+	it.each([link, undefined])(
+		'stays there with chat off, and comes back with voice and video, with link %s',
+		(to) => {
+			const quiet = switchCall(callOutside(newVoiceState(), to), false, 'chat')!;
+			expect(quiet).toMatchObject({ external: true, noChat: true });
+			expect(quiet.discord).toBe(to);
+			expect(callInApp(callOutside(newVoiceState(), to))).toEqual(newVoiceState());
+		}
+	);
 
 	it('ends when voice comes back on here, or the whole call is turned off', () => {
-		const away = callOnDiscord(newVoiceState(), link);
-		expect(switchCall(away, true, 'audio')?.discord).toBeUndefined();
-		expect(switchCall(away, true, 'chat')?.discord).toBe(link);
+		const away = callOutside(newVoiceState(), link);
+		const back = switchCall(away, true, 'audio');
+		expect(back?.external).toBeUndefined();
+		expect(back?.discord).toBeUndefined();
+		expect(switchCall(away, true, 'chat')).toMatchObject({ external: true, discord: link });
 		expect(switchCall(away, false)).toBeUndefined();
 	});
 });
