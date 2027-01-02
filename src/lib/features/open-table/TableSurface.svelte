@@ -12,6 +12,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PieceFace from './PieceFace.svelte';
 	import ScriptButtons from './ScriptButtons.svelte';
+	import TableScreens from './screens/TableScreens.svelte';
 	import { cornersOf } from './piece-look.ts';
 	import { pieceName } from './piece-words.ts';
 	import type { SurfaceView } from './surface-view.svelte.ts';
@@ -31,7 +32,7 @@
 		chosen: string | undefined;
 		/** A piece was chosen, or with none the table between them pressed. */
 		onchoose: (id: string | undefined) => void;
-		/** A button of the table's scripts was pressed. */
+		/** A button of the table's scripts was pressed, or a screen that lies on the table. */
 		onbutton: (id: string) => void;
 		/** Cut off from the room, so nothing can be moved. */
 		offline: boolean;
@@ -265,12 +266,12 @@
 					>{/if}
 			</button>
 		{/each}
-		{#if table.pieces}<ScriptButtons
-				buttons={table.buttons}
+		{#if table.pieces}<TableScreens
+				screens={table.screens}
 				pieces={table.pieces}
 				{placeOf}
 				{offline}
-			/>{/if}
+			/><ScriptButtons buttons={table.buttons} pieces={table.pieces} {placeOf} {offline} />{/if}
 	</div>
 	{#if table.pieces && !pieces.length}<div class="none">
 			<NoneState icon="deal" text={t('open-table.empty')} fill />

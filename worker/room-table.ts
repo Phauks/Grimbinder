@@ -36,6 +36,16 @@ import {
 	scriptChange,
 	type ScriptFeed
 } from '../src/lib/core/open-table/script-change.ts';
+import { keyedChange } from '../src/lib/core/open-table/keyed-change.ts';
+import {
+	changedScreens,
+	pressedPart,
+	pressValue,
+	readScreenChange,
+	screensFor,
+	type ScreenChange,
+	type TableScreen
+} from '../src/lib/core/open-table/screens.ts';
 import { actAtTable } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
@@ -72,6 +82,8 @@ const KEYS_AT_ONCE = 128;
 
 /** What the table's scripts put out, while they run. */
 const BUTTONS = `${PREFIX}buttons`;
+/** And each of its screens, with who may see what of it. */
+const SCREEN = `${PREFIX}screen:`;
 const PICTURE = `${PREFIX}picture:`;
 /** Its pictures' names and sizes, kept apart so they are counted and deleted without being read. */
 const PICTURES = `${PREFIX}pictures`;
@@ -137,6 +149,7 @@ export class RoomTable {
 	#scripts: number | undefined;
 	#runner: string | undefined;
 	#buttons: ScriptButton[] = [];
+	#screens: TableScreen[] = [];
 	readonly #seen = new SeenFine();
 
 	constructor(ctx: DurableObjectState) {
@@ -276,6 +289,8 @@ export class RoomTable {
 			}
 			case 'table-script-buttons':
 				return this.#changeButtons(readButtonChange(message));
+			case 'table-script-screens':
+				return this.#changeScreens(readScreenChange(message));
 		}
 	}
 
@@ -288,6 +303,7 @@ export class RoomTable {
 		}
 		await this.#noteScripts(id, 'scripts-off');
 		await this.#changeButtons({ set: [], gone: [], all: true });
+		await this.#changeScreens({ set: [], gone: [], all: true });
 	}
 
 	/** Writes in everyone's log that the scripts began or stopped: they are sent every hand. */
@@ -316,7 +332,30 @@ export class RoomTable {
 		await this.#ctx.storage.put(BUTTONS, this.#buttons);
 	}
 
+	/** Each person is sent what changed of what they may see, and never that there is more. */
+	async #changeScreens(change: ScreenChange): Promise<void> {
+		const before = this.#screens;
+		if (!before.length && !change.set.length) return;
+		const now = changedScreens(before, change);
+		this.#screens = now;
+		for (const socket of this.#ctx.getWebSockets()) {
+			const who = socket.deserializeAttachment() as Attachment | null;
+			if (who?.role !== 'player') continue;
+			const own = keyedChange(screensFor(before, who.memberId), screensFor(now, who.memberId));
+			if (own) send(socket, { type: 'table-screens', ...own });
+		}
+		const { set = [], gone = [] } = keyedChange(before, now) ?? {};
+		await Promise.all([
+			this.#put(set.map((screen) => [SCREEN + screen.id, screen])),
+			this.#delete(gone.map((id) => SCREEN + id))
+		]);
+	}
+
 	#press(by: string, { id, text }: Extract<TableMessage, { type: 'table-press' }>): void {
+		const part = pressedPart(screensFor(this.#screens, by), id);
+		const value = part && pressValue(part, text);
+		if (value !== undefined)
+			return this.#tellScripts({ type: 'press', by, id: String(id), text: value });
 		const button = this.#buttons.find((b) => b.id === id);
 		if (!button || button.kind === 'label') return;
 		const typed = button.kind === 'input' ? readScriptWords(text, MAX_BUTTON_WORDS) : undefined;
@@ -356,16 +395,17 @@ export class RoomTable {
 		this.#lineKeys = new Map();
 		this.#scripts = undefined;
 		this.#buttons = [];
+		this.#screens = [];
 		await this.#clearPieces();
 		this.#seen.clear();
 		await this.#dropPictures(() => true);
 	}
 
 	async #clearPieces(): Promise<void> {
-		const [pieces, lines] = await Promise.all(
-			[PIECE, LINE].map((prefix) => this.#ctx.storage.list({ prefix }))
+		const kept = await Promise.all(
+			[PIECE, LINE, SCREEN].map((prefix) => this.#ctx.storage.list({ prefix }))
 		);
-		await this.#delete([HEAD, BUTTONS, ...pieces.keys(), ...lines.keys()]);
+		await this.#delete([HEAD, BUTTONS, ...kept.flatMap((some) => [...some.keys()])]);
 	}
 
 	async #dropPictures(drop: (hash: string) => boolean): Promise<void> {
@@ -468,7 +508,7 @@ export class RoomTable {
 		const loaded = readLoadedTable(parsed(file), () => crypto.randomUUID());
 		if (!loaded) return new Response('Not a table', { status: 422 });
 		await this.#read(id);
-		const { name, size, pieces } = loaded;
+		const { name, size, pieces, pictures } = loaded;
 		this.#table = {
 			...(name ? { name } : {}),
 			size,
@@ -480,12 +520,13 @@ export class RoomTable {
 		// Another table's scripts have no place at this one.
 		this.#scripts = undefined;
 		this.#buttons = [];
+		this.#screens = [];
 		await this.#clearPieces();
 		await this.#put([
 			...pieces.map((piece): [string, unknown] => [PIECE + piece.id, piece]),
 			[HEAD, this.#head(id, this.#table)]
 		]);
-		const shown = picturesOf(pieces);
+		const shown = new Set([...picturesOf(pieces), ...pictures]);
 		await this.#dropPictures((hash) => !shown.has(hash));
 		for (const socket of this.#ctx.getWebSockets()) {
 			const who = socket.deserializeAttachment() as Attachment | null;
@@ -515,6 +556,8 @@ export class RoomTable {
 		this.#scripts = head.scripts;
 		this.#runner = head.runner;
 		this.#buttons = (await this.#ctx.storage.get<ScriptButton[]>(BUTTONS)) ?? [];
+		const screens = await this.#ctx.storage.list<TableScreen>({ prefix: SCREEN });
+		this.#screens = [...screens.values()];
 		const pieces = await this.#ctx.storage.list<Piece>({ prefix: PIECE });
 		const lines = await this.#ctx.storage.list<TableDone>({ prefix: LINE });
 		this.#lineKeys = new Map([...lines].map(([key, line]) => [line.id, key]));
@@ -559,6 +602,7 @@ export class RoomTable {
 
 	#tellAll(ws: WebSocket, member: string, table: string): void {
 		const { seq, name, size, pieces, log } = this.#table;
+		const screens = screensFor(this.#screens, member);
 		send(ws, {
 			type: 'table-all',
 			table,
@@ -570,6 +614,7 @@ export class RoomTable {
 			hands: handCounts(this.#table),
 			hand: handOf(pieces.values(), member),
 			...(this.#buttons.length ? { buttons: this.#buttons } : {}),
+			...(screens.length ? { screens } : {}),
 			...(this.#scripts === undefined ? {} : { scripts: true as const })
 		});
 	}

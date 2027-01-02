@@ -6,6 +6,7 @@
  */
 import type { TableLine } from '../open-table/acts.ts';
 import type { ButtonChange, ScriptButton } from '../open-table/script-buttons.ts';
+import type { ScreenChange, TableScreen } from '../open-table/screens.ts';
 import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
 import type { OwnPiece, ShownPiece, Size } from '../open-table/pieces.ts';
 
@@ -17,7 +18,10 @@ export type TableMessage =
 	| { type: 'table-act'; act: unknown }
 	/** Where a piece is while someone still holds it: passed on, never kept. */
 	| { type: 'table-hold'; id: unknown; x: unknown; y: unknown }
-	/** Presses a button the table's scripts put out, or writes `text` in a box of theirs. */
+	/**
+	 * Presses a button the table's scripts put out, or writes `text` in a box of theirs; or
+	 * presses a part of one of its screens (`pressId`), `text` being what it is set to.
+	 */
 	| { type: 'table-press'; id: unknown; text?: string };
 
 /** From the device that runs the room, for the table's scripts that run on it; all unchecked. */
@@ -29,7 +33,8 @@ export type TableScriptMessage =
 	| { type: 'table-script-change'; turn: unknown; n?: unknown; change: unknown }
 	/** Shows this to everyone at the table, or to the member `to` alone. */
 	| { type: 'table-script-say'; words: unknown; loud?: unknown; to?: unknown }
-	| { type: 'table-script-buttons'; set: unknown; gone: unknown; all?: unknown };
+	| { type: 'table-script-buttons'; set: unknown; gone: unknown; all?: unknown }
+	| { type: 'table-script-screens'; set: unknown; gone: unknown; all?: unknown };
 
 /** To that device alone. */
 export interface TableScriptFeed {
@@ -55,10 +60,13 @@ export type TableServerMessage =
 			hand: OwnPiece[];
 			/** Those of the table's scripts, when there are any. */
 			buttons?: ScriptButton[];
+			/** Its own screens, as this device's person may see them. */
+			screens?: TableScreen[];
 			/** Its scripts run, so the device that runs the room is sent every hand. */
 			scripts?: true;
 	  }
 	| ({ type: 'table-buttons' } & ButtonChange)
+	| ({ type: 'table-screens' } & ScreenChange)
 	/** What the table's scripts tell this device's person; `loud` is not to be missed. */
 	| { type: 'table-said'; words: string; loud?: true }
 	/**
@@ -88,7 +96,8 @@ const FOR_THE_TABLE = {
 	'table-change': true,
 	'table-hold': true,
 	'table-inside': true,
-	'table-said': true
+	'table-said': true,
+	'table-screens': true
 } satisfies Record<TableServerMessage['type'], true>;
 export const isForTheTable = (message: { type: string }): message is TableServerMessage =>
 	Object.hasOwn(FOR_THE_TABLE, message.type);

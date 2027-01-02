@@ -13,6 +13,10 @@
 		wideOnly?: boolean;
 		/** Only on a phone; beside a wide table it is part of the turn. */
 		phoneOnly?: boolean;
+		/** Not there now; it may come while the game is played, so last in the list. */
+		away?: boolean;
+		/** Things in it that are new to this person. */
+		count?: number;
 	}
 
 	/** A player in the ring. */
@@ -150,7 +154,7 @@
 	}: Props = $props();
 
 	type Subject = 'game' | 'players' | 'more';
-	// A game's views never change while it is played.
+	// Which views a game has never changes while it is played, only whether one is there.
 	const choice = new PaneChoice<Subject, string>(
 		{
 			game: ['turn', ...untrack(() => views).map((v) => v.value)],
@@ -198,7 +202,9 @@
 
 	/** The table fits its room, and nothing on it scrolls. */
 	const fits = $derived(!!board || !!hand);
-	const shownViews = $derived(views.filter((v) => (wide ? !v.phoneOnly : !v.wideOnly)));
+	const shownViews = $derived(views.filter((v) => !v.away && (wide ? !v.phoneOnly : !v.wideOnly)));
+
+	const news = $derived(shownViews.reduce((sum, { count = 0 }) => sum + count, 0));
 
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
@@ -247,7 +253,7 @@
 					]
 				: [
 						...(wide ? [{ value: 'turn', ...turnView }] : []),
-						...shownViews.map(({ value, label, icon }) => ({ value, label, icon }))
+						...shownViews.map(({ value, label, icon, count }) => ({ value, label, icon, count }))
 					];
 	const subjects = $derived<
 		{ value: Subject; label: string; icon: IconSlot; count?: number; warn?: boolean }[]
@@ -256,8 +262,18 @@
 			? [
 					// A phone's Game holds only what the game adds: one view is named itself.
 					!wide && shownViews.length === 1
-						? { value: 'game' as const, label: shownViews[0].label, icon: shownViews[0].icon }
-						: { value: 'game' as const, label: t('room.pane.game'), icon: 'script' as const }
+						? {
+								value: 'game' as const,
+								label: shownViews[0].label,
+								icon: shownViews[0].icon,
+								count: news
+							}
+						: {
+								value: 'game' as const,
+								label: t('room.pane.game'),
+								icon: 'script' as const,
+								count: news
+							}
 				]
 			: []),
 		...(people || gameCall

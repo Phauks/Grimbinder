@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { hasScripts, type ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 	import type { TableLayout } from '#lib/core/tabletop-simulator/to-table.ts';
-	import { pictureCopies } from '#lib/core/tabletop-simulator/to-table.ts';
+	import { screenPictures } from '#lib/core/tabletop-simulator/screen-pictures.ts';
 	import { hostRoom } from '#lib/features/room/host-storage.ts';
-	import { openInRoom } from '#lib/features/tabletop-simulator/table-pictures.ts';
+	import { openInRoom, tableCopies } from '#lib/features/tabletop-simulator/table-pictures.ts';
 	import { tableImport } from '#lib/features/tabletop-simulator/table-import.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -42,18 +42,20 @@
 		if (!layout || !code || !key) return;
 		current = layout;
 		done = 0;
-		all = pictureCopies(layout).length;
-		const missing = await openInRoom(layout, { code, key }, (count) => (done = count));
+		const json = await importedJson();
+		const screens = json ? screenPictures(json) : [];
+		all = tableCopies(layout, screens).length;
+		const made = await openInRoom(layout, screens, { code, key }, (count) => (done = count));
 		current = undefined;
-		if (missing === undefined)
-			return void toast(t('open-table.openFailed'), t('open-table.openFailedLine'));
+		if (!made) return void toast(t('open-table.openFailed'), t('open-table.openFailedLine'));
+		const { missing, screens: pictures, copies } = made;
 		const lines = [
 			missing ? t('open-table.noPictures', { count: missing }) : '',
 			layout.leftOut ? t('open-table.leftOut', { count: layout.leftOut }) : ''
 		];
-		const json = await importedJson();
 		const { size, origin, far } = layout;
-		onopened(json && hasScripts(json) ? { json, size, origin, far } : undefined);
+		const source = { size, origin, far, pictures, copies };
+		onopened(json && hasScripts(json) ? { ...source, json } : undefined);
 		toast(t('open-table.opened'), lines.filter(Boolean).join(' '));
 	}
 </script>

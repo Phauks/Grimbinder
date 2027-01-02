@@ -11,6 +11,7 @@ import {
 	type Size
 } from '#lib/core/open-table/pieces.ts';
 import { changedButtons, type ScriptButton } from '#lib/core/open-table/script-buttons.ts';
+import { changedScreens, type TableScreen } from '#lib/core/open-table/screens.ts';
 import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 
@@ -54,6 +55,8 @@ export class TableLink {
 	/** What the scripts of an imported table put out, and what they said, the oldest first. */
 	buttons = $state.raw<readonly ScriptButton[]>([]);
 	said = $state.raw<readonly TableSaid[]>([]);
+	/** The game's own screens, as far as this person may see them. */
+	screens = $state.raw<readonly TableScreen[]>([]);
 	/** They run now, so the host's device is sent every hand. */
 	scripts = $state(false);
 	/** Hears what they say that nobody is to miss. */
@@ -101,7 +104,7 @@ export class TableLink {
 		this.#player.send({ type: 'table-hold', id, x, y });
 	}
 
-	/** Presses a button of the table's scripts, or writes `text` in a box of theirs. */
+	/** Presses a button of the table's scripts or a part of a screen, with what it is set to. */
 	press(id: string, text?: string): void {
 		this.#player.send({ type: 'table-press', id, ...(text === undefined ? {} : { text }) });
 	}
@@ -117,6 +120,7 @@ export class TableLink {
 			this.hands = message.hands;
 			this.held = {};
 			this.buttons = message.buttons ?? [];
+			this.screens = message.screens ?? [];
 			this.scripts = !!message.scripts;
 			// What was seen inside may be out of date now.
 			this.inside = undefined;
@@ -129,6 +133,10 @@ export class TableLink {
 		}
 		if (message.type === 'table-buttons') {
 			this.buttons = changedButtons(this.buttons, message);
+			return;
+		}
+		if (message.type === 'table-screens') {
+			this.screens = changedScreens(this.screens, message);
 			return;
 		}
 		if (message.type === 'table-said') {

@@ -5,8 +5,8 @@ export const SEEN_FINE_MS = 5 * 60_000;
 
 /**
  * The pictures a room found fine a moment ago. Every check is answered by one object for the whole
- * app, and ten people opening a table with 90 pictures face up would ask it 900 times at once, so
- * a room asks once for all of them. Kept in memory only.
+ * app, and ten people opening a table of 400 pictures would ask it 4,000 times at once, so a room
+ * asks once for all of them. Kept in memory only.
  */
 export class SeenFine {
 	readonly #asked = new Map<string, { until: number; state: Promise<PictureState> }>();

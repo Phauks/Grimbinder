@@ -284,7 +284,7 @@ export const showcase = {
 	'showcase.tableExportLine': 'Download a game’s cards, tokens and night order as a table.',
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
-		'Play a table you saved there, with its own buttons, or turn its cards into a game.',
+		'Play a table you saved there, with its own buttons and menus, or turn its cards into a game.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'Everything you’ve saved, made or added from the Workshop.',
 	'showcase.skipSounds': 'Sounds to skip',

@@ -4,6 +4,7 @@
  * starts them again. Large, so in IndexedDB; never synced, shared or published.
  */
 import type { Json } from '#lib/core/tabletop-simulator/save-json.ts';
+import type { KeptScreens } from '#lib/core/tabletop-simulator/scripts/screens.ts';
 import { hasScripts, type ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 import { idbStore } from '#lib/ui/idb-store.ts';
 
@@ -18,6 +19,8 @@ export interface KeptScripts {
 	on: boolean;
 	/** What the scripts themselves keep, by GUID. */
 	saved?: Record<string, string>;
+	/** The screens they changed, as they left them. */
+	screens?: KeptScreens;
 }
 
 /** Runs it, or nothing where the browser keeps nothing: the table then goes without scripts. */

@@ -10,6 +10,8 @@ export const openTable = {
 	'open-table.fit': 'Fit the whole table',
 	'open-table.piece': 'Piece',
 	'open-table.log': 'Log',
+	'open-table.screen': 'Game screen',
+	'open-table.screens': 'Screens',
 	'open-table.choose': 'Choose a piece to see what you can do with it.',
 	'open-table.empty': 'Nothing on the table',
 	'open-table.logEmpty': 'Nothing has happened yet',

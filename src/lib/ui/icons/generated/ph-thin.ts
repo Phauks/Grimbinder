@@ -2,6 +2,7 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book_thin from '~icons/ph/address-book-thin';
 import ph_anchor_thin from '~icons/ph/anchor-thin';
+import ph_app_window_thin from '~icons/ph/app-window-thin';
 import ph_archive_thin from '~icons/ph/archive-thin';
 import ph_armchair_thin from '~icons/ph/armchair-thin';
 import ph_arrow_arc_left_thin from '~icons/ph/arrow-arc-left-thin';
@@ -43,6 +44,7 @@ import ph_bookmarks_simple_thin from '~icons/ph/bookmarks-simple-thin';
 import ph_books_thin from '~icons/ph/books-thin';
 import ph_brackets_curly_thin from '~icons/ph/brackets-curly-thin';
 import ph_broadcast_thin from '~icons/ph/broadcast-thin';
+import ph_browser_thin from '~icons/ph/browser-thin';
 import ph_bug_thin from '~icons/ph/bug-thin';
 import ph_butterfly_thin from '~icons/ph/butterfly-thin';
 import ph_calculator_thin from '~icons/ph/calculator-thin';
@@ -344,6 +346,7 @@ import ph_youtube_logo_thin from '~icons/ph/youtube-logo-thin';
 const icons: IconMap = {
 	'ph:address-book-thin': ph_address_book_thin,
 	'ph:anchor-thin': ph_anchor_thin,
+	'ph:app-window-thin': ph_app_window_thin,
 	'ph:archive-thin': ph_archive_thin,
 	'ph:armchair-thin': ph_armchair_thin,
 	'ph:arrow-arc-left-thin': ph_arrow_arc_left_thin,
@@ -385,6 +388,7 @@ const icons: IconMap = {
 	'ph:books-thin': ph_books_thin,
 	'ph:brackets-curly-thin': ph_brackets_curly_thin,
 	'ph:broadcast-thin': ph_broadcast_thin,
+	'ph:browser-thin': ph_browser_thin,
 	'ph:bug-thin': ph_bug_thin,
 	'ph:butterfly-thin': ph_butterfly_thin,
 	'ph:calculator-thin': ph_calculator_thin,

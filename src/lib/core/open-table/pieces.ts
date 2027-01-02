@@ -266,6 +266,24 @@ export function pileUnder(
 		.at(-1);
 }
 
+/** The piece that lies under a place: the topmost at least this wide. */
+export const pieceUnder = (
+	at: { x: number; y: number },
+	least: number,
+	pieces: Iterable<ShownPiece>
+): ShownPiece | undefined =>
+	[...pieces]
+		.filter((piece) => {
+			const { width, height } = sizeOfPiece(piece);
+			return (
+				Math.max(width, height) >= least &&
+				Math.abs(piece.x - at.x) < width / 2 &&
+				Math.abs(piece.y - at.y) < height / 2
+			);
+		})
+		.sort(drawnOrder)
+		.at(-1);
+
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
 
 /** A place on the table, to a tenth of a unit, so a move is a short message. */
