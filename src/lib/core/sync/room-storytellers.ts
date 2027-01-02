@@ -7,6 +7,7 @@
  * The game's log they all change is the room's while they share it (shared-game.ts).
  */
 import { parseAvatarId, type AvatarId } from '#lib/core/avatars/index.ts';
+import { severalTowns } from './room-game-towns.ts';
 import type { RoomState } from './room.ts';
 
 /** How many may run one game: a ring each on the board, and no more hands on it than that. */
@@ -44,6 +45,8 @@ export interface StorytellerEntry {
 	you?: true;
 	/** The seat they have open. */
 	at?: string;
+	/** The town they have open, past the first (room-game-towns.ts). */
+	town?: number;
 }
 
 /** Everyone running the room, to each Storyteller's device. */
@@ -65,8 +68,12 @@ export const storytellerId = (keyHash: string): string => keyHash.slice(0, 24);
 export const runsRoom = (room: RoomState, keyHash: string): boolean =>
 	keyHash === room.hostKeyHash || !!room.coStorytellers?.some((other) => other.keyHash === keyHash);
 
-/** Several Storytellers run the room, so their game is shared. */
-export const isShared = (room: RoomState): boolean => !!room.coStorytellers?.length;
+/**
+ * Several Storytellers run the room, or there are several towns to open (room-game-towns.ts), so
+ * the room has the whole of each game for their devices.
+ */
+export const isShared = (room: RoomState): boolean =>
+	!!room.coStorytellers?.length || severalTowns(room);
 
 const nameOf = (name: unknown): string | undefined =>
 	(typeof name === 'string' && name.trim().slice(0, MAX_NAME)) || undefined;

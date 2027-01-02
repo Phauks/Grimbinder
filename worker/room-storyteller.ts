@@ -31,6 +31,7 @@ import {
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
+import { isTownsGame } from '../src/lib/core/sync/room-game-towns.ts';
 import { setFollowing } from '../src/lib/core/sync/room-follow.ts';
 import { setSpectators } from '../src/lib/core/sync/room-spectators.ts';
 import { recordGame } from './friends/routes.ts';
@@ -204,6 +205,8 @@ async function publish(
 ): Promise<void> {
 	const { ctx, env } = live;
 	if (typeof message.gameId !== 'string' || !Array.isArray(message.state?.seats)) return;
+	// A device that hasn't heard it is in another town now.
+	if (!isTownsGame(room, message.gameId)) return;
 	if (room.gameId !== message.gameId) await restartStorytellers(ctx);
 	const table = keepStandInOff(room, publishTable(room, message, presentMembers(ctx)));
 	const next = followSlowGame(table, Date.now());
