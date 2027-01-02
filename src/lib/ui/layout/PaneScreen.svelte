@@ -356,6 +356,8 @@
 		--panel-width: 20rem;
 		/* The closed sidebar's tabs alone. */
 		--strip-width: calc(5 * var(--u));
+		/* A panel's edge is dragged from under the top bar, which runs over the gap. */
+		--under-bar: var(--board-toolbar-height);
 		--room-above: max(
 			0rem,
 			calc(var(--screen-room) + var(--edge-inset, 0rem) - var(--bar-height, 0rem))

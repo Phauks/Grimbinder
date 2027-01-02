@@ -34,7 +34,7 @@
 		night?: boolean;
 		/** What this logo's coming on screen means, which its moons play (moons/moves.ts). */
 		moment?: Extract<MoonMoment, 'appOpens' | 'menuOpens' | 'errorOpens'>;
-		/** Pressing the moons plays a move. Only where the logo isn't a link. */
+		/** Pressing the moons plays a move. In a link, only where the logo stays as the page changes. */
 		pressable?: boolean;
 	}
 
@@ -60,10 +60,12 @@
 		const move = moveAt(what);
 		if (!move || !animationsOn()) return;
 		playing = what;
+		// Pressed at night, they go round from full and back to it.
+		const rest = what === 'moonsPressed' ? standing(night, LOGO_ART.moons[0]).phase : undefined;
 		const draw = () => {
 			const ms = performance.now() - from;
 			const over = ms >= lengthOf(move) || !animationsOn();
-			moving = over ? undefined : LOGO_ART.moons.map((_, index) => poseAt(move, ms, index));
+			moving = over ? undefined : LOGO_ART.moons.map((_, index) => poseAt(move, ms, index, rest));
 			if (over) playing = undefined;
 			else frame = requestAnimationFrame(draw);
 		};

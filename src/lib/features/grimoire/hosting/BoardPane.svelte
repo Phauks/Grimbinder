@@ -197,7 +197,7 @@
 	.side-pane {
 		box-sizing: border-box;
 		height: 100%;
-		padding: var(--menu-inset) 0 0;
+		padding: var(--pane-top, var(--menu-inset)) 0 0;
 		/* Room for a band to reach out (Collapsible) and still keep the inset. */
 		--pane-gutter: calc(var(--menu-inset) + var(--space-2));
 		--players-bleed: 0rem;

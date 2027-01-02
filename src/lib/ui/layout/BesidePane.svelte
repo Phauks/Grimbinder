@@ -210,6 +210,17 @@
 		grid-column: var(--column, auto);
 		grid-row: 1 / -1;
 	}
+	/* A game's top bar runs over the gap to the book beside it, whose cover starts at the top too,
+	   so the two are one piece of leather (Trevor, 2027-01-02). */
+	.beside[data-beside='side']:has(> .pane[data-side='right']) > .main {
+		--to-end: var(--space-4);
+	}
+	.beside[data-beside='side']:has(> .pane[data-side='left']) > .main {
+		--to-start: var(--space-4);
+	}
+	.beside[data-beside='side'] > .pane:not([data-half='under']) {
+		--pane-top: 0rem;
+	}
 	/* Two panels sharing a column: the one below sticks where the other ends, so there is always
 	   that much to stick in. */
 	.beside[data-halves] {
@@ -243,8 +254,10 @@
 	/* In the gap between a column and what is nearer the board, or on the line between two panels,
 	   as long as the column: only a mouse can hit it, so only a mouse gets it (PanelEdge). */
 	.edge {
+		/* Under the top bar, whose last button is in the gap. */
+		--under: var(--under-bar, 0rem);
 		position: sticky;
-		top: 0;
+		top: var(--under);
 		z-index: var(--z-raised);
 		display: none;
 		grid-column: var(--column);
@@ -252,7 +265,7 @@
 		align-self: start;
 		justify-self: start;
 		width: var(--space-4);
-		height: var(--room);
+		height: calc(var(--room) - var(--under));
 		margin-inline-start: calc(-1 * var(--space-4));
 	}
 	.edge[data-side='left'] {

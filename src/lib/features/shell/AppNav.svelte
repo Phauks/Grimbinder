@@ -35,7 +35,7 @@
 			<div class="brand-row">
 				<NavMenuButton />
 				<a class="brand" href={resolve('/')}
-					><AppName moment={opened ? 'menuOpens' : 'appOpens'} /></a
+					><AppName moment={opened ? 'menuOpens' : 'appOpens'} pressable /></a
 				>
 			</div>
 			<NavList />

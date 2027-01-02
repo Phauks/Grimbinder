@@ -6,9 +6,7 @@
 	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import PanelMoveButton from '#lib/ui/layout/PanelMoveButton.svelte';
-	import PaneShutButton from '#lib/ui/layout/PaneShutButton.svelte';
-	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
+	import PaneButtons from '#lib/ui/layout/PaneButtons.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
@@ -193,10 +191,7 @@
 		<!-- A spectator's own share screen, as players have (Trevor, 2026-11-15). -->
 		{#if watching}<ViewerShare bind:open={viewerShareOpen} {grimoire} />{/if}
 		{@render timer?.()}
-		<PanelMoveButton choice={sidePane} />
-		{#if sidePane.beside}<PaneWindowButton own={sidePane.own} /><PaneShutButton
-				choice={sidePane}
-			/>{/if}
+		<PaneButtons choice={sidePane} />
 	{/if}
 </GameToolbar>
 

@@ -138,11 +138,35 @@ test('pressing the moons takes them through their phases', async ({ page }) => {
 	await expect(menuLogo).not.toHaveAttribute('data-moving');
 });
 
+test.describe('on a laptop', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	test('the moons of the logo beside the Room go through their phases too', async ({ page }) => {
+		test.skip(test.info().project.name !== 'tablet', 'one laptop run is enough');
+		await page.goto('/room');
+		const logo = page.getByRole('navigation').locator('.brand svg');
+		await expect(logo).toBeVisible();
+		await withMotion(page);
+		await logo.getByTestId('press-moons').tap();
+		// It is a link Home as well, and the sidebar stays as the page changes.
+		await expect(logo).toHaveAttribute('data-moving');
+		await expect(page).toHaveURL('/');
+		await expect(logo).not.toHaveAttribute('data-moving');
+	});
+});
+
 test('the moons in a game are full at night and turn back by day', async ({ page }) => {
 	await firstNight(page);
 	await closePane(page);
 	const moons = page.getByTestId('game-logo').locator('svg').filter({ visible: true });
 	await expect(moons).toHaveAttribute('data-moons', 'full');
+	// Pressed, they go through their phases here too (Trevor, 2027-01-02), and back to full.
+	await withMotion(page);
+	await moons.getByTestId('press-moons').tap();
+	await expect(moons).toHaveAttribute('data-moving');
+	await expect(moons).not.toHaveAttribute('data-moving');
+	await expect(moons).toHaveAttribute('data-moons', 'full');
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	// The cover says it is night with the same moons.
 	await page.getByTestId('cover-button').tap();
 	const cover = page.getByRole('dialog', { name: 'Screen covered' });

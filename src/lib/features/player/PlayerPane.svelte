@@ -32,9 +32,7 @@
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
-	import PanelMoveButton from '#lib/ui/layout/PanelMoveButton.svelte';
-	import PaneShutButton from '#lib/ui/layout/PaneShutButton.svelte';
-	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
+	import PaneButtons from '#lib/ui/layout/PaneButtons.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
@@ -318,9 +316,7 @@
 							data-testid="pane-full-width"
 							disabled={choice.own.out}
 							onclick={widen}
-						/>{#if !inDialog}<PanelMoveButton {choice} /><PaneWindowButton
-								own={choice.own}
-							/><PaneShutButton {choice} />{/if}{/if}
+						/>{#if !inDialog}<PaneButtons {choice} />{/if}{/if}
 				</GameToolbar>
 			{/if}
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use (overTop). -->
@@ -494,7 +490,7 @@
 	.side-pane {
 		box-sizing: border-box;
 		height: 100%;
-		padding: var(--menu-inset) 0 0;
+		padding: var(--pane-top, var(--menu-inset)) 0 0;
 		--pane-gutter: calc(var(--menu-inset) + var(--space-2));
 	}
 	/* Beside the grim its inset is the gutter's, the same on both sides. */

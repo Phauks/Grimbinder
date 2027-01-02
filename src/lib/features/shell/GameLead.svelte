@@ -15,7 +15,7 @@
 	let { children }: Props = $props();
 </script>
 
-<span class="game-lead">
+<span class="game-lead" class:empty={navDrawer.beside && !children}>
 	<!-- The app's navigation, on every phone now More's place on the toolbar is free (Trevor,
 	     2026-11-18). The Room has the app's sidebar (Trevor, 2027-01-02), whose own
 	     hamburger heads it. -->
@@ -29,5 +29,9 @@
 		flex: none;
 		align-items: center;
 		gap: var(--menu-gap);
+	}
+	/* Nothing keeps room for it. */
+	.game-lead.empty {
+		display: none;
 	}
 </style>

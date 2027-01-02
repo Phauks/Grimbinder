@@ -29,18 +29,21 @@ export const lengthOf = (move: MoonMove): number =>
 	move.ms + move.stagger * (LOGO_ART.moons.length - 1);
 
 /** A move's frames as the left moon goes through them, the short way round to each phase. */
-function leftPoses({ frames }: MoonMove): Pose[] {
+function leftPoses({ frames }: MoonMove, rest: number = LOGO_ART.moons[0].phase): Pose[] {
 	let phase = 0;
 	return frames.map((frame, index) => {
-		const named = frame.phase ? MOON_PHASES[frame.phase] : LOGO_ART.moons[0].phase;
+		const named = frame.phase ? MOON_PHASES[frame.phase] : rest;
 		phase = index === 0 ? named : named + Math.round(phase - named) + (frame.months ?? 0);
 		return { sunk: frame.sunk ?? 0, turn: frame.turn ?? 0, phase };
 	});
 }
 
-/** How moon `index` stands `ms` into the move, the right one as the left one's mirror image. */
-export function poseAt(move: MoonMove, ms: number, index: number): Pose {
-	const poses = leftPoses(move);
+/**
+ * How moon `index` stands `ms` into the move, the right one as the left one's mirror image. A frame
+ * that names no phase is the logo's crescent, or `rest` where the moons stand otherwise.
+ */
+export function poseAt(move: MoonMove, ms: number, index: number, rest?: number): Pose {
+	const poses = leftPoses(move, rest);
 	const at = Math.min(1, Math.max(0, (ms - index * move.stagger) / move.ms));
 	const next = Math.max(
 		1,
