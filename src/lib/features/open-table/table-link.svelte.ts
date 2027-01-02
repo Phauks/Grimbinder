@@ -10,12 +10,13 @@ import {
 	type TableLine
 } from '#lib/core/open-table/acts.ts';
 import {
+	onTable,
 	TABLE_SIZE,
 	type OwnPiece,
 	type ShownPiece,
 	type Size
 } from '#lib/core/open-table/pieces.ts';
-import type { HiddenArea } from '#lib/core/open-table/hidden-areas.ts';
+import { carriedBy, type HiddenArea } from '#lib/core/open-table/hidden-areas.ts';
 import { HANDS_KNOWN, type Known } from '#lib/core/open-table/known.ts';
 import type { Seating } from '#lib/core/open-table/places.ts';
 import type { CardsState, ListedCard } from '#lib/core/open-table/card-list.ts';
@@ -129,6 +130,19 @@ export class TableLink {
 			const top = Math.max(...[...this.pieces!.values()].map((p) => p.z));
 			const moved = { ...piece, x: act.x, y: act.y, z: top + 1 };
 			this.pieces = asMap(this.pieces!.values()).set(act.id, moved);
+		}
+		const area = act.do === 'area-move' && this.hidden.find(({ id }) => id === act.id);
+		if (act.do === 'area-move' && area && this.pieces) {
+			const { do: _do, ...shape } = act;
+			void _do;
+			const carried = carriedBy(area, shape);
+			this.pieces = asMap(
+				[...this.pieces.values()].map((one) => {
+					const by = carried(one);
+					return by ? { ...one, ...onTable(one.x + by.x, one.y + by.y, this.size) } : one;
+				})
+			);
+			this.hidden = this.hidden.map((one) => (one === area ? { ...area, ...shape } : one));
 		}
 		return true;
 	}

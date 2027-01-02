@@ -1,13 +1,16 @@
 /** What a device is sent of pieces its person can't see, as the table's settings say (known.ts). */
-import { closedTo, isIn, type Hiding } from './hidden-areas.ts';
+import { closedTo, isIn, keptFrom, type Hiding } from './hidden-areas.ts';
 import { HANDS_KNOWN, KNOWN, type AreaKnown, type Known } from './known.ts';
 import {
 	hasBack,
+	onTheTable,
+	shownPiece,
 	shownSides,
 	type OwnPiece,
 	type Piece,
 	type PieceFace,
 	type PieceShape,
+	type ShownPiece,
 	type Size
 } from './pieces.ts';
 
@@ -92,7 +95,7 @@ const rank = (known: AreaKnown = 'nothing') => KNOWN.indexOf(known);
  */
 export function toldAreas(
 	hiding: Hiding,
-	member: string,
+	member: string | undefined,
 	pieces: Iterable<Piece>
 ): Record<string, Held> {
 	const closed = closedTo(hiding, member);
@@ -109,6 +112,33 @@ export function toldAreas(
 			return held ? [[area.id, held]] : [];
 		})
 	);
+}
+
+/** What of a table can be seen and told of it. */
+export interface SeenTable {
+	/** Those on the table and in no area that is closed to them, each with the side that is up. */
+	pieces: ShownPiece[];
+	/** What is told of each hand, by member id. */
+	hands: Record<string, Held>;
+	/** What is told of each hidden area they don't see into, by its id. */
+	areas: Record<string, Held>;
+}
+
+/**
+ * All that this member may know of the pieces of a table but their own hand, or with no member
+ * what someone who isn't at the table may, such as who watches it on a stream.
+ */
+export function seenTable(
+	table: Hiding & { pieces: ReadonlyMap<string, Piece>; handsKnown?: Known },
+	member?: string
+): SeenTable {
+	const pieces = [...table.pieces.values()];
+	const kept = keptFrom(table, member);
+	return {
+		pieces: pieces.filter((piece) => onTheTable(piece) && !kept(piece)).map(shownPiece),
+		hands: toldHands(pieces, table.handsKnown),
+		areas: toldAreas(table, member, pieces)
+	};
 }
 
 /** Whether this member is told anything of this piece: that it is there, if no more. */

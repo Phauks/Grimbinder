@@ -439,3 +439,141 @@ test('dice are picked, rolled in a tray and sorted, the same for everyone', asyn
 	await expect(page.getByTestId('dice-looks').getByRole('radio', { name: 'Marble' })).toBeChecked();
 	await expectAccessible(page);
 });
+
+/** The hidden area on the table, by what it is called there. */
+const areaOn = (page: Page, name: string | RegExp) =>
+	page.getByTestId('hidden-area').getByRole('button', { name });
+/** Drags what is here by this much, in CSS pixels. */
+async function pull(page: Page, what: Locator, by: { x: number; y: number }): Promise<void> {
+	const box = (await what.boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + by.x, y + by.y, { steps: 5 });
+	await page.mouse.up();
+}
+
+test('a hidden area keeps its pieces from everyone who is not let in', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openTable(page, 'Ann');
+	const bob = await comes(browser, testInfo, code, 'Bob');
+	await expect(bob).toHaveURL(new RegExp(`/open-table#${code}$`));
+
+	// It comes with its corners out, and what is put in it is this person's own.
+	await page.getByTestId('open-table-add').tap();
+	const sheet = page.getByRole('dialog', { name: 'Add a piece' });
+	await sheet.getByTestId('open-table-shape').tap();
+	await page.getByRole('option', { name: 'Hidden area', exact: true }).tap();
+	await expect(sheet.getByTestId('open-table-words')).toHaveValue(
+		'Hides its pieces from other people.'
+	);
+	await expectAccessible(page);
+	await sheet.getByRole('button', { name: 'Add', exact: true }).tap();
+	await expect(areaOn(page, 'Hidden area, Only you')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-corner]')).toHaveCount(4);
+	await expect(areaOn(bob, 'Hidden area, Ann')).toBeVisible();
+	await add(page, 'Idol');
+	await add(page, 'Map');
+	await expect(piece(bob, 'Idol')).toHaveCount(0);
+	await expectAccessible(bob);
+
+	// Its tab moves it, with what is in it; a corner makes it bigger, and leaves that where it is.
+	const area = page.getByTestId('hidden-area');
+	const before = await placeOn(page, 'Idol');
+	await pull(page, areaOn(page, 'Hidden area, Only you'), { x: 0, y: -60 });
+	await expect.poll(async () => (await placeOn(page, 'Idol'))[1]).toBeLessThan(before[1]);
+	await expect(piece(bob, 'Idol')).toHaveCount(0);
+	const lies = await placeOn(page, 'Idol');
+	const { width } = (await area.boundingBox())!;
+	// The area that was dragged stays the chosen one, unless a press went elsewhere.
+	if ((await page.locator('[data-corner]').count()) === 0) {
+		await areaOn(page, 'Hidden area, Only you').tap();
+		if (testInfo.project.name === 'phone') await closeSheet(page);
+	}
+	await pull(page, page.locator('[data-corner="1,1"]'), { x: 30, y: 20 });
+	await expect.poll(async () => (await area.boundingBox())!.width).toBeGreaterThan(width + 20);
+	expect(await placeOn(page, 'Idol')).toEqual(lies);
+
+	// What the others can tell is set on it.
+	await areaOn(page, 'Hidden area, Only you').tap();
+	const actions = page.getByTestId('area-actions');
+	await expect(actions).toContainText('2 pieces in it');
+	await actions.getByTestId('area-known').tap();
+	await page.getByRole('option', { name: 'How many', exact: true }).tap();
+	await expect(areaOn(bob, 'Hidden area, Ann, 2 pieces in it')).toBeVisible();
+	await actions.getByTestId('area-known').tap();
+	await page.getByRole('option', { name: 'How many of each kind' }).tap();
+	await expect(bob.getByTestId('hidden-area').locator('.back')).toHaveCount(1);
+	await expectAccessible(page);
+
+	// Someone who doesn't see in can't change it, until they are let in.
+	await areaOn(bob, /^Hidden area/).tap();
+	const bobs = bob.getByTestId('area-actions');
+	await expect(bobs.getByRole('button', { name: 'Remove' })).toBeDisabled();
+	await actions.getByText('Bob', { exact: true }).tap();
+	await expect(actions.getByRole('checkbox', { name: 'Bob' })).toBeChecked();
+	await expect(bobs.getByRole('button', { name: 'Remove' })).toBeEnabled();
+	await closeSheet(bob);
+	await expect(areaOn(bob, 'Hidden area, Everyone')).toBeVisible();
+	await expect(piece(bob, 'Idol')).toBeVisible();
+	await expectAccessible(bob);
+
+	// Without the keyboard's help a hand can't be exact.
+	await closeSheet(page);
+	await areaOn(page, 'Hidden area, Everyone').focus();
+	const { height } = (await area.boundingBox())!;
+	await page.keyboard.press('Shift+ArrowDown');
+	await expect.poll(async () => (await area.boundingBox())!.height).toBeGreaterThan(height);
+
+	// Removed, it shows everyone what was in it, so that is asked first.
+	await areaOn(page, 'Hidden area, Everyone').tap();
+	await actions.getByRole('button', { name: 'Remove' }).tap();
+	const sure = page.getByRole('alertdialog', { name: 'Remove this hidden area?' });
+	await sure.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByTestId('hidden-area')).toHaveCount(0);
+	await expect(bob.getByTestId('hidden-area')).toHaveCount(0);
+	await expect(piece(page, 'Idol')).toBeVisible();
+});
+
+test('the host says what everyone can tell of a hand, up to all of it', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openTable(page, 'Ann');
+	const bob = await comes(browser, testInfo, code, 'Bob');
+	await expect(bob).toHaveURL(new RegExp(`/open-table#${code}$`));
+	await add(page, 'Idol');
+	await (await choose(page, 'Idol')).getByRole('button', { name: 'To my hand' }).tap();
+	await closeSheet(page);
+	await expect(bob.getByText('Ann, 1 in hand')).toBeAttached();
+
+	await openTableSession(page);
+	const known = page.getByTestId('hands-known');
+	const set = async (level: string) => {
+		await known.tap();
+		await page.getByRole('option', { name: level, exact: true }).tap();
+	};
+	await set('Nothing');
+	await expect(bob.getByText('Ann, 1 in hand')).toHaveCount(0);
+
+	// Turned down, what stood before stands.
+	const sure = page.getByRole('alertdialog', { name: 'Open all hands?' });
+	await set('Everything');
+	await sure.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(known).toContainText('Nothing');
+	await set('Everything');
+	await sure.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(known).toContainText('Everything');
+	await expectAccessible(page);
+
+	await bob.getByRole('button', { name: "Look at Ann's hand, 1 in it" }).tap();
+	const hand = bob.getByTestId('open-hand');
+	await expect(hand.getByRole('button', { name: 'Idol' })).toBeVisible();
+	await expectAccessible(bob);
+	await hand.getByRole('button', { name: 'Idol' }).tap();
+	await expect(bob.getByRole('dialog', { name: /Idol/ })).toBeVisible();
+});

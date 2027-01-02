@@ -19,8 +19,8 @@ import {
 } from './live-parts.ts';
 import {
 	areasOf,
+	carriedBy,
 	inHiding,
-	isIn,
 	keptFrom,
 	MAX_HIDDEN_AREAS,
 	mayChangeArea,
@@ -37,7 +37,6 @@ import {
 	MAX_PIECES,
 	MAX_PILE,
 	onTable,
-	onTheTable,
 	sizeOfPiece,
 	trayUnder,
 	turnsRound,
@@ -115,9 +114,6 @@ function beside(piece: Piece, table: OpenTable): { x: number; y: number } {
 	const alike = (place: { x: number; y: number }) => sameAreas(areas, areasOf(table, place));
 	return [...sides, at(0.5), at(-0.5), at(0.1), at(-0.1)].find(alike) ?? { x, y };
 }
-
-const sameSize = (one: Pick<HiddenArea, 'width' | 'height' | 'angle'>, other: typeof one) =>
-	one.width === other.width && one.height === other.height && one.angle === other.angle;
 
 const sameAreas = (some: readonly HiddenArea[], others: readonly HiddenArea[]) =>
 	some.length === others.length && some.every((area) => others.includes(area));
@@ -413,12 +409,12 @@ function changeOf(
 			'people' in what
 				? { ...area, seers: { people: what.people } }
 				: { ...what, seers, ...(known ? { known } : {}) };
-		if ('people' in what || !sameSize(area, what)) return hide(did, [...others, next]);
-		// Moved as it is, it takes what is in it along, so that shows nobody what it hides.
-		const before = all.filter((piece) => onTheTable(piece) && isIn(piece, area));
+		if ('people' in what) return hide(did, [...others, next]);
+		const carried = carriedBy(area, next);
+		const before = all.filter(carried);
 		const set = before.map((piece) => {
-			const at = onTable(piece.x + what.x - area.x, piece.y + what.y - area.y, table.size);
-			return { ...piece, ...at };
+			const by = carried(piece)!;
+			return { ...piece, ...onTable(piece.x + by.x, piece.y + by.y, table.size) };
 		});
 		return hide(did, [...others, next], { before, set });
 	}

@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { changedTable, mayRead, shownLine, type OpenTable, type TableAct } from './acts.ts';
-import { isIn, keptFrom, readHiddenAreas, type HiddenArea } from './hidden-areas.ts';
+import {
+	clearOf,
+	isIn,
+	keptFrom,
+	readHiddenAreas,
+	seersWith,
+	stretched,
+	type HiddenArea
+} from './hidden-areas.ts';
 import { shownPiece, TABLE_SIZE } from './pieces.ts';
-import { toldAreas, toldHands } from './told.ts';
+import { seenTable, toldAreas, toldHands } from './told.ts';
 import { actAtTable } from './play.ts';
 import type { Known } from './known.ts';
 import type { Seating } from './places.ts';
@@ -71,6 +79,61 @@ describe('a hidden area', () => {
 		expect(isIn({ x: 62, y: 62 }, long)).toBe(true);
 		expect(isIn({ x: 62, y: 38 }, long)).toBe(false);
 		expect(isIn({ x: 62, y: 38 }, { ...long, angle: 135 })).toBe(true);
+	});
+
+	it('has a new piece put beside it, by who does not see in', () => {
+		const clear = clearOf({ x: 20, y: 80 }, [ANAS], TABLE_SIZE);
+		expect(isIn(clear, ANAS)).toBe(false);
+		expect(clear.x).toBeGreaterThanOrEqual(0);
+		expect(clearOf({ x: 90, y: 30 }, [ANAS], TABLE_SIZE)).toEqual({ x: 90, y: 30 });
+		// With nowhere else to go, it is put where it was meant to.
+		const all = { ...ANAS, x: 80, y: 50, width: 400, height: 400 };
+		expect(clearOf({ x: 20, y: 80 }, [all], TABLE_SIZE)).toEqual({ x: 20, y: 80 });
+	});
+
+	it('is stretched from a corner, the one across from it staying put', () => {
+		const wide = stretched(ANAS, [1, -1], { x: 50, y: 55 });
+		expect(wide).toMatchObject({ x: 25, y: 75, width: 50, height: 40 });
+		// Turned a quarter, its left is at the top.
+		const turned = stretched({ ...ANAS, angle: 90 }, [-1, 1], { x: 0, y: 50 });
+		expect(turned.width).toBeCloseTo(50);
+		expect(turned.height).toBeCloseTo(35);
+		expect([turned.x, turned.y].map(Math.round)).toEqual([18, 75]);
+		expect(stretched(ANAS, [1, 1], { x: -90, y: -90 }).width).toBe(4);
+	});
+
+	it('is opened to one more, or closed to one, and stays as it is for everyone else', () => {
+		const people = ['Ana', 'Ben', 'Cleo'];
+		const change = (area: HiddenArea, member: string, sees: boolean) =>
+			seersWith(area, { member, sees }, people, SEATING).toSorted();
+		expect(change(ANAS, 'Cleo', true)).toEqual(['Ana', 'Cleo']);
+		expect(change(ANAS, 'Ana', false)).toEqual([]);
+		// Someone away who sees in still does.
+		expect(change({ ...ANAS, seers: { people: ['Away'] } }, 'Ben', true)).toEqual(['Away', 'Ben']);
+		const allButAna = { ...ANAS, seers: { places: [0], but: true as const } };
+		expect(change(allButAna, 'Ben', false)).toEqual(['Cleo']);
+	});
+
+	it('tells someone who is not at the table what each level says, and no more', () => {
+		const notBens: HiddenArea = {
+			...{ id: 'notBens', x: 120, y: 20, width: 30, height: 30 },
+			seers: { places: [1], but: true }
+		};
+		const at = played([{ ...ANAS, known: 'count' }, notBens]);
+		at.card('Ana', 'In sight', 80, 50);
+		at.card('Ana', 'Secret', 20, 80);
+		at.card('Ana', 'Kept from Ben', 120, 20);
+		at.act('Ana', { do: 'take', id: at.card('Ana', 'Held', 60, 50), to: 'hand' });
+		const { pieces, hands, areas } = seenTable(at.table);
+		expect(pieces.map(({ face }) => face.words)).toEqual(['In sight']);
+		expect(areas).toEqual({ anas: { count: 1 } });
+		expect(hands.Ana).toMatchObject({ count: 1 });
+		expect(JSON.stringify(seenTable(at.table))).not.toMatch(/Secret|Kept|Held/);
+		// Cleo is at the table, so sees into what is hidden from Ben alone.
+		expect(seenTable(at.table, 'Cleo').pieces).toHaveLength(2);
+		// A hand that is open to everyone is open to them too.
+		const open = seenTable({ ...at.table, handsKnown: 'all' }).hands.Ana.pieces!;
+		expect(open.map(({ face }) => face.words)).toEqual(['Held']);
 	});
 
 	it('shows what is in it to who sits at its place, and to nobody else', () => {

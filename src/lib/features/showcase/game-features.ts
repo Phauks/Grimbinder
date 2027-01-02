@@ -321,6 +321,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="room-open-table"]'
 			},
 			{
+				// Added from the open table's Add a piece (plan M263).
+				id: 'hidden-areas',
+				icon: 'hide',
+				title: 'showcase.hiddenAreas',
+				line: 'showcase.hiddenAreasLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// Dice as solids, in six looks, on the same table (plan M249).
 				id: 'dice',
 				icon: 'roll',

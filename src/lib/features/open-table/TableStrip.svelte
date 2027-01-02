@@ -1,17 +1,21 @@
 <script lang="ts">
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import type { LobbyPerson } from '#lib/core/sync/room-lobby.ts';
+	import type { Known } from '#lib/core/open-table/known.ts';
+	import type { HeldKind } from '#lib/core/open-table/told.ts';
 	import type { ToldHands } from '#lib/core/sync/room-table.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
+	import HeldKinds from './HeldKinds.svelte';
 
 	/**
 	 * Everyone at the open table, in a row over it (Trevor, 2026-12-26, picked "A Table fills the
-	 * screen"): each with their face, in a call their camera, how many cards are in their hand, and
-	 * ringed while they do something.
+	 * screen"): each with their face, in a call their camera, what can be told of their hand, and ringed
+	 * while they do something. Where hands are open, a press shows that person's.
 	 */
 	interface Props {
 		people: readonly LobbyPerson[];
@@ -19,30 +23,62 @@
 		hands: ToldHands;
 		/** Who did something just now, by member id. */
 		acting: string | undefined;
+		/** How much of a hand that says: open ones can be looked at. */
+		known: Known;
+		onopen: (id: string) => void;
 	}
-	let { people, code, hands, acting }: Props = $props();
+	let { people, code, hands, acting, known, onopen }: Props = $props();
+
+	const open = $derived(known === 'all');
 
 	const gameCall = gameCallOf();
+	const keyOf = ({ count: _count, ...kind }: HeldKind) => JSON.stringify(kind);
+	/** Every kind someone holds, each with its place beside every name, so a card moves nobody along. */
+	const kinds = $derived([
+		...new Map(
+			Object.values(hands).flatMap(({ kinds = [] }) => kinds.map((kind) => [keyOf(kind), kind]))
+		)
+	]);
+	const kindsOf = (id: string) =>
+		kinds.map(([key, kind]) => ({
+			...kind,
+			count: hands[id]?.kinds?.find((one) => keyOf(one) === key)?.count ?? 0
+		}));
 	const faces = $derived(!!gameCall?.call?.on && !!gameCall.onSeats.size);
 </script>
 
+{#snippet person({ id, name, avatar, picture }: LobbyPerson)}
+	{@const count = hands[id]?.count ?? 0}
+	<span class="face"
+		><AvatarFace
+			avatar={avatar ?? 'initials'}
+			{name}
+			picture={picture && code ? roomImagePath(code, picture) : undefined}
+		/>{#if faces}<SeatCamera seatId={id} covers />{/if}</span
+	>
+	<span aria-hidden="true">{name}</span>
+	{#if kinds.length > 1}<HeldKinds kinds={kindsOf(id)} />
+	{:else}<span class="count" data-none={!count || undefined} aria-hidden="true"
+			><CountBadge {count} /></span
+		>{/if}
+	{#if open}<Icon name="show" />{/if}
+{/snippet}
+
 <ul class="people" class:faces data-testid="open-table-people">
-	{#each people as { id, name, avatar, picture } (id)}
-		<li data-acting={acting === id || undefined}>
-			<span class="face"
-				><AvatarFace
-					avatar={avatar ?? 'initials'}
-					{name}
-					picture={picture && code ? roomImagePath(code, picture) : undefined}
-				/>{#if faces}<SeatCamera seatId={id} covers />{/if}</span
-			>
-			<span aria-hidden="true">{name}</span>
-			<span class="count" data-none={!hands[id]?.count || undefined} aria-hidden="true"
-				><CountBadge count={hands[id]?.count ?? 0} /></span
-			>
-			<span class="visually-hidden"
-				>{t('open-table.inHand', { name, count: hands[id]?.count ?? 0 })}</span
-			>
+	{#each people as one (one.id)}
+		{@const words = { name: one.name, count: hands[one.id]?.count ?? 0 }}
+		<li>
+			{#if open}<button
+					type="button"
+					class="person"
+					data-acting={acting === one.id || undefined}
+					aria-label={t('open-table.openHand', words)}
+					onclick={() => onopen(one.id)}>{@render person(one)}</button
+				>{:else}<span class="person" data-acting={acting === one.id || undefined}
+					>{@render person(one)}<span class="visually-hidden"
+						>{known === 'nothing' ? one.name : t('open-table.inHand', words)}</span
+					></span
+				>{/if}
 		</li>
 	{/each}
 </ul>
@@ -65,6 +101,10 @@
 	}
 	li {
 		flex: none;
+	}
+	.person {
+		--kind-height: 1.5rem;
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
@@ -72,6 +112,19 @@
 		padding-inline-end: var(--space-2);
 		border-radius: calc(var(--face) / 2 + var(--space-1));
 		box-shadow: var(--button-ring);
+	}
+	button {
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	/* As large as a finger, in the row's own room. */
+	button::after {
+		position: absolute;
+		inset: calc(-1 * var(--space-1)) 0;
+		content: '';
 	}
 	/* Kept in its place, so a first card moves nobody along. */
 	.count[data-none] {
@@ -86,7 +139,7 @@
 		background: var(--surface-raised);
 		container-type: size;
 	}
-	li[data-acting] {
+	.person[data-acting] {
 		box-shadow: 0 0 0 calc(0.25 * var(--u)) var(--accent);
 	}
 </style>

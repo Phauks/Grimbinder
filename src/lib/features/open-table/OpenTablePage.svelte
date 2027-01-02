@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { clearOf, closedTo, type HiddenArea } from '#lib/core/open-table/hidden-areas.ts';
 	import { canUndo, type TableAct } from '#lib/core/open-table/acts.ts';
 	import {
 		onTable,
@@ -32,12 +33,15 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import DiceBar from './DiceBar.svelte';
 	import AddPieceSheet from './AddPieceSheet.svelte';
+	import AreaActions from './AreaActions.svelte';
 	import CardList from './CardList.svelte';
 	import CardPeek from './CardPeek.svelte';
 	import CardReader from './CardReader.svelte';
 	import HandActions from './HandActions.svelte';
+	import HandsKnown from './HandsKnown.svelte';
 	import HostCards from './HostCards.svelte';
 	import LookSheet from './LookSheet.svelte';
+	import OpenHand from './OpenHand.svelte';
 	import OpeningTable from './OpeningTable.svelte';
 	import { setTableRoom } from './piece-look.ts';
 	import ScriptSwitch from './ScriptSwitch.svelte';
@@ -64,11 +68,14 @@
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);
 	const room = roomBefore(() => joined);
 	const view = new SurfaceView();
+	/** How big a new hidden area is: room for a row of cards. */
+	const NEW_AREA = { width: 44, height: 24 };
 	setTableRoom(() => room.code);
 
 	let naming = $state(false);
 	let adding = $state(false);
 	let puttingAway = $state(false);
+	/** The id of a piece, a card in hand or a hidden area, or whose open hand it is. */
 	let chosen = $state<string>();
 	let sheet = $state(false);
 	/** The dice that are rolled or sorted next; none for all of them. */
@@ -168,6 +175,12 @@
 	const looseDice = $derived(tableDice.filter(({ locked }) => !locked));
 	const lined = $derived(big.filter((id) => looseDice.some((die) => die.id === id)));
 	const held = $derived(table?.hand.find(({ id }) => id === chosen));
+	const area = $derived(table?.hidden.find(({ id }) => id === chosen));
+	const member = $derived(player?.view?.me.memberId ?? '');
+	const handOf = (id: string | undefined) =>
+		id !== undefined && table?.handsKnown === 'all' ? (table.hands[id]?.pieces ?? []) : undefined;
+	const holder = $derived(room.people.find(({ id }) => id === chosen));
+	const openHand = $derived(holder && handOf(holder.id));
 	const inside = $derived(table?.inside);
 	const looked = $derived(inside && table?.pieces?.get(inside.id));
 	const insideTitle = $derived(looked ? pieceName(looked) : t('open-table.look'));
@@ -212,13 +225,28 @@
 		picked = new Set();
 		if (piece?.die) chosen = undefined;
 	}
-	/** New pieces go in the middle of what this person is looking at. */
+	/** New pieces go in the middle of what this person is looking at, where they can see them. */
 	const middle = (down = 1 / 2) => {
 		const { x, y } = view.at(view.width / 2, view.height * down);
-		return onTable(x, y, view.table);
+		const closed = table ? closedTo(table, member) : [];
+		return clearOf(onTable(x, y, view.table), closed, view.table);
 	};
-	function add(what: Omit<Extract<TableAct, { do: 'add' }>, 'do' | 'x' | 'y'> | 'deck') {
-		if (what === 'deck') table?.act({ do: 'add-deck', ...middle() });
+	/** The areas there were when this person added one, which is chosen once the room has it. */
+	let areasBefore = $state.raw<ReadonlySet<string>>();
+	$effect(() => {
+		const added = areasBefore && table?.hidden.find(({ id }) => !areasBefore!.has(id));
+		if (!added) return;
+		areasBefore = undefined;
+		if (added.seers.people?.includes(member)) chosen = added.id;
+	});
+	function addArea() {
+		const people = [member];
+		if (table?.act({ do: 'area-add', ...NEW_AREA, ...middle(), people }))
+			areasBefore = new Set(table.hidden.map(({ id }) => id));
+	}
+	function add(what: Omit<Extract<TableAct, { do: 'add' }>, 'do' | 'x' | 'y'> | 'deck' | 'area') {
+		if (what === 'area') addArea();
+		else if (what === 'deck') table?.act({ do: 'add-deck', ...middle() });
 		else table?.act({ do: 'add', ...what, ...middle() });
 	}
 	function play({ id, shape }: OwnPiece, at: { x: number; y: number }, down = false) {
@@ -233,13 +261,20 @@
 	}
 	/** The card read up close, and where it was pressed, which the cards beside it come from. */
 	let reading = $state<string>();
-	let among = $state.raw<'table' | 'inside' | ReadGroup[]>('table');
+	let among = $state.raw<'table' | 'inside' | { hand: string } | readonly ReadGroup[]>('table');
 	function read(id: string, from: typeof among = 'table') {
 		reading = id;
 		among = from;
 	}
 	const readable = $derived.by((): readonly ReadGroup[] => {
 		// The list may have been closed since.
+		if (typeof among === 'object' && 'hand' in among) {
+			const { hand } = among;
+			const name = room.people.find(({ id }) => id === hand)?.name ?? '';
+			return [
+				{ name: t('open-table.handOf', { name }), cards: (handOf(hand) ?? []).filter(canRead) }
+			];
+		}
 		if (typeof among === 'object') return table?.cards ? among : [];
 		if (among === 'inside')
 			return [{ name: insideTitle, cards: (inside?.pieces ?? []).filter(canRead) }];
@@ -263,10 +298,15 @@
 		code={room.code}
 		hands={table?.hands ?? {}}
 		acting={table?.acting}
+		known={table?.handsKnown ?? 'nothing'}
+		onopen={(id) => choose(id, beside)}
 	/>
 	{#if table}<TableSurface
 			{table}
 			{view}
+			people={room.people}
+			{member}
+			code={room.code}
 			{chosen}
 			{picked}
 			{lined}
@@ -316,6 +356,18 @@
 		data-testid="open-table-add"
 	/>
 {/snippet}
+{#snippet areaActions(area: HiddenArea, table: TableLink, titled = false)}
+	<AreaActions
+		{area}
+		{table}
+		people={room.people}
+		{member}
+		code={room.code}
+		{titled}
+		{disabled}
+		onact={act}
+	/>
+{/snippet}
 {#snippet turn()}
 	{#if piece}<PieceActions {piece} {disabled} onact={act} onread={() => read(piece.id)} />
 	{:else if held}<HandActions
@@ -323,6 +375,11 @@
 			onread={() => read(held.id)}
 			{disabled}
 			onplay={(down) => playOut(held.id, down)}
+		/>{:else if area && table}{@render areaActions(area, table)}
+	{:else if holder && openHand}<OpenHand
+			name={holder.name}
+			pieces={openHand}
+			onread={(id) => read(id, { hand: holder.id })}
 		/>{:else}<NoneState icon="deal" text={t('open-table.choose')} fill />{/if}
 {/snippet}
 {#snippet cards()}{#if table}<CardList {table} onread={read} />{/if}{/snippet}
@@ -338,7 +395,11 @@
 					(table?.handsKnown !== 'nothing' && !Object.keys(table?.hands ?? {}).length)}
 				onclick={() => table?.act({ do: 'collect', ...middle() })}
 			/>
-			{#if room.hosting && table}<HostCards
+			{#if room.hosting && table}<HandsKnown
+					known={table.handsKnown}
+					disabled={!online || !table.pieces}
+					onchange={(known) => room.host.send({ type: 'table-hands-known', known })}
+				/><HostCards
 					cards={table.cardsState}
 					disabled={!online}
 					onchange={(on) => room.host.send({ type: 'table-cards-show', on })}
@@ -412,6 +473,17 @@
 			titled
 			{disabled}
 			onplay={(down) => playOut(held.id, down)}
+		/></BottomSheet
+	>{:else if area && table}<BottomSheet bind:open={sheet} title={t('open-table.area')}
+		>{@render areaActions(area, table, true)}</BottomSheet
+	>{:else if holder && openHand}<BottomSheet
+		bind:open={sheet}
+		title={t('open-table.handOf', { name: holder.name })}
+		><OpenHand
+			name={holder.name}
+			pieces={openHand}
+			titled
+			onread={(id) => read(id, { hand: holder.id })}
 		/></BottomSheet
 	>{/if}
 <LookSheet

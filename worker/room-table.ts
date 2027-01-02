@@ -31,7 +31,7 @@ import {
 	type HiddenArea
 } from '../src/lib/core/open-table/hidden-areas.ts';
 import { HANDS_KNOWN, isKnown, type Known } from '../src/lib/core/open-table/known.ts';
-import { toldAreas, toldHands } from '../src/lib/core/open-table/told.ts';
+import { seenTable, toldAreas, toldHands } from '../src/lib/core/open-table/told.ts';
 import { seated, type Seating } from '../src/lib/core/open-table/places.ts';
 import {
 	cardList,
@@ -753,7 +753,7 @@ export class RoomTable {
 
 	#tellAll(ws: WebSocket, member: string, table: string): void {
 		const { seq, name, size, seating, hidden, handsKnown, pieces, log } = this.#table;
-		const areas = toldAreas(this.#table, member, pieces.values());
+		const { areas, hands, pieces: seen } = seenTable(this.#table, member);
 		const buttons = buttonsFor(this.#buttons, this.#table, member);
 		send(ws, {
 			type: 'table-all',
@@ -763,10 +763,10 @@ export class RoomTable {
 			size,
 			...(seating ? { seating } : {}),
 			...(hidden?.length ? { hidden } : {}),
-			pieces: [...pieces.values()].filter(seenBy(this.#table, member)).map(shownPiece),
+			pieces: seen,
 			log: log.filter((line) => mayRead(line, member)).map(shownLine),
 			handsKnown: handsKnown ?? HANDS_KNOWN,
-			hands: handsOf(this.#table),
+			hands,
 			...(Object.keys(areas).length ? { areas } : {}),
 			hand: handOf(pieces.values(), member),
 			...(buttons.length ? { buttons: [...buttons] } : {}),

@@ -17,15 +17,17 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 
-	/** A new piece for the open table, its words, its colour and how many, or a deck of cards. */
+	/** A new piece for the open table, its words, its colour and how many, a deck of cards, or a hidden area. */
 	interface Props {
 		open: boolean;
-		onadd: (piece: Omit<Extract<TableAct, { do: 'add' }>, 'do' | 'x' | 'y'> | 'deck') => void;
+		onadd: (
+			piece: Omit<Extract<TableAct, { do: 'add' }>, 'do' | 'x' | 'y'> | 'deck' | 'area'
+		) => void;
 	}
 	let { open = $bindable(), onadd }: Props = $props();
 
 	// What was added last stays, as the next one is often much the same.
-	let shape = $state<PieceShape | 'deck'>('card');
+	let shape = $state<PieceShape | 'deck' | 'area'>('card');
 	let words = $state('');
 	/** Until one is picked: felt for a tray, and red, which shows on it, for the rest. */
 	const RED = PIECE_COLOURS[0].colour;
@@ -36,10 +38,20 @@
 	let sides = $state<number>(6);
 
 	/** Cards, tokens and dice; the rest are added one at a time. */
-	const many = $derived(shape === 'die' || (shape !== 'deck' && canHold(shape)));
+	const many = $derived(
+		shape === 'die' || (shape !== 'deck' && shape !== 'area' && canHold(shape))
+	);
+	/** What these are is said where the words of the rest are written. */
+	const said = $derived(
+		shape === 'deck'
+			? t('open-table.deckText')
+			: shape === 'area'
+				? t('open-table.areaText')
+				: undefined
+	);
 
 	function add() {
-		if (shape === 'deck') onadd('deck');
+		if (shape === 'deck' || shape === 'area') onadd(shape);
 		else
 			onadd({
 				shape,
@@ -65,7 +77,7 @@
 			<Select
 				label={t('open-table.shape')}
 				value={shape}
-				options={([...PIECE_SHAPES, 'deck'] as const).map((value) => ({
+				options={([...PIECE_SHAPES, 'deck', 'area'] as const).map((value) => ({
 					value,
 					label: t(`open-table.shape.${value}`)
 				}))}
@@ -84,8 +96,8 @@
 		</div>
 		<TextField
 			label={t('open-table.words')}
-			value={shape === 'deck' ? t('open-table.deckText') : words}
-			disabled={shape === 'deck'}
+			value={said ?? words}
+			disabled={said !== undefined}
 			maxlength={MAX_WORDS}
 			oninput={(value) => (words = value)}
 			testid="open-table-words"
@@ -99,6 +111,7 @@
 				colour
 			}))}
 			value={colour}
+			disabled={shape === 'area'}
 			onChange={(value) => (ownColour = value?.toLowerCase())}
 		/>
 		<NumberSelect

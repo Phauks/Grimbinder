@@ -35,6 +35,8 @@ export const showcase = {
 	'showcase.openTable': 'Open table',
 	'showcase.openTableLine':
 		'Put cards, dice and counters on a table everyone in the room can move.',
+	'showcase.hiddenAreas': 'Hidden areas',
+	'showcase.hiddenAreasLine': 'Keep pieces secret on the open table, as behind a screen.',
 	'showcase.dice': '3D dice',
 	'showcase.diceLine': 'Roll dice up close, in a tray or across the open table.',
 	'showcase.cardReader': 'Read any card',

@@ -46,26 +46,43 @@ export const MAX_HIDDEN_AREAS = 40;
 /** The smallest a side of one is. */
 export const LEAST_AREA = 4;
 
+/** This way turned clockwise by these degrees. */
+function turned({ x, y }: Point, degrees = 0): Point {
+	const angle = (degrees * Math.PI) / 180;
+	return {
+		x: x * Math.cos(angle) - y * Math.sin(angle),
+		y: y * Math.cos(angle) + x * Math.sin(angle)
+	};
+}
+
 export function isIn(at: Point, area: HiddenArea): boolean {
-	const angle = ((area.angle ?? 0) * Math.PI) / 180;
-	const [x, y] = [at.x - area.x, at.y - area.y];
-	const across = x * Math.cos(angle) + y * Math.sin(angle);
-	const down = y * Math.cos(angle) - x * Math.sin(angle);
+	const { x: across, y: down } = turned({ x: at.x - area.x, y: at.y - area.y }, -(area.angle ?? 0));
 	return Math.abs(across) <= area.width / 2 && Math.abs(down) <= area.height / 2;
 }
 
-export function seesInto({ seers }: HiddenArea, member: string, seating?: Seating): boolean {
+/** Someone who isn't at the table, with no member id, sees into none, even one shown to everyone but a few. */
+export function seesInto(
+	{ seers }: HiddenArea,
+	member: string | undefined,
+	seating?: Seating
+): boolean {
+	if (member === undefined) return false;
 	const named =
 		!!seers.people?.includes(member) || !!seers.places?.includes(placeOf(seating, member));
 	return named !== !!seers.but;
 }
 
 /** The areas this member doesn't see into. */
-export const closedTo = ({ hidden = [], seating }: Hiding, member: string): HiddenArea[] =>
-	hidden.filter((area) => !seesInto(area, member, seating));
+export const closedTo = (
+	{ hidden = [], seating }: Hiding,
+	member: string | undefined
+): HiddenArea[] => hidden.filter((area) => !seesInto(area, member, seating));
 
 /** Says whether this piece is kept from this member: never one in a hand, which has rules of its own. */
-export function keptFrom(hiding: Hiding, member: string): (piece: PlacedPiece) => boolean {
+export function keptFrom(
+	hiding: Hiding,
+	member: string | undefined
+): (piece: PlacedPiece) => boolean {
 	const closed = closedTo(hiding, member);
 	return (piece) => onTheTable(piece) && closed.some((area) => isIn(piece, area));
 }
@@ -77,6 +94,27 @@ export const inHiding = ({ hidden = [] }: Hiding, piece: PlacedPiece): boolean =
 /** The areas this is in, to tell whether a piece has changed areas. */
 export const areasOf = ({ hidden = [] }: Hiding, at: Point): HiddenArea[] =>
 	hidden.filter((area) => isIn(at, area));
+
+/** How far from an area's edge a new piece is put, so that none of it lies under the cover. */
+const CLEAR = 12;
+/**
+ * The place nearest this one that is clear of these areas, for a piece nobody dragged there: in an
+ * area its person doesn't see into, it would be gone as soon as it was added.
+ */
+export function clearOf(at: Point, areas: readonly HiddenArea[], size: Size): Point {
+	const wide = areas.map((area) => ({
+		...area,
+		width: area.width + 2 * CLEAR,
+		height: area.height + 2 * CLEAR
+	}));
+	for (let far = 0; far <= Math.max(size.width, size.height); far += 4)
+		for (let way = 0; way < 360; way += 30) {
+			const by = turned({ x: 0, y: far }, way);
+			const place = onTable(at.x + by.x, at.y + by.y, size);
+			if (!wide.some((area) => isIn(place, area))) return place;
+		}
+	return at;
+}
 
 /**
  * Whether this member may move an area, take it away or change who sees into it, which can show
@@ -90,6 +128,72 @@ export const mayChangeArea = (
 	seating?: Seating
 ): boolean =>
 	seesInto(area, member, seating) || !people.some((who) => seesInto(area, who, seating));
+
+/** Everyone who sees into it after this person is let in or kept out, whoever is away too. */
+export function seersWith(
+	area: HiddenArea,
+	{ member, sees }: { member: string; sees: boolean },
+	people: readonly string[],
+	seating?: Seating
+): string[] {
+	const seated = seating?.places.flatMap(({ who }) => who ?? []) ?? [];
+	const known = new Set([...(area.seers.people ?? []), ...seated, ...people]);
+	const others = [...known].filter((who) => who !== member && seesInto(area, who, seating));
+	return sees ? [...others, member] : others;
+}
+
+const sameSize = (
+	one: Pick<HiddenArea, 'width' | 'height' | 'angle'>,
+	other: Pick<HiddenArea, 'width' | 'height' | 'angle'>
+) => one.width === other.width && one.height === other.height && one.angle === other.angle;
+
+/**
+ * Says how far this piece goes along as an area becomes `to`: moved as it is, an area takes what is
+ * in it with it, so that shows nobody what it hides. Made another size, it leaves all where it is.
+ */
+export function carriedBy(
+	area: HiddenArea,
+	to: Omit<HiddenArea, 'seers' | 'known'>
+): (piece: PlacedPiece) => Point | undefined {
+	const by = { x: to.x - area.x, y: to.y - area.y };
+	const goes = sameSize(area, to);
+	return (piece) => (goes && onTheTable(piece) && isIn(piece, area) ? by : undefined);
+}
+
+/** A corner of an area as it lies unturned: left or right, and top or bottom. */
+export type AreaCorner = readonly [across: -1 | 1, down: -1 | 1];
+
+const fromMiddle = ({ width, height, angle }: HiddenArea, [across, down]: AreaCorner): Point =>
+	turned({ x: (across * width) / 2, y: (down * height) / 2 }, angle);
+
+/** Where a corner of an area is on the table. */
+export function cornerAt(area: HiddenArea, corner: AreaCorner): Point {
+	const way = fromMiddle(area, corner);
+	return { x: area.x + way.x, y: area.y + way.y };
+}
+
+/** The area made this size from a corner, the one across from it staying where it is. */
+export function sized(area: HiddenArea, corner: AreaCorner, size: Size): HiddenArea {
+	const width = sideOf(size.width, MAX_TABLE_SIZE.width);
+	const height = sideOf(size.height, MAX_TABLE_SIZE.height);
+	const before = fromMiddle(area, corner);
+	const after = fromMiddle({ ...area, width, height }, corner);
+	return {
+		...area,
+		width,
+		height,
+		x: area.x - before.x + after.x,
+		y: area.y - before.y + after.y
+	};
+}
+
+/** The area with this corner dragged here. */
+export function stretched(area: HiddenArea, corner: AreaCorner, to: Point): HiddenArea {
+	const half = fromMiddle(area, corner);
+	const across = { x: to.x - area.x + half.x, y: to.y - area.y + half.y };
+	const reach = turned(across, -(area.angle ?? 0));
+	return sized(area, corner, { width: corner[0] * reach.x, height: corner[1] * reach.y });
+}
 
 /** Whether something lies in an area that this member, by their place, sees into. */
 export const hidesSomethingFor = (

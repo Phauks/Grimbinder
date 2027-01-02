@@ -7,11 +7,21 @@
 		pileUnder,
 		type ShownPiece
 	} from '#lib/core/open-table/pieces.ts';
+	import {
+		carriedBy,
+		cornerAt,
+		sized,
+		stretched,
+		type AreaCorner,
+		type HiddenArea
+	} from '#lib/core/open-table/hidden-areas.ts';
+	import type { LobbyPerson } from '#lib/core/sync/room-lobby.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import DiceLayer from './DiceLayer.svelte';
 	import PieceFace from './PieceFace.svelte';
+	import HiddenAreas from './HiddenAreas.svelte';
 	import ScriptButtons from './ScriptButtons.svelte';
 	import { cornersOf } from './piece-look.ts';
 	import { pieceName } from './piece-words.ts';
@@ -23,12 +33,17 @@
 	 * between them is dragged, pinched or scrolled to look around. A piece let go over one of its
 	 * shape joins it as a pile, one let go over a bag goes in, and one let go under the table goes
 	 * into this person's hand. Dice are picked, any number at once. With a keyboard, Enter chooses a piece, the arrows move it, R rolls a
-	 * die, and + and - change a counter.
+	 * die, and + and - change a counter. A hidden area is dragged by its tab, or anywhere once a
+	 * covered one is chosen, and made another size by its corners, or with Shift and the arrows.
 	 */
 	interface Props {
 		table: TableLink;
 		view: SurfaceView;
-		/** The chosen piece's id. */
+		/** Everyone here, this person's member id, and the room's code. */
+		people: readonly LobbyPerson[];
+		member: string;
+		code: string | undefined;
+		/** The id of the chosen piece or hidden area. */
 		chosen: string | undefined;
 		/** The ids of the picked dice. */
 		picked: ReadonlySet<string>;
@@ -51,6 +66,9 @@
 	let {
 		table,
 		view,
+		people,
+		member,
+		code,
 		chosen,
 		picked,
 		lined,
@@ -80,6 +98,10 @@
 		| {
 				pointer: number;
 				id?: string;
+				/** A hidden area's id, and the one to drag, by this corner or as it is. */
+				area?: string;
+				drags?: HiddenArea;
+				corner?: AreaCorner;
 				button?: string;
 				step?: number;
 				x: number;
@@ -95,6 +117,15 @@
 	const stepOf = (target: EventTarget | null) =>
 		Number((target as Element).closest<HTMLElement>('[data-step]')?.dataset.step) || undefined;
 	let dragged = $state.raw<{ id: string; x: number; y: number }>();
+	/** A hidden area while this person drags it, as it was and as it is now. */
+	let draggedArea = $state.raw<{ from: HiddenArea; to: HiddenArea }>();
+	const areas = $derived(
+		draggedArea
+			? table.hidden.map((area) => (area.id === draggedArea!.to.id ? draggedArea!.to : area))
+			: table.hidden
+	);
+	/** What lies in it goes along. */
+	const carried = $derived(draggedArea && carriedBy(draggedArea.from, draggedArea.to));
 
 	const pieces = $derived([...(table.pieces?.values() ?? [])].sort(drawnOrder));
 	/** The pile the dragged piece would join if it were let go now. */
@@ -103,8 +134,12 @@
 		const piece = dragged && table.pieces?.get(dragged.id);
 		return piece && dragged && !overHand ? pileUnder(piece, dragged, pieces)?.id : undefined;
 	});
-	const placeOf = (piece: ShownPiece) =>
-		dragged?.id === piece.id ? dragged : (table.held[piece.id] ?? piece);
+	function placeOf(piece: ShownPiece): { x: number; y: number } {
+		if (dragged?.id === piece.id) return dragged;
+		const by = carried?.(piece);
+		if (by) return onTable(piece.x + by.x, piece.y + by.y, view.table);
+		return table.held[piece.id] ?? piece;
+	}
 
 	const isHeld = (id: string) => dragged?.id === id || !!table.held[id];
 
@@ -112,6 +147,17 @@
 		const box = view.element!.getBoundingClientRect();
 		return { x: event.clientX - box.left, y: event.clientY - box.top };
 	};
+
+	/** The hidden area under this, and whether and by which corner it can be dragged here. */
+	function areaAt(target: EventTarget | null) {
+		const on = (target as Element).closest<HTMLElement>('[data-area]');
+		const area = on && table.hidden.find(({ id }) => id === on.dataset.area);
+		if (!area) return undefined;
+		const corner = on.dataset.corner?.split(',').map(Number) as AreaCorner | undefined;
+		return { area: area.id, corner, drags: corner || on.dataset.held ? area : undefined };
+	}
+	const moveArea = ({ seers: _seers, known: _known, ...area }: HiddenArea) =>
+		table.act({ do: 'area-move', ...area });
 
 	function pointerdown(event: PointerEvent) {
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -127,14 +173,18 @@
 		const id = (event.target as Element).closest<HTMLElement>('[data-piece]')?.dataset.piece;
 		const piece = id === undefined ? undefined : table.pieces?.get(id);
 		const under = view.at(at.x, at.y);
+		const area = areaAt(event.target);
+		const from = area?.drags && (area.corner ? cornerAt(area.drags, area.corner) : area.drags);
+		const start = piece ?? from;
 		press = {
 			pointer: event.pointerId,
 			id: piece?.id,
+			...area,
 			button: (event.target as Element).closest<HTMLElement>('[data-script]')?.dataset.script,
 			step: stepOf(event.target),
 			...at,
-			dx: piece ? piece.x - under.x : 0,
-			dy: piece ? piece.y - under.y : 0,
+			dx: start ? start.x - under.x : 0,
+			dy: start ? start.y - under.y : 0,
 			moved: false
 		};
 	}
@@ -157,6 +207,14 @@
 				dragged = { id: piece.id, ...onTable(under.x + press.dx, under.y + press.dy, view.table) };
 				overHand = canHold(piece.shape) && at.y > view.height;
 				table.hold(dragged.id, dragged.x, dragged.y);
+			} else if (press.drags && !offline) {
+				const { drags, corner } = press;
+				const under = view.at(at.x, at.y);
+				const to = onTable(under.x + press.dx, under.y + press.dy, view.table);
+				draggedArea = {
+					from: drags,
+					to: corner ? stretched(drags, corner, to) : { ...drags, ...to }
+				};
 			} else view.pan(at.x - before.x, at.y - before.y);
 		}
 		down.set(event.pointerId, at);
@@ -166,12 +224,14 @@
 		if (!down.delete(event.pointerId) || press?.pointer !== event.pointerId) return;
 		if (dragged && overHand) table.act({ do: 'take', id: dragged.id, to: 'hand' });
 		else if (dragged) table.act({ do: 'move', ...dragged, ...(onto ? { onto } : {}) });
-		else if (!press.moved) pressed = { id: press.id, button: press.button, step: press.step };
+		else if (draggedArea) moveArea(draggedArea.to);
+		else if (!press.moved)
+			pressed = { id: press.id ?? press.area, button: press.button, step: press.step };
 		letGo();
 	}
 
 	function letGo() {
-		press = dragged = undefined;
+		press = dragged = draggedArea = undefined;
 		overHand = false;
 	}
 
@@ -205,13 +265,23 @@
 			...onTable(piece.x + by[0], piece.y + by[1], view.table)
 		});
 	}
+	/** The arrows move a hidden area, and with Shift its lower right corner. */
+	function areaKeydown(event: KeyboardEvent, area: HiddenArea) {
+		const by = ARROWS[event.key];
+		if (!by || offline) return;
+		event.preventDefault();
+		if (!event.shiftKey)
+			return void moveArea({ ...area, ...onTable(area.x + by[0], area.y + by[1], view.table) });
+		const size = { width: area.width + by[0], height: area.height + by[1] };
+		moveArea(sized(area, [1, 1], size));
+	}
 	/**
 	 * Chooses on the click, not as the finger lifts: a phone's sheet would open under it, and the
 	 * click land on one of its buttons. A screen reader's or the keyboard's has no press before it.
 	 */
 	function click(event: MouseEvent) {
 		const target = event.target as Element;
-		const id = target.closest<HTMLElement>('[data-piece]')?.dataset.piece;
+		const id = target.closest<HTMLElement>('[data-piece]')?.dataset.piece ?? areaAt(target)?.area;
 		const button = pressed
 			? pressed.button
 			: event.detail === 0 && target.closest<HTMLElement>('[data-script]')?.dataset.script;
@@ -279,6 +349,7 @@
 					>{/if}
 			</button>
 		{/each}
+		<HiddenAreas {table} {areas} {people} {member} {code} {chosen} onkeydown={areaKeydown} />
 		{#if table.pieces}<ScriptButtons
 				buttons={table.buttons}
 				pieces={table.pieces}
@@ -298,7 +369,7 @@
 		onpick={onchoose}
 		{onclose}
 	/>
-	{#if table.pieces && !pieces.length}<div class="none">
+	{#if table.pieces && !pieces.length && !areas.length}<div class="none">
 			<NoneState icon="deal" text={t('open-table.empty')} fill />
 		</div>{/if}
 </div>
