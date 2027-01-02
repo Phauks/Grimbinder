@@ -216,12 +216,12 @@ test('each device in a room is sent its own hand, and the host’s goes on for e
 	}
 	for (const phone of phones)
 		await expect(phone.getByTestId(hearts.id)).toHaveAttribute('data-phase', 'play');
-	// The 2 of Clubs leads, and whoever holds it can play nothing else.
-	const holds = await Promise.all(
-		phones.map((phone) => phone.getByTestId('trick-card-clubs-2').count())
-	);
-	expect(holds.filter(Boolean)).toHaveLength(1);
-	const first = holds.indexOf(1);
+	// The 2 of Clubs leads, and whoever holds it can play nothing else. Whoever passed it on may
+	// still show it, chosen, until their new hand comes.
+	const lead = '[data-testid="trick-card-clubs-2"][aria-pressed="false"]:not(:disabled)';
+	const holds = () => Promise.all(phones.map((phone) => phone.locator(lead).count()));
+	await expect.poll(async () => (await holds()).filter(Boolean)).toHaveLength(1);
+	const first = (await holds()).indexOf(1);
 	for (let i = 0; i < 3; i++) await plays(phones[(first + i) % 3]);
 	for (const phone of phones) {
 		await expect(cardsOf(phone)).toHaveCount(16);
