@@ -3,6 +3,7 @@
 	import type { TableLayout } from '#lib/core/tabletop-simulator/to-table.ts';
 	import { pictureCopies } from '#lib/core/tabletop-simulator/to-table.ts';
 	import { hostRoom } from '#lib/features/room/host-storage.ts';
+	import { needsSignIn } from '#lib/features/tabletop-simulator/sheet.ts';
 	import { openInRoom } from '#lib/features/tabletop-simulator/table-pictures.ts';
 	import { tableImport } from '#lib/features/tabletop-simulator/table-import.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -42,13 +43,15 @@
 		if (!layout || !code || !key) return;
 		current = layout;
 		done = 0;
-		all = pictureCopies(layout).length;
+		const copies = pictureCopies(layout);
+		all = copies.length;
 		const missing = await openInRoom(layout, { code, key }, (count) => (done = count));
 		current = undefined;
 		if (missing === undefined)
 			return void toast(t('open-table.openFailed'), t('open-table.openFailedLine'));
 		const lines = [
 			missing ? t('open-table.noPictures', { count: missing }) : '',
+			needsSignIn(copies.map(({ link }) => link)) ? t('table-import.signIn') : '',
 			layout.leftOut ? t('open-table.leftOut', { count: layout.leftOut }) : ''
 		];
 		const json = await importedJson();

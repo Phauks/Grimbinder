@@ -18,18 +18,21 @@
 		table?: Pick<PlayerGrimTown, 'storytellerName' | 'storyteller' | 'corner'>;
 		/** The room whose join code it shows. */
 		roomCode?: string;
+		/** Which town this is, from 0, in a game with several. */
+		town?: number;
 		/** What else Game info tells of; a display opens none. */
 		info?: Pick<ComponentProps<typeof TownGameInfo>, 'roomCode' | 'seats'>;
 		/** The room the line takes at the town's foot, in px, which the seats keep clear of. */
 		height?: number;
 	}
-	let { meta, table, roomCode, info, height = $bindable(0) }: Props = $props();
+	let { meta, table, roomCode, town, info, height = $bindable(0) }: Props = $props();
 
 	const text = new CornerText(() => ({
 		meta,
 		storytellerName: table?.storytellerName,
 		corner: table?.corner,
-		roomCode
+		roomCode,
+		town
 	}));
 </script>
 

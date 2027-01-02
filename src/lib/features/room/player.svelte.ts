@@ -29,7 +29,9 @@ import { noteSlowRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import {
 	deviceKey,
+	notesOf,
 	playerName,
+	roomTable,
 	savedPlayerName,
 	setLastRoom,
 	setTable
@@ -65,6 +67,8 @@ const NO_NOTES: FollowedNotes = { notes: [], guesses: {} };
 
 export class RoomPlayer {
 	view = $state.raw<PlayerView>();
+	/** Their Storyteller moved them to another town, and they haven't put that away yet. */
+	moved = $state(false);
 	/** While this phone waits to be let in (room-waiting.ts): all it knows of the room. */
 	waiting = $state.raw<WaitingView>();
 	/** The game's script as the room sent it, with its file's checksum (own-files.ts). */
@@ -277,12 +281,22 @@ export class RoomPlayer {
 					const rules = m.public?.rules;
 					const players = dealtSeats(m.public?.seats ?? []).dealt;
 					const ruleCharacters = m.public?.ruleCharacters;
+					const town = m.me?.seatId && m.place?.town;
+					// Their Storyteller moved them: said once, also when this device was away.
+					if (
+						typeof town === 'number' &&
+						roomTable.town !== undefined &&
+						roomTable.town !== town &&
+						roomTable.gameId === notesOf(m)
+					)
+						this.moved = true;
 					setTable(code, {
 						...(storyteller ? { storyteller } : {}),
 						...(storytellerLook ? { storytellerLook } : {}),
 						...(travellers.length ? { travellers } : {}),
 						...(rules?.length ? { rules } : {}),
-						...(m.gameId ? { gameId: m.gameId } : {}),
+						...(m.gameId ? { gameId: notesOf(m) } : {}),
+						...(typeof town === 'number' ? { town } : {}),
 						...(players ? { players } : {}),
 						...(ruleCharacters?.length ? { ruleCharacters } : {})
 					});

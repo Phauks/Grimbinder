@@ -197,6 +197,16 @@ describe("a table's scripts", () => {
 		expect(pieces.size).toBe(4);
 	});
 
+	it('give people the colours of their places at the table', () => {
+		const { runner, said } = play(`
+			function onPlayerConnect(who) printToAll(who.steam_name .. ' is ' .. who.color) end
+		`);
+		const [ann] = PEOPLE;
+		const cat = { member: 'cat', name: 'Cat', host: false, place: 1 };
+		runner.receive({ type: 'people', people: [{ ...ann, place: 0 }, cat] });
+		expect(said()).toEqual(['Cat is Red']);
+	});
+
 	it('empty a deck, its last card too, but not once that card is on its own', () => {
 		const { said, named } = play(`
 			function onLoad()

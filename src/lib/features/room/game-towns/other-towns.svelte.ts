@@ -5,10 +5,18 @@
  * each town is a saved game of this device's.
  */
 import { SvelteMap } from 'svelte/reactivity';
-import { openSession, SAVED_GAME_VERSION, toSavedGame } from '#lib/core/engine/index.ts';
+import {
+	openSession,
+	SAVED_GAME_VERSION,
+	toSavedGame,
+	type GameSession
+} from '#lib/core/engine/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
+import type { Script } from '#lib/core/data/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
+import { scriptToSend } from '#lib/core/sync/room.ts';
+import type { TownMove } from '#lib/core/sync/room-game-towns.ts';
 import { SharedDesk, type Desk } from '#lib/core/sync/shared-desk.ts';
 import { marked, type Clash, type SharedGameMessage } from '#lib/core/sync/shared-game.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -16,10 +24,14 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { gameStore } from '#lib/features/game/game-store.ts';
 import { gameStageText } from '#lib/features/game/storyteller-games.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { movePlayersBack } from '#lib/features/modes/move-players.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import type { RoomHost } from '../host.svelte.ts';
+import { publishedTable } from '../player-nominations.svelte.ts';
 import { playerName } from '../room-memory.svelte.ts';
+import { needsRedrawing, redrawn } from '../room-script-pictures.ts';
+import { tableState } from '../table-state.svelte.ts';
 import { deskOf, deskParts, isLivePart } from '../storytellers/desk-parts.ts';
 import { SharedPlay } from '../storytellers/shared-play.ts';
 
@@ -90,7 +102,10 @@ class OtherTown {
 		return this.game.game.gameId;
 	}
 
-	/** Nobody has told the room of it yet: this device does, from its own copy. */
+	/**
+	 * Nobody has told the room of it yet: this device does, from its own copy. Its players' devices
+	 * get their table and its script, so they needn't wait for its board to be opened.
+	 */
 	#share(): void {
 		if (this.game.viewOnly) return;
 		this.#send({
@@ -101,6 +116,12 @@ class OtherTown {
 			log: marked(this.game.session.log, this.#host.storytellers.me!),
 			desk: deskOf(this.#parts, this.game, this.#host)
 		});
+		const { game, characters, session } = this.game;
+		const table = tableState(this.#host, game, characters, undefined, undefined, session.log);
+		this.#send({ type: 'publish', ...publishedTable(this.game, table) });
+		const script = $state.snapshot(game.script) as Script;
+		const ready = needsRedrawing(script) ? redrawn(script) : Promise.resolve(script);
+		void ready.then((ready) => this.#send({ type: 'script', script: scriptToSend(ready) }));
 	}
 
 	#whole(whole: Shared): void {
@@ -163,6 +184,23 @@ export class OtherTowns {
 					await gameStore().save(toSavedGame(openSession(news.log), Date.now()));
 			}
 			(await this.#open(gameId))?.receive(news);
+		});
+	}
+
+	/** `game`, one of these towns', goes from `from` to `after` in its history, and the others with it. */
+	step(games: readonly GameId[], game: OpenGame, from: GameSession, after: GameSession): void {
+		const { gameId } = game.game;
+		const towns = games.map((id) => (id === gameId ? game : this.of(id)));
+		const all = towns.filter((town) => !!town);
+		const send = this.#host.gameTowns.several
+			? (moves: TownMove[]) => this.#host.send({ type: 'move-between-towns', moves })
+			: undefined;
+		const make = (towns: OpenGame[]) =>
+			movePlayersBack(towns, games.indexOf(gameId), from, after.game, send);
+		if (all.length === games.length) return make(all);
+		void this.load(games.filter((id) => id !== gameId)).then(() => {
+			const now = games.flatMap((id) => (id === gameId ? game : (this.of(id) ?? [])));
+			if (now.length === games.length) make(now);
 		});
 	}
 

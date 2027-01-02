@@ -10,6 +10,7 @@ import type { ButtonChange, ScriptButton } from '../open-table/script-buttons.ts
 import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
 import type { CardsState, ListedCard } from '../open-table/card-list.ts';
 import type { OwnPiece, ShownPiece, Size } from '../open-table/pieces.ts';
+import type { Seating } from '../open-table/places.ts';
 
 /** From a device at the table, every field unchecked. */
 export type TableMessage =
@@ -60,6 +61,7 @@ export type TableServerMessage =
 			/** What it was opened from, when it was, and how big it is then. */
 			name?: string;
 			size: Size;
+			seating?: Seating;
 			pieces: ShownPiece[];
 			log: TableLine[];
 			hands: HandCounts;
@@ -73,6 +75,8 @@ export type TableServerMessage =
 			books: TableBook[];
 	  }
 	| { type: 'table-books'; books: TableBook[] }
+	/** Someone sat down. */
+	| { type: 'table-seating'; seating: Seating }
 	/** The host let people read the list of its cards, or stopped it. */
 	| { type: 'table-cards-are'; cards: CardsState }
 	/** Some of that list, in its order, to who asked: part `part` of `of`. */
@@ -110,7 +114,8 @@ const FOR_THE_TABLE = {
 	'table-change': true,
 	'table-hold': true,
 	'table-inside': true,
-	'table-said': true
+	'table-said': true,
+	'table-seating': true
 } satisfies Record<TableServerMessage['type'], true>;
 export const isForTheTable = (message: { type: string }): message is TableServerMessage =>
 	Object.hasOwn(FOR_THE_TABLE, message.type);

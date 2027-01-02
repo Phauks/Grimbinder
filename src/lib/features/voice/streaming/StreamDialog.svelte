@@ -9,6 +9,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import CopyButton from '#lib/ui/share/CopyButton.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import OwnStreamSwitches from './OwnStreamSwitches.svelte';
@@ -29,6 +30,8 @@
 	let shown = $state(false);
 	let settingUp = $state(false);
 	let chatting = $state(false);
+	/** The stream goes along to whichever town its streamer is in. */
+	const MINE = 'mine';
 	/** Dots in place of the link: its length says nothing. */
 	const COVER = '•'.repeat(28);
 
@@ -77,6 +80,21 @@
 				value={live?.layout ?? 'table'}
 				onChange={(layout: StreamLayout) => call?.streamOwn({ type: 'stream-layout', layout })}
 			/>
+			{#if call?.stream?.towns}
+				<Select
+					label={t('stream.town')}
+					options={[
+						{ value: MINE, label: t('stream.town.mine') },
+						...Array.from({ length: call.stream.towns }, (_, i) => ({
+							value: String(i),
+							label: t('modes.towns.town', { number: i + 1 })
+						}))
+					]}
+					value={String(live?.town ?? MINE)}
+					onChange={(town) =>
+						call?.streamOwn({ type: 'stream-town', town: town === MINE ? null : Number(town) })}
+				/>
+			{/if}
 			<OwnStreamSwitches {call} />
 		</div>
 	{:else}
