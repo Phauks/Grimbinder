@@ -11,6 +11,7 @@ import {
 	isLuaFunction,
 	isPlayer,
 	isThing,
+	NUMBERED,
 	type Lua,
 	type LuaValue,
 	type ThingRef
@@ -376,6 +377,14 @@ function dataOf(host: CommandHost, thing: Thing): LuaValue {
 	};
 }
 
+/** As a table, what else an object can be is counted by number: `States[2]`. */
+const statesByNumber = (data: LuaValue): LuaValue =>
+	JSON.parse(JSON.stringify(data), (key, value: unknown) =>
+		key === 'States' && isObject(value)
+			? Object.fromEntries(Object.entries(value).map(([n, state]) => [NUMBERED + n, state]))
+			: value
+	);
+
 function clone(host: CommandHost, thing: Thing, [how]: LuaValue[]): LuaValue {
 	const { world } = host;
 	const piece = world.pieceOf(thing);
@@ -631,7 +640,7 @@ export const THING: Record<string, ThingCommand> = {
 		(isObject(save.CustomImage)
 			? { image: words(save.CustomImage.ImageURL as LuaValue) }
 			: {}) as Table,
-	getData: dataOf,
+	getData: (host, thing) => statesByNumber(dataOf(host, thing)),
 	getJSON: (host, thing) => JSON.stringify(dataOf(host, thing)),
 	getZones: (host, thing) =>
 		refs(
