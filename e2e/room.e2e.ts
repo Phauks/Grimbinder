@@ -1699,14 +1699,14 @@ test('the room code goes in one box per digit, and takes no more than the code h
 	await field.press('Backspace');
 	await expect(boxes).toHaveText(['4', '8', '2', '9', '1', '']);
 	// A pasted code fills every box, spaces and all.
-	await page.getByRole('button', { name: 'Clear' }).tap();
+	await page.locator('form').getByRole('button', { name: 'Clear' }).tap();
 	await expect(boxes).toHaveText(['', '', '', '', '', '']);
 	await field.focus();
 	await field.fill('482 913');
 	await expect(boxes).toHaveText(['4', '8', '2', '9', '1', '3']);
 	// The boxes fit beside each other on a phone, and the X sits after the last one.
 	const last = (await boxes.last().boundingBox())!;
-	const clear = (await page.getByRole('button', { name: 'Clear' }).boundingBox())!;
+	const clear = (await page.locator('form').getByRole('button', { name: 'Clear' }).boundingBox())!;
 	expect(clear.x).toBeGreaterThanOrEqual(last.x + last.width - 1);
 	expect(
 		new Set(await boxes.evaluateAll((b) => b.map((x) => Math.round(x.getBoundingClientRect().top))))
