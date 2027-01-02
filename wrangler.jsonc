@@ -3,7 +3,7 @@
 // Cloudflare Workers Builds deploys it from GitHub: `main` -> production, the one branch.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "grim-games",
+	"name": "the-midnight-saloon",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-10-01",
 	// Observability settings supplied by Trevor from the Cloudflare dashboard (2026-10-15).
@@ -84,7 +84,11 @@
 			// Each Workshop item's draft that several people edit at once (worker/drafts/item-draft.ts).
 			{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" },
 			// Groups' voice channels while someone is in one (worker/voice-channel/).
-			{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" }
+			{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" },
+			// Each account's webhooks, and what is on its way to them (worker/webhooks/book.ts).
+			{ "name": "WEBHOOK_BOOKS", "class_name": "WebhookBook" },
+			// Who wants News at a webhook, told as a post goes live (worker/webhooks/news-list.ts).
+			{ "name": "WEBHOOK_NEWS", "class_name": "WebhookNews" }
 		]
 	},
 	"migrations": [
@@ -109,7 +113,8 @@
 		{ "tag": "v17", "deleted_classes": ["ScriptMirror"] },
 		{ "tag": "v18", "new_sqlite_classes": ["AppLine"] },
 		{ "tag": "v19", "new_sqlite_classes": ["ItemDraft"] },
-		{ "tag": "v20", "new_sqlite_classes": ["VoiceChannel"] }
+		{ "tag": "v20", "new_sqlite_classes": ["VoiceChannel"] },
+		{ "tag": "v21", "new_sqlite_classes": ["WebhookBook", "WebhookNews"] }
 	],
 	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
 	// (worker/call-days.ts). Every five minutes: whether the server keeps up
@@ -155,8 +160,8 @@
 		// Pictures checked as they are chosen (worker/pictures/routes.ts), per address.
 		{ "name": "PICTURE_CHECKS", "namespace_id": "1016", "simple": { "limit": 30, "period": 60 } },
 		// The pictures and pieces of a table opened from a file (worker/room-table.ts), per address:
-		// one table is up to 241 requests.
-		{ "name": "TABLE_PICTURES", "namespace_id": "1021", "simple": { "limit": 300, "period": 60 } },
+		// one table is up to 601 requests (`MAX_TABLE_PICTURES`, and the table itself).
+		{ "name": "TABLE_PICTURES", "namespace_id": "1021", "simple": { "limit": 750, "period": 60 } },
 		// Codes an admin handed out, looked up signed in or not (worker/promo/).
 		{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } },
 		// Pictures of Workshop items in use (worker/workshop-close-up.ts), a page of them at a time.
@@ -164,7 +169,10 @@
 		// Survey cards shown and answers sent, by address (worker/surveys/).
 		{ "name": "SURVEY_ANSWERS", "namespace_id": "1025", "simple": { "limit": 40, "period": 60 } },
 		// Keys for the viewer panel on Twitch (worker/twitch-panel.ts), per address.
-		{ "name": "TWITCH_KEYS", "namespace_id": "1026", "simple": { "limit": 10, "period": 60 } }
+		{ "name": "TWITCH_KEYS", "namespace_id": "1026", "simple": { "limit": 10, "period": 60 } },
+		// Pictures of imported tables our server fetches (worker/table-picture-fetch.ts), per account:
+		// the most any table tried needs is 207.
+		{ "name": "PICTURE_FETCHES", "namespace_id": "1027", "simple": { "limit": 300, "period": 60 } }
 	],
 	// The site is served on themidnightsaloon.com (Trevor, 2026-12-19), a Custom Domain in the
 	// Cloudflare dashboard. Its former addresses, grimbinder.com and beta.grimbinder.com (Trevor,
@@ -193,10 +201,10 @@
 	// binding reaches that Worker's production deployment.
 	// The narrator's voice is made and kept by a Worker of its own (wrangler.voice.jsonc).
 	"services": [
-		{ "binding": "DATA", "service": "grim-games-data" },
-		{ "binding": "VOICE", "service": "grim-games-voice" },
+		{ "binding": "DATA", "service": "the-midnight-saloon-data" },
+		{ "binding": "VOICE", "service": "the-midnight-saloon-voice" },
 		// What admins write on the public status page (worker/status/).
-		{ "binding": "STATUS", "service": "grim-games-status", "entrypoint": "StatusDesk" }
+		{ "binding": "STATUS", "service": "the-midnight-saloon-status", "entrypoint": "StatusDesk" }
 	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
@@ -204,8 +212,8 @@
 	// a live stream (worker/stream-notes.ts). The bucket deletes every object after 30 days, as the
 	// privacy policy says: a lifecycle rule set on the bucket itself, not here.
 	"r2_buckets": [
-		{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" },
-		{ "binding": "RECORDINGS", "bucket_name": "grim-games-recordings" }
+		{ "binding": "BUILD_FILES", "bucket_name": "the-midnight-saloon-build-files" },
+		{ "binding": "RECORDINGS", "bucket_name": "the-midnight-saloon-recordings" }
 	],
 	// The site's own state: whether it is closed for maintenance (worker/maintenance.ts). Previews
 	// have none, so a fix can be tried on one meanwhile.
@@ -223,13 +231,15 @@
 		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [
-			{ "binding": "DATA", "service": "grim-games-data" },
-			{ "binding": "VOICE", "service": "grim-games-voice" },
-			{ "binding": "STATUS", "service": "grim-games-status", "entrypoint": "StatusDesk" }
+			{ "binding": "DATA", "service": "the-midnight-saloon-data" },
+			{ "binding": "VOICE", "service": "the-midnight-saloon-voice" },
+			{ "binding": "STATUS", "service": "the-midnight-saloon-status", "entrypoint": "StatusDesk" }
 		],
 		// Test builds keep their recordings and stream notes apart from the live site's, with the same
 		// 30 days.
-		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
+		"r2_buckets": [
+			{ "binding": "RECORDINGS", "bucket_name": "the-midnight-saloon-recordings-preview" }
+		],
 		"durable_objects": {
 			"bindings": [
 				{ "name": "ROOMS", "class_name": "Room" },
@@ -252,7 +262,11 @@
 				{ "name": "APP_LINES", "class_name": "AppLine" },
 				{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" },
 				// Groups' voice channels while someone is in one (worker/voice-channel/).
-				{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" }
+				{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" },
+				// Each account's webhooks, and what is on its way to them (worker/webhooks/book.ts).
+				{ "name": "WEBHOOK_BOOKS", "class_name": "WebhookBook" },
+				// Who wants News at a webhook, told as a post goes live (worker/webhooks/news-list.ts).
+				{ "name": "WEBHOOK_NEWS", "class_name": "WebhookNews" }
 			]
 		},
 		"ratelimits": [
@@ -280,12 +294,17 @@
 			{
 				"name": "TABLE_PICTURES",
 				"namespace_id": "1021",
-				"simple": { "limit": 300, "period": 60 }
+				"simple": { "limit": 750, "period": 60 }
 			},
 			{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } },
 			{ "name": "CLOSE_UPS", "namespace_id": "1024", "simple": { "limit": 240, "period": 60 } },
 			{ "name": "SURVEY_ANSWERS", "namespace_id": "1025", "simple": { "limit": 40, "period": 60 } },
-			{ "name": "TWITCH_KEYS", "namespace_id": "1026", "simple": { "limit": 10, "period": 60 } }
+			{ "name": "TWITCH_KEYS", "namespace_id": "1026", "simple": { "limit": 10, "period": 60 } },
+			{
+				"name": "PICTURE_FETCHES",
+				"namespace_id": "1027",
+				"simple": { "limit": 300, "period": 60 }
+			}
 		]
 	}
 }

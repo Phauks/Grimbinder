@@ -8,7 +8,7 @@
 	import { fillToBottom } from './tabs-fill.ts';
 	import BesidePane from '#lib/ui/layout/BesidePane.svelte';
 	import CountBadge from './CountBadge.svelte';
-	import { fitTabs } from './tabs-fit.ts';
+	import { fitEvenTabs, fitTabs } from './tabs-fit.ts';
 	import { keepTabs } from './kept-tabs.ts';
 	import { useLook } from '#lib/ui/themes/look.ts';
 
@@ -58,6 +58,13 @@
 		 */
 		segmented?: boolean;
 		/**
+		 * Top tabs only: every tab is one of this many equal shares of the row, whatever its name
+		 * (Trevor, 2027-01-02: "Widths and sizes of ribbons should all be the same, regardless of
+		 * text width"), so rows given the same number match. A longer name makes its row's words
+		 * smaller; past that the shares widen. A count stands on its tab's corner.
+		 */
+		even?: number;
+		/**
 		 * Bottom bar only: a button at the end of the bar, drawn as a tab is and filled while
 		 * on, that shows `aside` beside whichever tab is chosen (the player screen's Notes
 		 * beside its Script or Grim, plan E3).
@@ -86,6 +93,7 @@
 		placement = 'top',
 		dense = false,
 		segmented = false,
+		even,
 		toggle,
 		middle,
 		aside
@@ -119,6 +127,8 @@
 	let bar = $state<HTMLElement>();
 	let measure = $state<HTMLElement>();
 	let shown = $state(Infinity);
+	/** With `even`: the shares the row is cut into, and its words' size. */
+	let share = $state<{ shares: number; scale: number }>();
 	$effect(() => {
 		if (!bar || !measure) return;
 		const row = bar;
@@ -140,12 +150,13 @@
 				const style = getComputedStyle(el);
 				return sum + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
 			}, 0);
-			shown = fitTabs(
-				faces.map((face) => face.getBoundingClientRect().width),
-				row.clientWidth - padding - toggleRoom - middleRoom,
-				gap,
-				more?.getBoundingClientRect().width ?? 0
-			);
+			const widths = faces.map((face) => face.getBoundingClientRect().width);
+			const room = row.clientWidth - padding - toggleRoom - middleRoom;
+			const moreRoom = more?.getBoundingClientRect().width ?? 0;
+			if (even) {
+				share = fitEvenTabs(widths, room, gap, moreRoom, even);
+				shown = share.shares;
+			} else shown = fitTabs(widths, room, gap, moreRoom);
 		};
 		const observer = new ResizeObserver(refit);
 		observer.observe(row);
@@ -198,7 +209,8 @@
 		bottom && 'bottom',
 		dense && 'dense',
 		icons && 'icons',
-		segmented && !bottom && 'segmented'
+		segmented && !bottom && 'segmented',
+		even && 'even'
 	]}
 	data-style={bottom ? undefined : look.current.tabs}
 	value={selected}
@@ -214,7 +226,11 @@
 		<!-- With a toggle, the tabs and it share the bar equally. -->
 		<Tabs.List
 			aria-label={label}
-			style={toggle && bottom ? `flex-grow: ${onRow.length}` : undefined}
+			style={even
+				? `--shares: ${share?.shares ?? even}; font-size: ${share?.scale ?? 1}em`
+				: toggle && bottom
+					? `flex-grow: ${onRow.length}`
+					: undefined}
 		>
 			{#each onRow as tab, at (tab.value)}
 				{#if middle && bottom && at === Math.ceil(onRow.length / 2)}
@@ -277,6 +293,7 @@
 			data-dense={dense || undefined}
 			data-icons={icons || undefined}
 			data-segmented={(segmented && !bottom) || undefined}
+			data-even={!!even || undefined}
 		>
 			<div class="faces" bind:this={measure}>
 				{#each tabs as tab (tab.value)}<span
@@ -366,6 +383,23 @@
 	:global(.dense) :global([data-scope='tabs'][data-part='trigger']),
 	.sizes[data-dense] .face {
 		padding-inline: var(--space-1);
+	}
+	:global(.even) > .bar > :global([data-part='list']) > :global([data-part='trigger']) {
+		position: relative;
+		flex: 0 0 calc((100% - (var(--shares) - 1) * var(--space-1)) / var(--shares));
+		min-width: 0;
+	}
+	:global(.even) > .bar > :global([data-part='list']) > :global([data-part='trigger']),
+	.sizes[data-even] .face {
+		padding-inline: 0.1em;
+		font-size: 0.92em;
+	}
+	:global(.even) > .bar .tab-count {
+		position: absolute;
+		inset-block-start: calc(-0.3 * var(--u));
+		inset-inline-end: 0;
+		margin: 0;
+		font-size: 0.65rem;
 	}
 	/* Icons side by side need no gap: each is a whole tap target. */
 	:global(.icons) :global([data-scope='tabs'][data-part='list']),

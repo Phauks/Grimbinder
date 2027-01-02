@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { picturesOf, readLoadedTable } from './loaded.ts';
 import { PIECE_COLOURS } from './piece-colours.ts';
-import { MAX_ABOUT, MAX_PIECES, TABLE_SIZE } from './pieces.ts';
+import { MAX_ABOUT, MAX_PIECES, MAX_PILE, MAX_SIDES, TABLE_SIZE } from './pieces.ts';
 
 const HASH = 'a'.repeat(64);
 const side = { front: { words: 'Map', picture: { file: HASH } }, back: {} };
@@ -106,8 +106,24 @@ describe('a table sent to the room', () => {
 	it('refuses what is no table, or more than a room keeps', () => {
 		expect(readLoadedTable('table', String)).toBeUndefined();
 		expect(read([piece], { size: { width: 5, height: 5 } })).toBeUndefined();
-		const deck = { ...piece, pile: Array(200).fill(side) };
-		expect(read(Array(60).fill(deck))).toBeUndefined();
+		const deck = { ...piece, pile: Array(MAX_PILE).fill(side) };
+		expect(read(Array(MAX_SIDES / MAX_PILE + 1).fill(deck))).toBeUndefined();
+	});
+
+	it('keeps the places people sit at, with nobody in them yet', () => {
+		const seating = {
+			middle: { x: 80, y: 50 },
+			places: [{ x: 80, y: 90, who: 'ann' }, { x: 999, y: 5 }, 'x']
+		};
+		expect(read([], { seating })?.seating).toEqual({
+			middle: { x: 80, y: 50 },
+			places: [
+				{ x: 80, y: 90 },
+				{ x: TABLE_SIZE.width, y: 5 }
+			]
+		});
+		for (const none of [undefined, { places: [] }, { ...seating, places: [] }])
+			expect(read([], { seating: none })?.seating).toBeUndefined();
 	});
 
 	it('names every picture it shows, in a bag too', () => {

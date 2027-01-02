@@ -5,6 +5,7 @@
  */
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import type { PublicRule, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
+import type { PlayerView } from '#lib/core/sync/room.ts';
 import { removedProbe } from '#lib/core/sync/room-removed.ts';
 import { forgetRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 import type { TravellerInPlay } from '#lib/features/player/travellers-in-play.ts';
@@ -92,6 +93,8 @@ export interface RoomTable {
 	rules?: PublicRule[];
 	/** The room's game, so notes and guesses follow the game even offline (`gameKey`). */
 	gameId?: string;
+	/** The town they have a seat in, from 0, in a game with several (plan M246). */
+	town?: number;
 	/**
 	 * Seats taking characters from the bag (Travellers the town knows about left out), so the
 	 * Script tab's Players breakdown shows the table's column (Trevor, 2026-10-26).
@@ -110,6 +113,7 @@ function storedTable(code: string | undefined): RoomTable {
 		travellers: stored.travellers,
 		rules: stored.rules,
 		gameId: stored.gameId,
+		town: stored.town,
 		players: stored.players,
 		ruleCharacters: stored.ruleCharacters
 	};
@@ -127,6 +131,10 @@ export function gameKey(code: string): string {
 	return code === lastRoom() && roomTable.gameId ? `${code}:${roomTable.gameId}` : code;
 }
 
+/** The game whose notes a player writes: with several towns, one for all of them. */
+export const notesOf = (view: Pick<PlayerView, 'gameId' | 'place'>): string | undefined =>
+	view.place?.notes ?? view.gameId;
+
 /** The notebook of that game (features/player/notebook.ts). */
 export const gameNotesKey = (code: string): string => `game:${gameKey(code)}`;
 
@@ -137,6 +145,7 @@ export function setTable(code: string, table: RoomTable): void {
 	roomTable.travellers = table.travellers;
 	roomTable.rules = table.rules;
 	roomTable.gameId = table.gameId;
+	roomTable.town = table.town;
 	roomTable.players = table.players;
 	roomTable.ruleCharacters = table.ruleCharacters;
 	const empty =

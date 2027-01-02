@@ -269,6 +269,8 @@
 	--feature-line: rgb(0 0 0 / 0.55);
 	/* A pale wash of a colour behind a pressed or chosen control. */
 	--accent-wash: color-mix(in srgb, var(--accent) 20%, transparent);
+	/* A highlighter's yellow over words found on a printed page, which is white in any theme. */
+	--highlighter: rgb(255 216 61);
 	--good-wash: color-mix(in srgb, var(--good) 20%, transparent);
 	/* The printed player counts' team tints behind dark team-coloured numbers. */
 	--print-good-tint: color-mix(in srgb, var(--good) 12%, transparent);
@@ -324,6 +326,14 @@
 	/* A dice tray: its wooden sides, and the light and the shade on its felt. */
 	--tray-wood: rgb(91 50 25);
 	--tray-light: radial-gradient(circle at 50% 40%, rgb(255 255 255 / 10%), rgb(0 0 0 / 28%));
+	/* A board game's board: its wood, what is printed on it, and a place on it, which each side's
+	   own colour tints. */
+	--game-board: linear-gradient(rgb(0 0 0 / 10%), rgb(0 0 0 / 30%)), var(--tray-wood);
+	--game-board-ink: rgb(246 231 200);
+	--game-board-line: color-mix(in srgb, var(--game-board-ink) 45%, transparent);
+	--game-board-place: rgb(0 0 0 / 25%);
+	--game-board-good: color-mix(in srgb, var(--good) 45%, rgb(0 0 0 / 35%));
+	--game-board-evil: color-mix(in srgb, var(--evil) 45%, rgb(0 0 0 / 35%));
 	--tray-shade: inset 0 0.3rem 0.9rem rgb(0 0 0 / 55%);
 	--piece-shadow: 0 0.1rem 0.35rem rgb(0 0 0 / 60%);
 	/* The edge of a playing card, where cards lie on each other. */

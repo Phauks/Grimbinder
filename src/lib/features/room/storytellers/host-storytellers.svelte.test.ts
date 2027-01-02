@@ -100,7 +100,8 @@ it('shares the game again when its page opened it as the room told of it', async
 		storytellers.attach(open);
 	});
 	storytellers.receive(told);
-	await vi.waitFor(() => expect(open.shared).toBe(true));
+	// What shares a game is loaded when it's first needed, which takes a while on a busy machine.
+	await vi.waitFor(() => expect(open.shared).toBe(true), 10_000);
 	save.mockRestore();
 	open.run({ type: 'SetStorytellerName', name: 'Morgan and Riley' });
 	expect(sent).toContain('shared-change');

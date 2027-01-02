@@ -339,6 +339,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="room-open-table"]'
 			},
 			{
+				// A game's PDF, beside the same table (plan M262).
+				id: 'rulebooks',
+				icon: 'glossary',
+				title: 'showcase.rulebooks',
+				line: 'showcase.rulebooksLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// The vote opens a room, which the demo never does.
 				id: 'room-vote',
 				icon: 'vote',
@@ -355,6 +364,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.slowGamesLine',
 				target: { page: '/new-game' },
 				spot: '[data-testid="new-game-pace"]'
+			},
+			{
+				// The room's server keeps them for 30 days, with nothing to press (plan M259).
+				id: 'unfinished-games',
+				icon: 'undo',
+				title: 'showcase.unfinishedGames',
+				line: 'showcase.unfinishedGamesLine',
+				target: { page: '/join-game' }
 			},
 			{
 				// The players choose who goes on with it (plan M232).
@@ -379,6 +396,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.townStorytellers',
 				line: 'showcase.townStorytellersLine',
 				target: { demo: 'towns', view: 'towns' }
+			},
+			{
+				id: 'move-players',
+				icon: 'swap',
+				title: 'showcase.movePlayers',
+				line: 'showcase.movePlayersLine',
+				target: { demo: 'towns', view: 'towns' },
+				spot: '[data-testid="towns-panel"] > button'
 			},
 			{
 				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).

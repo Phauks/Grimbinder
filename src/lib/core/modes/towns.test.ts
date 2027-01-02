@@ -10,7 +10,6 @@ import {
 	canMoveTown,
 	inEveryTown,
 	movesOnDay,
-	moveIntoTown,
 	nextPairSeat,
 	pairTiles,
 	townSizes
@@ -73,17 +72,6 @@ describe('moving a player to the other town', () => {
 			}
 		]
 	};
-
-	it('keeps their character, alignment and the reminders on their seat', () => {
-		expect(moveIntoTown(seat, 'n1' as SeatId)).toEqual([
-			{ type: 'AssignCharacter', seatId: 'n1', characterId: 'saloonowner', alignment: 'good' },
-			{
-				type: 'AddReminder',
-				seatId: 'n1',
-				reminder: { characterId: 'apothecary', label: 'Poisoned' }
-			}
-		]);
-	});
 
 	it('only moves living players with a character', () => {
 		expect(canMoveTown(seat)).toBe(true);

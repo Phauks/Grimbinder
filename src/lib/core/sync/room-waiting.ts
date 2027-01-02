@@ -26,6 +26,11 @@ export interface RoomWaiting {
 	people?: RoomMember[];
 	/** The member whose device holds the room's host key, for their name before any game. */
 	host?: string;
+	/**
+	 * Members who were in the room when it turned public and haven't shown since that they may be in
+	 * a public one: they are asked what a newcomer is (worker/room-listing.ts).
+	 */
+	unasked?: string[];
 }
 
 /** What the Storyteller's device sends about its waiting room. */
@@ -157,10 +162,54 @@ export function setWaitingRoom(room: RoomState, on: unknown): RoomState {
 	return typeof on !== 'boolean' || room.waiting?.on === on ? room : withWaiting(room, { on });
 }
 
+/** A resting room's (unfinished-game.ts): on if it was, with nobody in it, and off Public games. */
+export const waitingAtRest = (room: RoomState): RoomWaiting => ({
+	on: waitingOn(room),
+	...(room.waiting?.host && { host: room.waiting.host }),
+	...(room.waiting?.unasked && { unasked: room.waiting.unasked })
+});
+
 /** The room went on Public games, or came off. */
 export function setListed(room: RoomState, listed: boolean): RoomState {
 	if ((room.waiting?.listed ?? false) === listed) return room;
 	return withWaiting(room, { listed: listed || undefined });
+}
+
+/** The room turned public: everyone in it or waiting is asked, but those who may be there already. */
+export function askEveryone(room: RoomState, adults: ReadonlySet<string>): RoomState {
+	const ids = [...room.members, ...peopleOf(room)].map((m) => m.memberId);
+	const unasked = ids.filter((id) => !adults.has(id));
+	return withWaiting(room, { unasked: unasked.length ? unasked : undefined });
+}
+
+export const isUnasked = (room: RoomState, memberId: string): boolean =>
+	!!room.waiting?.unasked?.includes(memberId);
+
+/** The room as Public games shows it: whoever is unasked has a seat there, but no name. */
+export function withoutUnaskedNames(room: RoomState): RoomState {
+	if (!room.waiting?.unasked) return room;
+	const seats = new Set<string>();
+	const members = room.members.map((member) => {
+		if (!isUnasked(room, member.memberId)) return member;
+		if (member.seatId) seats.add(member.seatId);
+		const { name: _name, ...rest } = member;
+		void _name;
+		return rest;
+	});
+	const table = room.public && {
+		...room.public,
+		seats: room.public.seats.map((seat) =>
+			seats.has(seat.seatId) ? { ...seat, playerName: undefined } : seat
+		)
+	};
+	return { ...room, members, ...(table && { public: table }) };
+}
+
+/** They may be here, or the room is private again. */
+export function noLongerUnasked(room: RoomState, memberId: string): RoomState {
+	if (!isUnasked(room, memberId)) return room;
+	const left = room.waiting!.unasked!.filter((id) => id !== memberId);
+	return withWaiting(room, { unasked: left.length ? left : undefined });
 }
 
 /** This member's device holds the host key. */

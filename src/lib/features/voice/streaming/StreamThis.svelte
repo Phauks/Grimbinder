@@ -10,7 +10,7 @@
 	/**
 	 * Stream this game: anyone in the room, once whoever runs it allows streaming. They agree to
 	 * the rules first, once a game, then get their link (StreamDialog). In place and off until
-	 * streaming is allowed, and while someone else streams. Under it, anyone else can report the
+	 * streaming is allowed and a game is on, and while someone else streams. Under it, anyone else can report the
 	 * stream, so an admin can end it.
 	 */
 	interface Props {
@@ -34,7 +34,7 @@
 <Button
 	variant="quiet"
 	icon="stream"
-	disabled={!call?.stream?.on || (!!live && !mine) || isCo(call.you)}
+	disabled={!call?.stream?.on || !call.stream.game || (!!live && !mine) || isCo(call.you)}
 	onclick={() => (open = true)}
 	data-testid="stream-this">{t('stream.this')}</Button
 >

@@ -238,5 +238,6 @@ export const diceParty = (rules: NightRules): DiceParty => ({
 	act: (game, by, action, _random, now) => diceAct(game, by, action, now),
 	seatView: (game, seat) => diceSeatView(game, seat),
 	tableView: (game, now) => diceTableView(game, now),
+	over: (game) => game.phase === 'done',
 	waitingOn: (game) => nightWaitingOn(game)
 });

@@ -28,6 +28,7 @@ import type { LiveRoom } from './room-live.ts';
 import { playerMessage } from './room-message.ts';
 import {
 	closeSocket,
+	hostConnected,
 	memberSockets,
 	presentMembers,
 	send,
@@ -63,7 +64,7 @@ export async function playerSays(
 		case 'leave':
 			// Gone from the room, not turned into a spectator (Trevor, 2026-11-16).
 			for (const socket of memberSockets(ctx, id)) closeSocket(socket, 1000, 'Left');
-			return live.save(leaveRoom(room, id));
+			return live.save(leaveRoom(room, id, hostConnected(ctx)));
 		case 'look': {
 			const avatars = await ctx.storage.get<Record<string, string>>('avatars');
 			return change(setLook(room, id, message, avatars?.[id]));

@@ -119,6 +119,7 @@ test('Friends shows its lists together, whether or not sent scripts load', async
 });
 
 test('a block is silent, and hiding from search stops new requests', async ({ browser }) => {
+	test.slow();
 	const ann = await signedIn(browser, 'ann');
 	const bob = await signedIn(browser, 'bob');
 

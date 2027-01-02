@@ -128,16 +128,33 @@ async function copyLink(
 	}
 }
 
+/** Every copy a table needs, its own screens' pictures first: nothing stands in for those. */
+export const tableCopies = (layout: TableLayout, screens: readonly string[]): PictureCopy[] => [
+	...screens.map((link) => ({ key: SCREEN_KEY + link, link })),
+	...pictureCopies(layout)
+];
+const SCREEN_KEY = 'screen ';
+
+export interface OpenedTable {
+	/** How many pictures couldn't be copied. */
+	missing: number;
+	/** Each picture of its screens as the room has it, by its link. */
+	screens: Record<string, string>;
+	/** Each picture of its pieces as the room has it, by `PictureCopy.key`. */
+	copies: Record<string, RoomPicture>;
+}
+
 /**
- * Puts the table in the room, its pictures first. Says how many of them couldn't be copied, or
- * nothing when the room didn't take the table. `onDone` hears how many copies are finished.
+ * Puts the table in the room, its pictures first, with those at the `screens` links. Nothing when
+ * the room didn't take the table. `onDone` hears how many copies are finished.
  */
 export async function openInRoom(
 	layout: TableLayout,
+	screens: readonly string[],
 	room: Room,
 	onDone: (done: number) => void
-): Promise<number | undefined> {
-	const copies = pictureCopies(layout);
+): Promise<OpenedTable | undefined> {
+	const copies = tableCopies(layout, screens);
 	const wanted = copies.slice(0, MAX_TABLE_PICTURES);
 	const waiting = [...Map.groupBy(wanted, ({ link }) => link)];
 	const pictures = new Map<string, RoomPicture>();
@@ -151,8 +168,19 @@ export async function openInRoom(
 			});
 	};
 	await Promise.all(Array.from({ length: AT_ONCE }, work));
-	const { name, size } = layout;
-	const file = JSON.stringify({ name, size, pieces: withPictures(layout, pictures) });
+	const { name, size, seating, books } = layout;
+	const files = screens.flatMap((link): [string, string][] => {
+		const picture = pictures.get(SCREEN_KEY + link);
+		return picture ? [[link, picture.file]] : [];
+	});
+	const file = JSON.stringify({
+		name,
+		size,
+		seating,
+		pieces: withPictures(layout, pictures),
+		books,
+		pictures: files.map(([, hash]) => hash)
+	});
 	const taken = await uploadRoomFile(
 		roomTablePath(room.code),
 		room.key,
@@ -160,5 +188,11 @@ export async function openInRoom(
 	);
 	// A sheet counts once, however many of its parts are missing.
 	const missing = copies.filter(({ key }) => !pictures.has(key)).map(({ link }) => link);
-	return taken ? new Set(missing).size : undefined;
+	if (!taken) return undefined;
+	const own = [...pictures].filter(([key]) => !key.startsWith(SCREEN_KEY));
+	return {
+		missing: new Set(missing).size,
+		screens: Object.fromEntries(files),
+		copies: Object.fromEntries(own)
+	};
 }

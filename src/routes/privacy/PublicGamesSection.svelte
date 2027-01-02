@@ -11,7 +11,9 @@
 			username, their Storyteller rating if they show one, the script's name, how far the game is,
 			each seat's player name, and the country the room was opened from, which Cloudflare estimates
 			from the Storyteller's IP address. Only signed-in people who said they are 18 or over can
-			join. Taking the game off the list, or closing the room, removes all of it.
+			join. Anyone already in the room is asked for the same when it is listed, and their name stays
+			off the list until they say yes. Taking the game off the list, or closing the room, removes
+			all of it.
 		</li>
 		<li>
 			A scheduled game keeps what the person who posted it wrote (its name, description, place, date

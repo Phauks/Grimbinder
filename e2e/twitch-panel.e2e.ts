@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'vite';
+import { packPanel } from '../src/lib/core/twitch/panel.ts';
 
 // The viewer panel on Twitch (plan M227, programs/twitch-panel), as Twitch opens it: its built files
 // on another site, with a stand-in for Twitch's helper (https://dev.twitch.tv/docs/extensions/reference/).
@@ -90,9 +91,15 @@ test('the panel shows the game it hears of, and none once it is cleared', async 
 	await page.getByRole('tab', { name: 'Players' }).click();
 	// The game goes on: whoever reads the players stays there.
 	await hear(game);
-	await expect(page.getByRole('tabpanel')).toContainText('Type !evil and a name in chat');
+	await expect(page.getByRole('tabpanel')).toContainText('Type !guess and a name in chat');
 	await expect(page.getByRole('tabpanel')).toContainText('Player 7');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(318);
+	// A card game has no board: its name and its players, with no script or votes to open.
+	const seats = [{ number: 1, name: 'Ana' }, { number: 2 }];
+	await hear(await packPanel({ at: Date.now(), party: 'Hearts', seats, votes: [] }));
+	await expect(page.locator('header')).toHaveText('Hearts2 players');
+	await expect(page.getByRole('tab')).toHaveText(['Players']);
+	await expect(page.getByRole('tabpanel')).toContainText('Ana');
 	await hear(none);
 	await expect(page.getByText('No game right now')).toBeVisible();
 

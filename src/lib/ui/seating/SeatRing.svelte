@@ -4,8 +4,10 @@
 	/** A short word on a seat: what its player is or has just done. */
 	export interface SeatMark {
 		text: string;
-		/** In the accent colour (an office, whose turn it is), ticked, or faded. */
-		kind?: 'now' | 'done' | 'off';
+		/** In the accent colour (an office, whose turn it is), outlined in it, ticked, or faded. */
+		kind?: 'now' | 'asked' | 'done' | 'off';
+		/** A picture before its words (a link, or one of the app's own). */
+		picture?: string;
 	}
 
 	export interface RingSeat {
@@ -37,7 +39,7 @@
 	import SeatDisc from './SeatDisc.svelte';
 	import { DEFAULT_SEAT_LAYOUT, seatPoints } from './seat-layout.ts';
 	import { putDown } from './put-down.ts';
-	import { ringRoom } from './ring-room.ts';
+	import { ringRoom, type MiddlePart } from './ring-room.ts';
 
 	/**
 	 * The players round the table for a game with no grim (Trevor, 2026-12-22, picked "A Seats
@@ -64,11 +66,32 @@
 		 */
 		down?: Snippet<[seat: number]>;
 		downWide?: number;
+		/**
+		 * What lies at a seat's corner, towards the middle (a vote): told whether it is too small
+		 * there for words. With it, marks stay under the names, or over the tokens of a ring with
+		 * no room there.
+		 */
+		corner?: Snippet<[seat: number, small: boolean]>;
+		/**
+		 * What the middle is made of at a width, where its height follows from it: `--centre-fit`
+		 * is then the widest that stays clear of the seats.
+		 */
+		centreFit?: (width: number) => readonly MiddlePart[];
 		/** Each seat's test id is this and its number, `<testid>-0`. */
 		testid?: string;
 	}
 
-	let { seats, onseat, children, face, down, downWide = 1, testid = 'ring-seat' }: Props = $props();
+	let {
+		seats,
+		onseat,
+		children,
+		face,
+		down,
+		downWide = 1,
+		corner,
+		centreFit,
+		testid = 'ring-seat'
+	}: Props = $props();
 
 	let width = $state(0);
 	let height = $state(0);
@@ -79,7 +102,7 @@
 			{ width: width || 1, height: height || 1 }
 		)
 	);
-	const room = $derived(ringRoom(points, { width, height }, !!face));
+	const room = $derived(ringRoom(points, { width, height }, !!face, centreFit));
 	const lies = $derived(down && putDown(points, { width, height }, room, downWide));
 </script>
 
@@ -97,11 +120,25 @@
 	/>
 	{#snippet seatFace(covers: boolean)}{@render face?.(index, covers)}{/snippet}
 	<span class="name"><PlayerBadge name={seat.name} slow={seat.slow} /></span>
-	<span class="marks" class:corner={room.crowded} class:right={(points[index]?.x ?? 0) > 50}>
+	{#if corner}<span
+			class="laid"
+			class:raised={room.crowded}
+			class:right={(points[index]?.x ?? 0) > 50}>{@render corner(index, room.crowded)}</span
+		>{/if}
+	<span
+		class="marks"
+		class:small={corner && room.crowded}
+		class:over={corner && room.crowded && !room.underName}
+		class:corner={!corner && room.crowded}
+		class:right={(points[index]?.x ?? 0) > 50}
+	>
 		{#each seat.marks ?? [] as mark (mark.text)}
 			<span class="mark" data-kind={mark.kind}
-				>{#if mark.kind === 'done'}<Icon name="check" />{/if}<span class="text">{mark.text}</span
-				></span
+				>{#if mark.kind === 'done'}<Icon name="check" />{/if}{#if mark.picture}<img
+						src={mark.picture}
+						alt=""
+						referrerpolicy="no-referrer"
+					/>{/if}<span class="text">{mark.text}</span></span
 			>
 		{/each}
 	</span>
@@ -114,6 +151,8 @@
 	style:--name-room="{room.name}px"
 	style:--disc="{room.disc}px"
 	style:--centre="{room.centre}px"
+	style:--centre-fit="{room.fitted}px"
+	style:--centre-shift="{room.shift}px"
 	style:--centre-height="{room.centreHeight}px"
 	style:--core-height="{room.coreHeight}px"
 >
@@ -225,9 +264,47 @@
 		background: var(--accent);
 		color: var(--on-accent);
 	}
+	.mark[data-kind='asked'] {
+		box-shadow: inset 0 0 0 0.1rem var(--accent);
+		color: var(--accent);
+	}
+	.mark img {
+		width: 1.1em;
+		height: 1.1em;
+		object-fit: contain;
+	}
 	.mark[data-kind='off'] {
 		opacity: 0.7;
 		font-style: italic;
+	}
+	.small {
+		padding-top: 0.05rem;
+	}
+	.small .mark {
+		padding: 0 0.35em;
+		font-size: 0.7rem;
+	}
+	.marks.over {
+		z-index: var(--z-above);
+		top: -0.6rem;
+	}
+	/* At the token's side that faces the middle, clear of the name under it. */
+	.laid {
+		position: absolute;
+		z-index: var(--z-above);
+		top: calc(var(--disc) * 0.1);
+		left: calc(50% + var(--disc) * 0.34);
+		width: max(calc(var(--disc) * 0.44), 1.15rem);
+		rotate: 6deg;
+	}
+	/* Over the number of a small token, so its name stays clear. */
+	.laid.raised {
+		top: -0.35rem;
+	}
+	.laid.right {
+		right: calc(50% + var(--disc) * 0.32);
+		left: auto;
+		rotate: -6deg;
 	}
 	/* Crowded: on the token's corner towards the middle, a tick alone where there is one. */
 	.marks.corner {
@@ -262,7 +339,7 @@
 	}
 	.centre {
 		position: absolute;
-		inset: 50% auto auto 50%;
+		inset: calc(50% + var(--centre-shift)) auto auto 50%;
 		translate: -50% -50%;
 		display: grid;
 		justify-items: center;

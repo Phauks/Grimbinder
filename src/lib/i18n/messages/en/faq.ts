@@ -39,10 +39,10 @@ export const faq = {
 	'faq.during': 'During a game',
 	'faq.closed': 'I closed the app or lost connection. Is my game gone?',
 	'faq.closed.answer':
-		'No. Open the app on the same device and your last game is on Home. Rooms stay open for 24 hours, and the code lets players back in.',
+		'No. Open the app on the same device and your last game is on Home. An unfinished game keeps its seats and cards for 30 days.',
 	'faq.takeOver': 'Can someone else take over as {Host}?',
 	'faq.takeOver.answer':
-		'Yes. Open {players}, choose someone, then {make}. They get the whole game once they accept.',
+		'Yes. Open {players}, choose someone, then {handOver}. They get the whole game once they accept.',
 	'faq.offline': 'Does it work without internet?',
 	'faq.offline.answer':
 		"Yes, on one device, once you've opened the app online. Rooms and calls need the internet.",

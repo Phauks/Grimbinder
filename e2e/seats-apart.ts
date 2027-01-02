@@ -2,9 +2,14 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * The seats round a table with no grim (SeatRing): no token over another, and the ring as tall
- * and wide as a table, not squashed into a row.
+ * and wide as a table, not squashed into a row: at least `span` px each way.
  */
-export async function expectSeatsApart(page: Page, testid: string, count: number): Promise<void> {
+export async function expectSeatsApart(
+	page: Page,
+	testid: string,
+	count: number,
+	span = 180
+): Promise<void> {
 	const discs = page.locator(`[data-testid^="${testid}-"] .disc`);
 	await expect(discs).toHaveCount(count);
 	const seats = await discs.evaluateAll((all) =>
@@ -18,6 +23,6 @@ export async function expectSeatsApart(page: Page, testid: string, count: number
 			expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(a.size);
 	for (const side of ['x', 'y'] as const) {
 		const at = seats.map((seat) => seat[side]);
-		expect(Math.max(...at) - Math.min(...at)).toBeGreaterThan(180);
+		expect(Math.max(...at) - Math.min(...at)).toBeGreaterThan(span);
 	}
 }

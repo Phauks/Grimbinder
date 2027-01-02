@@ -40,6 +40,8 @@ export const common = {
 	'common.hideContents': 'Hide contents',
 	'common.showPassword': 'Show password',
 	'common.seat': 'Seat {number}',
+	/** A spot between two seats, by who sits on either side. */
+	'common.placeBetween': 'Place between {one} and {other}',
 	'common.seatWithName': '{seat} ({name})',
 	/** The board's heading for a screen reader, when its script has no name. */
 	'common.board': 'Board',

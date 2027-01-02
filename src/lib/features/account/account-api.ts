@@ -38,6 +38,13 @@ import type {
 	CreateKeyResponse,
 	KeysResponse
 } from '#lib/core/protocol/account/account-keys.ts';
+import {
+	WEBHOOKS_API,
+	type CreateWebhookResponse,
+	type Webhook,
+	type WebhookRequest,
+	type WebhooksResponse
+} from '#lib/core/protocol/account/webhooks.ts';
 
 const KEYS_PATH = '/api/account/keys';
 
@@ -150,6 +157,21 @@ export async function sendBytes<T>(path: string, bytes: Blob, timeoutMs: number)
 	});
 	if (!response.ok) throw fileError(response);
 	return body as T;
+}
+
+/** Asks for a file in words, and reads it as it is. */
+export async function callForFile(path: string, body: unknown, timeoutMs: number): Promise<Blob> {
+	const response = await fetchWithTimeout(path, {
+		method: 'POST',
+		timeoutMs,
+		credentials: 'same-origin',
+		headers: { ...callerHeader(path), 'Content-Type': 'application/json' },
+		body: JSON.stringify(body)
+	}).catch(() => {
+		throw new AccountApiError(t('account.api.unreachable'), 0);
+	});
+	if (!response.ok) throw fileError(response);
+	return response.blob();
 }
 
 async function reachFile(hash: string, init: RequestInit = {}): Promise<Response> {
@@ -273,5 +295,13 @@ export const accountApi = {
 			(r) => r.info
 		),
 	revokeKey: (id: string) =>
-		call<{ ok: true }>(`${KEYS_PATH}/${encodeURIComponent(id)}/revoke`, 'POST')
+		call<{ ok: true }>(`${KEYS_PATH}/${encodeURIComponent(id)}/revoke`, 'POST'),
+	webhooks: () => call<WebhooksResponse>(WEBHOOKS_API).then((r) => r.webhooks),
+	createWebhook: (request: WebhookRequest) =>
+		call<CreateWebhookResponse>(WEBHOOKS_API, 'POST', request),
+	updateWebhook: (id: string, request: WebhookRequest) =>
+		call<{ info: Webhook }>(`${WEBHOOKS_API}/${id}`, 'PUT', request).then((r) => r.info),
+	switchWebhook: (id: string, on: boolean) =>
+		call<{ info: Webhook }>(`${WEBHOOKS_API}/${id}/switch`, 'POST', { on }).then((r) => r.info),
+	deleteWebhook: (id: string) => call<{ ok: true }>(`${WEBHOOKS_API}/${id}/delete`, 'POST')
 };

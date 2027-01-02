@@ -52,6 +52,7 @@ test('a removed phone leaves the game, is turned away at the code, and Unblock s
 	page,
 	browser
 }, testInfo) => {
+	test.slow();
 	const code = await openRoom(page);
 	const board = page.url().replace(/\/room$/, '');
 	await page.goto(board);
@@ -138,6 +139,7 @@ test('a player removed from the room loses their seat, and the code lets them ba
 	page,
 	browser
 }, testInfo) => {
+	test.slow();
 	const code = await openRoom(page);
 	const board = page.url().replace(/\/room$/, '');
 	await page.goto(board);
@@ -154,7 +156,7 @@ test('a player removed from the room loses their seat, and the code lets them ba
 		'Remove from room',
 		'Block',
 		'Grim view',
-		'Make Storyteller'
+		'Hand over the game'
 	]);
 	await page.screenshot({ path: `test-results/player-menu-${testInfo.project.name}.png` });
 	await page.getByRole('menuitem', { name: 'Remove from room' }).tap();

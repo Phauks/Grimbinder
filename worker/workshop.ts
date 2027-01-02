@@ -116,6 +116,7 @@ import {
 	renamePerson,
 	teamPlace,
 	teamsOf,
+	workersOn,
 	worksOnItem
 } from './workshop-people.ts';
 import * as space from './workshop-room.ts';
@@ -208,6 +209,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	async worksOn(account: string, id: string): Promise<WorksOn | undefined> {
 		const row = this.row(id);
 		return row && worksOnItem(this.sql, row, account);
+	}
+
+	async workers(id: string): Promise<string[]> {
+		const row = this.row(id);
+		return row ? workersOn(this.sql, row) : [];
 	}
 
 	/** A hidden item's page is only for who works on it and admins. */

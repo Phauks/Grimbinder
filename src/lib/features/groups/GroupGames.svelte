@@ -27,9 +27,8 @@
 </script>
 
 {#snippet label(game: Listed)}
-	<span class="title">{game.title || t('groups.noGame')}</span>
+	<span class="title">{game.title || t('room.noGameYet')}</span>
 	<span class="from">
-		{#if game.needsPlayers}<span class="needs">{t('groups.needsPlayers')} ·</span>{/if}
 		{t('groups.storyteller', {
 			name: game.storyteller.username ?? t('friends.noUsername')
 		})} · {game.group}
@@ -57,9 +56,6 @@
 <style>
 	.title {
 		display: block;
-	}
-	.needs {
-		color: var(--heading);
 	}
 	.from {
 		display: block;

@@ -4,11 +4,14 @@
  * nobody has a seat to be given and someone who joins late plays too. Its pieces are kept apart
  * from the room, and a change sends only what changed, never the whole room's view.
  */
+import type { TableBook } from '../open-table/books.ts';
 import type { TableLine } from '../open-table/acts.ts';
 import type { ButtonChange, ScriptButton } from '../open-table/script-buttons.ts';
+import type { ScreenChange, TableScreen } from '../open-table/screens.ts';
 import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
 import type { CardsState, ListedCard } from '../open-table/card-list.ts';
 import type { OwnPiece, ShownPiece, Size } from '../open-table/pieces.ts';
+import type { Seating } from '../open-table/places.ts';
 
 /** From a device at the table, every field unchecked. */
 export type TableMessage =
@@ -18,13 +21,21 @@ export type TableMessage =
 	| { type: 'table-act'; act: unknown }
 	/** Where a piece is while someone still holds it: passed on, never kept. */
 	| { type: 'table-hold'; id: unknown; x: unknown; y: unknown }
-	/** Presses a button the table's scripts put out, or writes `text` in a box of theirs. */
+	/**
+	 * Presses a button the table's scripts put out, or writes `text` in a box of theirs; or
+	 * presses a part of one of its screens (`pressId`), `text` being what it is set to.
+	 */
 	| { type: 'table-press'; id: unknown; text?: string }
 	/** Asks for the list of the game's cards, on coming to read it. */
 	| { type: 'table-cards' };
 
-/** From the device that runs the room: whether people may read the list of the game's cards. */
-export type TableHostMessage = { type: 'table-cards-show'; on: unknown };
+/** From the device that runs the room, every field unchecked. */
+export type TableHostMessage =
+	/** Whether people may read the list of the game's cards. */
+	| { type: 'table-cards-show'; on: unknown }
+	/** One more rulebook for everyone (core/open-table/books.ts), or one less. */
+	| { type: 'table-book-add'; book: unknown }
+	| { type: 'table-book-remove'; id: unknown };
 
 /** From the device that runs the room, for the table's scripts that run on it; all unchecked. */
 export type TableScriptMessage =
@@ -35,7 +46,8 @@ export type TableScriptMessage =
 	| { type: 'table-script-change'; turn: unknown; n?: unknown; change: unknown }
 	/** Shows this to everyone at the table, or to the member `to` alone. */
 	| { type: 'table-script-say'; words: unknown; loud?: unknown; to?: unknown }
-	| { type: 'table-script-buttons'; set: unknown; gone: unknown; all?: unknown };
+	| { type: 'table-script-buttons'; set: unknown; gone: unknown; all?: unknown }
+	| { type: 'table-script-screens'; set: unknown; gone: unknown; all?: unknown };
 
 /** To that device alone. */
 export interface TableScriptFeed {
@@ -54,6 +66,7 @@ export type TableServerMessage =
 			/** What it was opened from, when it was, and how big it is then. */
 			name?: string;
 			size: Size;
+			seating?: Seating;
 			pieces: ShownPiece[];
 			log: TableLine[];
 			hands: HandCounts;
@@ -61,15 +74,24 @@ export type TableServerMessage =
 			hand: OwnPiece[];
 			/** Those of the table's scripts, when there are any. */
 			buttons?: ScriptButton[];
+			/** Its own screens, as this device's person may see them. */
+			screens?: TableScreen[];
 			/** Its scripts run, so the device that runs the room is sent every hand. */
 			scripts?: true;
+			/** What this person just did would have put more on it than it holds. */
+			full?: true;
 			cards: CardsState;
+			books: TableBook[];
 	  }
+	| { type: 'table-books'; books: TableBook[] }
+	/** Someone sat down. */
+	| { type: 'table-seating'; seating: Seating }
 	/** The host let people read the list of its cards, or stopped it. */
 	| { type: 'table-cards-are'; cards: CardsState }
 	/** Some of that list, in its order, to who asked: part `part` of `of`. */
 	| { type: 'table-cards'; part: number; of: number; cards: ListedCard[] }
 	| ({ type: 'table-buttons' } & ButtonChange)
+	| ({ type: 'table-screens' } & ScreenChange)
 	/** What the table's scripts tell this device's person; `loud` is not to be missed. */
 	| { type: 'table-said'; words: string; loud?: true }
 	/**
@@ -95,13 +117,16 @@ export type TableServerMessage =
 
 const FOR_THE_TABLE = {
 	'table-all': true,
+	'table-books': true,
 	'table-buttons': true,
 	'table-cards': true,
 	'table-cards-are': true,
 	'table-change': true,
 	'table-hold': true,
 	'table-inside': true,
-	'table-said': true
+	'table-said': true,
+	'table-screens': true,
+	'table-seating': true
 } satisfies Record<TableServerMessage['type'], true>;
 export const isForTheTable = (message: { type: string }): message is TableServerMessage =>
 	Object.hasOwn(FOR_THE_TABLE, message.type);
@@ -110,12 +135,12 @@ export const isForTheTable = (message: { type: string }): message is TableServer
  * A table opened from a file (core/open-table/loaded.ts), put in the room by the device that runs
  * it: its pictures one by one, each named by the SHA-256 of its bytes, then its pieces.
  */
-export const MAX_TABLE_FILE_BYTES = 4_000_000;
+export const MAX_TABLE_FILE_BYTES = 10_000_000;
 export const MAX_TABLE_PICTURE_BYTES = 1_500_000;
-/** A sheet of 70 cards is up to 16 of them; the most any mod tried needs is 138. */
-export const MAX_TABLE_PICTURES = 240;
+/** A sheet of 70 cards is up to 16 of them. Slay the Spire needs 417, and Root 572. */
+export const MAX_TABLE_PICTURES = 600;
 /** All of its pictures together. */
-export const MAX_TABLE_PICTURES_BYTES = 40_000_000;
+export const MAX_TABLE_PICTURES_BYTES = 150_000_000;
 
 export const roomTablePath = (code: string): string => `/api/room/${code}/table`;
 export const roomTablePicturePath = (code: string, hash: string): string =>

@@ -567,6 +567,7 @@
 				meta={script.meta}
 				{table}
 				roomCode={town ? (town.roomCode ?? roomHost().code) : code}
+				town={player?.view?.place?.town}
 				info={display ? undefined : { roomCode: friendRoom, seats }}
 				bind:height={lineH}
 			/>

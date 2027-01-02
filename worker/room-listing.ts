@@ -13,6 +13,8 @@ import {
 } from '../src/lib/core/sync/public-games.ts';
 import {
 	isWaiting,
+	isUnasked,
+	withoutUnaskedNames,
 	type RoomPreview,
 	type RoomState,
 	type ScriptView
@@ -25,13 +27,18 @@ import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/joi
 import { isSuspended, publicPlayRefusal, userStub, type AccountEnv } from './account/objects.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import { socketAccount } from './room-accounts.ts';
-import { closeSocket, send, type Attachment } from './room-sockets.ts';
+import { closeSocket, refuse, send, type Attachment } from './room-sockets.ts';
 
 export const LISTING_KEY = 'listing';
 /** The listing host's username, looked up when they list, for their profile link. */
 const HOST_KEY = 'listing-host';
 /** That host's account, whose Storyteller rating shows beside its name while it shares one. */
 const HOST_ACCOUNT_KEY = 'listing-host-account';
+/**
+ * The room was in Public games before it rested (room-rest.ts). It isn't listed again by itself,
+ * but strangers may have its code, so it asks what a listed one does of whoever is new to it.
+ */
+export const WAS_LISTED_KEY = 'was-listed';
 /** The country the room was opened from (`Room.open`). */
 export const COUNTRY_KEY = 'country';
 
@@ -48,7 +55,7 @@ export interface ListingRoom {
  * core/join-rules: `accepted.rules` is the time of the rules it accepted) or agree to being
  * recorded when the listing says it is (`recorded`), and one new to a slow game, listed or not,
  * that wasn't told what it keeps (`slow`); true when it did. Members already in the
- * room keep coming back.
+ * room keep coming back, once they may be there if it turned public meanwhile (`now-public`).
  */
 export async function refusesNewcomer(
 	{ ctx, env }: ListingRoom,
@@ -58,26 +65,81 @@ export async function refusesNewcomer(
 	accepted: { rules?: unknown; recorded?: unknown; slow?: unknown; standIn?: unknown }
 ): Promise<boolean> {
 	// Someone waiting was let through this when they asked: the Storyteller decides now.
-	if (room.members.some((m) => m.memberId === memberId) || isWaiting(room, memberId)) return false;
+	if (room.members.some((m) => m.memberId === memberId) || isWaiting(room, memberId)) {
+		if (!isUnasked(room, memberId) || !(await isPublic(ctx.storage))) return false;
+		const refusal = await publicRefusal(ctx, env, ws);
+		if (!refusal) return false;
+		if (refusal === 'suspended') refuse(ws, refusal, 4403, 'Suspended');
+		else refuseNowPublic(ws);
+		return true;
+	}
 	if (refusesSpectator(room, memberId)) {
 		send(ws, { type: 'refused', reason: 'spectators' });
 		closeSocket(ws, 4403, 'No spectators');
 		return true;
 	}
 	const listing = await ctx.storage.get<PublicListing>(LISTING_KEY);
-	if (listing && (await refusesFromList(ctx, env, ws, listing, accepted))) return true;
+	if ((await isPublic(ctx.storage)) && (await refusesFromList(ctx, env, ws, listing, accepted)))
+		return true;
 	if (agreesToSlow(slowTerms(room.public), accepted)) return false;
 	send(ws, { type: 'refused', reason: 'slow' });
 	closeSocket(ws, 4403, 'Slow game');
 	return true;
 }
 
-/** What a listed room asks of someone new to it. */
+/** Whether strangers may be in the room: it is in Public games, or was before it rested. */
+async function isPublic(storage: DurableObjectStorage): Promise<boolean> {
+	const [listing, was] = await Promise.all([storage.get(LISTING_KEY), storage.get(WAS_LISTED_KEY)]);
+	return listing !== undefined || was !== undefined;
+}
+
+/** Why this device may not be in a public room: nobody signed in, under 18 or suspended. */
+async function publicRefusal(ctx: DurableObjectState, env: AccountEnv, ws: WebSocket) {
+	const account = socketAccount(ctx, ws);
+	return account ? publicPlayRefusal(env, account) : 'sign-in';
+}
+
+const refuseNowPublic = (ws: WebSocket) => refuse(ws, 'now-public', 4403, 'Public now');
+
+type Inside = Extract<Attachment, { role: 'player' | 'waiting' }>;
+
+const insideOf = (ws: WebSocket): Inside | undefined => {
+	const who = ws.deserializeAttachment() as Attachment | null;
+	return who?.role === 'player' || who?.role === 'waiting' ? who : undefined;
+};
+
+/** The people in the room or waiting now who may be in a public one. */
+export async function adultsInside({
+	ctx,
+	env
+}: Omit<ListingRoom, 'env'> & { env: AccountEnv }): Promise<Set<string>> {
+	const may = await Promise.all(
+		ctx.getWebSockets().map(async (ws) => {
+			const who = insideOf(ws);
+			// An account that can't be read is asked as it comes back.
+			const refusal = who && (await publicRefusal(ctx, env, ws).catch(() => 'age'));
+			return who && !refusal ? [who.memberId] : [];
+		})
+	);
+	return new Set(may.flat());
+}
+
+/** The room turned public: those who may stay are told, the others leave until they may. */
+export function tellNowPublic(ctx: DurableObjectState, room: RoomState): void {
+	for (const ws of ctx.getWebSockets()) {
+		const who = insideOf(ws);
+		if (!who) continue;
+		if (isUnasked(room, who.memberId)) refuseNowPublic(ws);
+		else if (who.memberId !== room.waiting?.host) send(ws, { type: 'now-public' });
+	}
+}
+
+/** What such a room asks of someone new to it. */
 async function refusesFromList(
 	ctx: DurableObjectState,
 	env: AccountEnv,
 	ws: WebSocket,
-	listing: PublicListing,
+	listing: PublicListing | undefined,
 	accepted: { rules?: unknown; recorded?: unknown }
 ): Promise<boolean> {
 	const account = socketAccount(ctx, ws);
@@ -92,6 +154,7 @@ async function refusesFromList(
 		closeSocket(ws, 4403, refusal === 'age' ? 'Age' : 'Suspended');
 		return true;
 	}
+	if (!listing) return false;
 	if (!acceptsJoinRules(listing.rules, accepted.rules)) {
 		send(ws, { type: 'refused', reason: 'rules' });
 		closeSocket(ws, 4403, 'Rules');
@@ -108,9 +171,8 @@ export async function refusesRunner(
 	{ ctx, env }: { ctx: DurableObjectState; env: AccountEnv },
 	ws: WebSocket
 ): Promise<boolean> {
-	if ((await ctx.storage.get(LISTING_KEY)) === undefined) return false;
-	const account = socketAccount(ctx, ws);
-	return !account || !!(await publicPlayRefusal(env, account));
+	if (!(await isPublic(ctx.storage))) return false;
+	return !!(await publicRefusal(ctx, env, ws));
 }
 
 /** Whether a suspended account is writing in a listed room, where strangers read it. */
@@ -119,11 +181,7 @@ export async function writesSuspended(
 	ws: WebSocket
 ): Promise<boolean> {
 	const account = socketAccount(ctx, ws);
-	return (
-		account !== undefined &&
-		(await ctx.storage.get(LISTING_KEY)) !== undefined &&
-		isSuspended(env, account)
-	);
+	return account !== undefined && (await isPublic(ctx.storage)) && isSuspended(env, account);
 }
 
 /** What a listed room is called on Public games; undefined for one that isn't listed. */
@@ -168,15 +226,18 @@ async function othersRefused(ctx: DurableObjectState, env: AccountEnv): Promise<
 	return false;
 }
 
+/** `public`: it wasn't listed before. */
+export type ListingChange = 'public' | 'changed' | 'off';
+
 /**
  * The Storyteller's `listing` message: lists the game, changes its listing, or takes it off.
- * Whether the game is listed now; undefined when nothing changed.
+ * What became of it; undefined when nothing changed.
  */
 export async function listingMessage(
 	{ ctx, env }: ListingRoom,
 	ws: WebSocket,
 	listing: unknown
-): Promise<boolean | undefined> {
+): Promise<ListingChange | undefined> {
 	const code = await ctx.storage.get<string>('code');
 	const refuse = (listing: PublicListing | null, refused: ListingRefusal) => {
 		send(ws, { type: 'listing', listing, refused });
@@ -186,7 +247,7 @@ export async function listingMessage(
 	if (listing === null) {
 		await unlist(ctx.storage, env, code);
 		send(ws, { type: 'listing', listing: null });
-		return false;
+		return 'off';
 	}
 	const account = socketAccount(ctx, ws);
 	const current = (await ctx.storage.get<PublicListing>(LISTING_KEY)) ?? null;
@@ -210,13 +271,15 @@ export async function listingMessage(
 	});
 	await liveGameIndex(env).list(code, account);
 	send(ws, { type: 'listing', listing: checked });
-	return true;
+	return current ? 'changed' : 'public';
 }
 
 /** Tells the Storyteller's device the listing as it is, when it connects. */
 export async function sendListing(storage: DurableObjectStorage, ws: WebSocket): Promise<void> {
 	const listing = await storage.get<PublicListing>(LISTING_KEY);
-	if (listing) send(ws, { type: 'listing', listing });
+	// One it came off as the room rested is news to a device that was in it all along.
+	if (listing || (await storage.get(WAS_LISTED_KEY)))
+		send(ws, { type: 'listing', listing: listing ?? null });
 }
 
 /** Takes the room off Public games. */
@@ -253,7 +316,7 @@ export async function roomPublicGame(
 		storage.get<string>(COUNTRY_KEY),
 		hostRating(storage, env)
 	]);
-	return publicGame(code, room, script?.script, listing, {
+	return publicGame(code, withoutUnaskedNames(room), script?.script, listing, {
 		...(host ? { host } : {}),
 		...(country ? { country } : {}),
 		...(host && rating ? { hostRating: { rating: rating.rating, players: rating.players } } : {}),

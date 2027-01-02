@@ -83,6 +83,22 @@ export function changesAfter(changes: readonly Change[], previous: string | unde
 	return at > 0 ? changes.slice(0, at) : [];
 }
 
+/**
+ * What `next` brings to a device running `running`, newest first, however far apart they are.
+ * Null when the history doesn't name both, such as a build made from a working branch.
+ */
+export function changesBetween(
+	{ changes }: ChangeHistory,
+	running: string,
+	next: string
+): Changes | null {
+	const from = changes.findIndex((change) => change.sha === next);
+	const to = changes.findIndex((change) => change.sha === running);
+	if (from === -1 || to === -1) return null;
+	if (from >= to) return { commits: [], complete: true, notNewer: true };
+	return { commits: changes.slice(from, to), complete: true };
+}
+
 /** Where each build publishes its history (`changeHistory` in vite.config.ts). */
 export const CHANGE_HISTORY_PATH = '/change-history.json';
 

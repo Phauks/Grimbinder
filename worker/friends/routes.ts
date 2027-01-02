@@ -41,7 +41,6 @@ import type { Room } from '../room.ts';
 import type { GamePlayer } from '../../src/lib/core/protocol/friends/friend-rules.ts';
 import type { BookEntry, FriendBook, RecentEntry } from './book.ts';
 import type { FriendGroup } from './group.ts';
-import { handleAsk } from './ask.ts';
 import { handleGroups, leaveGroups, requestsToAnswer } from './groups.ts';
 import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
@@ -53,9 +52,17 @@ import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
 import { endSharing } from './shared-plan.ts';
 import { lookAgainFor, type ChannelsEnv } from '../voice-channel/look.ts';
+import type { WebhooksEnv } from '../webhooks/tell.ts';
 
 export interface FriendsEnv
-	extends AccountEnv, PaymentEnv, PushEnv, DiscordEnv, Pick<ReportBoxEnv, 'REPORTS'>, ChannelsEnv {
+	extends
+		AccountEnv,
+		PaymentEnv,
+		PushEnv,
+		DiscordEnv,
+		Pick<ReportBoxEnv, 'REPORTS'>,
+		ChannelsEnv,
+		WebhooksEnv {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 	/** Groups by join code (plan F6). */
 	FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
@@ -459,9 +466,6 @@ export async function handleFriends(
 
 	const invites = await handleInvites(request, env, path, accountId);
 	if (invites) return invites;
-
-	const ask = await handleAsk(request, env, path, accountId);
-	if (ask) return ask;
 
 	const push = await handleInvitePush(request, env, path, accountId, auth.sessionId);
 	if (push) return push;

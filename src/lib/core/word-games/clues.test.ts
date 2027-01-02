@@ -13,6 +13,7 @@ import {
 	clueTurn,
 	gameWinners,
 	guessed,
+	isOver,
 	lineDrawn,
 	MASTER,
 	nextClues,
@@ -341,6 +342,10 @@ describe('Sketchy Character', () => {
 		expect(gameWinners(g)).toEqual([]);
 		expect(nextRound(g, sequence(0)).round.master).toBe(1);
 		expect(gameWinners({ ...g, points: [5, 3, 5, 0, 0] })).toEqual([0, 2]);
+		// It goes on between rounds until then.
+		const round = { ...g.round, phase: 'done' as const };
+		expect(isOver({ ...g, round })).toBe(false);
+		expect(isOver({ ...g, round, points: [5, 3, 5, 0, 0] })).toBe(true);
 	});
 
 	it('needs three artists besides a Patron', () => {

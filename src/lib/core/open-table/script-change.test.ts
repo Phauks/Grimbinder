@@ -1,13 +1,9 @@
+import { keyedChange } from './keyed-change.ts';
 import { describe, expect, it } from 'vitest';
 import type { OpenTable } from './acts.ts';
 import { SCRIPT_PIECE } from './piece-colours.ts';
 import { MAX_PIECES, type Piece } from './pieces.ts';
-import {
-	buttonChange,
-	changedButtons,
-	readScriptButtons,
-	readScriptWords
-} from './script-buttons.ts';
+import { changedButtons, readScriptButtons, readScriptWords } from './script-buttons.ts';
 import { readScriptChange, scriptChange } from './script-change.ts';
 
 const card = (id: string, more: Partial<Piece> = {}): Piece => ({
@@ -83,11 +79,11 @@ describe('what they write', () => {
 		}));
 		const was = readScriptButtons([deal, clock]);
 		const now = readScriptButtons([{ ...clock, label: '0:59' }, next]);
-		const change = buttonChange(was, now)!;
+		const change = keyedChange(was, now)!;
 		expect(change).toEqual({ set: now, gone: [deal.id] });
 		expect(changedButtons(was, change)).toEqual(now);
-		expect(buttonChange(now, now)).toBeUndefined();
-		expect(changedButtons(was, buttonChange(undefined, [])!)).toEqual([]);
+		expect(keyedChange(now, now)).toBeUndefined();
+		expect(changedButtons(was, keyedChange(undefined, [])!)).toEqual([]);
 	});
 
 	it("is cut to length, and is nothing when it's a word the app takes from nobody", () => {

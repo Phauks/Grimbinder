@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { TrickRules } from '#lib/core/data/ruleset/read-trick.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import HandStrip from '#lib/features/table-game/HandStrip.svelte';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { cardName } from './trick-words.ts';
 	import PlayingCard from './PlayingCard.svelte';
@@ -38,11 +39,7 @@
 	const columns = $derived(Math.max(4, Math.ceil(size / rows)));
 </script>
 
-<section class="strip" aria-label={t('trick-games.hand')} data-testid="trick-hand">
-	<header>
-		<div class="label">{@render label()}</div>
-		<div class="action">{@render action?.()}</div>
-	</header>
+<HandStrip name={t('trick-games.hand')} {label} {action} testid="trick-hand">
 	<div class="cards" style:--rows={rows} style:--columns={columns}>
 		<!-- Holds the height of a full hand, whatever is in it. -->
 		<div class="room" aria-hidden="true"></div>
@@ -69,39 +66,9 @@
 			</div>
 		{/if}
 	</div>
-</section>
+</HandStrip>
 
 <style>
-	.strip {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-2) var(--space-3) var(--space-3);
-		border-top: var(--border-width) solid var(--border);
-		background: var(--surface);
-		container: strip / inline-size;
-	}
-	header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		min-height: var(--tap-target);
-	}
-	.label {
-		min-width: 0;
-		font-size: 1.05rem;
-	}
-	/* Two lines in place on a phone, so the table stays put as what to do gets longer. */
-	.label > :global(:first-child) {
-		display: grid;
-		align-content: center;
-		min-height: 2lh;
-	}
-	.action {
-		display: flex;
-		flex: none;
-		gap: var(--space-2);
-	}
 	.cards {
 		--gap: var(--space-1);
 		/* No bigger than leaves a short phone's table its room. */
@@ -177,9 +144,6 @@
 	}
 	/* Room for one row: the cards at their full size, each over the last once they don't fit. */
 	@container strip (min-width: 40rem) {
-		.label > :global(:first-child) {
-			min-height: 1lh;
-		}
 		.cards {
 			--card-width: clamp(4rem, 12vh, 6rem);
 			--lift: 0.6rem;

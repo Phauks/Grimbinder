@@ -28,13 +28,15 @@
 				"many": "Lookouts",
 				"alignment": "bootlegger",
 				"sees": ["marshal", "informant"],
-				"seesAs": "team"
+				"seesAs": "team",
+				"image": "/data/icons/emoji/owl.svg"
 			},
 			{
 				"id": "bootlegger",
 				"one": "Bootlegger",
 				"many": "Bootleggers",
-				"alignment": "bootlegger"
+				"alignment": "bootlegger",
+				"image": "/data/icons/emoji/beer-mug.svg"
 			},
 			{
 				"id": "marshal",
@@ -42,7 +44,8 @@
 				"many": "Marshals",
 				"alignment": "informant",
 				"sees": ["marshal", "informant"],
-				"seesAs": "team"
+				"seesAs": "team",
+				"image": "/data/icons/emoji/star.svg"
 			},
 			{
 				"id": "informant",
@@ -50,7 +53,8 @@
 				"many": "Informants",
 				"alignment": "informant",
 				"sees": ["marshal", "informant"],
-				"seesAs": "team"
+				"seesAs": "team",
+				"image": "/data/icons/emoji/ear.svg"
 			}
 		],
 		"setup": {
@@ -88,6 +92,14 @@
 				"failTrack": "Called off",
 				"failShort": "Called off"
 			},
+			"pictures": {
+				"back": "/data/icons/emoji/tractor.svg",
+				"roleBack": "/data/icons/emoji/cowboy-hat-face.svg",
+				"leader": "/data/icons/emoji/top-hat.svg",
+				"yes": "/data/icons/emoji/thumbs-up.svg",
+				"no": "/data/icons/emoji/raised-hand.svg",
+				"failTrack": "/data/icons/emoji/no-entry.svg"
+			},
 			"failLimit": 5,
 			"failLimitWins": "informant",
 			"quests": {
@@ -95,14 +107,16 @@
 					{
 						"id": "delivered",
 						"name": "Delivered",
-						"alignment": "bootlegger"
+						"alignment": "bootlegger",
+						"image": "/data/icons/emoji/bottle-with-popping-cork.svg"
 					},
 					{
 						"id": "busted",
 						"name": "Busted",
 						"playedBy": ["informant"],
 						"fails": true,
-						"alignment": "informant"
+						"alignment": "informant",
+						"image": "/data/icons/emoji/police-car-light.svg"
 					}
 				],
 				"sizes": {

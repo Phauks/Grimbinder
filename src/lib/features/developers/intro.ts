@@ -7,6 +7,11 @@ import {
 	type ApiCall
 } from '#lib/core/api-guide/index.ts';
 import { API_BASE, API_GUIDE_TEXT } from '#lib/core/api-guide/version.ts';
+import {
+	MAX_WEBHOOKS,
+	WEBHOOK_EVENTS,
+	type WebhookMessage
+} from '#lib/core/protocol/account/webhooks.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** One part of a page; what it has is shown in this order, on the page and in the download. */
@@ -20,7 +25,7 @@ export interface IntroPart {
 	/** A name or number and what it means. */
 	rows?: readonly (readonly [name: string, means: string])[];
 	/** A button to the page it is about. */
-	link?: '/account/api-keys' | '/changelog';
+	link?: '/account/api-keys' | '/account/webhooks' | '/changelog';
 }
 
 export interface IntroPage {
@@ -33,6 +38,16 @@ export interface IntroPage {
 }
 
 const checkKey = apiCall('key');
+
+const webhookExample = JSON.stringify(
+	{
+		type: 'game.opened',
+		timestamp: '2027-01-08T19:00:00.000Z',
+		data: { game: 'k3v9x2m7qa' }
+	} satisfies WebhookMessage,
+	null,
+	2
+);
 
 /**
  * The pages of Introduction, before the calls (Trevor, 2026-12-27, who named them): the API
@@ -103,6 +118,29 @@ export function introPages(admin: boolean): readonly IntroPage[] {
 			}
 		},
 		{
+			id: 'webhooks',
+			title: t('webhooks.title'),
+			parts: [
+				{ text: t('developers.webhooks.text'), link: '/account/webhooks' },
+				{
+					title: t('developers.webhooks.message'),
+					text: t('developers.webhooks.messageText'),
+					code: webhookExample
+				},
+				{
+					title: t('developers.webhooks.events'),
+					rows: WEBHOOK_EVENTS.map((event) => [event, t(`webhooks.event.${event}`)])
+				},
+				{ title: t('developers.webhooks.check'), text: t('developers.webhooks.checkText') },
+				{
+					title: t('developers.webhooks.signed'),
+					text: t('developers.webhooks.signedText'),
+					code: 'webhook-id\nwebhook-timestamp\nwebhook-signature'
+				},
+				{ title: t('developers.webhooks.again'), text: t('developers.webhooks.againText') }
+			]
+		},
+		{
 			id: 'limits',
 			title: t('developers.limits'),
 			parts: [
@@ -111,6 +149,7 @@ export function introPages(admin: boolean): readonly IntroPage[] {
 						[t('developers.limits.calls'), t('developers.limits.callsText')],
 						[t('developers.limits.publishing'), t('developers.limits.publishingText')],
 						[t('developers.keys'), t('developers.limits.keysText')],
+						[t('webhooks.title'), t('developers.limits.webhooksText', { count: MAX_WEBHOOKS })],
 						...(admin
 							? [[t('developers.limits.admin'), t('developers.limits.adminText')] as const]
 							: [])

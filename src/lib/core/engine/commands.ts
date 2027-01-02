@@ -25,6 +25,7 @@ import type {
 	Reminder,
 	ReminderEffect,
 	ReminderId,
+	Seat,
 	SeatId,
 	SeatOverride,
 	SpokeHow,
@@ -65,6 +66,12 @@ export type Command =
 	/** Marks a seat as dealt a character no one plays (`Seat.noPlayer`), or played again. */
 	| { type: 'SetNoPlayer'; seatId: SeatId; noPlayer: boolean }
 	| { type: 'RemoveSeat'; seatId: SeatId }
+	/**
+	 * Players go to and come from the game's other towns (plan M246, core/modes/town-moves.ts), as
+	 * one change in each town. Who comes keeps their seat as it was there, its id too; `position` is
+	 * their place once everyone has moved.
+	 */
+	| { type: 'MoveBetweenTowns'; left: SeatId[]; came: { seat: Seat; position: number }[] }
 	/** An empty or missing name clears it. */
 	| { type: 'RenameSeat'; seatId: SeatId; playerName?: PlayerName }
 	/** The Storyteller's name, shown to players; an empty or missing name clears it. */

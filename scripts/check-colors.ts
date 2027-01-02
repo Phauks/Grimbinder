@@ -46,6 +46,10 @@ const allowed = [
 	// A dice set's colours are its maker's, saved in its file.
 	'src/lib/core/dice-sets/',
 	'src/lib/core/workshop/file-guide/dice-sets.ts',
+	// And those on the screens its maker drew.
+	'src/lib/core/open-table/screen-blocks.test.ts',
+	'src/lib/core/tabletop-simulator/scripts/screens.test.ts',
+	'src/lib/core/tabletop-simulator/scripts/xml.test.ts',
 	'src/lib/core/profile/name-colour.test.ts',
 	// A laurel's layers may have colours of their own, picked by its maker and saved in its file.
 	'src/lib/core/frames/laurel-layers.ts',

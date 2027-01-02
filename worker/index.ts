@@ -29,6 +29,7 @@ import { handleAdminSurveys } from './surveys/admin.ts';
 import { handleSurveys, type SurveyEnv } from './surveys/routes.ts';
 import { handleNews } from './news/routes.ts';
 import { handleEvents } from './events/routes.ts';
+import { handlePictureFetch, type PictureFetchEnv } from './table-picture-fetch.ts';
 import { handleTablePicture } from './table-pictures.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleDrafts } from './drafts/routes.ts';
@@ -76,6 +77,8 @@ export { DiscordGroup } from './discord/group-posts.ts';
 export { DiscordServerGroups } from './discord/server-groups.ts';
 export { ScheduleRinger } from './schedule-ringer.ts';
 export { VoiceChannel } from './voice-channel/voice-channel.ts';
+export { WebhookBook } from './webhooks/book.ts';
+export { WebhookNews } from './webhooks/news-list.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
 export { FriendGroup } from './friends/group.ts';
@@ -90,6 +93,7 @@ export interface Env
 		LiveGamesEnv,
 		ReportsEnv,
 		PictureRoutesEnv,
+		PictureFetchEnv,
 		CountsEnv,
 		AdminKeysEnv,
 		PaymentRoutesEnv,
@@ -116,8 +120,8 @@ export interface Env
 	OTHER_SITES?: string;
 }
 
-/** The route that answers from another site, for OTHER_SITES. */
-const OTHER_SITE_ROUTES = /^\/api\/homebrew-wiki(\/|$)/;
+/** The routes that answer from another site, for OTHER_SITES. */
+const OTHER_SITE_ROUTES = /^\/api\/(homebrew-wiki|table-picture-fetch)(\/|$)/;
 
 /** The answer to a request, whichever part of the app it is for; `inApi` at a versioned address. */
 async function route(
@@ -216,6 +220,8 @@ async function route(
 	if (pictures) return pictures;
 	const reports = await handleReports(request, env, url, (p) => ctx.waitUntil(p));
 	if (reports) return reports;
+	const fetched = await handlePictureFetch(request, env, url);
+	if (fetched) return fetched;
 	const tablePicture = await handleTablePicture(request, env, url);
 	if (tablePicture) return tablePicture;
 	const shop = await handleWorkshop(request, env, url);

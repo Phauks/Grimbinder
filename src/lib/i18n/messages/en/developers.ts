@@ -52,12 +52,28 @@ export const developers = {
 	'developers.sending.agentsText': 'This whole guide, as plain text.',
 	'developers.errors': 'Error Codes',
 	'developers.errors.text': 'A refused call answers with one of these, and its error says why.',
+	'developers.webhooks.text':
+		'A webhook tells your own app when something changes, so it doesn’t have to keep asking.',
+	'developers.webhooks.message': 'What it gets',
+	'developers.webhooks.messageText':
+		'We POST what happened and its id to your address. Ask the API for the rest with your key.',
+	'developers.webhooks.events': 'Events',
+	'developers.webhooks.check': 'The first check',
+	'developers.webhooks.checkText':
+		'First we send webhook.check, to see that the address is yours. Answer with the challenge in its data.',
+	'developers.webhooks.signed': 'Checking it’s from us',
+	'developers.webhooks.signedText':
+		'These headers sign each message with your secret, as Standard Webhooks describes.',
+	'developers.webhooks.again': 'If it doesn’t arrive',
+	'developers.webhooks.againText':
+		'Answer 2xx within 15 seconds, or we try again for two days. After 3 days of errors it turns off.',
 	'developers.limits': 'Limits',
 	'developers.limits.calls': 'Calls',
 	'developers.limits.callsText': '60 a minute from one address',
 	'developers.limits.publishing': 'Publishing',
 	'developers.limits.publishingText': '10 a minute from one account',
 	'developers.limits.keysText': '10 for each account',
+	'developers.limits.webhooksText': '{count} for each account',
 	'developers.limits.admin': 'Admin keys',
 	'developers.limits.adminText': '60 calls a minute, 90 days at most',
 	'developers.limits.over': 'Over a limit, a call answers 429. Wait a minute, then try again.',

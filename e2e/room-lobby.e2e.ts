@@ -11,6 +11,7 @@ import { addGameFiles } from './game-files.ts';
 import { closesForEveryone, toCall } from './table-rooms.ts';
 import { expectAccessible } from './accessible.ts';
 import { startRoomCall, toRoomCall } from './call-service.ts';
+import { sayAdult, signedIn } from './friends.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { closePane, openPlayers } from './players.ts';
 import { nameSeat } from './seat-name.ts';
@@ -200,6 +201,62 @@ test('the join code has its QR code, clear of the people round it, and Share has
 	await clearOf(page.getByTestId('room-code'));
 	await share.tap();
 	await expect(opened.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
+});
+
+// Trevor, 2027-01-02, picked "A: Switch in the list": the Room is private or public, and the
+// people to invite are in Share.
+test('the Room turns public before it has a game, and private again', async ({ browser }) => {
+	test.slow();
+	const ann = await signedIn(browser, 'roomlister');
+	const code = await openRoom(ann.page, 'Ann');
+	const row = ann.page.getByTestId('room-visibility');
+	const name = `Room ${code}`;
+	await expect(row.getByRole('radio', { name: 'Private' })).toBeChecked();
+	await expect(row.getByRole('button', { name: 'Edit public listing' })).toBeDisabled();
+
+	// Public asks the age once, then for the listing; without one the Room stays private.
+	await row.getByText('Public', { exact: true }).tap();
+	await sayAdult(ann.page);
+	const listing = dialog(ann.page, 'Public listing');
+	await listing.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(listing).toBeHidden();
+	await expect(row.getByRole('radio', { name: 'Private' })).toBeChecked();
+	await row.getByText('Public', { exact: true }).tap();
+	await listing.getByLabel('Name').fill(name);
+	await listing.getByRole('button', { name: 'Save' }).tap();
+	await expect(listing).toBeHidden();
+	await expect(row.getByRole('radio', { name: 'Public' })).toBeChecked();
+	await expect(row.getByTestId('room-listing')).toHaveText(name);
+	await expectAccessible(ann.page);
+
+	// Anyone finds it in Public games, which says no game is chosen and names nobody there.
+	const bob = await signedIn(browser, 'roomfinder');
+	await bob.page.goto('/join-game');
+	await bob.page.getByRole('tab', { name: 'Public' }).tap();
+	const listed = bob.page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
+	await expect(listed).toContainText('No game yet');
+	await bob.page.goto(`/public-games/${code}`);
+	await expect(bob.page.getByText('No game yet')).toBeVisible();
+	await expect(bob.page.getByTestId('public-game-join')).toBeEnabled();
+
+	// Share has the friends and groups to ask, as a game's does.
+	await ann.page.getByRole('button', { name: 'Share', exact: true }).first().tap();
+	const share = dialog(ann.page, 'Share');
+	await expect(share.getByText('Friends can join without an invite')).toBeVisible();
+	await expect(share.getByRole('button', { name: 'Invite friends' })).toBeEnabled();
+	await share.getByRole('button', { name: 'Close' }).tap();
+
+	await row.getByText('Private', { exact: true }).tap();
+	await expect(row.getByRole('radio', { name: 'Private' })).toBeChecked();
+	await expect(row.getByTestId('room-listing')).toHaveText('None');
+	await bob.page.goto('/join-game');
+	await expect(bob.page.getByRole('tab', { name: 'Public' })).toBeVisible();
+	await bob.page.getByRole('tab', { name: 'Public' }).tap();
+	await expect(listed).toHaveCount(0);
+
+	// Public once more is one press: the listing is kept.
+	await row.getByText('Public', { exact: true }).tap();
+	await expect(row.getByTestId('room-listing')).toHaveText(name);
 });
 
 // Trevor, 2026-12-25: "Allow creating a room with no game set".

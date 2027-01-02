@@ -36,9 +36,9 @@ function room() {
 	return {
 		socket,
 		streamed: () => sent.filter((m) => m.type.startsWith('stream-')),
-		status(by?: string, me = { voice: false, camera: false }, on = true) {
+		status(by?: string, me = { voice: false, camera: false }, on = true, game = true) {
 			const live = by && { by, name: by === 'me' ? 'Dana' : 'Ann', at: 5, layout: 'table' };
-			receive({ type: 'stream-status', on, ...(live && { live }), me });
+			receive({ type: 'stream-status', on, game, ...(live && { live }), me });
 		},
 		start() {
 			receive({ type: 'voice-ice', iceServers: [] });
@@ -80,6 +80,9 @@ describe('streaming a game', () => {
 		start();
 		status(undefined, undefined, false);
 		const button = screen.getByTestId('stream-this');
+		await expect.element(button).toBeDisabled();
+		// Allowed in the Room, or at a table, with no game to stream.
+		status(undefined, undefined, true, false);
 		await expect.element(button).toBeDisabled();
 		status();
 		await expect.element(button).toBeEnabled();
