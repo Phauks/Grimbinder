@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { openSettingsDialog, theMenu } from './shell.ts';
+import { goTo, openMenu, openSettingsDialog, theMenu } from './shell.ts';
+import { overlayLayers } from './overlay-layers.ts';
 
 // These tests are about animations, so the device starts with Reduce motion off.
 test.use({ reducedMotion: 'no-preference' });
@@ -70,4 +71,27 @@ test("Match device follows the device's Reduce motion; On and Off overrule it", 
 	await choice.tap();
 	await page.getByRole('option', { name: 'Off', exact: true }).tap();
 	await expect.poll(() => off(page)).toBe(true);
+});
+
+/**
+ * An open panel keeps the layer the browser drew it on as its closing animation starts. A new
+ * layer has nothing on it until it is drawn, and a phone showed a frame or two of that: the panel
+ * gone, its rows over the page behind (Trevor, 2027-01-01: "weird flickering between screens").
+ */
+test('a dialog, the menu and a sheet are not drawn afresh as they close', async ({ page }) => {
+	await page.goto('/');
+	const layers = await overlayLayers(page);
+
+	await openMenu(page);
+	await layers.expectKeptOnClosing(() => page.keyboard.press('Escape'));
+
+	const settings = await openSettingsDialog(page);
+	await layers.expectKeptOnClosing(() =>
+		settings.getByRole('button', { name: 'Close', exact: true }).tap()
+	);
+
+	await goTo(page, 'App', 'Changelog');
+	await page.getByTestId('changelog-days').getByRole('button').first().tap();
+	await expect(page.getByRole('dialog').getByTestId('update-changes')).toBeVisible();
+	await layers.expectKeptOnClosing(() => page.keyboard.press('Escape'));
 });

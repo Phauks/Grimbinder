@@ -108,7 +108,6 @@
 	</ul>
 	<div class="add">
 		<Button
-			variant="quiet"
 			icon="add"
 			data-testid="add-storyteller"
 			disabled={!addsStoryteller(host)}
@@ -166,9 +165,9 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	/* As Add a Public Town's, in the same tab. */
 	.add {
 		display: grid;
-		justify-items: start;
-		min-height: var(--tap-target);
+		padding-block: var(--space-2);
 	}
 </style>

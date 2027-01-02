@@ -11,6 +11,7 @@ import {
 	type SecondStepSetUp,
 	type StartResponse
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import { WEBHOOKS_API } from '../../src/lib/core/protocol/account/webhooks.ts';
 import { APP_NAME } from '../../src/lib/core/brand.ts';
 import { emailAdmins } from '../admin-emails.ts';
 import { teamRole } from '../admins.ts';
@@ -42,6 +43,8 @@ function needsConfirm(path: string, method: string): boolean {
 		(path === '/api/account' && method === 'DELETE') ||
 		(path === '/api/account/keys' && method === 'POST') ||
 		(/^\/api\/account\/keys\/[\w-]+$/.test(path) && method === 'PUT') ||
+		(path === WEBHOOKS_API && method === 'POST') ||
+		(path.startsWith(`${WEBHOOKS_API}/`) && method === 'PUT') ||
 		path === '/api/account/second-step/start' ||
 		path === '/api/account/second-step/finish'
 	);

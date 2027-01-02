@@ -1,5 +1,5 @@
 /**
- * The picture checker's own Worker, `grim-games-pictures` (wrangler.pictures.jsonc). It has no
+ * The picture checker's own Worker, `the-midnight-saloon-pictures` (wrangler.pictures.jsonc). It has no
  * public address and keeps nothing: the shared data Worker asks it about a picture through the
  * `PICTURES` service binding (worker/pictures/check.ts).
  */

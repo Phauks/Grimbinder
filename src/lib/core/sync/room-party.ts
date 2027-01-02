@@ -7,6 +7,7 @@
  */
 import type { AnyPartyRules, Actor, Random } from '#lib/core/party/types.ts';
 import { readPartyFile, rulesOfParty, type PartyFile } from '#lib/core/party/registry.ts';
+import { seatNames } from '#lib/core/one-night/table-votes.ts';
 import { closeLobby, lobbyPeople, type LobbyPerson } from './room-lobby.ts';
 import type { RoomState } from './room.ts';
 import type { Communication } from './room-voice.ts';
@@ -91,6 +92,47 @@ function running(
 	const rules = rulesOfParty(room.party);
 	const game = room.party?.game;
 	return rules && game && rules.reads?.(game.state) !== false ? { rules, game } : undefined;
+}
+
+/** Whether a game is being played that isn't over; not one this build can no longer read. */
+export function partyGoesOn(room: RoomState): boolean {
+	const live = running(room);
+	return !!live && !live.rules.over(live.game.state);
+}
+
+/**
+ * The party without the names of players who left the room, each by their seat's number: a game's
+ * state names its people in lists, `names` or `players`, in seat order.
+ */
+export function partyWithoutLeavers({ party, members }: RoomState): RoomParty | undefined {
+	const { game } = party ?? {};
+	const here = new Set(members.map((m) => m.memberId));
+	if (!party || !game || game.members.every((id) => here.has(id))) return party;
+	const named = (key: string, value: unknown): unknown => {
+		const people = ['names', 'players'].includes(key) && Array.isArray(value) ? value : undefined;
+		if (people?.length !== game.members.length || people.some((name) => typeof name !== 'string'))
+			return value;
+		return seatNames(people.map((name, seat) => (here.has(game.members[seat]) ? name : '')));
+	};
+	return { ...party, game: { ...game, state: JSON.parse(JSON.stringify(game.state, named)) } };
+}
+
+/**
+ * The room with its party's clocks as they stood at `left`, when the last of its people went, and
+ * going on from `now`: each game's clock says how long is `left` on it `since` when.
+ */
+export function partyAfter(room: RoomState, left: number, now: number): RoomState {
+	const { party } = room;
+	if (!party?.game) return room;
+	let moved = false;
+	const waited = (_key: string, value: unknown): unknown => {
+		const clock = value as { left?: unknown; since?: unknown } | null;
+		if (typeof clock?.left !== 'number' || typeof clock.since !== 'number') return value;
+		moved = true;
+		return { ...clock, since: clock.since + now - Math.max(left, clock.since) };
+	};
+	const state: unknown = JSON.parse(JSON.stringify(party.game.state, waited));
+	return moved ? { ...room, party: { ...party, game: { ...party.game, state } } } : room;
 }
 
 /**

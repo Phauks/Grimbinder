@@ -40,6 +40,8 @@ export const showcase = {
 	'showcase.cardReader': 'Read any card',
 	'showcase.cardReaderLine':
 		'Open a card up close, or hold Alt over it. Cards lists every card in an imported game.',
+	'showcase.rulebooks': 'Rulebooks',
+	'showcase.rulebooksLine': "Read and search a game's PDF rulebook beside the open table.",
 	'showcase.roomVote': 'Room vote',
 	'showcase.roomVoteLine': 'Everyone in the room votes on what to play next.',
 	'showcase.ownScreen': 'Your own screen',
@@ -218,6 +220,8 @@ export const showcase = {
 	'showcase.movePlayersLine': 'Choose the exact place a player gets in another town.',
 	'showcase.slowGames': 'Slow games',
 	'showcase.slowGamesLine': 'Play by text over weeks, with days that last up to three days.',
+	'showcase.unfinishedGames': 'Come back to a game',
+	'showcase.unfinishedGamesLine': 'Stop half way and pick it up within 30 days.',
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a time for a game and see who’s going, with co-hosts, a waiting list and reminders.',
@@ -433,6 +437,8 @@ export const showcase = {
 	'showcase.downloadsLine': 'Put the app on your Home Screen or computer.',
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine': 'Let apps, scripts and AI agents use your Workshop items and Library.',
+	'showcase.webhooks': 'Webhooks',
+	'showcase.webhooksLine': 'Your own app hears when something changes, such as a game opening.',
 	'showcase.api': 'API for developers',
 	'showcase.apiLine': 'Every call your app, script or site can make, each with an example.',
 	'showcase.extensions': 'Extensions',

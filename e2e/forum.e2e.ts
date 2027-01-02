@@ -366,6 +366,8 @@ test('three people report a post, and it is hidden until an admin looks', async 
 test('each link under the forum rules opens the Terms at the section it names', async ({
 	page
 }) => {
+	// Several pages to open, each slow on a busy runner.
+	test.slow();
 	await signIn(page, forumEmail());
 	await mayWrite(page);
 	await page.goto('/forum');

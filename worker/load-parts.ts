@@ -6,15 +6,15 @@
 import type { LoadPartId } from '../src/lib/core/protocol/admin/load-protocol.ts';
 
 /** The app's own Worker, whose answers are the website's. */
-export const APP_WORKER = 'grim-games';
+export const APP_WORKER = 'the-midnight-saloon';
 /** The Workers whose stores are the app's (`name` in each wrangler.*.jsonc). */
 export const OUR_WORKERS = [
 	APP_WORKER,
-	'grim-games-data',
-	'grim-games-status',
-	'grim-games-voice',
-	'grim-games-pictures',
-	'grim-games-closed'
+	'the-midnight-saloon-data',
+	'the-midnight-saloon-status',
+	'the-midnight-saloon-voice',
+	'the-midnight-saloon-pictures',
+	'the-midnight-saloon-closed'
 ];
 
 export const PART_STORES: Record<Exclude<LoadPartId, 'other'>, string[]> = {

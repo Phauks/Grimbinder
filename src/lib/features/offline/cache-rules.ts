@@ -18,6 +18,8 @@
  * - the code libraries' licences on Credits (0.6 MB), which only someone reading one needs.
  * - background blur and Keep my face in the middle in calls (about 3 MB as sent, most of it for
  *   both), which only a device that turns one on needs.
+ * - the PDF reader and its fonts (about 3 MB, 0.6 MB of it with the first file, plan M262), which
+ *   only reading a rulebook or a script's PDF needs.
  * - the photo text reader (`/ocr/`, about 6 MB, plan M54), which only reading a script from a
  *   photo needs.
  *
@@ -64,6 +66,11 @@ const NOISE_MODEL = /\/(gtcrn|workletProcessor)[^/]*\.(wasm|js)$/;
 /** The photo text reader (about 6 MB), stored the first time a photo is read (plan M54). */
 const OCR = '/ocr/';
 
+/** The PDF reader (ui/pdf), stored the first time one is opened. */
+const PDF = /\/pdf(-reader|\.worker)[-.][^/]*\.js$/;
+/** What it asks for by name. */
+const PDF_ON_USE = '/pdf/';
+
 /** The captions model, and the runtime it runs in with the script that opens it. */
 const CAPTIONS = /^\/captions\/|\/ort-wasm[^/]*\.wasm$|\/captions-model\.worker[^/]*\.js$/;
 
@@ -88,6 +95,7 @@ export function precached(path: string): boolean {
 	if (path.endsWith('.woff')) return false;
 	if (CHOSEN_FONTS.test(path)) return false;
 	if (path.startsWith(OCR)) return false;
+	if (path.startsWith(PDF_ON_USE) || PDF.test(path)) return false;
 	if (NOISE_MODEL.test(path)) return false;
 	if (CAPTIONS.test(path)) return false;
 	if (CAMERA.test(path)) return false;
@@ -108,6 +116,7 @@ export function cachedOnUse(path: string): boolean {
 		path.startsWith(FLAGS) ||
 		path.startsWith('/_app/immutable/') ||
 		path.startsWith(OCR) ||
+		path.startsWith(PDF_ON_USE) ||
 		CAMERA.test(path)
 	);
 }

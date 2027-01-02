@@ -30,6 +30,7 @@
 	let { room, game, onChoose, onBecome }: Props = $props();
 
 	let ending = $state(false);
+	let clearing = $state(false);
 	let placing = $state(false);
 	let asking = $state(false);
 	/** Asked a moment ago: the room may ask again once the groups stop showing it. */
@@ -93,7 +94,7 @@
 				variant="accent"
 				icon="add"
 				disabled={!room.runs}
-				onclick={onChoose}
+				onclick={() => (room.host.lobby?.table ? (clearing = true) : onChoose())}
 				data-testid="room-choose-game">{t('room.lobby.choose')}</Button
 			>{/if}
 	</div>
@@ -196,6 +197,17 @@
 	description={t('room.lobby.changeText')}
 	danger
 	onConfirm={() => room.putAway()}
+/>
+<!-- A game chosen here takes the place of the open table, whose pieces are nowhere else. -->
+<ConfirmDialog
+	bind:open={clearing}
+	title={t('open-table.putAwayTitle')}
+	description={t('open-table.putAwayText')}
+	danger
+	onConfirm={() => {
+		room.host.send({ type: 'lobby-table', table: null });
+		onChoose();
+	}}
 />
 
 <style>

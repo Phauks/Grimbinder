@@ -9,17 +9,19 @@ import {
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
 import { joinTerms } from './room-listing.ts';
+import { restingFor } from './room-rest.ts';
 import { streamerOf } from './room-stream.ts';
 
 export async function previewResponse(
 	storage: DurableObjectStorage,
 	request: Request,
-	room: RoomState | undefined
+	open: RoomState | undefined
 ): Promise<Response> {
-	const script = room && (await storage.get<ScriptView>('script'));
-	// A removed phone is told so as it types the code (plan J37, Trevor 2026-10-31).
 	const code = normaliseRoomCode(new URL(request.url).pathname.split('/').pop() ?? '') ?? '';
 	const probe = request.headers.get(REMOVED_PROBE_HEADER);
+	const room = open ?? (await restingFor(storage, code, probe));
+	const script = room && (await storage.get<ScriptView>('script'));
+	// A removed phone is told so as it types the code (plan J37, Trevor 2026-10-31).
 	const removed = !!room && (await isRemovedProbe(room, code, probe));
 	const joinRules = room && (await joinTerms(storage, room));
 	const preview = roomPreview(room, script?.script, removed, joinRules);

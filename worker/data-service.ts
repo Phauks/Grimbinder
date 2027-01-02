@@ -1,5 +1,5 @@
 /**
- * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
+ * The shared data Worker, `the-midnight-saloon-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
  * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts), messages between
  * accounts (worker/messages/), questions about rulings (worker/rulings/) the forum (worker/forum/) and the codes admins hand out (worker/promo/), for production and every preview of the app (worker/shared-data.ts). Live rooms

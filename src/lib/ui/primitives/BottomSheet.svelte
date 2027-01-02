@@ -185,6 +185,8 @@
 		inset: 0;
 		z-index: calc(var(--z-overlay) + var(--layer, 0));
 		background: var(--backdrop);
+		/* A layer of its own while it is open, as Dialog's parts have; Ark gives the sheet one. */
+		will-change: opacity;
 		opacity: calc(1 - var(--drawer-swipe-progress, 0));
 		transition: opacity var(--duration-normal) var(--ease-out);
 	}

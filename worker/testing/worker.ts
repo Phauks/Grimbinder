@@ -17,7 +17,9 @@ export {
 	RoomTranscriber,
 	ScheduleRinger,
 	SharedRecap,
-	VoiceChannel
+	VoiceChannel,
+	WebhookBook,
+	WebhookNews
 } from '../index.ts';
 export {
 	AccountChatRoom,

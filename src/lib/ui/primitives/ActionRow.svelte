@@ -91,6 +91,10 @@
 		border-radius: var(--radius-md);
 		background: var(--danger);
 	}
+	/* Filled, so clear of the line under the row above. */
+	:global(.action-row) + .action-row[data-danger] {
+		margin-block-start: var(--space-2);
+	}
 	.action-row[data-danger] .go {
 		color: inherit;
 	}
