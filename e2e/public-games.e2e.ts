@@ -343,12 +343,12 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await page.goto('/');
 	await goTo(page, 'Legal', 'Age Requirements');
 	await expect(page).toHaveURL(/\/age-requirements$/);
-	const rules = page.getByRole('listitem');
-	await expect(rules.filter({ hasText: 'Make an account' })).toContainText('13');
-	await expect(rules.filter({ hasText: 'Join a call' })).toContainText('13');
-	await expect(rules.filter({ hasText: 'Public games' })).toContainText('18');
-	await expect(rules.filter({ hasText: 'Show your links to everyone' })).toContainText('18');
-	await expect(rules.filter({ hasText: 'Show your flags to everyone' })).toContainText('18');
+	const part = (age: string) =>
+		page.locator('.page-section', { has: page.getByRole('heading', { name: `${age} or over` }) });
+	await expect(part('13').getByRole('listitem').first()).toHaveText('Make an account');
+	await expect(part('13')).toContainText('a parent has to agree');
+	await expect(part('18')).toContainText('List or join public games');
+	await expect(part('18')).toContainText('Show everyone your Storyteller rating, links or flags');
 	const answer = page.getByTestId('account-adult');
 	await expect(answer).toHaveText('Not confirmed yet');
 	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
