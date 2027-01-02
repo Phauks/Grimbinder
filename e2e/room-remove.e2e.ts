@@ -85,14 +85,14 @@ test('a removed phone leaves the game, is turned away at the code, and Unblock s
 	await expect(players.filter({ hasText: 'Ana' })).toHaveCount(0);
 
 	// The phone is out of the game: told why, with no script or tabs left open.
-	await expect(phone.getByRole('alert')).toHaveText('The Storyteller removed you from this game.');
+	await expect(phone.getByRole('alert')).toHaveText('The host removed you from this game.');
 	await expect(phone.getByRole('tab', { name: 'Grim' })).toHaveCount(0);
 	await expect(phone.getByRole('heading', { name: 'First Round', level: 1 })).toHaveCount(0);
 
 	// Typing the code again is turned away there, before the room opens.
 	await typeCode(phone, code);
 	const preview = phone.getByTestId('room-preview');
-	await expect(preview).toContainText('The Storyteller removed you from this game.');
+	await expect(preview).toContainText('The host removed you from this game.');
 	await expect(phone.getByRole('button', { name: 'Join as player' })).toBeDisabled();
 
 	// Unblock only lets the phone try again: it joins as a new phone, with no seat.
@@ -129,7 +129,7 @@ test('a phone removed while on its player screen lands on the join screen, out o
 		.tap();
 
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
-	await expect(phone.getByRole('alert')).toHaveText('The Storyteller removed you from this game.');
+	await expect(phone.getByRole('alert')).toHaveText('The host removed you from this game.');
 	await expect(phone.getByRole('tab', { name: 'Grim' })).toHaveCount(0);
 	await phone.context().close();
 });
@@ -167,7 +167,7 @@ test('a player removed from the room loses their seat, and the code lets them ba
 	await expect(page.getByTestId('room-removed')).toHaveCount(0);
 
 	// Told why, out of the game; the code joins it again as a new device, with no seat.
-	await expect(phone.getByRole('alert')).toHaveText('The Storyteller removed you from this game.');
+	await expect(phone.getByRole('alert')).toHaveText('The host removed you from this game.');
 	await typeCode(phone, code);
 	await expect(phone.getByTestId('room-preview')).toContainText('First Round');
 	await phone.getByRole('button', { name: 'Join as player' }).tap();

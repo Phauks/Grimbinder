@@ -543,9 +543,9 @@ test('the soundboard plays on the Public Town tablet unless Play on leaves it ou
 		if (choice === 'Players’ devices')
 			// The town and phones, the default; there is no choice for this device.
 			await expect(page.getByRole('option')).toHaveText([
-				'Town Square and players’ devices',
+				'Public Town and players’ devices',
 				'Players’ devices',
-				'Town Square'
+				'Public Town'
 			]);
 		await page.getByRole('option', { name: choice, exact: true }).tap();
 		await expect(playOn).toContainText(choice);
@@ -558,7 +558,7 @@ test('the soundboard plays on the Public Town tablet unless Play on leaves it ou
 	await expect(tablet.locator('html')).not.toHaveAttribute('data-made');
 	await closePane(page);
 
-	await setPlayOn('Town Square');
+	await setPlayOn('Public Town');
 	await playSound(page, 'Buzzer');
 	await expect(tablet.locator('html')).toHaveAttribute('data-made', ' buzzer');
 	await tabletContext.close();

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type { QuickTableView } from '#lib/core/word-games/quick-party.ts';
 	import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
@@ -194,6 +195,7 @@
 
 <TableGameScreen
 	testid={rules.id}
+	features={tableFeatures(rules)}
 	name={rules.name}
 	status={[
 		...(table.category ? [table.category] : []),

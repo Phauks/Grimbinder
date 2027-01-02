@@ -21,6 +21,8 @@ export const COLOR_GROUPS = {
 } as const satisfies Record<string, readonly SemanticToken[]>;
 
 export type ColorGroup = keyof typeof COLOR_GROUPS;
+/** The groups every game's screen uses; the others colour characters, their tokens and sheets. */
+export const PLAIN_COLOR_GROUPS: readonly ColorGroup[] = ['surfaces', 'text', 'accents'];
 export type ColorToken = (typeof COLOR_GROUPS)[ColorGroup][number];
 export type CustomColors = Partial<Record<ColorToken, string>>;
 

@@ -641,7 +641,7 @@ export const room = {
 	'room.town.boardShape': "Use the {Host}'s board shape",
 	'room.town.fillScreen': 'Fill the screen',
 	// Public Town in the Storyteller's Players (Trevor, 2026-12-18)
-	'room.town.removed': 'The Storyteller removed this Public Town.',
+	'room.town.removed': 'The {Host} removed this Public Town.',
 	'room.town.numbered': 'Public Town {n}',
 	'room.town.here': 'Connected',
 	'room.town.away': 'Not connected',

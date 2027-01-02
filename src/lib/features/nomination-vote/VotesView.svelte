@@ -8,8 +8,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import NominationLog from './NominationLog.svelte';
 	import { setOpenVote, withOpenVotes } from './slow-count.svelte.ts';
-	import StartDialog from '#lib/features/secret-choice/StartDialog.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
+	import SecretChoiceButton from '#lib/features/secret-choice/SecretChoiceButton.svelte';
 	import VotesDialog from './VotesDialog.svelte';
 
 	/**
@@ -36,7 +35,6 @@
 
 	let editing = $state.raw<LoggedNomination>();
 	let open = $state(false);
-	let choosing = $state(false);
 	/** An open vote's hands are the room's to keep, not the log's yet. */
 	const setVotes = (command: Command): boolean =>
 		(command.type === 'RecordVotes' &&
@@ -49,12 +47,9 @@
 </script>
 
 {#snippet secretChoice()}
-	{#if run}<Button data-secret-choice onclick={() => (choosing = true)}
-			>{t('secret-choice.title')}</Button
-		>{/if}
+	{#if run}<SecretChoiceButton game={game.game} />{/if}
 {/snippet}
 
-{#if run}<StartDialog bind:open={choosing} game={game.game} />{/if}
 {#if days.length}{@render secretChoice()}{/if}
 {#each days as { log, number, count } (number)}
 	<Collapsible title={loggedOn(number)} {count}>

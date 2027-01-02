@@ -245,6 +245,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'room-lobby.e2e.ts',
 			'room-stay.e2e.ts',
 			'open-table.e2e.ts',
+			'game-features.e2e.ts',
 			'dice-sets.e2e.ts',
 			'rulebooks.e2e.ts',
 			'room-vote-games.e2e.ts',

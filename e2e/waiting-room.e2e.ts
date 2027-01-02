@@ -155,7 +155,7 @@ test('people wait until the Storyteller, who can go in and chat with them, lets 
 		await expect(page.getByTestId('waiting-room').getByTestId(`table-seat-${i}`)).toContainText(
 			name
 		);
-	await expect(bob.getByTestId('waiting').getByText('The Storyteller is here')).toBeVisible();
+	await expect(bob.getByTestId('waiting').getByText('The host is here')).toBeVisible();
 	await openView(page, 'waiting-room', 'Chat');
 	const inside = page.getByTestId('waiting-room');
 	await waitingChat(inside).tap();
@@ -203,7 +203,7 @@ test('someone turned away may ask again, and someone blocked may not', async ({
 	await page.getByRole('button', { name: 'More for Bob' }).tap();
 	await page.getByRole('menuitem', { name: 'Turn away' }).tap();
 	await expect(page.getByTestId('waiting-person')).toHaveCount(0);
-	await expect(bob.getByRole('alert')).toHaveText('The Storyteller didn’t let you in.');
+	await expect(bob.getByRole('alert')).toHaveText('The host didn’t let you in.');
 	await bob.getByRole('button', { name: 'Ask again' }).tap();
 	await expect(bob.getByRole('heading', { name: 'Waiting room' })).toBeVisible();
 
@@ -213,7 +213,7 @@ test('someone turned away may ask again, and someone blocked may not', async ({
 		.getByRole('alertdialog', { name: 'Block this player from the room?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(bob.getByRole('alert')).toHaveText('The Storyteller removed you from this game.');
+	await expect(bob.getByRole('alert')).toHaveText('The host removed you from this game.');
 	await expect(bob.getByRole('button', { name: 'Ask again' })).toHaveCount(0);
 });
 

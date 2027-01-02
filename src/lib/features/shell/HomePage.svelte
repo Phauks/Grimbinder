@@ -3,6 +3,7 @@
 	import { APP_NAME } from '#lib/core/brand.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import LastGameRow from '#lib/features/game/LastGameRow.svelte';
+	import { useSharedWords } from '#lib/features/reference/game-words.svelte.ts';
 	import JoinPanel from '#lib/features/room/JoinPanel.svelte';
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import TourCard from '#lib/features/tour/TourCard.svelte';
@@ -26,6 +27,7 @@
 	 * the sidebar, whose top is the logo, the title is "Home" (Trevor, 2026-12-23).
 	 */
 	const first = firstVisit();
+	useSharedWords();
 </script>
 
 <!-- Beside the sidebar the title is plain text: its top already shows the logo. -->

@@ -18,7 +18,7 @@ import {
 import '#lib/i18n/english-at-start.ts';
 import { english, hasAllEnglish } from '#lib/i18n/english.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
-import { termWords } from '#lib/core/data/ruleset/term-words.ts';
+import { anyGameWords, termWords } from '#lib/core/data/ruleset/term-words.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 export const LOCALE_KEY = 'grim-games:locale:v1';
@@ -60,6 +60,9 @@ class LocaleStore {
 	#translation = $state.raw<Translation>({});
 	/** The words of the game on screen (`{Host}` and the rest), or Blood on the Clocktower's. */
 	terms = $state.raw(termWords(MAIN_GAME));
+	/** Whose words `terms` are. */
+	#wordsOf: Ruleset = MAIN_GAME;
+	#shared = false;
 	translate = $derived(
 		createTranslator(this.current, this.#translation, english as SourceCatalog, this.terms)
 	);
@@ -89,9 +92,16 @@ class LocaleStore {
 		return true;
 	}
 
-	/** Fills every message's game words from this game (`useGameWords`). */
-	useGame(ruleset: Ruleset): void {
-		this.terms = termWords(ruleset);
+	/**
+	 * Fills every message's game words from this game (`useGameWords`); `shared` for a screen of
+	 * any game, which has a host and a table (`useSharedWords`).
+	 */
+	useGame(ruleset: Ruleset, shared = false): void {
+		// New words draw every message again, so the same ones change nothing.
+		if (ruleset === this.#wordsOf && shared === this.#shared) return;
+		this.#wordsOf = ruleset;
+		this.#shared = shared;
+		this.terms = shared ? anyGameWords(ruleset) : termWords(ruleset);
 	}
 
 	/** Loads the chosen locale's catalog; call once at start-up. */

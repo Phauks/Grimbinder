@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NO_FEATURES, tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type { Snippet } from 'svelte';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import RoomJoinCode from '#lib/features/lobby/RoomJoinCode.svelte';
@@ -80,6 +81,7 @@
 
 <TableGameScreen
 	{name}
+	features={room.file ? tableFeatures(room.file) : NO_FEATURES}
 	{status}
 	phase="waiting"
 	{seats}

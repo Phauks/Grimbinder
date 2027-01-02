@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NO_FEATURES } from '#lib/core/data/ruleset/features.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import PeopleList from '#lib/features/room/PeopleList.svelte';
@@ -76,6 +77,7 @@
 <div class="cover page-cover" data-testid="waiting-cover" {@attach covers}>
 	<div class="scroll" {@attach moreGlow}>
 		<TableGameScreen
+			features={NO_FEATURES}
 			name={t('room.waiting.title')}
 			status={waitingCount(waiting.people.length)}
 			phase="waiting"

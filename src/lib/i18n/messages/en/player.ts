@@ -11,7 +11,8 @@ export const player = {
 	'player.offline.join': 'Join game',
 	'player.offline.title': 'Offline game',
 	'player.offline.hereTitle': 'On this device',
-	'player.offline.here': 'The script, the night order, {overrides}, your notes and your own grim.',
+	'player.offline.here':
+		'The script, the night order, {overrides}, your notes and your own {board}.',
 	'player.offline.notHereTitle': 'What you won’t see here',
 	'player.offline.notHere': 'The town, votes, the timer, your character and the final {board}.',
 	'player.tab.script': 'Script',

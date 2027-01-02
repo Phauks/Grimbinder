@@ -134,9 +134,9 @@ test("Your games shows each room's whole line on a phone, however long the Story
 	await expectInRoom(phone);
 	await phone.goto('/join-game');
 	const row = phone.getByTestId('recent-rooms').getByRole('button');
-	await expect(row).toContainText('Storyteller: Trevor Goldsmith');
+	await expect(row).toContainText('Host: Trevor Goldsmith');
 	// The code form names no Storyteller before a room is joined (Trevor, 2026-10-26).
-	await expect(phone.getByText('Storyteller: Trevor Goldsmith', { exact: true })).toHaveCount(0);
+	await expect(phone.getByText('Host: Trevor Goldsmith', { exact: true })).toHaveCount(0);
 	// Nor a settings cog: the sidebar opens Settings there (Trevor, 2026-10-29).
 	await expect(phone.getByTestId('you-button')).toHaveCount(0);
 	await expect(row).toContainText(String(new Date().getFullYear()));
@@ -1212,9 +1212,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await expect(phone.getByTestId('join-status')).toHaveText(
-		'The Storyteller is choosing a script.'
-	);
+	await expect(phone.getByTestId('join-status')).toHaveText('The host is choosing a script.');
 
 	await addChoice(page);
 	await addChoice(page, { script: 'Bad Blood' });
@@ -1614,7 +1612,7 @@ test('a typed code shows the game it opens before the phone joins', async ({
 	await field.pressSequentially(code);
 	await expect(preview.getByText('First Round', { exact: true })).toBeVisible();
 	await expect(preview).toContainText('8 seats, 0 taken');
-	await expect(preview.getByTestId('game-storyteller')).toHaveText('Storyteller: Sam');
+	await expect(preview.getByTestId('game-storyteller')).toHaveText('Host: Sam');
 	// The game fills space kept for it: nothing moves.
 	expect((await preview.boundingBox())!.height).toBeCloseTo(before.height, 0);
 	// The code boxes sit in the middle of the page.

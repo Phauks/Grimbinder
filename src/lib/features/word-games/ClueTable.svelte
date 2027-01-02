@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type { ClueTableView } from '#lib/core/word-games/clues-party.ts';
 	import { roleOf, type WordRules } from '#lib/core/word-games/rules.ts';
 	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
@@ -172,6 +173,7 @@
 
 <TableGameScreen
 	testid={rules.id}
+	features={tableFeatures(rules)}
 	name={rules.name}
 	{status}
 	phase={table.phase}

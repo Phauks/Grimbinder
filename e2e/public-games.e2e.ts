@@ -100,9 +100,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 		.getByRole('dialog', { name: 'Your name' })
 		.getByRole('button', { name: 'Cancel' })
 		.tap();
-	await expect(
-		player.page.getByText('The Storyteller needs your name to let you in')
-	).toBeVisible();
+	await expect(player.page.getByText('The host needs your name to let you in')).toBeVisible();
 	await player.page.getByRole('button', { name: 'Add your name' }).tap();
 	await letIn(host.page, player.page, 'Reader');
 	await expect(player.page).toHaveURL(new RegExp(`/join/${code}`));

@@ -2,6 +2,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { useSharedWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { ownRoom } from '#lib/features/room/own-room.svelte.ts';
 	import { refusedText } from '#lib/features/room/refused-text.ts';
 	import { roomNow } from '#lib/features/room/room-now.svelte.ts';
@@ -19,6 +20,7 @@
 		code: string;
 	}
 	let { code }: Props = $props();
+	useSharedWords();
 	const room = ownRoom(
 		() => code,
 		(player) => {

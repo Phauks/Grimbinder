@@ -51,7 +51,7 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 	}
 
 	await bob.getByTestId('room-become').tap();
-	await dialog(bob, 'Become the Storyteller?').getByRole('button', { name: 'Confirm' }).tap();
+	await dialog(bob, 'Become the host?').getByRole('button', { name: 'Confirm' }).tap();
 	for (const device of [page, bob, cat])
 		await expect(device.getByTestId('room-storyteller')).toContainText('Bob');
 	await expect(bob.getByTestId('room-choose-game')).toBeEnabled();
@@ -299,18 +299,18 @@ test('the Storyteller hands over to someone who says yes, and steps down', async
 		.poll(async () => Math.abs((await middle('room-code')) - (await middle('table-seat-0'))))
 		.toBeLessThan(40); // The copy button sits beside the code.
 	await page.getByTestId('room-become').tap();
-	await dialog(page, 'Become the Storyteller?').getByRole('button', { name: 'Confirm' }).tap();
+	await dialog(page, 'Become the host?').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bob.getByTestId('room-storyteller')).toContainText('Ann');
 
 	const ask = async () => {
 		await page.getByRole('tab', { name: 'Players' }).first().tap();
 		await page.getByRole('button', { name: 'More for Bob' }).tap();
-		await page.getByRole('menuitem', { name: 'Make Storyteller' }).tap();
-		await dialog(page, 'Make Bob the Storyteller?').getByRole('button', { name: 'Confirm' }).tap();
+		await page.getByRole('menuitem', { name: 'Make host' }).tap();
+		await dialog(page, 'Make Bob the host?').getByRole('button', { name: 'Confirm' }).tap();
 	};
 	// No is no: Ann keeps the role.
 	await ask();
-	const asked = dialog(bob, 'Will you be the Storyteller?');
+	const asked = dialog(bob, 'Will you be the host?');
 	await asked.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page.getByTestId('room-people')).not.toContainText('Asked');
 	await expect(bob.getByTestId('room-storyteller')).toContainText('Ann');

@@ -16,7 +16,7 @@ export async function expectInRoom(page: Page): Promise<void> {
  * that stayed open): Join game says why, whole, with nothing of the game left behind it.
  */
 export async function expectRoomClosed(phone: Page, code: string): Promise<void> {
-	await expect(phone.getByRole('alert')).toHaveText('The Storyteller closed this room.');
+	await expect(phone.getByRole('alert')).toHaveText('The host closed this room.');
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 	await expect(phone.getByRole('tab', { name: 'Grim' })).toHaveCount(0);
 	await expect(phone.getByRole('heading', { name: 'First Round', level: 1 })).toHaveCount(0);

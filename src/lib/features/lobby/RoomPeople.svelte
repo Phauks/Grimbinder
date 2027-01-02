@@ -9,14 +9,17 @@
 
 	/**
 	 * The people in the Room, in the pane's Players view: your own name with a pencil, and on
-	 * the device that runs the room a ⋯ beside everyone else, with Make Storyteller last.
+	 * the device that runs the room a ⋯ beside everyone else, with Make Storyteller last. The open
+	 * table shows the same people.
 	 */
 	interface Props {
 		room: RoomBefore;
 		/** Opens this phone's name. */
 		onRename: () => void;
+		/** What is on is a table of pieces, which no Storyteller runs, so nobody is made one here. */
+		table?: boolean;
 	}
-	let { room, onRename }: Props = $props();
+	let { room, onRename, table = false }: Props = $props();
 
 	let chosen = $state.raw<Person>();
 	let making = $state(false);
@@ -28,8 +31,9 @@
 			phone: 'here',
 			avatar,
 			picture: picture && room.code ? roomImagePath(room.code, picture) : undefined,
-			role:
-				id === room.storyteller
+			role: table
+				? undefined
+				: id === room.storyteller
 					? t('room.lobby.storyteller')
 					: id === room.offered
 						? t('room.lobby.asked')
@@ -43,19 +47,21 @@
 		me={room.me}
 		hosting={room.hosting}
 		{onRename}
-		more={(person) => [
-			{
-				value: 'storyteller',
-				icon: 'transfer',
-				label: t('room.lobby.make'),
-				divider: true,
-				disabled: room.playing || person.id === room.storyteller,
-				onSelect: () => {
-					chosen = person;
-					making = true;
-				}
-			}
-		]}
+		more={table
+			? undefined
+			: (person) => [
+					{
+						value: 'storyteller',
+						icon: 'transfer',
+						label: t('room.lobby.make'),
+						divider: true,
+						disabled: room.playing || person.id === room.storyteller,
+						onSelect: () => {
+							chosen = person;
+							making = true;
+						}
+					}
+				]}
 		testid="room"
 	/>{/snippet}
 

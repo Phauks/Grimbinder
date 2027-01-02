@@ -98,7 +98,7 @@ export async function closesForEveryone(host: Page, others: readonly Page[]): Pr
 		.tap();
 	await expect(host).toHaveURL(/\/$/);
 	for (const [i, phone] of others.entries()) {
-		await expect(phone.getByRole('alert')).toHaveText('The Storyteller closed this room.');
+		await expect(phone.getByRole('alert')).toHaveText('The host closed this room.');
 		await phone.getByRole('button', { name: 'Menu' }).tap();
 		await expect(phone.getByRole('link', { name: 'Join game' }).first()).toBeVisible();
 		expect(moves[i]).toEqual([expect.stringMatching(/^\/join\/\d{6}$/)]);

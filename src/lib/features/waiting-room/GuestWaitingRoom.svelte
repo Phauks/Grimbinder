@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NO_FEATURES } from '#lib/core/data/ruleset/features.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
@@ -98,6 +99,7 @@
 {/snippet}
 
 <TableGameScreen
+	features={NO_FEATURES}
 	name={t('room.waiting.title')}
 	status={waitingCount(waiting.people.length)}
 	phase="waiting"

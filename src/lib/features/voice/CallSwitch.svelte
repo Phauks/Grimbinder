@@ -9,6 +9,7 @@
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { PRO_RECORDING_BYTES } from '#lib/core/record/playback.ts';
 	import WhoCanTalk from '#lib/features/nomination-vote/WhoCanTalk.svelte';
+	import { gameHasNights } from '#lib/features/reference/game-words.svelte.ts';
 	import NightSwitches from './NightSwitches.svelte';
 	import type { NightTalk } from './night-talk.ts';
 	import { hasCall } from '#lib/core/sync/room-voice.ts';
@@ -24,7 +25,7 @@
 	 * (RecordYou, StreamedYou).
 	 * Then who can talk in each part of a nomination (WhoCanTalk); everyone by default. Last,
 	 * whom players may message privately (Trevor's pick, 2026-12-24: "A: one choice") and what
-	 * they may do at night (NightSwitches), which follows it.
+	 * they may do at night (NightSwitches), which follows it in a game with nights.
 	 *
 	 * Everyone else sees them as they are set, and can't change them (Trevor, 2026-12-23:
 	 * "Players should be allowed to see this, but not edit"); the room refuses it too
@@ -158,7 +159,7 @@
 				onChange={(who) => night.changePrivateWith?.(who as PrivateWith)}
 			/>
 		</div>
-		<NightSwitches {call} {night} disabled={off} />{/if}
+		{#if gameHasNights()}<NightSwitches {call} {night} disabled={off} />{/if}{/if}
 </span>
 <ConfirmDialog
 	bind:open={askChatOff}

@@ -271,7 +271,7 @@ test('Your games is one list of every game but the last, and All opens Join game
 	await page.goto('/');
 	await expect(page.getByRole('main').getByTestId('last-game')).toContainText('Imposter');
 	const rows = page.getByTestId('home-your-games').getByRole('listitem');
-	await expect(rows).toHaveText([/Bad Blood.*Player · Storyteller: Jonas/s, /Out of Place/]);
+	await expect(rows).toHaveText([/Bad Blood.*Player · Host: Jonas/s, /Out of Place/]);
 	await page.getByRole('link', { name: 'All your games' }).tap();
 	await expect(page).toHaveURL(/\/join-game#private$/);
 	await expect(page.getByTestId('players-only-games').getByRole('link')).toHaveCount(2);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import { untrack } from 'svelte';
 	import type { RoundClock } from '#lib/core/word-games/table.ts';
 	import { NEITHER } from '#lib/core/data/ruleset/read-rooms.ts';
@@ -141,6 +142,7 @@
 {:else}
 	<TableGameScreen
 		testid="two-rooms"
+		features={tableFeatures(rules)}
 		name={rules.name}
 		{status}
 		phase={table.phase}

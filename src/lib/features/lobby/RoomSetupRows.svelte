@@ -35,6 +35,8 @@
 	const call = $derived(room.gameCall.call);
 	const storyteller = $derived(room.people.find((p) => p.id === room.storyteller));
 	const mine = $derived(!!room.storyteller && room.storyteller === room.me);
+	/** A game the app runs itself is on, so there is no Storyteller to be. */
+	const noStoryteller = $derived(room.playing && !!room.host.party);
 	const named = $derived(room.people.some((p) => p.id === room.me));
 	/** Someone else is choosing, so there is nothing to press here (Trevor, 2026-12-23). */
 	const waitingOn = $derived(game || room.runs ? undefined : room.runner);
@@ -84,22 +86,24 @@
 				data-testid="room-choose-game">{t('room.lobby.choose')}</Button
 			>{/if}
 	</div>
-	<div class="row">
-		<span class="what">{t('room.lobby.storyteller')}</span>
-		<span class="value" data-testid="room-storyteller"
-			>{#if storyteller}<PlayerBadge name={storyteller.name} />{:else}<NoneState
-					inline
-				/>{/if}</span
-		>
-		{#if mine}<Button disabled={room.playing} onclick={() => room.stepDown()}
-				>{t('room.lobby.stepDown')}</Button
-			>{:else}<Button
-				variant="quiet"
-				disabled={!named || room.playing || !!room.storyteller}
-				onclick={onBecome}
-				data-testid="room-become">{t('room.lobby.become')}</Button
-			>{/if}
-	</div>
+	{#if !noStoryteller}
+		<div class="row">
+			<span class="what">{t('room.lobby.storyteller')}</span>
+			<span class="value" data-testid="room-storyteller"
+				>{#if storyteller}<PlayerBadge name={storyteller.name} />{:else}<NoneState
+						inline
+					/>{/if}</span
+			>
+			{#if mine}<Button disabled={room.playing} onclick={() => room.stepDown()}
+					>{t('room.lobby.stepDown')}</Button
+				>{:else}<Button
+					variant="quiet"
+					disabled={!named || room.playing || !!room.storyteller}
+					onclick={onBecome}
+					data-testid="room-become">{t('room.lobby.become')}</Button
+				>{/if}
+		</div>
+	{/if}
 	{#if room.runs}
 		<RoomVisibility disabled={!room.hosting || room.host.status !== 'open'} />
 	{/if}

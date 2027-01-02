@@ -383,7 +383,7 @@ test('New game and Join game are screens of their own', async ({ page }) => {
 	await expect(page).toHaveURL(/\/$/);
 	await startGame(page);
 
-	// Join game lists every saved game with where it is up to, under As Storyteller,
+	// Join game lists every saved game with where it is up to, under As host,
 	// below the rooms joined as a player (Trevor, 2026-10-28).
 	await page.goto('/join-game');
 	await expect(page.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
@@ -392,7 +392,7 @@ test('New game and Join game are screens of their own', async ({ page }) => {
 		'Coming up',
 		'As player',
 		'Players only',
-		'As Storyteller'
+		'As host'
 	]);
 	const saved = page.getByRole('link', { name: /First Round.*Setting up · 8 seats/ });
 	await expect(saved).toBeVisible();
@@ -400,21 +400,21 @@ test('New game and Join game are screens of their own', async ({ page }) => {
 	await expect(page.getByTestId('seat')).toHaveCount(8);
 });
 
-test('Join game folds As player and As Storyteller, and boxes the room code', async ({ page }) => {
+test('Join game folds As player and As host, and boxes the room code', async ({ page }) => {
 	// Trevor, 2026-10-28: the two lists are collapsible, and the join area has a border and its
 	// own background.
 	await startGame(page);
 	await page.goto('/join-game');
 	const saved = page.getByRole('link', { name: /First Round.*Setting up/ });
 	await expect(saved).toBeVisible();
-	const storyteller = page.getByRole('button', { name: /As Storyteller/ });
+	const storyteller = page.getByRole('button', { name: /As host/ });
 	await expect(storyteller).toHaveAttribute('aria-expanded', 'true');
 	await storyteller.tap();
 	await expect(saved).toBeHidden();
 	// Closed, it still says how many games it holds; remembered on the device.
 	await expect(storyteller).toContainText('1');
 	await page.reload();
-	await expect(page.getByRole('button', { name: /As Storyteller/ })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: /As host/ })).toHaveAttribute(
 		'aria-expanded',
 		'false'
 	);
@@ -462,8 +462,8 @@ test(
 		await expect(games).toHaveCount(2);
 		// Trevor (2026-10-18): one button clears the whole list, after asking.
 		const clear = page.getByRole('button', { name: 'Delete all saved games' });
-		// On the As Storyteller heading's line, phones too (Trevor, 2026-10-19 and 2026-10-28).
-		const title = (await page.getByRole('heading', { name: 'As Storyteller' }).boundingBox())!;
+		// On the As host heading's line, phones too (Trevor, 2026-10-19 and 2026-10-28).
+		const title = (await page.getByRole('heading', { name: 'As host' }).boundingBox())!;
 		const button = (await clear.boundingBox())!;
 		expect(Math.abs(button.y + button.height / 2 - (title.y + title.height / 2))).toBeLessThan(
 			title.height / 2

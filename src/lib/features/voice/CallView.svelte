@@ -62,6 +62,12 @@
 		 * listing should be moved to call"); given only on the Storyteller's device.
 		 */
 		listing?: { on: boolean; open: () => void };
+		/**
+		 * Where this game's screen has faces (Trevor, 2027-01-02, only what a game uses): on seats
+		 * with a token each (the grim), on plain seats, or only on the row of people over an open
+		 * table, where there is nothing to choose.
+		 */
+		facesOn?: 'tokens' | 'seats' | 'people';
 	}
 	const gameCall = gameCallOf();
 	let {
@@ -69,7 +75,8 @@
 		offline = false,
 		nominations,
 		night,
-		listing
+		listing,
+		facesOn = 'tokens'
 	}: Props = $props();
 	const call = $derived(gameCall?.call);
 	const trouble = $derived(callTrouble(call));
@@ -153,27 +160,34 @@
 				</div>{/if}
 			<OwnRecordSwitches {call} withRecordings />
 			{#if call?.stream}<OwnStreamSwitches {call} />{/if}
-			<ChoiceGroup
-				testid="call-faces-where"
-				label={t('voice.call.where')}
-				layout="joined"
-				value={place()?.holds(VIDEOS) ? '' : callSettings.current.view}
-				options={CAMERA_VIEWS.map((view) => ({ value: view, label: t(`voice.call.view.${view}`) }))}
-				onChange={(view) => {
-					if (!view) return;
-					place()?.dropVideos();
-					callSettings.update({ view });
-				}}
-			/>
-			<!-- Only the seats have a token to make room on; kept in place, off, for the other views. -->
-			<ChoiceGroup
-				label={t('voice.call.size')}
-				layout="joined"
-				disabled={!seats}
-				value={callSettings.current.size}
-				options={FACE_SIZES.map((size) => ({ value: size, label: t(`voice.call.size.${size}`) }))}
-				onChange={(size: FaceSize) => callSettings.update({ size })}
-			/>
+			{#if facesOn !== 'people'}
+				<ChoiceGroup
+					testid="call-faces-where"
+					label={t('voice.call.where')}
+					layout="joined"
+					value={place()?.holds(VIDEOS) ? '' : callSettings.current.view}
+					options={CAMERA_VIEWS.map((view) => ({
+						value: view,
+						label: t(`voice.call.view.${view}`)
+					}))}
+					onChange={(view) => {
+						if (!view) return;
+						place()?.dropVideos();
+						callSettings.update({ view });
+					}}
+				/>
+			{/if}
+			{#if facesOn === 'tokens'}
+				<!-- Only the seats have a token to make room on; kept in place, off, for the other views. -->
+				<ChoiceGroup
+					label={t('voice.call.size')}
+					layout="joined"
+					disabled={!seats}
+					value={callSettings.current.size}
+					options={FACE_SIZES.map((size) => ({ value: size, label: t(`voice.call.size.${size}`) }))}
+					onChange={(size: FaceSize) => callSettings.update({ size })}
+				/>
+			{/if}
 			<ChoiceGroup
 				label={t('voice.call.shape')}
 				layout="joined"
@@ -184,16 +198,18 @@
 				}))}
 				onChange={(shape: FaceShape) => callSettings.update({ shape })}
 			/>
-			<ChoiceGroup
-				label={t('voice.call.talkLook')}
-				layout="joined"
-				value={callSettings.current.talkLook}
-				options={TALK_LOOKS.map((look) => ({
-					value: look,
-					label: t(`voice.call.talkLook.${look}`)
-				}))}
-				onChange={(talkLook: TalkLook) => callSettings.update({ talkLook })}
-			/>
+			{#if facesOn === 'tokens'}
+				<ChoiceGroup
+					label={t('voice.call.talkLook')}
+					layout="joined"
+					value={callSettings.current.talkLook}
+					options={TALK_LOOKS.map((look) => ({
+						value: look,
+						label: t(`voice.call.talkLook.${look}`)
+					}))}
+					onChange={(talkLook: TalkLook) => callSettings.update({ talkLook })}
+				/>
+			{/if}
 			<ChoiceGroup
 				label={t('voice.screen.where')}
 				layout="joined"

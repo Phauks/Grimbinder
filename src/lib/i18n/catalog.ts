@@ -31,6 +31,7 @@ type AnyPlaceholders<S> = S extends `${string}{${infer Name}}${infer Rest}`
  */
 export type GameTermName =
 	| 'Host'
+	| 'Town'
 	| 'Elimination'
 	| 'elimination'
 	| 'Eliminate'
@@ -74,6 +75,8 @@ export type Message = {
 }[MessageKey];
 
 const PLACEHOLDER = /\{(\w+)\}/g;
+/** What stands before the first word of a text, or of a sentence or a part (after ·) in it. */
+const OPENS_SENTENCE = /(?:^|[.!?·]\s+)$/;
 
 /**
  * One of each formatter per locale: making an `Intl` formatter costs far more than using one,
@@ -109,12 +112,19 @@ export function formatMessage(
 	}
 	// Most messages have nothing to fill in.
 	if (!text.includes('{')) return text;
-	return text.replace(PLACEHOLDER, (whole, name: string) => {
-		const param = params[name] ?? terms[name as GameTermName];
+	return text.replace(PLACEHOLDER, (whole, name: string, at: number) => {
+		const param = params[name] ?? opening(terms[name as GameTermName], text.slice(0, at));
 		if (param === undefined) return whole;
 		if (typeof param !== 'number') return param;
 		return cached(numberFormats, locale, () => new Intl.NumberFormat(locale)).format(param);
 	});
+}
+
+/** A game's word, with a capital where it opens the text or a sentence ("host": "Host"). */
+function opening(word: string | undefined, before: string): string | undefined {
+	return word && OPENS_SENTENCE.test(before)
+		? word.charAt(0).toLocaleUpperCase() + word.slice(1)
+		: word;
 }
 
 export type Translate = <K extends MessageKey>(key: K, ...args: ParamsArg<K>) => string;

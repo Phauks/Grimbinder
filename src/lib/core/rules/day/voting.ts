@@ -7,6 +7,7 @@
  * in `voting-table.ts`.
  */
 import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
+import { gameFeatures } from '#lib/core/data/ruleset/features.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -165,14 +166,15 @@ export function livingByTeam(game: Game): LivingByTeam {
  * 2026-12-23: the count pill accounts for other teams): its first two always, any other once
  * a player in play is on it, dead or alive, so a game without Vampires shows none and a team
  * keeps its count when its last player dies. A team that wins alone (Ultimate Werewolf's
- * Tanner) counts as any other, so the teams add up to the living.
+ * Tanner) counts as any other, so the teams add up to the living. None in a game with fewer than
+ * two sides.
  */
 export function teamsCounted(game: Game): Alignment[] {
+	const ruleset = rulesetOf(game.script);
+	if (!gameFeatures(ruleset).has('teams')) return [];
 	const table = inPlay(game);
 	const seated = new Set(table.seating.map((seatId) => alignmentOf(table, seatId)));
-	return rulesetOf(game.script)
-		.alignments.map((a) => a.id)
-		.filter((id, i) => i < 2 || seated.has(id));
+	return ruleset.alignments.map((a) => a.id).filter((id, i) => i < 2 || seated.has(id));
 }
 
 /**

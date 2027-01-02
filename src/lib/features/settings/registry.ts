@@ -30,7 +30,8 @@ export interface SettingsSection {
 	reset?: () => void;
 	/**
 	 * Which part of the list it is under (Trevor, 2026-12-18: "add sub-sections to separate game
-	 * settings from application settings"): the app's own, or the games'. App when left out.
+	 * settings from application settings"): the app's own, or what only games run on the board use
+	 * (Trevor, 2027-01-02). App when left out.
 	 */
 	group?: SettingsGroup;
 	/** Position in the sidebar, low first. Built-ins use 10, 20, 30 ... and 90 for Reset settings. */

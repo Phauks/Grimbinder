@@ -343,7 +343,7 @@ export const modes = {
 	'modes.game.playerRange': '{min} to {max}',
 	/** The same, read out where its players icon isn't seen. */
 	'modes.game.playerRangeRead': '{min} to {max} players',
-	'modes.game.noStoryteller': 'No Storyteller needed',
+	'modes.game.noStoryteller': 'No host needed',
 	'modes.game.allGames': 'All games',
 	'modes.game.versionLabel': 'Version',
 	'modes.game.version': 'Version {version}',
@@ -1074,7 +1074,7 @@ export const modes = {
 	'modes.field.communication.spectatorChat': 'Spectators chat',
 	'modes.field.communication.spectatorVoice': 'Spectators talk',
 	'modes.field.communication.spectatorVideo': 'Spectators show cameras',
-	'modes.field.communication.storyteller': 'Messages to the Storyteller',
+	'modes.field.communication.storyteller': 'Messages to the {Host}',
 	'modes.field.cite': 'Source',
 	'modes.field.instructions': 'What the {Host} does',
 	'modes.field.types': 'Types',

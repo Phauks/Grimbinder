@@ -15,26 +15,32 @@
 	import SettingSlider from '#lib/ui/settings/SettingSlider.svelte';
 	import { DEFAULT_PREFERENCES, ICON_SCALE } from '#lib/ui/preferences.ts';
 	import { intl } from '#lib/i18n/locale.svelte.ts';
-	import { BOARD_MARKS } from './board-marks.ts';
+	import type { GameFeatures } from '#lib/core/data/ruleset/features.ts';
+	import { BOARD_MARKS, marksOf } from './board-marks.ts';
 	import CharacterArtSetting from '#lib/features/art/CharacterArtSetting.svelte';
 
 	interface Props {
 		/**
-		 * The board's marks (the game pane's Theme), or every other icon (Settings > Icons): each
-		 * icon is chosen in one place.
+		 * The marks a game with these features draws (the game pane's Theme); left out, every icon
+		 * that is no mark (Settings > Icons). Each icon is chosen in one place.
 		 */
-		boardMarks?: boolean;
+		marksFor?: GameFeatures;
 	}
 
-	let { boardMarks = false }: Props = $props();
+	let { marksFor }: Props = $props();
 	const theme = $derived(preferences.theme);
 	const setId = $derived(resolveIconSet(preferences.current, theme));
 	const weight = $derived(ICON_SETS.find((set) => set.id === setId)?.weight ?? 'regular');
+	const marks = $derived(marksFor && marksOf(marksFor));
 	const choosable = $derived(
 		iconSlots.filter(
-			(slot) => ICON_SLOTS[slot].choices.length > 1 && BOARD_MARKS.includes(slot) === boardMarks
+			(slot) =>
+				ICON_SLOTS[slot].choices.length > 1 &&
+				(marks ? marks.includes(slot) : !BOARD_MARKS.includes(slot))
 		)
 	);
+	/** Two icons to show a style by, that any game may have. */
+	const SAMPLES = ['ph:users', 'ph:chat-text'] as const;
 
 	function chooseSet(id: IconSetId) {
 		preferences.update({ iconSet: id === theme.iconSet ? null : id });
@@ -48,10 +54,10 @@
 </script>
 
 <!-- Character pictures first: the icons people notice most (art packs, Trevor 2026-12-17). -->
-{#if !boardMarks}<CharacterArtSetting />{/if}
+{#if !marksFor}<CharacterArtSetting />{/if}
 
 <!-- Next to the icon style and choices it scales (Trevor, 2026-10-17). -->
-{#if !boardMarks}<SettingSlider
+{#if !marksFor}<SettingSlider
 		label={t('settings.iconSize')}
 		description={t('settings.iconSizeHelp')}
 		value={preferences.current.iconScale}
@@ -71,8 +77,7 @@
 	{#snippet item(option)}
 		{@const set = ICON_SETS.find((s) => s.id === option.value) ?? ICON_SETS[0]}
 		<span class="weight">
-			<IconGlyph id={withWeight('ph:skull', set.weight)} set={set.id} />
-			<IconGlyph id={withWeight('ph:moon-stars', set.weight)} set={set.id} />
+			{#each SAMPLES as id (id)}<IconGlyph id={withWeight(id, set.weight)} set={set.id} />{/each}
 			{option.label}
 		</span>
 	{/snippet}

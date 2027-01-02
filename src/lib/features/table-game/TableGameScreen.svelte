@@ -35,6 +35,7 @@
 <script lang="ts">
 	import { untrack, type ComponentProps, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
+	import type { GameFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type ThemePanelType from '#lib/features/settings/ThemePanel.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ActionList from '#lib/ui/primitives/ActionList.svelte';
@@ -42,6 +43,7 @@
 	import CloseRoom from '#lib/features/room/CloseRoom.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
+	import { useSharedWords } from '#lib/features/reference/game-words.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
@@ -83,6 +85,8 @@
 		/** The game's name, and one line under it: where the game is up to. */
 		name: string;
 		status: string;
+		/** What the game has (core's features.ts): the pane offers nothing that only other games use. */
+		features: GameFeatures;
 		/** The game's phase: a new one brings the pane back to the turn. */
 		phase: string;
 		/** It is night in the game, for the logo's moons. */
@@ -147,6 +151,7 @@
 	let {
 		name,
 		status,
+		features,
 		phase,
 		night,
 		seats,
@@ -171,6 +176,7 @@
 		startOnChat = false,
 		testid
 	}: Props = $props();
+	useSharedWords();
 
 	type Subject = 'game' | 'players' | 'more';
 	// Which views a game has never changes while it is played, only whether one is there.
@@ -225,6 +231,11 @@
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const faces = $derived(!!call?.on && !!gameCall?.onSeats.size);
+	$effect.pre(() => {
+		if (!gameCall || !board) return;
+		gameCall.onPeople = true;
+		return () => (gameCall.onPeople = false);
+	});
 	/** A place in the ring as the call names it. */
 	const callSeat = (at: number) => String(seats[at]?.seat ?? at);
 	const shownSeats = $derived(
@@ -357,7 +368,7 @@
 						<div class="turn">{@render turn(true)}</div>
 					{:else if view === 'theme'}
 						{#await import('#lib/features/settings/ThemePanel.svelte') then { default: ThemePanel }}
-							<ThemePanel bands={themeBands} />
+							<ThemePanel bands={themeBands} {features} />
 						{/await}
 					{:else if view === 'session'}
 						{#if session}{@render session()}{:else}
@@ -379,7 +390,10 @@
 					{:else if view === 'call'}
 						<!-- Off until the room is there to be told: a switch pressed sooner would be lost. -->
 						{#await import('#lib/features/voice/CallView.svelte') then { default: CallView }}
-							<CallView offline={!!gameCall?.holdsSwitches && host.status !== 'open'} />
+							<CallView
+								offline={!!gameCall?.holdsSwitches && host.status !== 'open'}
+								facesOn={board ? 'people' : 'seats'}
+							/>
 						{/await}
 					{:else}
 						{@render views

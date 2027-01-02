@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import { bluffingRole, honestRole, type BluffRules } from '#lib/core/word-games/bluff-rules.ts';
 	import { sourcesOf } from '#lib/core/word-games/questions.ts';
 	import type {
@@ -275,6 +276,7 @@
 
 <TableGameScreen
 	testid={rules.id}
+	features={tableFeatures(rules)}
 	name={rules.name}
 	status={[
 		t('word-games.isTheGuesser', { name: name(table.guesser), role: guesser }),

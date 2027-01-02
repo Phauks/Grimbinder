@@ -21,6 +21,7 @@ import {
 	phaseTitle,
 	startsWithDay
 } from '#lib/core/data/ruleset/round-names.ts';
+import { gameFeatures, type GameFeatures } from '#lib/core/data/ruleset/features.ts';
 import type { PhaseRuns } from '#lib/core/data/ruleset/parts/rounds.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
@@ -63,12 +64,15 @@ interface Claim {
 /** The screens naming a game, oldest first: the newest is the one on screen. */
 const claims: Claim[] = [];
 
+/** How many mounted screens are any game's: their words show while none names a game. */
+let shared = 0;
+
 /** Shows the newest claim's game, or the main game's when no screen names one. */
 function show(): void {
 	const top = claims.at(-1);
 	active = top?.ruleset ?? MAIN_GAME;
 	words = top?.words;
-	locale.useGame(active);
+	locale.useGame(active, !top && shared > 0);
 	// The game's own settings, from its Settings tab.
 	preferences.game = active.id;
 }
@@ -91,6 +95,22 @@ export function useGameWords(
 		untrack(show);
 		return () => {
 			claims.splice(claims.indexOf(claim), 1);
+			untrack(show);
+		};
+	});
+}
+
+/**
+ * Says "host" and "table" while the calling component is mounted, for a screen of any game, which
+ * may have no Storyteller and no grim: the Room, joining one, a table, a card or party game. A
+ * screen that names its game (`useGameWords`) keeps that game's words.
+ */
+export function useSharedWords(): void {
+	$effect(() => {
+		shared++;
+		untrack(show);
+		return () => {
+			shared--;
 			untrack(show);
 		};
 	});
@@ -218,6 +238,9 @@ export function dayLabel(number: number): string {
 export function phaseTab(runs: PhaseRuns): string {
 	return phaseTitle(active, runs) || t(runs === 'night' ? 'room.pane.night' : 'room.pane.day');
 }
+
+/** What the game on screen has, for the shared views that show only that. */
+export const featuresHere = (): GameFeatures => gameFeatures(active);
 
 /** Whether the game on screen has nights; without them no night order shows. */
 export function gameHasNights(): boolean {
