@@ -30,7 +30,7 @@ const SCROLLS = /overflow(?:-y)?:\s*(?:[a-z]+\s+)?(?:auto|scroll)\s*[;}]/;
 export function lacksGlow(source: string): boolean {
 	const styles = source.slice(source.indexOf('<style')).replace(/\/\*[\s\S]*?\*\//g, '');
 	return (
-		source.includes('<style') && SCROLLS.test(styles) && !source.includes('{@attach moreGlow}')
+		source.includes('<style') && SCROLLS.test(styles) && !/\{@attach [^}]*\bmoreGlow\}/.test(source)
 	);
 }
 

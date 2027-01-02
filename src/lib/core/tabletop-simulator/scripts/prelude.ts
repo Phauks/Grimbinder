@@ -58,15 +58,37 @@ local function clock(on)
 		__newindex = function(_, name, value) command('thing.set', on, 'clock_' .. name, value) end
 	})
 end
+-- The screen on an object, or with Global the one over the whole view.
+local screens = {}
+local function screen(on)
+	local guid = rawget(on, 'guid')
+	if not screens[guid] then
+		local own = {}
+		screens[guid] = setmetatable(own, {
+			__index = function(_, name)
+				if name == 'loading' then return false end
+				return function(first, ...)
+					if rawequal(first, own) then return command('UI.' .. name, on, ...) end
+					return command('UI.' .. name, on, first, ...)
+				end
+			end
+		})
+	end
+	return screens[guid]
+end
 -- The parts of an object's model, which there is none of here: they take anything and do nothing.
 local nothing = setmetatable({}, { __index = function() return function() end end })
 Thing.__index = function(on, name)
-	if name == 'UI' then return UI end
+	if name == 'UI' then return screen(on) end
 	if name == 'Clock' then return command('thing.get', on, 'is_clock') and clock(on) or nil end
 	if name == 'Counter' or name == 'TextTool' then return part(on) end
 	if name == 'getComponent' or name == 'getComponentInChildren' or name == 'getChild' then
 		command('thing.get', on, name)
 		return function() return nothing end
+	end
+	if name == 'getChildren' or name == 'getComponents' then
+		command('thing.get', on, name)
+		return function() return { nothing } end
 	end
 	if known.thing[name] then return bound('thing', on, name) end
 	local plain = uncapped(name)
@@ -255,6 +277,14 @@ Player = setmetatable({}, {
 	end
 })
 
+-- An object or a player is userdata there, and makers ask for that to tell one from a GUID.
+local plainly = type
+function type(...)
+	local kind = plainly(...)
+	local meta = kind == 'table' and getmetatable((...))
+	return (meta == Thing or meta == Person) and 'userdata' or kind
+end
+
 local words = tostring
 function print(...)
 	local out = {}
@@ -319,6 +349,15 @@ string.format = function(how, ...)
 	end)
 	return format(how, table.unpack(values, 1, select('#', ...)))
 end
+-- There a list ends at its first gap, and here it may go on past one.
+local concat = table.concat
+table.concat = function(all, between, from, to)
+	if not to then
+		to = (from or 1) - 1
+		while all[to + 1] ~= nil do to = to + 1 end
+	end
+	return concat(all, between, from or 1, to)
+end
 bit32 = {
 	band = function(a, b) return (bits(a) & bits(b)) % 2.0^32 end,
 	bor = function(a, b) return (bits(a) | bits(b)) % 2.0^32 end,
@@ -340,6 +379,7 @@ local function env(owner)
 	return envs[owner]
 end
 Global = __thing('-1')
+UI = Global.UI
 
 local running = {}
 function startLuaCoroutine(owner, name)

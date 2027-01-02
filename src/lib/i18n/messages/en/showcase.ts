@@ -300,7 +300,7 @@ export const showcase = {
 		'Cards, tokens and rules for The Game Crafter, other printers, home or Tabletop Simulator.',
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
-		'Play a table you saved there, with its own buttons, or turn its cards into a game.',
+		'Play a table you saved there, with its own buttons and menus, or turn its cards into a game.',
 	'showcase.tableGet': 'Get a game from Steam',
 	'showcase.tableGetLine': 'Paste its Workshop link, or choose from the games on your computer.',
 	'showcase.library': 'Library',
