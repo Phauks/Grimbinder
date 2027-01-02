@@ -27,6 +27,7 @@
 	import { languageName } from '#lib/i18n/language-name.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import Columns from '#lib/ui/layout/Columns.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
@@ -63,7 +64,6 @@
 	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
-	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import {
@@ -516,43 +516,15 @@
 	{:else}
 		<!--
 			A computer: the gallery and tabs, with the logo, Play and the facts in a column at the
-			right (Trevor, 2026-12-28, picked "C" and "that logo can show above the top right").
-			Narrower: one column, the logo and gallery first, then Play, the tabs and the facts.
+			right (Trevor, 2026-12-28, picked "C" and "that logo can show above the top right"), each
+			scrolling by itself. Narrower: one column, the logo and gallery first, then Play, the tabs
+			and the facts.
 		-->
-		<div class="layout">
-			<div class="side" {@attach moreGlow}>
-				{#if item?.logo}<img
-						class="logo"
-						src={picturePath(item.id, item.logo)}
-						alt=""
-						data-testid="workshop-logo"
-					/>{/if}
-				<div class="getting">
-					<ItemGet
-						{page}
-						{item}
-						{beta}
-						{have}
-						{wanted}
-						{busy}
-						{view}
-						subscribes={kindPage?.subscribes === true}
-						{playable}
-						onFollow={follow}
-						onEnterCode={() => (entering = true)}
-						onGet={() => (newer.length ? (updating = true) : void download())}
-						onRemove={(removing) => library?.remove(removing)}
-						ensureAdded={async () => current || (await download())}
-						onPlay={() => void play()}
-						onTogether={() => (startingTogether = true)}
-						onFavourite={toggleFavourite}
-						onCollect={() => (collecting = true)}
-					/>
-				</div>
-				<div class="about-item">
-					<ItemFacts {page} {item} {wanted} {languages} gameNameOf={itemGameName} />
-				</div>
-			</div>
+		<Columns
+			template="minmax(0, 1fr) calc(20 * var(--u))"
+			flow="all"
+			endLabel={t('workshop.discover.details')}
+		>
 			<div class="main">
 				{#if page?.hidden}
 					<p class="hidden-note" data-testid="workshop-hidden">
@@ -586,7 +558,42 @@
 					</div>
 				{/if}
 			</div>
-		</div>
+			{#snippet end()}
+				<div class="side">
+					{#if item?.logo}<img
+							class="logo"
+							src={picturePath(item.id, item.logo)}
+							alt=""
+							data-testid="workshop-logo"
+						/>{/if}
+					<div class="getting">
+						<ItemGet
+							{page}
+							{item}
+							{beta}
+							{have}
+							{wanted}
+							{busy}
+							{view}
+							subscribes={kindPage?.subscribes === true}
+							{playable}
+							onFollow={follow}
+							onEnterCode={() => (entering = true)}
+							onGet={() => (newer.length ? (updating = true) : void download())}
+							onRemove={(removing) => library?.remove(removing)}
+							ensureAdded={async () => current || (await download())}
+							onPlay={() => void play()}
+							onTogether={() => (startingTogether = true)}
+							onFavourite={toggleFavourite}
+							onCollect={() => (collecting = true)}
+						/>
+					</div>
+					<div class="about-item">
+						<ItemFacts {page} {item} {wanted} {languages} gameNameOf={itemGameName} />
+					</div>
+				</div>
+			{/snippet}
+		</Columns>
 	{/if}
 </Page>
 
@@ -705,12 +712,8 @@
 <ItemLinkDialog bind:open={showLink} {id} name={item?.name ?? ''} />
 
 <style>
-	.layout {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-4);
-	}
-	/* One column: the two columns' own boxes step aside, so their parts can take turns. */
+	/* One column: the two columns' own boxes step aside (Columns' `flow`), so their parts can take
+	   turns. */
 	.side,
 	.main {
 		display: contents;
@@ -736,33 +739,17 @@
 	.about-item {
 		order: 5;
 	}
-	.layout > * > * {
+	.side > *,
+	.main > * {
 		min-width: 0;
 	}
 	@media (min-width: 75rem) {
-		.layout {
-			grid-template-columns: minmax(0, 1fr) calc(20 * var(--u));
-			align-items: start;
-			column-gap: var(--space-5);
-		}
 		.side,
 		.main {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
 			align-content: start;
 			gap: var(--space-4);
-			grid-row: 1;
-		}
-		/* The column stays beside whatever is read under the gallery. */
-		.side {
-			grid-column: 2;
-			position: sticky;
-			top: var(--space-4);
-			max-height: calc(var(--screen-height) - var(--space-5));
-			overflow-y: auto;
-		}
-		.main {
-			grid-column: 1;
 		}
 		.logo {
 			height: calc(8 * var(--u));

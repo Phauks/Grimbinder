@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
+import { signedIn } from './friends.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openPane } from './players.ts';
+import { post } from './shared-item.ts';
 
 // Trevor (2026-12-23): "bit strange that the scrollbar for the left side was on the right", then
 // "We need to centralize how we scroll when there are parallel components, but also allow for
@@ -154,6 +157,53 @@ test.describe('on a laptop', () => {
 			await expect.poll(() => pageScroll(page)).toBe(0);
 		});
 	}
+
+	// Trevor (2027-01-02): "workshop has weird double scrollbar inside an item in the right part".
+	test('a Workshop item scrolls its own two columns, and never the page', async ({ browser }) => {
+		const { page } = await signedIn(browser, 'maker');
+		await page.setViewportSize(LAPTOP);
+		const name = `Long Read ${Date.now().toString(36)}`;
+		const file = {
+			kind: 'special-rule',
+			format: 2,
+			id: 'long-read',
+			name,
+			games: [{ id: 'wildheart-last-orders', version: 1 }],
+			sources: [],
+			setup: { text: ['No talking at night.'] }
+		};
+		const { id } = await post(page, '/api/workshop/publish', {
+			kind: 'special-rule',
+			name,
+			about: Array.from({ length: 40 }, (_, n) => `Line ${n + 1}.`).join('\n'),
+			game: 'wildheart-last-orders',
+			tags: [],
+			notes: 'First version.',
+			access: 'everyone',
+			needs: [],
+			ai: [],
+			file,
+			checksum: await workshopChecksum(file, undefined)
+		});
+		await page.goto(`/workshop/${id as string}`);
+		await expect(page.getByText('Line 40.')).toBeAttached();
+		expect(await pageScroll(page)).toBe(0);
+		await expect(columns(page)).toHaveCount(2);
+		const facts = columns(page).last();
+		await expect(facts.getByTestId('workshop-version')).toBeAttached();
+		await wheel(page, await middle(columns(page).first()), 300);
+		await scrolled(columns(page).first());
+		expect(await top(facts)).toBe(0);
+
+		// One under the other, the page scrolls: Play, then the tabs, then the facts.
+		await page.setViewportSize({ width: 1100, height: 713 });
+		await expect(columns(page)).toHaveCount(0);
+		expect(await pageScroll(page)).toBeGreaterThan(0);
+		const y = async (box: Locator) => (await box.boundingBox())!.y;
+		const tabs = await y(page.getByRole('tab', { name: 'Overview' }));
+		expect(await y(page.getByRole('button', { name: 'Play', exact: true }))).toBeLessThan(tabs);
+		expect(await y(page.getByTestId('workshop-version'))).toBeGreaterThan(tabs);
+	});
 
 	// "there was a slight area to scroll above townsfolk, ie, did not start at tip"
 	test('the pane opens at the very top of the script', async ({ page }) => {

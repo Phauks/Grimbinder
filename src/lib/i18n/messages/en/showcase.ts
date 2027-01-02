@@ -421,6 +421,8 @@ export const showcase = {
 	'showcase.convertersLine': 'Turn a script for one game into the same script for another.',
 	'showcase.nominationClocks': 'Nomination clocks',
 	'showcase.nominationClocksLine': 'Give the voting clock your own face and hand.',
+	'showcase.diceSets': 'Dice sets',
+	'showcase.diceSetsLine': 'Make dice with your own colours and pictures, for any game.',
 	'showcase.laurels': 'Laurels',
 	'showcase.motions': 'Laurel motions',
 	'showcase.motionsLine': 'Ways for your laurel to move.',

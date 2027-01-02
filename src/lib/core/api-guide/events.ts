@@ -3,6 +3,7 @@ import { SITE_URL } from '#lib/core/brand.ts';
 import {
 	EVENT_AGES,
 	EVENT_PARTS,
+	EVENT_TYPES,
 	EVENTS_API,
 	EVENTS_REMOVE_API,
 	eventPicturePath,
@@ -26,6 +27,7 @@ import { versioned } from './version.ts';
 const HASH = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
 const DICE = {
 	name: 'Dice Weekend',
+	types: ['board-games', 'role-playing'],
 	about: 'Three days of games.',
 	from: '2027-07-09',
 	to: '2027-07-11',
@@ -35,7 +37,9 @@ const DICE = {
 	ages: 'with-adult',
 	links: ['https://discord.gg/example'],
 	pictures: []
-} as const satisfies Omit<SaveEvent, 'links' | 'pictures'> & { links: readonly string[] } & {
+} as const satisfies Omit<SaveEvent, 'links' | 'pictures' | 'types'> & {
+	types: readonly string[];
+	links: readonly string[];
 	pictures: readonly string[];
 };
 const ID = 'dice-weekend';
@@ -43,6 +47,12 @@ const ID = 'dice-weekend';
 /** What both an event that shows and one that is suggested have. */
 const DETAILS = {
 	name: { type: 'text', about: `What it’s called, in ${MAX_EVENT_NAME} characters at most.` },
+	types: {
+		type: 'list of text',
+		optional: true,
+		about: 'What’s played there.',
+		values: EVENT_TYPES
+	},
 	from: { type: 'day', about: 'Its first day where it’s held, such as 2027-07-09.' },
 	to: { type: 'day', about: 'Its last day, the same as from when it’s one day.' },
 	place: { type: 'place', optional: true, about: 'Where it’s held. Left out when it’s online.' },
@@ -66,6 +76,11 @@ const SHOWN = {
 	id: { type: 'text', about: `The end of its page’s address, ${SITE_URL}/events/<id>.` },
 	...DETAILS,
 	about: { type: 'text', about: 'What it is, or empty.' },
+	quoted: {
+		type: 'https link',
+		optional: true,
+		about: 'The organiser’s page that about is quoted from.'
+	},
 	logo: { type: 'picture hash', optional: true, about: 'Its logo.' },
 	pictures: { type: 'list of picture hashes', about: 'Its other pictures.' }
 } as const;
@@ -176,6 +191,11 @@ export const SUGGEST_CALL: ApiCall = {
 				about: {
 					type: 'text',
 					about: `What it is, in ${MAX_EVENT_ABOUT} characters at most. It can be empty.`
+				},
+				quoted: {
+					type: 'https link',
+					optional: true,
+					about: 'The organiser’s page, when about is quoted from it.'
 				},
 				logo: { type: 'data: URL', optional: true, about: 'Its logo, or the hash it has already.' },
 				pictures: {

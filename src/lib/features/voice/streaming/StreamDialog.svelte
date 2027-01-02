@@ -13,6 +13,7 @@
 	import CopyButton from '#lib/ui/share/CopyButton.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import OwnStreamSwitches from './OwnStreamSwitches.svelte';
+	import { prediction } from '#lib/features/twitch/prediction.ts';
 	import { makeStream, streamLink } from './own-stream.ts';
 
 	/**
@@ -30,6 +31,8 @@
 	let shown = $state(false);
 	let settingUp = $state(false);
 	let chatting = $state(false);
+	let asking = $state(false);
+	const game = $derived(call?.streamGame);
 	/** The stream goes along to whichever town its streamer is in. */
 	const MINE = 'mine';
 	/** Dots in place of the link: its length says nothing. */
@@ -37,6 +40,11 @@
 
 	async function make(): Promise<void> {
 		if (call) await makeStream(call, live?.layout ?? 'table');
+	}
+	/** Who won a game with no board only people can say, and a Twitch prediction waits for it. */
+	function askEnd(): void {
+		if (call?.code && game?.party !== undefined && prediction.runs(call.code)) asking = true;
+		else end();
 	}
 	function end(): void {
 		call?.streamOwn({ type: 'stream-end' });
@@ -112,7 +120,7 @@
 	{/if}
 	{#snippet actions()}
 		{#if mine}
-			<Button variant="quiet" onclick={end}>{t('stream.end')}</Button>
+			<Button variant="quiet" onclick={askEnd}>{t('stream.end')}</Button>
 			<Button variant="solid" onclick={() => (open = false)}>{t('voice.record.done')}</Button>
 		{:else}
 			<ModalActions
@@ -125,6 +133,13 @@
 </Dialog>
 <LazyDialog load={() => import('./SetUpObsDialog.svelte')} bind:open={settingUp} {link} />
 <LazyDialog load={() => import('#lib/features/twitch/TwitchDialog.svelte')} bind:open={chatting} />
+<LazyDialog
+	load={() => import('#lib/features/twitch/WhoWonDialog.svelte')}
+	bind:open={asking}
+	room={call?.code ?? ''}
+	seats={game?.seats ?? []}
+	onend={end}
+/>
 
 <style>
 	/* No wider than the dialog, however long the link. */

@@ -18,6 +18,8 @@ export class UnseenFaces {
 	#noScreen = false;
 	/** No page here has a place for the shared screen (a voice channel's call goes on on every one). */
 	#noStage = false;
+	/** Another page is open than the one with the faces and the screen (the Room's call goes on). */
+	#elsewhere = false;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#said = '';
 	/** Tells the room, when this device is in the call. */
@@ -43,6 +45,13 @@ export class UnseenFaces {
 		// Away at once, unless the small window is about to show someone; back after a moment, so a
 		// quick look elsewhere doesn't churn.
 		this.#update(away && !this.#opening ? 0 : UNSEEN_MS);
+	}
+
+	/** Another page is open, which shows nobody, or the call's own screen is back. */
+	elsewhere(elsewhere: boolean): void {
+		if (this.#elsewhere === elsewhere) return;
+		this.#elsewhere = elsewhere;
+		this.#update(UNSEEN_MS);
 	}
 
 	/** The small call window shows `speaker` now, or nobody; it is `opening` when this tab is left. */
@@ -103,7 +112,8 @@ export class UnseenFaces {
 		// Too slow for anyone's camera, the small window's too.
 		const but = this.#slow ? undefined : this.#floating;
 		if (!this.#cameras) return { type: 'voice-unseen', all: true };
-		if (this.#away) return { type: 'voice-unseen', all: true, ...(but && { but }) };
+		if (this.#away || this.#elsewhere)
+			return { type: 'voice-unseen', all: true, ...(but && { but }) };
 		return {
 			type: 'voice-unseen',
 			speakers: this.#offScreen.filter((id) => id !== but).sort(),

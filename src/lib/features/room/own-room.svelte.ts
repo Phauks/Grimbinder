@@ -26,8 +26,14 @@ export interface OwnRoom {
 	readonly gameCall: GameCall;
 }
 
-/** `code` is the room this device is in now; none while it has no room. */
-export function ownRoom(code: () => string | undefined): OwnRoom {
+/**
+ * `code` is the room this device is in now; none while it has no room. Once the room closes or
+ * puts this device out, `gone` is told; without it, Join game opens, which says why.
+ */
+export function ownRoom(
+	code: () => string | undefined,
+	gone?: (player: RoomPlayer) => void
+): OwnRoom {
 	const host = roomHost();
 	const current = $derived(code());
 	const hosting = $derived(!!current && current === host.code);
@@ -43,10 +49,12 @@ export function ownRoom(code: () => string | undefined): OwnRoom {
 		};
 	});
 
-	// The room closed, or this device was put out of it: Join game, which says why.
+	// The room closed, or this device was put out of it.
 	$effect(() => {
 		const status = player?.status;
 		if (!current || hosting || (status !== 'refused' && status !== 'closed')) return;
+		const out = untrack(() => player);
+		if (gone && out) return untrack(() => gone(out));
 		void goto(resolve('/join/[code]', { code: current }), { replaceState: true });
 	});
 

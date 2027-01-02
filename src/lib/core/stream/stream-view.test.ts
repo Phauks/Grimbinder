@@ -134,4 +134,33 @@ describe('what the page is sent', () => {
 		expect(told.script).toBeUndefined();
 		expect(JSON.stringify(told)).not.toMatch(/Name[1-5]/);
 	});
+
+	it('shows an open table’s people by number until they say yes, and never their ids', () => {
+		const room = {
+			...board(),
+			gameId: undefined,
+			public: undefined,
+			lobby: { open: true, table: 'table-one' }
+		} as RoomState;
+		let state = followRoom(newStreamState(), { gameId: 'table-one', over: false });
+		state = allowStreaming(state, true);
+		state = startStream(
+			state,
+			IDS[0],
+			{ hash: 'h', agreed: true, adult: true, layout: 'table' },
+			1
+		);
+		state = chooseStreamed(state, IDS[1], YES, 2);
+		const view = streamView(state, room, call, 3, 'Harbour market')!;
+		expect(view.table).toEqual({ name: 'Harbour market' });
+		expect(view.seats.map(({ number, person }) => [number, person?.name])).toEqual([
+			[1, undefined],
+			[2, 'Bo'],
+			[3, undefined]
+		]);
+		expect(JSON.stringify(view)).not.toMatch(/id-ana|id-cy|Ana|Cy/);
+		expect(view.script).toBeUndefined();
+		expect(streamGame(view)).toMatchObject({ party: 'Harbour market' });
+		expect(streamGame(streamView(state, room, call, 3)!)).toMatchObject({ party: '' });
+	});
 });

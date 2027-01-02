@@ -61,6 +61,16 @@ export const EVENT_COUNTRIES = COUNTRY_CODES.filter((code) => code.length === 2)
 export const EVENT_AGES = ['everyone', 'with-adult', 'adults'] as const;
 export type EventAges = (typeof EVENT_AGES)[number];
 
+/** What is played there (Trevor, 2027-01-02: "allow for filtering by event type"), as many as fit. */
+export const EVENT_TYPES = [
+	'social-deduction',
+	'board-games',
+	'role-playing',
+	'card-games',
+	'wargames'
+] as const;
+export type EventType = (typeof EVENT_TYPES)[number];
+
 /** A day as the event's own place has it: `2027-07-09`. */
 export type EventDay = string;
 
@@ -74,7 +84,11 @@ export interface EventPlace {
 
 export interface EventContent extends ItemPictures {
 	name: string;
+	/** In the order of EVENT_TYPES; none where nobody said. */
+	types?: EventType[];
 	about: string;
+	/** The organiser's page `about` is quoted from, word for word; without it, they are our words. */
+	quoted?: ProfileLink;
 	from: EventDay;
 	to: EventDay;
 	place?: EventPlace;
@@ -90,12 +104,14 @@ export interface EventContent extends ItemPictures {
 /** What an admin may change of one, in the order its page has them. */
 export const EVENT_PARTS = [
 	'name',
+	'types',
 	'when',
 	'where',
 	'tickets',
 	'ages',
 	'site',
 	'about',
+	'quoted',
 	'pictures',
 	'conduct',
 	'links'
@@ -162,6 +178,13 @@ export interface KeyedEvent {
 	id: string;
 }
 
+/**
+ * A place in Google Maps (Trevor, 2027-01-02), opened only when someone presses it. Its own search
+ * address, which needs no key: developers.google.com/maps/documentation/urls/get-started.
+ */
+export const mapUrl = (place: string): string =>
+	`https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: place })}`;
+
 export const eventPicturePath = (id: string, hash: string): string =>
 	`${EVENTS_API}/${id}/picture/${hash}`;
 
@@ -215,6 +238,13 @@ function readPlace(value: unknown): EventPlace | undefined {
 	return where && town && code ? { venue: where, city: town, country: code } : undefined;
 }
 
+/** Each once, in our order; undefined when one isn't a type. */
+function readTypes(value: unknown): EventType[] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const types = EVENT_TYPES.filter((type) => value.includes(type));
+	return types.length === new Set(value).size ? types : undefined;
+}
+
 /** What someone asked to save; undefined when it isn't an event. */
 export function readSaveEvent(body: unknown, now: number): SaveEvent | undefined {
 	if (typeof body !== 'object' || body === null) return undefined;
@@ -224,18 +254,23 @@ export function readSaveEvent(body: unknown, now: number): SaveEvent | undefined
 	const site = parseLink(asked.site);
 	const pictures = readPictures({ logo: asked.logo, pictures: asked.pictures });
 	const about = optional(asked.about, (value) => words(value, MAX_EVENT_ABOUT));
+	const types = optional(asked.types, readTypes);
+	const quoted = optional(asked.quoted, parseLink);
 	const place = optional(asked.place, readPlace);
 	const tickets = optional(asked.tickets, (value) => line(value));
 	const ages = optional(asked.ages, (value) => EVENT_AGES.find((each) => each === value));
 	const conduct = optional(asked.conduct, parseLink);
 	if (!name || !site || !pictures) return undefined;
 	if (!daysFit(from as EventDay, to as EventDay, now)) return undefined;
-	if ([about, place, tickets, ages, conduct].some(({ wrong }) => wrong)) return undefined;
+	if ([about, types, quoted, place, tickets, ages, conduct].some(({ wrong }) => wrong))
+		return undefined;
 	if (id !== undefined && !isSlug(id)) return undefined;
 	return {
 		...(id !== undefined && { id }),
 		name,
+		...(types.found?.length && { types: types.found }),
 		about: about.found ?? '',
+		...(about.found && quoted.found && { quoted: quoted.found }),
 		from: from as EventDay,
 		to: to as EventDay,
 		...(place.found && { place: place.found }),
@@ -249,9 +284,19 @@ export function readSaveEvent(body: unknown, now: number): SaveEvent | undefined
 }
 
 /** Everything in it that someone wrote, for the check of its words. */
-export const eventWords = ({ name, about, place, site, tickets, conduct, links }: EventContent) => [
+export const eventWords = ({
 	name,
 	about,
+	quoted,
+	place,
+	site,
+	tickets,
+	conduct,
+	links
+}: EventContent) => [
+	name,
+	about,
+	quoted,
 	place?.venue,
 	place?.city,
 	tickets,
@@ -365,8 +410,14 @@ export function checkedEvent(
 /** Where a list can be narrowed to: everything, what is online, or one country. */
 export type EventWhere = 'all' | 'online' | CountryCode;
 
-export function matchesEvent(event: EventContent, asked: string, where: EventWhere): boolean {
-	const { name, about, place } = event;
+export function matchesEvent(
+	event: EventContent,
+	asked: string,
+	where: EventWhere,
+	type: EventType | 'all' = 'all'
+): boolean {
+	const { name, about, place, types } = event;
+	if (type !== 'all' && !types?.includes(type)) return false;
 	if (where === 'online' ? place : where !== 'all' && place?.country !== where) return false;
 	const text = [name, about, place?.venue, place?.city].join(' ').toLowerCase();
 	return asked

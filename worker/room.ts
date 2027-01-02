@@ -407,6 +407,8 @@ export class Room extends DurableObject<RoomEnv> {
 		const touch = async () => room && this.touch(room);
 		const checked = (bytes: ArrayBuffer, hash: string) => pictureState(this.env, bytes, hash);
 		const table = await this.table.request(request, room, touch, checked);
+		// A game put on the table has its name on the stream.
+		if (table && room && request.url.endsWith('/table')) stream.tellPagesNow(this.parts, room);
 		if (table) return table;
 		const file = roomFile(this.ctx.storage, request, room, touch, checked);
 		if (file) return file;
@@ -447,7 +449,8 @@ export class Room extends DurableObject<RoomEnv> {
 		if (message.type === 'hello') {
 			const back = await backIn(this.ctx, this.table, room, ws);
 			if (back !== room) await this.save(back);
-			return hello(live, ws, message, back);
+			await hello(live, ws, message, back);
+			return this.table.showPage(ws, back);
 		}
 		if (!who || who.role === 'call-host') return;
 		if (message.type === 'move-offer') return offerMove(ws, who, message.ticket);

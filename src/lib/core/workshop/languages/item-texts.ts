@@ -94,6 +94,7 @@ const PATHS: Readonly<Record<SharedKind, readonly string[]>> = {
 	'info-tokens': CARDS.map((path) => `cards[].${path}`),
 	theme: [],
 	'nomination-clock': [],
+	'dice-set': [],
 	connector: [],
 	converter: []
 };

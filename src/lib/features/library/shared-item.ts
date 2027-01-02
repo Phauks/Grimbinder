@@ -25,6 +25,7 @@ const WORKSHOP_KIND: Readonly<Record<ItemKind, SharedKind>> = {
 	'info-tokens': 'info-tokens',
 	theme: 'theme',
 	clock: 'nomination-clock',
+	dice: 'dice-set',
 	sound: 'sound-pack',
 	data: 'data-pack',
 	background: 'background',

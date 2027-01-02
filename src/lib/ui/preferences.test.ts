@@ -1,3 +1,4 @@
+import { PLAYING_CARD } from '#lib/core/open-table/piece-colours.ts';
 import { describe, expect, it } from 'vitest';
 import { BOOK_PARTS } from '#lib/core/themes/book-looks.ts';
 import { DEFAULT_CORNER_LINES } from './corner-lines.ts';
@@ -50,6 +51,10 @@ describe('parsePreferences', () => {
 			styles: { buttons: 'pill', headings: 'ruled' },
 			bookLook: 'midnight',
 			diceLook: 'marble',
+			diceColour: PLAYING_CARD.card,
+			diceNumbers: PLAYING_CARD.gold,
+			dicePictures: true,
+			diceSet: 'bone-and-gold',
 			bookColors: { green: { cover: BOOK_PARTS.saddle.cover } },
 			creatorFonts: false,
 			textScale: 1.25,

@@ -43,6 +43,7 @@ GET /api/v1/events · The answer · events: list of events, required
 GET /api/v1/events · The answer · waiting: list of events, required
 GET /api/v1/events · Each event · id: text, required
 GET /api/v1/events · Each event · name: text, required
+GET /api/v1/events · Each event · types: list of text
 GET /api/v1/events · Each event · from: day, required
 GET /api/v1/events · Each event · to: day, required
 GET /api/v1/events · Each event · place: place
@@ -52,6 +53,7 @@ GET /api/v1/events · Each event · ages: text
 GET /api/v1/events · Each event · conduct: https link
 GET /api/v1/events · Each event · links: list of https links, required
 GET /api/v1/events · Each event · about: text, required
+GET /api/v1/events · Each event · quoted: https link
 GET /api/v1/events · Each event · logo: picture hash
 GET /api/v1/events · Each event · pictures: list of picture hashes, required
 GET /api/v1/events · Each event · checked: time, required
@@ -293,6 +295,7 @@ POST /api/v1/scheduled/<id>/answer · The answer · id: game ID, required
 POST /api/v1/events needs events.suggested:write
 POST /api/v1/events · What to send · id: text
 POST /api/v1/events · What to send · name: text, required
+POST /api/v1/events · What to send · types: list of text
 POST /api/v1/events · What to send · from: day, required
 POST /api/v1/events · What to send · to: day, required
 POST /api/v1/events · What to send · place: place
@@ -302,6 +305,7 @@ POST /api/v1/events · What to send · ages: text
 POST /api/v1/events · What to send · conduct: https link
 POST /api/v1/events · What to send · links: list of https links, required
 POST /api/v1/events · What to send · about: text, required
+POST /api/v1/events · What to send · quoted: https link
 POST /api/v1/events · What to send · logo: data: URL
 POST /api/v1/events · What to send · pictures: list of data: URLs, required
 POST /api/v1/events · place · venue: text, required
@@ -524,6 +528,7 @@ POST /api/v1/workshop/publish · Tags · art-pack: tags
 POST /api/v1/workshop/publish · Tags · background: tags
 POST /api/v1/workshop/publish · Tags · theme: tags
 POST /api/v1/workshop/publish · Tags · nomination-clock: tags
+POST /api/v1/workshop/publish · Tags · dice-set: tags
 POST /api/v1/workshop/publish · The answer · ok: true or false, required
 POST /api/v1/workshop/publish · The answer · id: item ID
 POST /api/v1/workshop/publish · The answer · version: version

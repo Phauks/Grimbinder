@@ -6,6 +6,7 @@
 	import BundlePane from './BundlePane.svelte';
 	import CardsPane from './CardsPane.svelte';
 	import ClockPane from './ClockPane.svelte';
+	import DicePane from './DicePane.svelte';
 	import ConnectorPane from './ConnectorPane.svelte';
 	import ConverterPane from './ConverterPane.svelte';
 	import {
@@ -15,6 +16,7 @@
 		bundleAt,
 		cardSetAt,
 		clockAt,
+		diceAt,
 		connectorAt,
 		converterAt,
 		laurelAt,
@@ -34,7 +36,7 @@
 	/**
 	 * The pane for a Library item kept in its own store: a game, game mode or special rule, an art
 	 * pack, an achievements set, a laurel, a laurel motion, an info token set, a theme, a nomination
-	 * clock, a sound pack, a data pack, a background, a connector, a converter or a collection, whichever
+	 * clock, a dice set, a sound pack, a data pack, a background, a connector, a converter or a collection, whichever
 	 * `itemKey` names.
 	 */
 	interface Props {
@@ -54,6 +56,7 @@
 	const bundle = $derived(bundleAt(itemKey));
 	const theme = $derived(themeAt(itemKey));
 	const clock = $derived(clockAt(itemKey));
+	const dice = $derived(diceAt(itemKey));
 	const sounds = $derived(soundAt(itemKey));
 	const words = $derived(dataAt(itemKey));
 	const background = $derived(backgroundAt(itemKey));
@@ -79,6 +82,8 @@
 	<ThemePane bind:open {theme} {inline} />
 {:else if clock}
 	<ClockPane bind:open {clock} {inline} />
+{:else if dice}
+	<DicePane bind:open set={dice} {inline} />
 {:else if sounds}
 	<SoundPane bind:open pack={sounds} {inline} />
 {:else if words}

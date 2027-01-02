@@ -44,6 +44,7 @@
 	import { identity, secondStep } from '#lib/features/account/identity.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { channelNow } from '#lib/features/voice-channels/channel-now.svelte.ts';
+	import { roomNow } from '#lib/features/room/room-now.svelte.ts';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
@@ -53,7 +54,8 @@
 		leaveTo,
 		lockedDrawHidesShell,
 		mustAskBeforeLeaving,
-		showsAppShell
+		showsAppShell,
+		showsSidebar
 	} from '#lib/features/shell/shell.ts';
 	import { drawLock } from '#lib/features/setup/draw-lock.svelte.ts';
 	import { followLabFrame } from '#lib/features/shell/app-frame.ts';
@@ -297,8 +299,9 @@
 			return;
 		}
 		// Outside a game, a downloaded build takes over on the way to the next page.
+		const inCall = !!channelNow.call?.place || roomNow.shown;
 		const toGame = navigation.to?.route.id?.startsWith('/game/[gameId]') ?? false;
-		if (updateOnNavigate(to.href, !showsAppShell(page.data) || !!channelNow.call?.place, toGame)) {
+		if (updateOnNavigate(to.href, !showsAppShell(page.data) || inCall, toGame)) {
 			navigation.cancel();
 		}
 	});
@@ -316,11 +319,13 @@
 	// A game in progress hides the sidebar (src/lib/features/shell/shell.ts), and so
 	// does a locked draw while the phone is passed round. An error screen takes the whole
 	// window too (ErrorPage).
-	const shell = $derived(
+	const sidebar = $derived(
 		!page.error &&
-			showsAppShell(page.data) &&
+			showsSidebar(page.data) &&
 			!lockedDrawHidesShell(page.url.pathname, drawLock.lockedGame)
 	);
+	/** One of the app's pages, with its messages and prompts: the Room has the sidebar alone. */
+	const shell = $derived(sidebar && showsAppShell(page.data));
 
 	// A game has its own call and no room for a voice channel's buttons, so opening one leaves it:
 	// nobody is heard with no way to see it. Just after the effect: it follows what leaving changes,
@@ -333,7 +338,14 @@
 	// are on the way to one.
 	const onTheWay = $derived(['/join-game', '/new-game'].includes(page.route.id ?? ''));
 	$effect(() => {
-		if (shell && !onTheWay && channel?.leftFor) queueMicrotask(() => channel.offerBack());
+		if (shell && !onTheWay && !roomNow.shown && channel?.leftFor)
+			queueMicrotask(() => channel.offerBack());
+	});
+	// On another page they are still in the Room, until a game's screen opens or they join a
+	// channel: one call at a time.
+	$effect(() => {
+		if (showsSidebar(page.data) && !(shell && channel?.place)) return;
+		untrack(() => roomNow.end());
 	});
 
 	// The site is closed for maintenance: a message over every page of the menu's, never over a
@@ -371,6 +383,7 @@
 		shell &&
 			!onTheWay &&
 			!channel?.place &&
+			!roomNow.shown &&
 			!maintenance.playing &&
 			!closed &&
 			!signIn &&
@@ -415,11 +428,16 @@
 <div class="status-edge" aria-hidden="true"></div>
 <div
 	class="app-body"
-	class:bare={!shell}
+	class:bare={!sidebar}
 	inert={launchUpdate.showing || closed || asksFirst || !!moving.stage}
 >
-	{#if shell}<AppNav />{/if}
-	<div class="app-main" class:covered={signIn}>
+	{#if sidebar}<AppNav />{/if}
+	<!-- `--page-start`: where the page begins, for what is fixed to the screen over it. -->
+	<div
+		class="app-main"
+		class:covered={signIn}
+		style:--page-start={navDrawer.beside ? 'calc(16 * var(--u))' : undefined}
+	>
 		<div class="current" inert={!!signIn}>{@render children()}</div>
 		{#if signIn}
 			{#await import('#lib/features/account/SignInPage.svelte') then { default: SignInPage }}<SignInPage
@@ -489,6 +507,14 @@
 				call={channel.held.main}
 				place={channel.place}
 			/>{/await}
+	{/if}
+	<!-- This device's place in the Room, and its call, while another page is open. -->
+	{#if roomNow.code && roomNow.parts && showsAppShell(page.data)}
+		{@const { Here, Bar } = roomNow.parts}
+		{#key roomNow.code}<Here code={roomNow.code} />{/key}
+		{#if shell && roomNow.shown && roomNow.room && !(navDrawer.wide && !navDrawer.hidden)}
+			{#key roomNow.room}<Bar foot room={roomNow.room} />{/key}
+		{/if}
 	{/if}
 	<LazyDialog
 		load={() => import('#lib/features/settings/InstallDialog.svelte')}

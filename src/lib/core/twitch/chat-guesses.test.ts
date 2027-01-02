@@ -20,7 +20,8 @@ describe('what a viewer types', () => {
 	it('is a guess, a question for the script, or just talk', () => {
 		expect(chatCommand('!evil Dev')).toEqual({ kind: 'guess', who: 'Dev' });
 		expect(chatCommand('  !GUESS  zoe ray ')).toEqual({ kind: 'guess', who: 'zoe ray' });
-		expect(chatCommand('!script')).toEqual({ kind: 'script' });
+		expect(chatCommand('!script')).toEqual({ kind: 'game' });
+		expect(chatCommand('!game')).toEqual({ kind: 'game' });
 		for (const talk of ['!evil', 'I say !evil Dev', '!evildoer Dev', '!scripts', 'hello'])
 			expect(chatCommand(talk)).toBeUndefined();
 	});

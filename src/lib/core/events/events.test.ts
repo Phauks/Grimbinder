@@ -5,6 +5,7 @@ import {
 	daysFit,
 	isDone,
 	isOver,
+	mapUrl,
 	matchesEvent,
 	MAX_WAITING_EACH,
 	parseEventPicture,
@@ -122,11 +123,29 @@ it('is found by its words and place, the next first', () => {
 	expect(matchesEvent(event, 'dice', 'gb')).toBe(false);
 	expect(matchesEvent(event, '', 'online')).toBe(false);
 	expect(matchesEvent({ ...event, place: undefined }, '', 'online')).toBe(true);
+	expect(matchesEvent(event, '', 'all', 'board-games')).toBe(false);
+	const typed = { ...event, types: asked({ types: ['wargames', 'board-games'] }).types };
+	expect(typed.types).toEqual(['board-games', 'wargames']);
+	expect(matchesEvent(typed, 'dice', 'us', 'board-games')).toBe(true);
+	expect(matchesEvent(typed, '', 'all', 'social-deduction')).toBe(false);
 	const early = { ...event, from: '2027-07-01' };
 	expect([event, early].sort(byDay)).toEqual([early, event]);
+});
+
+it('refuses a type it doesn’t know, and keeps the page a quote is from only with the quote', () => {
+	expect(read({ types: ['chess'] })).toBeUndefined();
+	expect(asked({ types: [] }).types).toBeUndefined();
+	expect(asked({ quoted: 'example.com/about' }).quoted).toBe('https://example.com/about');
+	expect(asked({ about: '', quoted: 'example.com/about' }).quoted).toBeUndefined();
 });
 
 it('names a picture by its event and hash', () => {
 	expect(parseEventPicture(`/api/events/dice/picture/${HASH}`)).toEqual({ id: 'dice', hash: HASH });
 	expect(parseEventPicture('/api/events/dice/picture/events.json')).toBeUndefined();
+});
+
+it('searches Google Maps for a place, whatever letters its name has', () => {
+	expect(mapUrl('Aztec Hotel & Spa, Bristol')).toBe(
+		'https://www.google.com/maps/search/?api=1&query=Aztec+Hotel+%26+Spa%2C+Bristol'
+	);
 });

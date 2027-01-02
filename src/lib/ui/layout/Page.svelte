@@ -245,7 +245,11 @@
 		/>
 	{/if}
 	{#if side}
-		<Columns template="calc(28 * var(--u)) minmax(0, 1fr)" start={side} flow={sideFlow}>
+		<Columns
+			template="calc(28 * var(--u)) minmax(0, 1fr)"
+			start={side}
+			flow={sideFlow ? 'start' : undefined}
+		>
 			<div class="content" class:columns>{@render children()}</div>
 		</Columns>
 	{:else}
