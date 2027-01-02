@@ -1,6 +1,7 @@
 /** What each act does to the open table (acts.ts), as the room server plays it. */
 import {
 	canUndo,
+	mayRead,
 	type OpenTable,
 	type TableAct,
 	type TableChange,
@@ -48,6 +49,7 @@ import {
 } from './pieces.ts';
 import { playingCards } from './playing-cards.ts';
 import { sortDice } from './sort-dice.ts';
+import { knowsOf } from './told.ts';
 
 /** Who acts, and what the room server gives the table: ids, the time and chance. */
 export interface TableActor {
@@ -114,7 +116,7 @@ function beside(piece: Piece, table: OpenTable): { x: number; y: number } {
 	return [...sides, at(0.5), at(-0.5), at(0.1), at(-0.1)].find(alike) ?? { x, y };
 }
 
-const sameSize = (one: Omit<HiddenArea, 'seers'>, other: Omit<HiddenArea, 'seers'>) =>
+const sameSize = (one: Pick<HiddenArea, 'width' | 'height' | 'angle'>, other: typeof one) =>
 	one.width === other.width && one.height === other.height && one.angle === other.angle;
 
 const sameAreas = (some: readonly HiddenArea[], others: readonly HiddenArea[]) =>
@@ -156,7 +158,41 @@ export function actAtTable(
 	actor: TableActor
 ): TableChange | undefined {
 	const change = changeOf(table, act, actor);
-	return change && outOfHiding(table, change, actor.id);
+	return change && outOfHiding(table, readBy(table, act, change, actor), actor.id);
+}
+
+/**
+ * The change with who may read its line: only those who are told of one of the pieces it was done
+ * with, before or after, so that the log never counts what someone keeps to themselves.
+ */
+function readBy(
+	table: OpenTable,
+	act: TableAct,
+	change: TableChange,
+	{ member, people }: TableActor
+): TableChange {
+	const { line } = change;
+	if (!line || change.hidden) return change;
+	const looked = act.do === 'look' ? table.pieces.get(act.id) : undefined;
+	const touched = [...line.before, ...change.set, ...(looked ? [looked] : [])];
+	if (!touched.length) return change;
+	const only = people.filter((who) => who === member || touched.some(knowsOf(table, who)));
+	return only.length === people.length ? change : { ...change, line: { ...line, only } };
+}
+
+/**
+ * The last thing done that this person may take back. What they aren't told of isn't theirs to,
+ * and neither is anything before it that was done with the same pieces.
+ */
+function lastOf(table: OpenTable, own: (line: TableDone) => boolean): TableDone | undefined {
+	const idsOf = ({ before, added }: TableDone) => [...before.map(({ id }) => id), ...added];
+	const passed = new Set<string>();
+	for (const line of table.log.toReversed()) {
+		if (!canUndo(line)) continue;
+		if (own(line)) return idsOf(line).some((id) => passed.has(id)) ? undefined : line;
+		for (const id of idsOf(line)) passed.add(id);
+	}
+	return undefined;
 }
 
 function changeOf(
@@ -170,7 +206,7 @@ function changeOf(
 		// What hides something from this person isn't theirs to take back.
 		const own = ({ hidden }: TableDone) =>
 			!hidden || areas.every((area) => hidden.includes(area) || mayChange(area));
-		const last = table.log.findLast((line) => canUndo(line) && own(line));
+		const last = lastOf(table, (line) => own(line) && mayRead(line, member));
 		if (!last) return undefined;
 		const { before, added, hidden } = last;
 		return { set: before, gone: added, undone: last.id, ...(hidden ? { hidden } : {}) };
@@ -360,16 +396,23 @@ function changeOf(
 		const { do: did, people: seen, ...shape } = act;
 		return hide(did, [...areas, { ...shape, id: id(), seers: { people: seen } }]);
 	}
-	if (act.do === 'area-move' || act.do === 'area-show' || act.do === 'area-remove') {
+	if (
+		act.do === 'area-move' ||
+		act.do === 'area-show' ||
+		act.do === 'area-tell' ||
+		act.do === 'area-remove'
+	) {
 		const area = areas.find((one) => one.id === act.id);
 		if (!area || !mayChange(area)) return undefined;
 		const others = areas.filter((one) => one !== area);
 		if (act.do === 'area-remove') return hide(act.do, others);
 		const { do: did, ...what } = act;
-		const { id: _id, seers } = area;
-		void _id;
+		const { seers, known } = area;
+		if ('known' in what) return hide(did, [...others, { ...area, known: what.known }]);
 		const next =
-			'people' in what ? { ...area, seers: { people: what.people } } : { ...what, seers };
+			'people' in what
+				? { ...area, seers: { people: what.people } }
+				: { ...what, seers, ...(known ? { known } : {}) };
 		if ('people' in what || !sameSize(area, what)) return hide(did, [...others, next]);
 		// Moved as it is, it takes what is in it along, so that shows nobody what it hides.
 		const before = all.filter((piece) => onTheTable(piece) && isIn(piece, area));

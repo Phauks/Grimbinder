@@ -88,6 +88,14 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		expect(size.height).toBeGreaterThan(TABLE_SIZE.height);
 	});
 
+	it('leaves hands open when the game plays with them so', () => {
+		const known = (Hands: object) =>
+			layTable({ ObjectStates: [token('one')], Hands }, 'A table').handsKnown;
+		expect(known({ Enable: true, Hiding: 0 })).toBeUndefined();
+		expect(known({ Enable: true, Hiding: 2 })).toBe('all');
+		expect(known({ Enable: true, Hidding: 2 })).toBe('all');
+	});
+
 	it('grows for a table wider than ours', () => {
 		const { size, pieces } = lay(token('left', -40), token('right', 40));
 		expect(size.width).toBeGreaterThan(TABLE_SIZE.width);

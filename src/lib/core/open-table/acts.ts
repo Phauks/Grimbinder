@@ -21,6 +21,7 @@ import {
 	type Size
 } from './pieces.ts';
 import { readAreaShape, type HiddenArea } from './hidden-areas.ts';
+import { isAreaKnown, type AreaKnown, type Known } from './known.ts';
 import type { Seating } from './places.ts';
 
 /** Where a piece taken out of a pile or a bag goes: beside it, or into the hand of who took it. */
@@ -35,7 +36,7 @@ export interface SettledDie {
 }
 
 /** Where a hidden area is, and how big. */
-type AreaShape = Omit<HiddenArea, 'id' | 'seers'>;
+type AreaShape = Omit<HiddenArea, 'id' | 'seers' | 'known'>;
 
 export type TableAct =
 	| {
@@ -89,6 +90,8 @@ export type TableAct =
 	| ({ do: 'area-move'; id: string } & AreaShape)
 	/** Lets these people see into one, and nobody else. */
 	| { do: 'area-show'; id: string; people: string[] }
+	/** Changes what the others are told of the pieces in one. */
+	| { do: 'area-tell'; id: string; known: AreaKnown }
 	/** Takes one away, so everyone sees what was in it. */
 	| { do: 'area-remove'; id: string }
 	/** Takes back the last thing anyone did. */
@@ -99,7 +102,9 @@ export type TableDeed =
 	| ('clock-set' | 'clock-go' | 'clock-pause')
 	| ('stack' | 'put-in' | 'draw' | 'unlock')
 	/** Nobody's act: an imported table's scripts were let run, which see every hand, or stopped. */
-	| ('scripts-on' | 'scripts-off');
+	| ('scripts-on' | 'scripts-off')
+	/** The table's own too: the host chose what everyone is told of each hand. */
+	| `hands-${Known}`;
 
 /** A line of the table's log, as everyone may read it. */
 export interface TableLine {
@@ -124,6 +129,8 @@ export interface TableLine {
 export interface TableDone extends TableLine {
 	before: Piece[];
 	added: string[];
+	/** Who may read it, when it is of pieces the others are told nothing of. */
+	only?: readonly string[];
 	/** The hidden areas as they were, when it changed them. */
 	hidden?: readonly HiddenArea[];
 }
@@ -142,6 +149,8 @@ export interface OpenTable {
 	seating?: Seating;
 	/** The parts of it that only some see into. */
 	hidden?: readonly HiddenArea[];
+	/** What everyone is told of each hand; `HANDS_KNOWN` when it isn't said. */
+	handsKnown?: Known;
 	/** Counts the changes, so a device knows when it missed one. */
 	seq: number;
 	pieces: ReadonlyMap<string, Piece>;
@@ -156,6 +165,7 @@ export interface TableChange {
 	gone: string[];
 	/** Every hidden area as they are now, when it changed them. */
 	hidden?: readonly HiddenArea[];
+	handsKnown?: Known;
 	/** The line it wrote, and the one an undo took out or that its own takes the place of. */
 	line?: TableDone;
 	undone?: string;
@@ -260,6 +270,8 @@ export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | 
 		}
 		case 'area-show':
 			return people && { do: 'area-show', id, people };
+		case 'area-tell':
+			return isAreaKnown(act.known) ? { do: 'area-tell', id, known: act.known } : undefined;
 		case 'area-remove':
 		case 'turn-over':
 		case 'rotate':
@@ -285,8 +297,9 @@ export function changedTable(table: OpenTable, change: TableChange): OpenTable {
 				: line
 		);
 	const log = change.line ? [...kept, change.line].slice(-MAX_LOG) : kept;
-	const { hidden = table.hidden } = change;
-	return { ...table, ...(hidden ? { hidden } : {}), seq: table.seq + 1, pieces, log };
+	const { hidden = table.hidden, handsKnown = table.handsKnown } = change;
+	const told = { ...(hidden ? { hidden } : {}), ...(handsKnown ? { handsKnown } : {}) };
+	return { ...table, ...told, seq: table.seq + 1, pieces, log };
 }
 
 /** The line without what undoes it, which holds the hidden sides of its pieces. */
@@ -304,6 +317,10 @@ export function shownLine(line: TableDone): TableLine {
 		...(final ? { final } : {})
 	};
 }
+
+/** Whether this member is told of it at all. */
+export const mayRead = ({ only }: TableDone, member: string): boolean =>
+	!only || only.includes(member);
 
 /** Whether Undo has something to take back: a look inside leaves nothing to. */
 export const canUndo = (line: TableLine): boolean => line.did !== 'look' && !line.final;

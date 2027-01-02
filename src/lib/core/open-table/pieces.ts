@@ -234,12 +234,15 @@ export const handOf = (pieces: Iterable<Piece>, member: string): OwnPiece[] =>
 	[...pieces]
 		.filter((piece) => piece.holder === member)
 		.sort((a, b) => a.z - b.z)
-		.map((piece) => ({
-			id: piece.id,
-			shape: piece.shape,
-			...cutOf(piece),
-			face: topOf(piece).front
-		}));
+		.map(shownSides);
+
+/** A piece of a hand as whoever may see it does: its front, whichever side is up. */
+export const shownSides = (piece: Piece): OwnPiece => ({
+	id: piece.id,
+	shape: piece.shape,
+	...cutOf(piece),
+	face: topOf(piece).front
+});
 
 /** Whether a piece of this shape can be in a hand, and in a pile. */
 export const canHold = (shape: PieceShape): boolean => shape === 'card' || shape === 'token';

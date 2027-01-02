@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import type { LobbyPerson } from '#lib/core/sync/room-lobby.ts';
-	import type { HandCounts } from '#lib/core/sync/room-table.ts';
+	import type { ToldHands } from '#lib/core/sync/room-table.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
@@ -16,7 +16,7 @@
 	interface Props {
 		people: readonly LobbyPerson[];
 		code: string | undefined;
-		hands: HandCounts;
+		hands: ToldHands;
 		/** Who did something just now, by member id. */
 		acting: string | undefined;
 	}
@@ -37,10 +37,12 @@
 				/>{#if faces}<SeatCamera seatId={id} covers />{/if}</span
 			>
 			<span aria-hidden="true">{name}</span>
-			<span class="count" data-none={!hands[id] || undefined} aria-hidden="true"
-				><CountBadge count={hands[id] ?? 0} /></span
+			<span class="count" data-none={!hands[id]?.count || undefined} aria-hidden="true"
+				><CountBadge count={hands[id]?.count ?? 0} /></span
 			>
-			<span class="visually-hidden">{t('open-table.inHand', { name, count: hands[id] ?? 0 })}</span>
+			<span class="visually-hidden"
+				>{t('open-table.inHand', { name, count: hands[id]?.count ?? 0 })}</span
+			>
 		</li>
 	{/each}
 </ul>

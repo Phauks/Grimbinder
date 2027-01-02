@@ -159,7 +159,7 @@ describe('the open table in a room', () => {
 		const [toAna, toBen] = await Promise.all(
 			[ana, ben].map((phone) => phone.until(() => changes(phone)[6], 'the deal'))
 		);
-		expect(Object.values(toAna.hands!)).toEqual([1, 1]);
+		expect(Object.values(toAna.hands!).map(({ count }) => count)).toEqual([1, 1]);
 		expect(toAna).toMatchObject({ set: [], gone: [id] });
 		const words = [toAna, toBen].map(({ hand }) => hand!.map(({ face }) => face.words));
 		expect(words.flat().toSorted()).toEqual(['Ace', 'King']);
@@ -218,6 +218,32 @@ describe('the open table in a room', () => {
 	});
 });
 
+describe('what everyone is told of each hand', () => {
+	it('is as much as the host chose, and nothing at all when it is nothing', async () => {
+		const { host, people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		const known = (to: string) => say(host, { type: 'table-hands-known', known: to });
+		act(ana, card('Ace'));
+		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
+		// Only the device that runs the room chooses.
+		say(ana, { type: 'table-hands-known', known: 'all' });
+		known('nothing');
+		const quiet = await ben.until(() => wholes(ben)[1], 'the host’s choice');
+		expect(quiet).toMatchObject({ handsKnown: 'nothing', hands: {} });
+		expect(quiet.log.at(-1)).toMatchObject({ by: '', did: 'hands-nothing', final: true });
+		act(ana, { do: 'take', id, to: 'hand' });
+		const taken = await ben.until(() => changes(ben)[1], 'the card gone');
+		expect(taken).toMatchObject({ gone: [id] });
+		expect(taken.hands).toBeUndefined();
+		known('count');
+		const counted = await ben.until(() => wholes(ben)[2], 'the count');
+		expect(Object.values(counted.hands)).toEqual([{ count: 1 }]);
+		known('all');
+		const open = await ben.until(() => wholes(ben)[3], 'the open hands');
+		expect(Object.values(open.hands)).toMatchObject([{ pieces: [{ face: { words: 'Ace' } }] }]);
+	});
+});
+
 describe('a hidden area on the table', () => {
 	const shape = { x: 30, y: 50, width: 40, height: 40 };
 	const idOf = (phone: RoomPhone) =>
@@ -234,15 +260,31 @@ describe('a hidden area on the table', () => {
 		return { host, ana, ben, area: toBen.hidden![0].id };
 	}
 
+	it('tells them how many there are, or how many of each back, once it is said to', async () => {
+		const { ana, ben, area } = await hiding();
+		act(ana, card('Spy', 30));
+		act(ana, { do: 'area-tell', id: area, known: 'count' });
+		const counted = await ben.until(() => wholes(ben)[2], 'the count');
+		expect(counted.areas).toEqual({ [area]: { count: 1 } });
+		act(ana, card('Sword', 35));
+		const more = await ben.until(() => changes(ben)[1], 'another');
+		expect(more).toMatchObject({ set: [], areas: { [area]: { count: 2 } }, line: { did: 'add' } });
+		act(ana, { do: 'area-tell', id: area, known: 'kinds' });
+		const kinds = await ben.until(() => wholes(ben)[3], 'the backs');
+		expect(kinds.areas![area].kinds).toMatchObject([{ shape: 'card', count: 2 }]);
+		expect(JSON.stringify(ben.messages)).not.toMatch(/Spy|Sword/);
+		expect(wholes(ana).at(-1)!.areas).toBeUndefined();
+	});
+
 	it('sends nothing of what is in it to who doesn’t see into it', async () => {
 		const { ana, ben, area } = await hiding();
 		act(ana, card('Spy', 30));
 		const put = await ana.until(() => changes(ana)[0], 'the card');
 		expect(put.set).toMatchObject([{ face: { words: 'Spy' } }]);
 		const [{ id }] = put.set;
-		// Ben is told that something was added, so that his table stays up to date, and no more.
+		// Ben is told that the table changed, so that his stays up to date, and not how or by whom.
 		const told = await ben.until(() => changes(ben)[0], 'that something was done');
-		expect(told).toMatchObject({ seq: put.seq, set: [], gone: [], line: { did: 'add' } });
+		expect(told).toEqual({ type: 'table-change', seq: put.seq, by: '', set: [], gone: [] });
 		say(ana, { type: 'table-hold', id, x: 35, y: 50 });
 		act(ana, { do: 'rotate', id });
 		act(ana, { do: 'look', id });

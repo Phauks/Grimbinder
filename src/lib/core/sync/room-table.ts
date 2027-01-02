@@ -10,6 +10,8 @@ import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
 import type { CardsState, ListedCard } from '../open-table/card-list.ts';
 import type { OwnPiece, ShownPiece, Size } from '../open-table/pieces.ts';
 import type { HiddenArea } from '../open-table/hidden-areas.ts';
+import type { Known } from '../open-table/known.ts';
+import type { Held } from '../open-table/told.ts';
 import type { Seating } from '../open-table/places.ts';
 
 /** From a device at the table, every field unchecked. */
@@ -25,8 +27,12 @@ export type TableMessage =
 	/** Asks for the list of the game's cards, on coming to read it. */
 	| { type: 'table-cards' };
 
-/** From the device that runs the room: whether people may read the list of the game's cards. */
-export type TableHostMessage = { type: 'table-cards-show'; on: unknown };
+/** From the device that runs the room. */
+export type TableHostMessage =
+	/** Whether people may read the list of the game's cards. */
+	| { type: 'table-cards-show'; on: unknown }
+	/** What everyone is told of each hand (core/open-table/known.ts). */
+	| { type: 'table-hands-known'; known: unknown };
 
 /** From the device that runs the room, for the table's scripts that run on it; all unchecked. */
 export type TableScriptMessage =
@@ -45,8 +51,13 @@ export interface TableScriptFeed {
 	feed: ScriptFeed | ScriptsWait;
 }
 
-/** How many pieces each person has in their hand, by member id; nobody with none. */
-export type HandCounts = Record<string, number>;
+/**
+ * What everyone is told of each person's hand, by member id: nobody with an empty one, and nobody
+ * at all where hands are kept secret.
+ */
+export type ToldHands = Readonly<Record<string, Held>>;
+/** What a device is told of the hidden areas its person doesn't see into, by their ids. */
+export type ToldAreas = Readonly<Record<string, Held>>;
 
 export type TableServerMessage =
 	| {
@@ -61,7 +72,9 @@ export type TableServerMessage =
 			hidden?: readonly HiddenArea[];
 			pieces: ShownPiece[];
 			log: TableLine[];
-			hands: HandCounts;
+			handsKnown: Known;
+			hands: ToldHands;
+			areas?: ToldAreas;
 			/** This device's own. */
 			hand: OwnPiece[];
 			/** Those of the table's scripts, when there are any. */
@@ -80,7 +93,7 @@ export type TableServerMessage =
 	/** What the table's scripts tell this device's person; `loud` is not to be missed. */
 	| { type: 'table-said'; words: string; loud?: true }
 	/**
-	 * One change by member `by`; `undone` is the line it took back. `hands` and `hand` are there
+	 * One change by member `by`, or by nobody when this person isn't told who did something; `undone` is the line it took back. `hands` and `hand` are there
 	 * whole when it changed them. A piece going into a hand, or into a hidden area this person doesn't
 	 * see into, is `gone`, and `set` as it comes out.
 	 */
@@ -94,7 +107,9 @@ export type TableServerMessage =
 			undone?: string;
 			/** Lines that can't be undone any more. */
 			final?: string[];
-			hands?: HandCounts;
+			hands?: ToldHands;
+			/** Whole too, when it changed any of them. */
+			areas?: ToldAreas;
 			hand?: OwnPiece[];
 	  }
 	/** What this device's person saw on looking inside a pile or a bag, as it was at `rev`. */

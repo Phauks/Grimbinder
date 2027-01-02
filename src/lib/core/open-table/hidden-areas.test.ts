@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { changedTable, shownLine, type OpenTable, type TableAct } from './acts.ts';
+import { changedTable, mayRead, shownLine, type OpenTable, type TableAct } from './acts.ts';
 import { isIn, keptFrom, readHiddenAreas, type HiddenArea } from './hidden-areas.ts';
 import { shownPiece, TABLE_SIZE } from './pieces.ts';
+import { toldAreas, toldHands } from './told.ts';
 import { actAtTable } from './play.ts';
+import type { Known } from './known.ts';
 import type { Seating } from './places.ts';
 
 const SEATING: Seating = {
@@ -20,10 +22,14 @@ const ANAS: HiddenArea = {
 };
 
 /** A table with `hidden` on it, where these people act one after another. */
-function played(hidden: readonly HiddenArea[] = [ANAS], here = ['Ana', 'Ben', 'Cleo']) {
+function played(
+	hidden: readonly HiddenArea[] = [ANAS],
+	here = ['Ana', 'Ben', 'Cleo'],
+	handsKnown?: Known
+) {
 	let table: OpenTable = {
 		...{ seq: 0, size: TABLE_SIZE, pieces: new Map(), log: [] },
-		...{ seating: SEATING, hidden }
+		...{ seating: SEATING, hidden, ...(handsKnown ? { handsKnown } : {}) }
 	};
 	let ids = 0;
 	const act = (name: string, what: TableAct) => {
@@ -45,6 +51,13 @@ function played(hidden: readonly HiddenArea[] = [ANAS], here = ['Ana', 'Ben', 'C
 				.filter((piece) => piece.holder === undefined && !kept(piece))
 				.map((piece) => shownPiece(piece).face.words);
 		},
+		/** What they are told of Ana's area, and of her hand. */
+		told: (name: string) => ({
+			area: toldAreas(table, name, table.pieces.values()).anas,
+			hand: toldHands(table.pieces.values(), table.handsKnown).Ana
+		}),
+		/** What was done, as far as they may read it. */
+		reads: (name: string) => table.log.filter((line) => mayRead(line, name)).map(({ did }) => did),
 		last: () => shownLine(table.log.at(-1)!),
 		get table() {
 			return table;
@@ -203,6 +216,91 @@ describe('putting one on the table', () => {
 		at.act('Ana', { do: 'area-add', ...shape, people: ['Ana'] });
 		expect(at.act('Ben', { do: 'undo' })).toBeUndefined();
 		expect(at.act('Ana', { do: 'undo' })?.hidden).toEqual([]);
+	});
+});
+
+describe('what others are told of what they can’t see', () => {
+	const KINDS: HiddenArea = { ...ANAS, known: 'kinds' };
+	/** Two cards, and a blue token with no words, which is the same on both its sides. */
+	const filled = (area: HiddenArea, handsKnown?: Known) => {
+		const table = played([area], undefined, handsKnown);
+		table.card('Ana', 'Mask', 10, 75);
+		table.card('Ana', 'Rope', 30, 75);
+		const token = { shape: 'token', words: '', colour: '#2c5fa8', count: 1 } as const;
+		table.act('Ana', { do: 'add', ...token, x: 20, y: 85 });
+		return table;
+	};
+
+	it('is nothing of an area, unless it says more', () => {
+		expect(filled(ANAS).told('Ben').area).toBeUndefined();
+		expect(filled({ ...ANAS, known: 'count' }).told('Ben').area).toEqual({ count: 3 });
+	});
+
+	it('is how many of each back, and nothing of a piece whose back gives it away', () => {
+		const { count, kinds } = filled(KINDS).told('Ben').area;
+		expect(count).toBe(3);
+		expect(kinds?.map(({ shape, count }) => [shape, count])).toEqual([
+			['card', 2],
+			['token', 1]
+		]);
+		expect(JSON.stringify(kinds)).not.toMatch(/Mask|Rope|2c5fa8/);
+	});
+
+	it('is not told to who sees into it', () => {
+		expect(filled(KINDS).told('Ana').area).toBeUndefined();
+	});
+
+	it('is as little as the strictest of two areas allows', () => {
+		const over: HiddenArea = { ...SHAPE, id: 'over', x: 5, y: 75, width: 20, seers: {} };
+		const table = played([KINDS, over]);
+		table.card('Ana', 'Both', 10, 75);
+		expect(table.told('Ben').area).toEqual({ count: 0, kinds: [] });
+	});
+
+	it('of a hand is the backs, or as much as the host chose', () => {
+		const held = (known?: Known) => {
+			const table = played([], undefined, known);
+			table.act('Ana', { do: 'take', id: table.card('Ana', 'Mask', 100, 20), to: 'hand' });
+			return table.told('Ben').hand;
+		};
+		expect(held()).toEqual({ count: 1, kinds: [{ shape: 'card', back: {}, count: 1 }] });
+		expect(held('count')).toEqual({ count: 1 });
+		expect(held('nothing')).toBeUndefined();
+		expect(held('all')?.pieces).toMatchObject([{ face: { words: 'Mask' } }]);
+	});
+
+	it('leaves out of the log what was done where they are told nothing', () => {
+		const table = played([ANAS], undefined, 'nothing');
+		const id = table.card('Ana', 'Mask', 20, 80);
+		table.act('Ana', { do: 'take', id, to: 'hand' });
+		expect(table.reads('Ana')).toEqual(['add', 'draw']);
+		expect(table.reads('Ben')).toEqual([]);
+		// Out on the table, everyone sees it.
+		const [held] = table.table.pieces.values();
+		table.act('Ana', { do: 'play', id: held.id, x: 100, y: 20 });
+		expect(table.reads('Ben')).toEqual(['play']);
+	});
+
+	it('keeps them from undoing what they aren’t told of, or anything before it with the same pieces', () => {
+		const table = played();
+		const id = table.card('Cleo', 'Mask', 100, 20);
+		table.act('Ana', { do: 'move', id, x: 20, y: 80 });
+		table.act('Ana', { do: 'rotate', id });
+		expect(table.reads('Ben')).toEqual(['add', 'move']);
+		expect(table.act('Ben', { do: 'undo' })).toBeUndefined();
+		expect(table.act('Ana', { do: 'undo' })).toBeDefined();
+		table.act('Ben', { do: 'undo' });
+		expect(table.sees('Ben')).toEqual(['Mask']);
+	});
+
+	it('is changed by who sees into the area', () => {
+		const table = filled(ANAS);
+		expect(table.act('Ben', { do: 'area-tell', id: 'anas', known: 'count' })).toBeUndefined();
+		table.act('Ana', { do: 'area-tell', id: 'anas', known: 'count' });
+		expect(table.told('Ben').area).toEqual({ count: 3 });
+		// Moved, it still says so.
+		table.act('Ana', { do: 'area-move', ...SHAPE, x: 30 });
+		expect(table.told('Ben').area).toEqual({ count: 3 });
 	});
 });
 

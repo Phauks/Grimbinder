@@ -41,6 +41,7 @@ import {
 	transformOf
 } from './lying.ts';
 import type { HiddenArea } from '../open-table/hidden-areas.ts';
+import type { Known } from '../open-table/known.ts';
 import type { Seating } from '../open-table/places.ts';
 import {
 	CARDS,
@@ -72,6 +73,8 @@ export interface TableLayout {
 	seating?: Seating;
 	/** Its hidden zones; the room gives each an id. */
 	hidden?: Omit<HiddenArea, 'id'>[];
+	/** What everyone is told of each hand, when it isn't what our tables start with. */
+	handsKnown?: Known;
 }
 
 /** A picture once it is in the room. */
@@ -401,8 +404,18 @@ export function layTable(json: Json, name: string): TableLayout {
 		origin,
 		far,
 		...(places.length ? { seating: { middle: origin, places } } : {}),
-		...(hidden.length ? { hidden } : {})
+		...(hidden.length ? { hidden } : {}),
+		...(openHands(json) ? { handsKnown: 'all' } : {})
 	};
+}
+
+/**
+ * Whether everyone sees what is in a hand: 2 in a save is its Hiding option on Disable. On Reverse,
+ * 1, everyone but its owner does; ours shows it to them too. Older saves spell it Hidding.
+ */
+function openHands({ Hands }: Json): boolean {
+	const { Hiding, Hidding } = (Hands ?? {}) as Json;
+	return [1, 2].includes((Hiding ?? Hidding) as number);
 }
 
 const allFaces = ({ pieces }: TableLayout): PieceFace[] =>

@@ -24,6 +24,7 @@ import {
 	type Size
 } from './pieces.ts';
 import { readHiddenAreas, type HiddenArea } from './hidden-areas.ts';
+import { isKnown, type Known } from './known.ts';
 import { readSeating, type Seating } from './places.ts';
 
 export interface LoadedTable {
@@ -32,6 +33,8 @@ export interface LoadedTable {
 	pieces: Piece[];
 	seating?: Seating;
 	hidden?: HiddenArea[];
+	/** What everyone is told of each hand, when it says. */
+	handsKnown?: Known;
 }
 
 /** Every card in every deck and bag of it; the largest mod tried has about 4,000. */
@@ -162,13 +165,15 @@ export function readLoadedTable(json: unknown, id: () => string): LoadedTable | 
 	const sides = pieces.flatMap((p) => [p.pile, ...(p.inside ?? []).map((one) => one.pile)]);
 	if (sides.reduce((sum, pile) => sum + pile.length, 0) > MAX_SIDES) return undefined;
 	const seating = readSeating(json.seating, size);
+	const { handsKnown } = json;
 	const hidden = readHiddenAreas(json.hidden, size, seating?.places.length ?? 0, id);
 	return {
 		name: readWords(json.name, MAX_NAME),
 		size,
 		pieces,
 		...(seating ? { seating } : {}),
-		...(hidden.length ? { hidden } : {})
+		...(hidden.length ? { hidden } : {}),
+		...(isKnown(handsKnown) ? { handsKnown } : {})
 	};
 }
 

@@ -334,7 +334,8 @@
 			<ActionRow
 				icon="takeInHand"
 				label={t('open-table.collect')}
-				disabled={disabled || !Object.keys(table?.hands ?? {}).length}
+				disabled={disabled ||
+					(table?.handsKnown !== 'nothing' && !Object.keys(table?.hands ?? {}).length)}
 				onclick={() => table?.act({ do: 'collect', ...middle() })}
 			/>
 			{#if room.hosting && table}<HostCards

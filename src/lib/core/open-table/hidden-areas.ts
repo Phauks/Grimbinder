@@ -13,6 +13,7 @@ import {
 	type PlacedPiece,
 	type Size
 } from './pieces.ts';
+import { isAreaKnown, type AreaKnown } from './known.ts';
 import { placeOf, type Point, type Seating } from './places.ts';
 
 /** Who sees into an area: these places at the table, whoever sits there, or these people. */
@@ -31,6 +32,8 @@ export interface HiddenArea extends Point, Size {
 	/** Degrees clockwise, under 180. */
 	angle?: number;
 	seers: Seers;
+	/** What the others are told of the pieces in it; nothing when it isn't said. */
+	known?: AreaKnown;
 }
 
 /** What of a table says what is hidden on it. */
@@ -57,12 +60,13 @@ export function seesInto({ seers }: HiddenArea, member: string, seating?: Seatin
 	return named !== !!seers.but;
 }
 
+/** The areas this member doesn't see into. */
+export const closedTo = ({ hidden = [], seating }: Hiding, member: string): HiddenArea[] =>
+	hidden.filter((area) => !seesInto(area, member, seating));
+
 /** Says whether this piece is kept from this member: never one in a hand, which has rules of its own. */
-export function keptFrom(
-	{ hidden = [], seating }: Hiding,
-	member: string
-): (piece: PlacedPiece) => boolean {
-	const closed = hidden.filter((area) => !seesInto(area, member, seating));
+export function keptFrom(hiding: Hiding, member: string): (piece: PlacedPiece) => boolean {
+	const closed = closedTo(hiding, member);
 	return (piece) => onTheTable(piece) && closed.some((area) => isIn(piece, area));
 }
 
@@ -109,7 +113,7 @@ const sideOf = (value: number, most: number) => round(Math.min(Math.max(value, L
 export function readAreaShape(
 	raw: Record<string, unknown>,
 	size: Size = TABLE_SIZE
-): Omit<HiddenArea, 'id' | 'seers'> | undefined {
+): Omit<HiddenArea, 'id' | 'seers' | 'known'> | undefined {
 	const { x, y, width, height, angle = 0 } = raw;
 	if (![x, y, width, height, angle].every(isNumber)) return undefined;
 	const turned = (((Math.round(angle as number) % 180) + 180) % 180) as number;
@@ -133,6 +137,7 @@ export function readHiddenAreas(
 		if (typeof one !== 'object' || one === null) return [];
 		const shape = readAreaShape(one, size);
 		if (!shape) return [];
+		const { known } = one as Record<string, unknown>;
 		const given = ((one as Record<string, unknown>).seers ?? {}) as Record<string, unknown>;
 		const seen = (Array.isArray(given.places) ? given.places : []).filter(
 			(at): at is number => Number.isInteger(at) && at >= 0 && at < places
@@ -145,7 +150,8 @@ export function readHiddenAreas(
 					...(seen.length ? { places: [...new Set(seen)] } : {}),
 					// Of nobody, it would be an area that hides nothing.
 					...(given.but === true && seen.length ? { but: true as const } : {})
-				}
+				},
+				...(isAreaKnown(known) ? { known } : {})
 			}
 		];
 	});

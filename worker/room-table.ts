@@ -7,10 +7,12 @@
 import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import {
 	changedTable,
+	mayRead,
 	readTableAct,
 	shownLine,
 	type OpenTable,
 	type TableChange,
+	type TableDeed,
 	type TableDone
 } from '../src/lib/core/open-table/acts.ts';
 import {
@@ -28,6 +30,8 @@ import {
 	keptFrom,
 	type HiddenArea
 } from '../src/lib/core/open-table/hidden-areas.ts';
+import { HANDS_KNOWN, isKnown, type Known } from '../src/lib/core/open-table/known.ts';
+import { toldAreas, toldHands } from '../src/lib/core/open-table/told.ts';
 import { seated, type Seating } from '../src/lib/core/open-table/places.ts';
 import {
 	cardList,
@@ -68,11 +72,12 @@ import {
 	MAX_TABLE_PICTURES,
 	MAX_TABLE_PICTURES_BYTES,
 	parseRoomTablePath,
-	type HandCounts,
 	type TableHostMessage,
 	type TableMessage,
 	type TableScriptMessage,
-	type TableServerMessage
+	type TableServerMessage,
+	type ToldAreas,
+	type ToldHands
 } from '../src/lib/core/sync/room-table.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
 
@@ -101,6 +106,7 @@ interface Head {
 	size?: Size;
 	seating?: Seating;
 	hidden?: readonly HiddenArea[];
+	handsKnown?: Known;
 	/** The table's scripts run on the device that runs the room: the turn of `ScriptFeed`. */
 	scripts?: number;
 	/** That device, by its host key's hash: they end when another one takes the room over. */
@@ -165,11 +171,16 @@ function buttonsFor(
 	});
 }
 
-function handCounts(table: OpenTable): HandCounts {
-	const counts: HandCounts = {};
-	for (const { holder } of table.pieces.values())
-		if (holder !== undefined) counts[holder] = (counts[holder] ?? 0) + 1;
-	return counts;
+const handsOf = ({ pieces, handsKnown }: OpenTable): ToldHands =>
+	toldHands(pieces.values(), handsKnown);
+
+const sameTold = (some: ToldAreas, others: ToldAreas) =>
+	JSON.stringify(some) === JSON.stringify(others);
+
+/** A line of the table's own, which nobody did and nobody can undo. */
+function ownLine(did: TableDeed): TableChange {
+	const line = { id: crypto.randomUUID(), by: '', at: Date.now(), did };
+	return { set: [], gone: [], line: { ...line, before: [], added: [], final: true } };
 }
 
 export class RoomTable {
@@ -208,6 +219,11 @@ export class RoomTable {
 			if (who.role !== 'host' || typeof message.on !== 'boolean') return;
 			await this.#read(id);
 			return this.#showCards(id, message.on);
+		}
+		if (message.type === 'table-hands-known') {
+			if (who.role !== 'host' || !isKnown(message.known)) return;
+			await this.#read(id);
+			return this.#handsAre(id, message.known);
 		}
 		if (who.role !== 'player') return;
 		await this.#read(id);
@@ -278,6 +294,14 @@ export class RoomTable {
 		this.#tell({ type: 'table-cards-are', cards: this.#cardsState() });
 	}
 
+	/** Everyone is told that the host chose this, as it may show what is in their hand. */
+	async #handsAre(id: string, handsKnown: Known): Promise<void> {
+		if (handsKnown === (this.#table.handsKnown ?? HANDS_KNOWN)) return;
+		const change = { ...ownLine(`hands-${handsKnown}`), handsKnown };
+		await this.#store(id, changedTable(this.#table, change), change);
+		this.#tellEveryone(id);
+	}
+
 	async #tellCards(ws: WebSocket): Promise<void> {
 		const from = this.#cards;
 		const of = from?.parts ?? 0;
@@ -295,6 +319,8 @@ export class RoomTable {
 			(id) => before.pieces.get(id) ?? []
 		);
 		const hands = new Set([...were, ...change.set].flatMap(({ holder }) => holder ?? []));
+		const silent = next.handsKnown === 'nothing';
+		const undone = before.log.find(({ id }) => id === change.undone);
 		/** One that went into a hand, or out of someone's sight, is gone from the table they see. */
 		const pieces = (saw: (piece: Piece) => boolean, sees: (piece: Piece) => boolean) => ({
 			set: change.set.filter(sees).map(shownPiece),
@@ -311,15 +337,21 @@ export class RoomTable {
 			...(change.line ? { line: shownLine(change.line) } : {}),
 			...(change.undone ? { undone: change.undone } : {}),
 			...(change.final ? { final: change.final } : {}),
-			...(hands.size ? { hands: handCounts(next) } : {})
+			...(hands.size && !silent ? { hands: handsOf(next) } : {})
 		};
 		const text = JSON.stringify(message);
 		for (const [socket, member] of this.#devices()) {
+			const areas = toldAreas(next, member, next.pieces.values());
 			const own = {
 				...(hands.has(member) ? { hand: handOf(next.pieces.values(), member) } : {}),
-				...(next.hidden?.length ? pieces(seenBy(before, member), seenBy(next, member)) : {})
+				...(next.hidden?.length ? pieces(seenBy(before, member), seenBy(next, member)) : {}),
+				...(sameTold(areas, toldAreas(before, member, before.pieces.values())) ? {} : { areas })
 			};
-			if (Object.keys(own).length) send(socket, { ...message, ...own });
+			const line = change.line ?? undone;
+			// It is counted, so that the next change isn't taken for one that was missed.
+			if (line && !mayRead(line, member))
+				send(socket, { type: 'table-change', seq: next.seq, by: '', set: [], gone: [], ...own });
+			else if (Object.keys(own).length) send(socket, { ...message, ...own });
 			else sendText(socket, text);
 			if (next.hidden?.length) this.#tellButtons(socket, member, this.#buttons, before, next);
 		}
@@ -352,10 +384,10 @@ export class RoomTable {
 			// Everyone is told before the first hand is sent.
 			if (this.#scripts === undefined) {
 				const present = presentMembers(this.#ctx);
-				const hands = handCounts(this.#table);
 				const table = this.#table;
+				const hands = new Set([...table.pieces.values()].flatMap(({ holder }) => holder ?? []));
 				const hides = (who: string) =>
-					!!hands[who] || hidesSomethingFor(table, who, table.pieces.values());
+					hands.has(who) || hidesSomethingFor(table, who, table.pieces.values());
 				const away = room.members.filter(
 					({ memberId }) => !present.has(memberId) && hides(memberId)
 				);
@@ -415,9 +447,7 @@ export class RoomTable {
 
 	/** Writes in everyone's log that the scripts began or stopped: they are sent every hand. */
 	async #noteScripts(id: string, did: 'scripts-on' | 'scripts-off'): Promise<void> {
-		const own = { id: crypto.randomUUID(), by: '', at: Date.now() };
-		const line = { ...own, did, before: [], added: [], final: true as const };
-		const change: TableChange = { set: [], gone: [], line };
+		const change = ownLine(did);
 		const before = this.#table;
 		const next = changedTable(before, change);
 		await this.#store(id, next, change);
@@ -591,12 +621,13 @@ export class RoomTable {
 		const loaded = readLoadedTable(parsed(file), () => crypto.randomUUID());
 		if (!loaded) return new Response('Not a table', { status: 422 });
 		await this.#read(id);
-		const { name, size, pieces, seating, hidden } = loaded;
+		const { name, size, pieces, seating, hidden, handsKnown } = loaded;
 		this.#table = {
 			...(name ? { name } : {}),
 			size,
 			...(seating ? { seating } : {}),
 			...(hidden ? { hidden } : {}),
+			...(handsKnown ? { handsKnown } : {}),
 			seq: this.#table.seq + 1,
 			pieces: new Map(pieces.map((piece) => [piece.id, piece])),
 			log: []
@@ -633,7 +664,7 @@ export class RoomTable {
 		return new Response(null, { status: 204 });
 	}
 
-	#head(id: string, { seq, name, size, seating, hidden }: OpenTable): Head {
+	#head(id: string, { seq, name, size, seating, hidden, handsKnown }: OpenTable): Head {
 		return {
 			id,
 			seq,
@@ -641,6 +672,7 @@ export class RoomTable {
 			...(size === TABLE_SIZE ? {} : { size }),
 			...(seating ? { seating } : {}),
 			...(hidden?.length ? { hidden } : {}),
+			...(handsKnown ? { handsKnown } : {}),
 			...(this.#scripts === undefined ? {} : { scripts: this.#scripts, runner: this.#runner }),
 			...(this.#cards ? { cards: this.#cards } : {}),
 			...(this.#cardsHidden ? { cardsHidden: true as const } : {})
@@ -668,6 +700,7 @@ export class RoomTable {
 			size: head.size ?? TABLE_SIZE,
 			...(head.seating ? { seating: head.seating } : {}),
 			...(head.hidden ? { hidden: head.hidden } : {}),
+			...(head.handsKnown ? { handsKnown: head.handsKnown } : {}),
 			seq: head.seq,
 			pieces: new Map([...pieces.values()].map((piece) => [piece.id, piece])),
 			log: [...lines.values()]
@@ -719,7 +752,8 @@ export class RoomTable {
 	}
 
 	#tellAll(ws: WebSocket, member: string, table: string): void {
-		const { seq, name, size, seating, hidden, pieces, log } = this.#table;
+		const { seq, name, size, seating, hidden, handsKnown, pieces, log } = this.#table;
+		const areas = toldAreas(this.#table, member, pieces.values());
 		const buttons = buttonsFor(this.#buttons, this.#table, member);
 		send(ws, {
 			type: 'table-all',
@@ -730,8 +764,10 @@ export class RoomTable {
 			...(seating ? { seating } : {}),
 			...(hidden?.length ? { hidden } : {}),
 			pieces: [...pieces.values()].filter(seenBy(this.#table, member)).map(shownPiece),
-			log: log.map(shownLine),
-			hands: handCounts(this.#table),
+			log: log.filter((line) => mayRead(line, member)).map(shownLine),
+			handsKnown: handsKnown ?? HANDS_KNOWN,
+			hands: handsOf(this.#table),
+			...(Object.keys(areas).length ? { areas } : {}),
 			hand: handOf(pieces.values(), member),
 			...(buttons.length ? { buttons: [...buttons] } : {}),
 			...(this.#scripts === undefined ? {} : { scripts: true as const }),

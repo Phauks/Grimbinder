@@ -16,10 +16,11 @@ import {
 	type Size
 } from '#lib/core/open-table/pieces.ts';
 import type { HiddenArea } from '#lib/core/open-table/hidden-areas.ts';
+import { HANDS_KNOWN, type Known } from '#lib/core/open-table/known.ts';
 import type { Seating } from '#lib/core/open-table/places.ts';
 import type { CardsState, ListedCard } from '#lib/core/open-table/card-list.ts';
 import { changedButtons, type ScriptButton } from '#lib/core/open-table/script-buttons.ts';
-import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
+import type { TableServerMessage, ToldAreas, ToldHands } from '#lib/core/sync/room-table.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 
 /** How often the others are told where a piece is while it is dragged. */
@@ -58,9 +59,13 @@ export class TableLink {
 	/** The oldest line first. */
 	log = $state.raw<readonly TableLine[]>([]);
 	held = $state.raw<Readonly<Record<string, Held>>>({});
-	/** This person's own hand, and how many everyone has in theirs. */
+	/** This person's own hand, and what they are told of everyone's. */
 	hand = $state.raw<readonly OwnPiece[]>([]);
-	hands = $state.raw<HandCounts>({});
+	hands = $state.raw<ToldHands>({});
+	/** How much of a hand that says. */
+	handsKnown = $state.raw<Known>(HANDS_KNOWN);
+	/** What they are told of the hidden areas they don't see into. */
+	areas = $state.raw<ToldAreas>({});
 	/** What they saw on looking inside a pile or a bag, until they are done looking. */
 	inside = $state.raw<{ id: string; rev: number; pieces: readonly OwnPiece[] }>();
 	/** What the scripts of an imported table put out, and what they said, the oldest first. */
@@ -165,6 +170,8 @@ export class TableLink {
 			this.log = message.log;
 			this.hand = message.hand;
 			this.hands = message.hands;
+			this.handsKnown = message.handsKnown;
+			this.areas = message.areas ?? {};
 			this.held = {};
 			this.buttons = message.buttons ?? [];
 			this.scripts = !!message.scripts;
@@ -230,6 +237,7 @@ export class TableLink {
 		this.pieces = pieces;
 		this.held = held;
 		if (message.hands) this.hands = message.hands;
+		if (message.areas) this.areas = message.areas;
 		if (message.hand) this.hand = message.hand;
 		const kept = this.log
 			.filter((line) => line.id !== message.undone)
@@ -237,7 +245,8 @@ export class TableLink {
 		this.log = message.line ? [...kept, message.line].slice(-MAX_LOG) : kept;
 		const did = message.line?.did;
 		if (did === 'scripts-on' || did === 'scripts-off') this.scripts = did === 'scripts-on';
-		this.#mark(message.by);
+		// Nobody, when this person isn't told who did something.
+		if (message.by) this.#mark(message.by);
 	}
 
 	#mark(by: string): void {
