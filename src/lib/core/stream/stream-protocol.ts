@@ -38,6 +38,8 @@ export interface StreamStatus {
 	game: boolean;
 	/** The game streams now: who streams it, by speaker id and name, since when. */
 	live?: { by: string; name: string; at: number; layout: StreamLayout; town?: number };
+	/** How many towns there are to show, in a room with several. */
+	towns?: number;
 	/** This person's own yes to their voice and their camera on it. */
 	me: { voice: boolean; camera: boolean };
 	/** The game is over, which is what ended its stream, and who won when that was said. */

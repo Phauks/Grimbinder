@@ -9,6 +9,7 @@ import {
 	inTown,
 	isTown,
 	moveBetweenTowns,
+	seatByName,
 	setTownGames,
 	severalTowns,
 	townOf,
@@ -152,6 +153,16 @@ async function openTown(
 	await sendSharedGame(townContext(ctx, town), ws, inTown(room, town));
 	// In the call too, they hear the town they have open.
 	await voiceRosterChanged(live, room);
+}
+
+/** Players who came are at their seats, in the towns no Storyteller's device has open too. */
+export function seatedAway(ctx: DurableObjectState, room: RoomState): RoomState {
+	if (!severalTowns(room)) return room;
+	const open = ctx.getWebSockets().flatMap((ws) => {
+		const who = ws.deserializeAttachment() as Attachment | null;
+		return who?.role === 'host' ? [who.inTown ?? 0] : [];
+	});
+	return seatByName(room, new Set(open));
 }
 
 /** What a Storyteller's device sees of the town it has open. */

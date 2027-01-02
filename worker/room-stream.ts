@@ -209,6 +209,7 @@ function tellStatus(
 			type: 'stream-status',
 			on: state.on,
 			game: state.game !== undefined && !state.over,
+			...(severalTowns(room) && { towns: townCount(room) }),
 			...(link && {
 				live: {
 					by: link.by,

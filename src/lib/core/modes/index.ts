@@ -9,6 +9,7 @@ export * from './file-kind.ts';
 export * from './draft.ts';
 export * from './choose.ts';
 export * from './towns.ts';
+export * from './town-moves.ts';
 export * from './extras.ts';
 export * from './campaign.ts';
 export { GAME_MODE_REVISION } from './guide-fields.ts';

@@ -11,6 +11,7 @@
  * Not to be confused with room-towns.ts, the Public Town displays of a room.
  */
 import type { SeatId } from '#lib/core/model/index.ts';
+import { nameKey } from './room-names.ts';
 import type { RoomMember, RoomState } from './room.ts';
 
 /** More than any mode has, and few enough for one room to keep. */
@@ -97,15 +98,18 @@ export type GameTownsMessage =
 	| { type: 'open-game-town'; town: number }
 	/** What it says to another town than the one it has open. */
 	| { type: 'in-game-town'; town: number; message: { type: string } }
-	/** Players go on in another town, each at a seat its table already has. */
+	/** Players go on in another town, each with the seat they have. */
 	| { type: 'move-between-towns'; moves: TownMove[] };
 
-/** The player at `seatId` of town `from` sits down at `onto` in town `to`. */
+/**
+ * The seat `seatId` of town `from` goes to town `to`, where it is at place `at` (from 0) once
+ * everyone has moved.
+ */
 export interface TownMove {
 	from: number;
 	seatId: SeatId;
 	to: number;
-	onto: SeatId;
+	at: number;
 }
 
 /** What the Storytellers' devices hear of them. */
@@ -120,6 +124,8 @@ export interface TownPlace {
 	/** From 0. */
 	town: number;
 	of: number;
+	/** The first town's game: their notes and guesses are kept by it, so they come along on a move. */
+	notes: string;
 }
 
 const MESSAGES: readonly string[] = [
@@ -151,7 +157,9 @@ export const townOf = (room: RoomState, memberId: string): number => {
 
 /** Where that is, for their own device to say. */
 export const townPlace = (room: RoomState): { place?: TownPlace } =>
-	severalTowns(room) ? { place: { town: room.seenFrom ?? 0, of: townCount(room) } } : {};
+	severalTowns(room)
+		? { place: { town: room.seenFrom ?? 0, of: townCount(room), notes: room.townGames![0] } }
+		: {};
 
 /** The parts of `room` that are `which`. */
 function parts(room: RoomState, which: 'town' | 'room'): TownGame {
@@ -279,47 +287,82 @@ export const isTownsGame = (room: RoomState, gameId: unknown): boolean =>
 	!severalTowns(room) || room.townGames![room.seenFrom ?? 0] === gameId;
 
 const isMove = (room: RoomState, move: Partial<TownMove> | null): move is TownMove =>
-	!!move && isTown(room, move.from) && isTown(room, move.to) && move.from !== move.to;
+	!!move &&
+	isTown(room, move.from) &&
+	isTown(room, move.to) &&
+	move.from !== move.to &&
+	Number.isInteger(move.at) &&
+	!!inTown(room, move.from).public?.seats.some((s) => s.seatId === move.seatId);
 
 /**
- * The players at these seats go on in another town, at a seat its table has already. What they
- * wrote with the Storyteller comes along. A player without a device has nothing to change here.
+ * These seats go on in another town, with their players and what they wrote with the Storyteller.
+ * The room puts them at the tables itself, as nobody may have the other town open to publish it.
  */
 export function moveBetweenTowns(room: RoomState, moves: unknown): RoomState {
 	if (!severalTowns(room) || !Array.isArray(moves)) return room;
-	// Read from the room as it was, so two players can take each other's places.
-	const going = (moves as (Partial<TownMove> | null)[]).flatMap((move) => {
-		if (!isMove(room, move)) return [];
-		const member = room.members.find(
-			(m) => m.seatId === move.seatId && (m.inTown ?? 0) === move.from
-		);
-		const seats = inTown(room, move.to).public?.seats ?? [];
-		return member && seats.some((s) => s.seatId === move.onto) ? [{ ...move, member }] : [];
-	});
+	const going = (moves as (Partial<TownMove> | null)[])
+		.filter((move) => isMove(room, move))
+		// Each place is right once those before it are taken.
+		.sort((a, b) => a.at - b.at);
+	if (!going.length) return room;
+	const seatOf = ({ from, seatId }: TownMove) =>
+		inTown(room, from).public!.seats.find((s) => s.seatId === seatId)!;
 	let next = room;
-	for (const { from, to, onto, member } of going) {
+	for (const town of room.townGames!.keys()) {
+		const seen = inTown(next, town);
+		if (!seen.public) continue;
+		const moved = new Set(going.filter((m) => [m.from, m.to].includes(town)).map((m) => m.seatId));
+		if (!moved.size) continue;
+		const seats = seen.public.seats.filter((s) => !moved.has(s.seatId));
+		for (const move of going) if (move.to === town) seats.splice(move.at, 0, seatOf(move));
+		const numbered = seats.map((seat, i) => ({ ...seat, seatNumber: i + 1 }));
+		next = withTown(next, town, { ...seen, public: { ...seen.public, seats: numbered } });
+	}
+	for (const { from, seatId, to } of going) {
+		const member = room.members.find((m) => m.seatId === seatId && (m.inTown ?? 0) === from);
+		if (!member) continue;
 		const id = member.memberId;
 		const wrote = inTown(next, from).messages?.filter((m) => m.memberId === id) ?? [];
 		next = withMessages(next, from, (all) => all.filter((m) => m.memberId !== id));
 		next = withMessages(next, to, (all) => [...all, ...wrote].sort((a, b) => a.at - b.at));
 		next = {
 			...next,
-			members: next.members.map((m) => {
-				if (m.memberId === id) {
-					const { game: _was, ...rest } = m;
-					void _was;
-					const arrived = { ...rest, seatId: onto, game: room.townGames![to] };
-					return placed(arrived, to);
-				}
-				// Whoever sat there has the seat no longer, unless they are going somewhere too.
-				if (m.seatId !== onto || (m.inTown ?? 0) !== to) return m;
-				const { seatId: _seat, ...stood } = m;
-				void _seat;
-				return stood;
-			})
+			members: next.members.map((m) =>
+				m.memberId === id ? placed({ ...m, game: room.townGames![to] }, to) : m
+			)
 		};
 	}
 	return next;
+}
+
+/**
+ * Whoever has no seat sits down where their name is in a town that no Storyteller has open. A town
+ * that is open has its board do it (room-seating.ts).
+ */
+export function seatByName(room: RoomState, open: ReadonlySet<number>): RoomState {
+	if (!severalTowns(room)) return room;
+	const free = room.townGames!.flatMap((game, town) => {
+		if (open.has(town)) return [];
+		const seen = inTown(room, town);
+		const taken = new Set(seen.members.map((m) => m.seatId));
+		const seats = seen.public?.seats.filter((s) => s.playerName && !taken.has(s.seatId)) ?? [];
+		return seats.map(({ seatId, playerName }) => ({
+			game,
+			town,
+			seatId,
+			name: nameKey(playerName!)
+		}));
+	});
+	if (!free.length) return room;
+	let changed = false;
+	const members = room.members.map((m) => {
+		const at = m.seatId || !m.name ? -1 : free.findIndex((s) => s.name === nameKey(m.name!));
+		if (at < 0) return m;
+		changed = true;
+		const [{ game, town, seatId }] = free.splice(at, 1);
+		return placed({ ...m, seatId, game }, town);
+	});
+	return changed ? { ...room, members } : room;
 }
 
 type Messages = NonNullable<RoomState['messages']>;

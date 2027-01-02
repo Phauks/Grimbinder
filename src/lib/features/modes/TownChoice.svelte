@@ -26,12 +26,20 @@
 {#if count > 2}
 	<Select {label} {hideLabel} {options} value={String(town)} onChange={choose} />
 {:else}
-	<ChoiceGroup
-		{label}
-		{hideLabel}
-		layout="joined"
-		{options}
-		value={String(town)}
-		onChange={choose}
-	/>
+	<div>
+		<ChoiceGroup
+			{label}
+			{hideLabel}
+			layout="joined"
+			{options}
+			value={String(town)}
+			onChange={choose}
+		/>
+	</div>
 {/if}
+
+<style>
+	div {
+		white-space: nowrap;
+	}
+</style>
