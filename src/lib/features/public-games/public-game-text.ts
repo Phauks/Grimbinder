@@ -31,8 +31,18 @@ export function regionName(country: string): string {
 	}
 }
 
+/** The game a room plays, by name, or that nobody has chosen it yet. */
+export const gameText = (game: PublicGame) => game.game?.name ?? t('room.noGameYet');
+
+/** Its script, when it has one, and its game. */
+export const playsText = (game: PublicGame) =>
+	[game.script, gameText(game)].filter(Boolean).join(' · ');
+
+/** How many seats are taken; open, before the room has any. */
 export const seatsText = (game: PublicGame) =>
-	t('public-games.seatsOf', { seated: seatedCount(game), seats: game.seats.length });
+	game.seats.length
+		? t('public-games.seatsOf', { seated: seatedCount(game), seats: game.seats.length })
+		: t('public-games.open');
 
 /** Now, in so many minutes or hours, or the time (and day, if not today). */
 export function startText(startsAt: number | undefined, now: number): string {

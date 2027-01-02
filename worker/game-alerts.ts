@@ -87,17 +87,13 @@ export async function tellOfGames(
 		await storage.delete(key);
 		await storage.put(TOLD + code, now);
 		const game = await env.ROOMS.get(env.ROOMS.idFromName(code)).publicGame(code);
-		if (game && canJoin(game)) await tellOf(storage, env, game, host, now);
+		if (game && hasFreeSeat(game)) await tellOf(storage, env, game, host, now);
 	}
 	const next = waiting.map(([, { at }]) => at).filter((at) => at > now);
 	if (next.length && (await storage.getAlarm()) === null) {
 		await storage.setAlarm(Math.min(...next));
 	}
 }
-
-/** Before the board has seats there are none to count, and all are free. */
-const canJoin = (game: PublicGame) =>
-	hasFreeSeat(game) || (game.playing === undefined && game.seats.length === 0);
 
 async function tellOf(
 	storage: DurableObjectStorage,
@@ -107,7 +103,7 @@ async function tellOf(
 	now: number
 ): Promise<void> {
 	const startsAt = game.listing.startsAt ?? now;
-	const suits = { id: game.game.id, language: game.listing.language, startsAt };
+	const suits = { id: game.game?.id, language: game.listing.language, startsAt };
 	// Blocked either way, a host and a player don't hear of each other.
 	const apart = new Set([host, ...(await friendBook(env, host).apart())]);
 	const kept = await storage.list<KeptAlert>({ prefix: ALERT });
@@ -121,7 +117,7 @@ async function tellOf(
 		type: 'public-game',
 		code: game.code,
 		name: game.listing.name,
-		game: game.game.name
+		game: game.game?.name ?? ''
 	} as const;
 	await Promise.allSettled(
 		told.map(async ([key, { alert }]) => {
