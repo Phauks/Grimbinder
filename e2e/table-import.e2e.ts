@@ -1,6 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { expectAccessible } from './accessible.ts';
 import { openImport } from './library-actions.ts';
 import { expectWayBack } from './shell.ts';
+import { openTableSession, openTableView } from './table-rooms.ts';
 
 // A Tabletop Simulator table's cards sorted into a game (Trevor, 2026-12-26, picked "A: Cards
 // laid out"): its pictures come from where their maker put them, here answered by the test.
@@ -71,6 +73,26 @@ const fields = (page: Page) => page.getByTestId('sort-picture');
 async function closeCard(page: Page) {
 	const close = page.getByRole('dialog').getByRole('button', { name: 'Close' });
 	if (await close.isVisible()) await close.tap();
+}
+
+/** Puts the imported table in a room, for Ann. */
+async function openOnTable(page: Page) {
+	await page.evaluate(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
+	await page.reload();
+	await page.getByRole('button', { name: 'Open on table' }).tap();
+}
+
+/** Someone else at the table, on a device of their own. */
+async function bobComes(page: Page, browser: Browser, testInfo: TestInfo) {
+	const { code } = await page.evaluate(() => {
+		const rooms = Object.values(localStorage).filter((value) => /"code":"\d{6}"/.test(value));
+		return JSON.parse(rooms.find((value) => value.startsWith('{'))!) as { code: string };
+	});
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const bob = await context.newPage();
+	await bob.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Bob"'));
+	await bob.goto(`/join/${code}`);
+	return { bob, code };
 }
 
 test("a table's cards are sorted into a draft game, with their pictures", async ({ page }) => {
@@ -145,23 +167,14 @@ test('a table opens in the room as its maker laid it out, with its pictures', as
 			{ Name: 'ScriptingTrigger' }
 		]
 	});
-	await page.evaluate(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
-	await page.reload();
-	await page.getByRole('button', { name: 'Open on table' }).tap();
+	await openOnTable(page);
 	await page.waitForURL('**/open-table');
 	await expect(page.getByText('The table is ready')).toBeVisible();
 	// The reminder's picture and the cards' back are gone from where their maker put them.
 	await expect(page.getByText("Couldn't copy 2 pictures")).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'The Frozen Inn' })).toBeVisible();
 
-	const { code } = await page.evaluate(() => {
-		const rooms = Object.values(localStorage).filter((value) => /"code":"\d{6}"/.test(value));
-		return JSON.parse(rooms.find((value) => value.startsWith('{'))!) as { code: string };
-	});
-	const context = await browser.newContext({ ...testInfo.project.use });
-	const bob = await context.newPage();
-	await bob.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Bob"'));
-	await bob.goto(`/join/${code}`);
+	const { bob, code } = await bobComes(page, browser, testInfo);
 	const pieces = bob.getByTestId('open-table-piece');
 	await expect(pieces).toHaveCount(2);
 	// The deck lies face down, so its cards are known to nobody until one is turned over.
@@ -190,7 +203,82 @@ test('a table opens in the room as its maker laid it out, with its pictures', as
 	if (await bob.getByRole('dialog').count()) await bob.keyboard.press('Escape');
 	// Turned over whole, what was at the bottom is on top.
 	await expect(surface.getByRole('button', { name: 'Cook' })).toBeVisible();
-	await context.close();
+	await bob.context().close();
+});
+
+test('any card is read up close, and the host can close the list of them all', async ({
+	page,
+	browser
+}, testInfo) => {
+	// Two devices, through every way to a card.
+	test.slow();
+	const [deck] = table.ObjectStates;
+	const at = (posX: number) => ({ Transform: { posX, posZ: 3, rotY: 180 } });
+	const hidden = { Transform: { posX: 5, posZ: 3, rotY: 180, rotZ: 180 } };
+	const [landlady, , , cook] = deck.ContainedObjects;
+	const loose = { ...landlady, Name: 'CardCustom', CustomDeck: deck.CustomDeck, ...at(-5) };
+	await importTable(page, {
+		...table,
+		ObjectStates: [
+			loose,
+			{ ...loose, ...cook, Name: 'CardCustom', ...at(0) },
+			{ ...deck, ...hidden }
+		]
+	});
+	await openOnTable(page);
+	await expect(page.getByText('The table is ready')).toBeVisible();
+	const { bob } = await bobComes(page, browser, testInfo);
+
+	// From the table, with the arrows going through what lies face up.
+	const surface = bob.getByTestId('open-table-surface');
+	await surface.getByRole('button', { name: 'Landlady' }).tap();
+	await bob.getByRole('button', { name: 'Read Landlady' }).tap();
+	const reader = bob.getByRole('dialog').filter({ has: bob.getByTestId('card-reader') });
+	await expect(reader.getByRole('heading', { name: 'Landlady' })).toBeVisible();
+	await expect(reader).toContainText('You have no ability.');
+	await expectAccessible(bob);
+	await reader.getByRole('button', { name: 'Next card' }).tap();
+	await expect(reader).toContainText('Each night, choose a guest to feed.');
+	await bob.keyboard.press('ArrowRight');
+	await expect(reader.getByRole('heading', { name: 'Landlady' })).toBeVisible();
+	await reader.getByRole('button', { name: 'Close' }).tap();
+	await expect(reader).toBeHidden();
+	if (await bob.getByRole('dialog').count()) await bob.keyboard.press('Escape');
+	await expect(bob.getByRole('dialog')).toHaveCount(0);
+
+	// What lies face down never opens, however it is asked for.
+	await surface.getByRole('button', { name: 'Roles' }).tap();
+	await expect(bob.getByRole('button', { name: 'Read Roles' })).toBeDisabled();
+	if (await bob.getByRole('dialog').count()) await bob.keyboard.press('Escape');
+	await expect(bob.getByRole('dialog')).toHaveCount(0);
+
+	// With a mouse, for as long as Alt is held.
+	await surface.getByRole('button', { name: 'Cook' }).hover();
+	await bob.keyboard.down('Alt');
+	await expect(bob.getByTestId('card-peek')).toBeVisible();
+	await surface.getByRole('button', { name: 'Roles' }).hover();
+	await expect(bob.getByTestId('card-peek')).toHaveCount(0);
+	await bob.keyboard.up('Alt');
+
+	// Every card of the game once, found by what is written about it.
+	await openTableView(bob, 'Cards');
+	const list = bob.getByTestId('open-table-cards');
+	await expect(list.getByRole('button', { name: /Landlady|Cook|^Card$/ })).toHaveCount(3);
+	await expectAccessible(bob);
+	await list.getByRole('searchbox').fill('feed');
+	await expect(list.getByRole('button', { name: 'Landlady' })).toHaveCount(0);
+	await list.getByRole('button', { name: 'Cook' }).tap();
+	await expect(reader.getByRole('heading', { name: 'Cook' })).toBeVisible();
+
+	// The host closes the list, and the card being read from it with it.
+	await openTableSession(page);
+	const shows = page.getByTestId('open-table-cards-show').getByText('Show the list of cards');
+	await shows.tap();
+	await expect(reader).toBeHidden();
+	await expect(list).toContainText('The host has hidden the cards');
+	await shows.tap();
+	await expect(list.getByRole('button', { name: 'Cook' })).toBeVisible();
+	await bob.context().close();
 });
 
 test("a table's own scripts run once the host says so, and people press their buttons", async ({
@@ -224,9 +312,7 @@ test("a table's own scripts run once the host says so, and people press their bu
 			}))
 		]
 	});
-	await page.evaluate(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
-	await page.reload();
-	await page.getByRole('button', { name: 'Open on table' }).tap();
+	await openOnTable(page);
 	const asks = page.getByRole('alertdialog', { name: "Run this table's scripts?" });
 	const starting = page.waitForEvent('worker');
 	await asks.getByRole('button', { name: 'Confirm' }).tap();
@@ -273,14 +359,7 @@ test("a table's own scripts run once the host says so, and people press their bu
 	expect(reached).toEqual([]);
 	await expect(page.getByRole('button', { name: 'Deal one' })).toBeVisible();
 
-	const { code } = await page.evaluate(() => {
-		const rooms = Object.values(localStorage).filter((value) => /"code":"\d{6}"/.test(value));
-		return JSON.parse(rooms.find((value) => value.startsWith('{'))!) as { code: string };
-	});
-	const context = await browser.newContext({ ...testInfo.project.use });
-	const bob = await context.newPage();
-	await bob.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Bob"'));
-	await bob.goto(`/join/${code}`);
+	const { bob } = await bobComes(page, browser, testInfo);
 	await bob.getByRole('button', { name: 'Deal one' }).tap();
 	await expect(page.getByText('Bob has a card').first()).toBeVisible();
 	// He came later, and is told all the same what the scripts let the host's device have.
@@ -296,7 +375,7 @@ test("a table's own scripts run once the host says so, and people press their bu
 	await expect(button).not.toHaveAttribute('data-script', before);
 	await button.tap();
 	await expect(bob.getByTestId('open-table-hand').getByRole('button')).toHaveCount(2);
-	await context.close();
+	await bob.context().close();
 });
 
 test("a game's own screens open large from the table, and each person sees their own", async ({
@@ -350,9 +429,7 @@ test("a game's own screens open large from the table, and each person sees their
 			}))
 		]
 	});
-	await page.evaluate(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
-	await page.reload();
-	await page.getByRole('button', { name: 'Open on table' }).tap();
+	await openOnTable(page);
 	await page
 		.getByRole('alertdialog', { name: "Run this table's scripts?" })
 		.getByRole('button', { name: 'Confirm' })
@@ -368,21 +445,12 @@ test("a game's own screens open large from the table, and each person sees their
 	await expect(onTable).toContainText('Chosen: Knight');
 	if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
 
-	const { code } = await page.evaluate(() => {
-		const rooms = Object.values(localStorage).filter((value) => /"code":"\d{6}"/.test(value));
-		return JSON.parse(rooms.find((value) => value.startsWith('{'))!) as { code: string };
-	});
-	const context = await browser.newContext({ ...testInfo.project.use });
-	const bob = await context.newPage();
-	await bob.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Bob"'));
-	await bob.goto(`/join/${code}`);
+	const { bob } = await bobComes(page, browser, testInfo);
 	await expect(bob.getByTestId('open-table-screen')).toContainText('Chosen: Knight');
 
 	// What goes over the whole view has a place in the panel, and covers nothing.
 	for (const own of [page, bob]) {
-		const game = own.getByRole('tab', { name: /^Game( |$)/ });
-		if (await game.count()) await game.tap();
-		await own.getByRole('tab', { name: /^Screens/ }).tap();
+		await openTableView(own, 'Screens');
 		await expect(own.getByText('Your turn')).toBeVisible();
 	}
 	await expect(bob.getByRole('button', { name: 'Pass' })).toHaveCount(0);
@@ -405,5 +473,5 @@ test("a game's own screens open large from the table, and each person sees their
 	await page.getByRole('dialog').getByRole('textbox').press('Enter');
 	await told('team: Foxes');
 	await expect(page.getByRole('button', { name: 'Foxes' })).toBeVisible();
-	await context.close();
+	await bob.context().close();
 });

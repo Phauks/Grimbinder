@@ -8,6 +8,7 @@ import { sha256Hex } from '#lib/core/codes/hash.ts';
 import {
 	MAX_TABLE_PICTURE_BYTES,
 	MAX_TABLE_PICTURES,
+	MAX_TABLE_PICTURES_BYTES,
 	roomTablePath,
 	roomTablePicturePath
 } from '#lib/core/sync/room-table.ts';
@@ -25,8 +26,28 @@ import { cutOut, loadedPicture } from './sheet.ts';
 
 /** A board still reads at this, and the picture check takes no more. */
 const SIDE = 1920;
-/** Of a part of a sheet: over 300 for each card. */
-const PART_SIDE = 1024;
+/**
+ * Of a part of a sheet, the largest its share of the table's room allows: 640 for each card, which
+ * is read up close (CardReader.svelte), down to over 300.
+ */
+const PART_SIDES = [SIDE, 1536, 1024];
+
+/** What is left of the room for a table's pictures, shared among those still to come. */
+class Share {
+	#left = MAX_TABLE_PICTURES_BYTES;
+	#pictures: number;
+	constructor(pictures: number) {
+		this.#pictures = pictures;
+	}
+	get most(): number {
+		return Math.min(this.#left / Math.max(this.#pictures, 1), MAX_TABLE_PICTURE_BYTES);
+	}
+	/** One more is done with, whether or not it could be copied. */
+	took(bytes: number): void {
+		this.#left -= bytes;
+		this.#pictures--;
+	}
+}
 /** Unpacked, a sheet can take a quarter of a gigabyte, so only a few at a time. */
 const AT_ONCE = 3;
 
@@ -38,17 +59,30 @@ const blobOf = (canvas: HTMLCanvasElement, type: string, quality: number) =>
 	);
 
 /** The parts of one sheet, in order; none for one that couldn't be written. */
-async function cutUp(original: Blob, parts: readonly SheetPart[]): Promise<(Blob | undefined)[]> {
+async function cutUp(
+	original: Blob,
+	parts: readonly SheetPart[],
+	share: Share
+): Promise<(Blob | undefined)[]> {
 	const sheet = await createImageBitmap(original);
 	const cut: (Blob | undefined)[] = [];
 	for (const part of parts) {
-		const canvas = cutOut(sheet, part, PART_SIDE);
-		const webp = await blobOf(canvas, 'image/webp', 0.8);
-		// A browser that can't write WebP gives a PNG, many times the size.
-		cut.push(webp?.type === 'image/webp' ? webp : await blobOf(canvas, 'image/jpeg', 0.8));
+		let picture: Blob | undefined;
+		for (const side of PART_SIDES) {
+			picture = await written(cutOut(sheet, part, side));
+			if (picture && picture.size <= share.most) break;
+		}
+		share.took(picture?.size ?? 0);
+		cut.push(picture);
 	}
 	sheet.close();
 	return cut;
+}
+
+async function written(canvas: HTMLCanvasElement): Promise<Blob | undefined> {
+	const webp = await blobOf(canvas, 'image/webp', 0.8);
+	// A browser that can't write WebP gives a PNG, many times the size.
+	return webp?.type === 'image/webp' ? webp : blobOf(canvas, 'image/jpeg', 0.8);
 }
 
 async function shrunk(original: Blob): Promise<Blob> {
@@ -78,16 +112,18 @@ async function copyLink(
 	link: string,
 	copies: readonly PictureCopy[],
 	room: Room,
+	share: Share,
 	onCopy: (copy: PictureCopy, picture: RoomPicture | undefined) => void
 ): Promise<void> {
 	const original = await loadedPicture(link);
 	const parts = copies.flatMap(({ part }) => part ?? []);
 	// Not a picture after all, or too large for this device to unpack.
-	const cut = original && parts.length ? await cutUp(original, parts).catch(() => []) : [];
+	const cut = original && parts.length ? await cutUp(original, parts, share).catch(() => []) : [];
 	for (const copy of copies) {
 		const made = copy.part
 			? cut[parts.indexOf(copy.part)]
 			: original && (await shrunk(original).catch(() => undefined));
+		if (!copy.part || !cut.length) share.took(made?.size ?? 0);
 		onCopy(copy, made && (await put(made, room).catch(() => undefined)));
 	}
 }
@@ -122,10 +158,11 @@ export async function openInRoom(
 	const wanted = copies.slice(0, MAX_TABLE_PICTURES);
 	const waiting = [...Map.groupBy(wanted, ({ link }) => link)];
 	const pictures = new Map<string, RoomPicture>();
+	const share = new Share(wanted.length);
 	let done = copies.length - wanted.length;
 	const work = async () => {
 		for (let next = waiting.shift(); next; next = waiting.shift())
-			await copyLink(...next, room, ({ key }, picture) => {
+			await copyLink(...next, room, share, ({ key }, picture) => {
 				if (picture) pictures.set(key, picture);
 				onDone(++done);
 			});

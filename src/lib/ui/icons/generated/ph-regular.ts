@@ -31,6 +31,7 @@ import ph_bug from '~icons/ph/bug';
 import ph_calendar_star from '~icons/ph/calendar-star';
 import ph_camera from '~icons/ph/camera';
 import ph_camera_plus from '~icons/ph/camera-plus';
+import ph_cards from '~icons/ph/cards';
 import ph_caret_double_left from '~icons/ph/caret-double-left';
 import ph_caret_double_right from '~icons/ph/caret-double-right';
 import ph_caret_down from '~icons/ph/caret-down';
@@ -235,6 +236,7 @@ const icons: IconMap = {
 	'ph:calendar-star': ph_calendar_star,
 	'ph:camera': ph_camera,
 	'ph:camera-plus': ph_camera_plus,
+	'ph:cards': ph_cards,
 	'ph:caret-double-left': ph_caret_double_left,
 	'ph:caret-double-right': ph_caret_double_right,
 	'ph:caret-down': ph_caret_down,

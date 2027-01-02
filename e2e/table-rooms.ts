@@ -63,6 +63,14 @@ export async function vote(phone: Page, route: string, name: string): Promise<vo
 	await phone.getByTestId('vote').tap();
 }
 
+/** Opens one of a game's own views beside its table, such as Log, or under a phone's Game. */
+export async function openTableView(page: Page, name: string): Promise<void> {
+	// A count of what is new in it may follow the name.
+	const tab = (label: string) => page.getByRole('tab', { name: new RegExp(`^${label}( |$)`) });
+	if (!(await tab(name).count())) await tab('Game').tap();
+	await tab(name).tap();
+}
+
 /** Opens Session beside a table, or under a phone's More. */
 export async function openTableSession(page: Page): Promise<void> {
 	const session = page.getByRole('tab', { name: 'Session', exact: true });
