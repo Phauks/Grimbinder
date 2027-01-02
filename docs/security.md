@@ -86,6 +86,7 @@ Every file is read by our own code before anyone else gets it, and is never run.
 - Every answer carries the headers in `worker/answer-headers.ts`, and every file those in `static/_headers`. The page's content security policy is in `vite.config.ts`.
 - A request that changes something with a session must come from our own pages (`sameOriginJson`), and so must a socket (`foreignSocket`).
 - The server asks other sites only through `fetchOutside` (`worker/outside-fetch.ts`), or for a Workshop connector's address, `src/lib/core/connectors/connector-fetch.ts`. A connector that searches adds the search to its own published link as query parameters, so what someone types never changes which site is asked, and new questions are limited per caller (`CONNECTOR_ASKS`).
+- The one route that takes a link from the app is `/api/table-picture-fetch` (`worker/table-picture-fetch.ts`): a signed-in session, the exact https hosts in `src/lib/core/tabletop-simulator/fetched-pictures.ts`, no redirects, PNG and JPEG only by their first bytes, with limits on size, time and pictures a minute per account (`PICTURE_FETCHES`).
 
 ## What is kept, and how
 

@@ -79,6 +79,7 @@ export const tableImport = {
 		one: 'Couldn’t copy {count} picture, so that character has the usual icon.',
 		other: 'Couldn’t copy {count} pictures, so those characters have the usual icon.'
 	},
+	'table-import.signIn': 'Sign in first to copy more of them.',
 	'table-import.rights': 'Check you may use the pictures before you publish.',
 	'table-import.replace': 'Sort {name} instead?',
 	'table-import.replaceLine': 'You’ll lose the sorting you’ve done on {name}.'

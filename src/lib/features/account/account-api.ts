@@ -152,6 +152,21 @@ export async function sendBytes<T>(path: string, bytes: Blob, timeoutMs: number)
 	return body as T;
 }
 
+/** Asks for a file in words, and reads it as it is. */
+export async function callForFile(path: string, body: unknown, timeoutMs: number): Promise<Blob> {
+	const response = await fetchWithTimeout(path, {
+		method: 'POST',
+		timeoutMs,
+		credentials: 'same-origin',
+		headers: { ...callerHeader(path), 'Content-Type': 'application/json' },
+		body: JSON.stringify(body)
+	}).catch(() => {
+		throw new AccountApiError(t('account.api.unreachable'), 0);
+	});
+	if (!response.ok) throw fileError(response);
+	return response.blob();
+}
+
 async function reachFile(hash: string, init: RequestInit = {}): Promise<Response> {
 	try {
 		return await fetchWithTimeout(`${FILES_PATH}${hash}`, {
