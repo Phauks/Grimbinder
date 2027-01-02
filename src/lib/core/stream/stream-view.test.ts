@@ -16,6 +16,7 @@ import {
 	type StreamState
 } from './stream-rules.ts';
 import { streamView } from './stream-view.ts';
+import { streamGame } from './stream-chat.ts';
 
 const call = switchCall(undefined, true)!;
 const YES = { voice: true, camera: false, adult: true };
@@ -127,5 +128,39 @@ describe('what the page is sent', () => {
 		expect(view.storyteller).toBeUndefined();
 		expect(view.election).toMatchObject({ round: 1, failed: 0 });
 		expect(JSON.stringify(view)).not.toMatch(/Name[1-5]/);
+		// Nor to Twitch, which is told what game it is and that it has no script.
+		const told = streamGame(view);
+		expect(told).toMatchObject({ party: CROOKED_COUNCIL.name });
+		expect(told.script).toBeUndefined();
+		expect(JSON.stringify(told)).not.toMatch(/Name[1-5]/);
+	});
+
+	it('shows an open table’s people by number until they say yes, and never their ids', () => {
+		const room = {
+			...board(),
+			gameId: undefined,
+			public: undefined,
+			lobby: { open: true, table: 'table-one' }
+		} as RoomState;
+		let state = followRoom(newStreamState(), { gameId: 'table-one', over: false });
+		state = allowStreaming(state, true);
+		state = startStream(
+			state,
+			IDS[0],
+			{ hash: 'h', agreed: true, adult: true, layout: 'table' },
+			1
+		);
+		state = chooseStreamed(state, IDS[1], YES, 2);
+		const view = streamView(state, room, call, 3, 'Harbour market')!;
+		expect(view.table).toEqual({ name: 'Harbour market' });
+		expect(view.seats.map(({ number, person }) => [number, person?.name])).toEqual([
+			[1, undefined],
+			[2, 'Bo'],
+			[3, undefined]
+		]);
+		expect(JSON.stringify(view)).not.toMatch(/id-ana|id-cy|Ana|Cy/);
+		expect(view.script).toBeUndefined();
+		expect(streamGame(view)).toMatchObject({ party: 'Harbour market' });
+		expect(streamGame(streamView(state, room, call, 3)!)).toMatchObject({ party: '' });
 	});
 });

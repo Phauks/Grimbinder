@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { BackgroundScene } from '#lib/core/backgrounds/background-file.ts';
 	import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+	import { readDiceSetFile } from '#lib/core/dice-sets/dice-set-file.ts';
 	import { readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 	import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 	import type { TableFile } from '#lib/core/modes/types.ts';
@@ -8,6 +9,7 @@
 	import type { CloseUp } from '#lib/core/workshop/close-up-kinds.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
 	import SceneThumb from '#lib/features/board/SceneThumb.svelte';
+	import DicePreview from '#lib/features/dice-sets/DicePreview.svelte';
 	import ClockPreview from '#lib/features/nomination-clock/ClockPreview.svelte';
 	import CardFace from '#lib/features/word-games/CardFace.svelte';
 	import WordCard from '#lib/features/word-games/WordCard.svelte';
@@ -40,6 +42,7 @@
 	});
 	const theme = $derived(shown.show === 'theme' ? readThemeFile(file) : undefined);
 	const clock = $derived(shown.show === 'clock' ? readClockFile(file) : undefined);
+	const dice = $derived(shown.show === 'dice-set' ? readDiceSetFile(file) : undefined);
 	/** A game that is held up or drawn on is on the paper itself. */
 	const onPaper = $derived.by(() => {
 		if (shown.show !== 'table') return false;
@@ -76,6 +79,8 @@
 					<LaurelCloseUp {file} motion={shown.show === 'laurel-motion'} {id} {unit} />
 				{:else if clock?.ok}
 					<div class="clock"><ClockPreview clock={clock.clock} counted={5} still /></div>
+				{:else if dice?.ok}
+					<div class="dice"><DicePreview design={dice.set} /></div>
 				{:else if shown.show === 'words'}
 					<div class="card">
 						<CardFace><WordCard word={shown.word} category={shown.list} /></CardFace>
@@ -110,6 +115,13 @@
 		top: 50%;
 		left: 50%;
 		width: 24rem;
+		translate: -50% -50%;
+	}
+	.dice {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 20rem;
 		translate: -50% -50%;
 	}
 	.card {

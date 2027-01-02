@@ -2,6 +2,7 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book_fill from '~icons/ph/address-book-fill';
 import ph_anchor_fill from '~icons/ph/anchor-fill';
+import ph_app_window_fill from '~icons/ph/app-window-fill';
 import ph_archive_fill from '~icons/ph/archive-fill';
 import ph_armchair_fill from '~icons/ph/armchair-fill';
 import ph_arrow_arc_left_fill from '~icons/ph/arrow-arc-left-fill';
@@ -44,6 +45,7 @@ import ph_bookmarks_simple_fill from '~icons/ph/bookmarks-simple-fill';
 import ph_books_fill from '~icons/ph/books-fill';
 import ph_brackets_curly_fill from '~icons/ph/brackets-curly-fill';
 import ph_broadcast_fill from '~icons/ph/broadcast-fill';
+import ph_browser_fill from '~icons/ph/browser-fill';
 import ph_bug_fill from '~icons/ph/bug-fill';
 import ph_butterfly_fill from '~icons/ph/butterfly-fill';
 import ph_calculator_fill from '~icons/ph/calculator-fill';
@@ -346,6 +348,7 @@ import ph_youtube_logo_fill from '~icons/ph/youtube-logo-fill';
 const icons: IconMap = {
 	'ph:address-book-fill': ph_address_book_fill,
 	'ph:anchor-fill': ph_anchor_fill,
+	'ph:app-window-fill': ph_app_window_fill,
 	'ph:archive-fill': ph_archive_fill,
 	'ph:armchair-fill': ph_armchair_fill,
 	'ph:arrow-arc-left-fill': ph_arrow_arc_left_fill,
@@ -388,6 +391,7 @@ const icons: IconMap = {
 	'ph:books-fill': ph_books_fill,
 	'ph:brackets-curly-fill': ph_brackets_curly_fill,
 	'ph:broadcast-fill': ph_broadcast_fill,
+	'ph:browser-fill': ph_browser_fill,
 	'ph:bug-fill': ph_bug_fill,
 	'ph:butterfly-fill': ph_butterfly_fill,
 	'ph:calculator-fill': ph_calculator_fill,

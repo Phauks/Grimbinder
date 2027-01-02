@@ -53,7 +53,7 @@ test('Twitch waits to be connected before its chat can do anything', async ({ pa
 	const pane = page.getByTestId('extension');
 	await expect(pane.getByRole('button', { name: 'Connect Twitch' })).toBeVisible();
 	await expect(pane.getByRole('img', { name: 'An example of a Twitch chat' })).toBeVisible();
-	for (const name of ['Chat guesses who’s evil', 'Predict who wins', 'Answer !script'])
+	for (const name of ['Chat guesses', 'Predict who wins', 'Answer !game'])
 		await expect(pane.getByRole('checkbox', { name })).toBeDisabled();
 	// It fits the screen, however narrow.
 	const wider = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;

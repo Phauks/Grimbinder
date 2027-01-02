@@ -72,11 +72,9 @@
 		<div class="turn">
 			<p>{t('elections.discard', { partner: election.election.words.partner })}</p>
 			<div class="hand">
-				{#each hand(election) as card, i (i)}<ElectionCard
-						rules={election}
-						{card}
-						pressed={i === 0}
-					/>{/each}
+				{#each hand(election) as card, i (i)}<span class:chosen={i === 0}
+						><ElectionCard rules={election} {card} /></span
+					>{/each}
 			</div>
 		</div>
 	{:else}
@@ -188,7 +186,13 @@
 		display: flex;
 		justify-content: center;
 		gap: var(--space-3);
-		font-size: 1.05rem;
+	}
+	.hand span {
+		flex: 0 1 6.5rem;
+		border-radius: 8% / 5.7%;
+	}
+	.chosen {
+		outline: 0.2rem solid var(--accent);
 	}
 	.role {
 		zoom: 1.5;

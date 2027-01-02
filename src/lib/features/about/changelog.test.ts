@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	changelogReleases,
 	changesAfter,
+	changesBetween,
 	historyOf,
 	parseHistory,
 	type Change
@@ -91,6 +92,31 @@ describe('changelog', () => {
 		expect(changesAfter(changes, 'c')).toEqual([]);
 		expect(changesAfter(changes, 'elsewhere')).toEqual([]);
 		expect(changesAfter(changes, undefined)).toEqual([]);
+	});
+
+	it('lists every change between two builds, however many', () => {
+		const changes = Array.from({ length: 1000 }, (_, i) => change(`c${i}`, '2026-11-02'));
+		const between = changesBetween({ complete: true, changes }, 'c900', 'c2');
+		expect(between?.commits.length).toBe(898);
+		expect(between?.commits[0].sha).toBe('c2');
+		expect(between?.commits.at(-1)?.sha).toBe('c899');
+		expect(between?.complete).toBe(true);
+	});
+
+	it('marks an older or identical build as no update', () => {
+		const changes = [change('b', '2026-11-02'), change('a', '2026-11-02')];
+		for (const next of ['a', 'b'])
+			expect(changesBetween({ complete: true, changes }, 'b', next)).toEqual({
+				commits: [],
+				complete: true,
+				notNewer: true
+			});
+	});
+
+	it("can't say what changed when it doesn't name both builds", () => {
+		const history = { complete: true, changes: [change('b', '2026-11-02')] };
+		expect(changesBetween(history, 'elsewhere', 'b')).toBeNull();
+		expect(changesBetween(history, 'b', 'elsewhere')).toBeNull();
 	});
 
 	it('leaves plan IDs out of the titles people read', () => {

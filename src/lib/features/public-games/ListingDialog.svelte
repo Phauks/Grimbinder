@@ -6,7 +6,6 @@
 		MAX_LISTING_NAME,
 		type PublicLanguage
 	} from '#lib/core/sync/public-games.ts';
-	import { AGES } from '#lib/core/ages.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -26,22 +25,26 @@
 		type StartsIn
 	} from './listing-draft.ts';
 	import { languageOptions, startText } from './public-game-text.ts';
+	import { tellListingRefused } from './listing-refused.ts';
 	import TagPick from './TagPick.svelte';
 	import JoinRulesEditor from '#lib/features/join-rules/JoinRulesEditor.svelte';
 	import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 
 	/**
 	 * The Storyteller's public listing: what strangers read about the game in Public games. From
-	 * New game it is kept for the game about to start; in a game (`inGame`, the Call view) it
-	 * also lists the room, or takes it off the list. Seats are the game's own, never set here.
+	 * New game it is kept for the game about to start. In a game (the Call view) it also lists the
+	 * room, or takes it off the list. In the Room, whose own switch does that (RoomVisibility),
+	 * saving lists it. Seats are the game's own, never set here.
 	 */
 	let {
 		open = $bindable(false),
-		inGame = false,
+		where = 'new-game',
 		onSave
-	}: { open?: boolean; inGame?: boolean; onSave?: () => void } = $props();
+	}: { open?: boolean; where?: 'new-game' | 'game' | 'room'; onSave?: () => void } = $props();
 
 	const host = roomHost();
+	/** There is a room to list now. */
+	const live = $derived(where !== 'new-game');
 	const wide = new MediaQuery('min-width: 56rem', true);
 	let draft = $state<ListingDraft>(readListingDraft());
 	let listed = $state(false);
@@ -65,8 +68,8 @@
 	function fill(): void {
 		const next = readListingDraft();
 		const current = host.listing.current;
-		// In a game, the room's own listing is what is shown.
-		if (inGame && current) {
+		// The room's own listing is what is shown.
+		if (live && current) {
 			const { name, description, tags, players, language, talk, rules } = current;
 			next.listing = {
 				name,
@@ -80,7 +83,7 @@
 		}
 		const { rules } = next.listing;
 		draft = next;
-		listed = !!current;
+		listed = where === 'room' || !!current;
 		rulesValue = {
 			text: rules?.text ?? '',
 			...(rules?.template ? { template: rules.template } : {})
@@ -93,18 +96,12 @@
 	 */
 	let rulesValue = $state<JoinRulesText>({ text: '' });
 
-	// The room turned the listing down: say why.
+	// The Room's own switch says it there.
 	$effect(() => {
-		const refused = host.listing.refused;
-		if (refused === 'sign-in') toast(t('public-games.listRefusedSignIn'));
-		else if (refused === 'age')
-			toast(t('public-games.listRefusedAge', { age: AGES['public-games'] }));
-		else if (refused === 'suspended') toast(t('public-games.listRefusedSuspended'));
-		else if (refused === 'storytellers') toast(t('public-games.listRefusedStorytellers'));
-		else if (refused === 'invalid') toast(t('public-games.listRefusedInvalid'));
+		if (where !== 'room') tellListingRefused(host.listing.refused);
 	});
 
-	const off = $derived(inGame && !listed);
+	const off = $derived(live && !listed);
 	const named = $derived(draft.listing.name.trim().length > 0);
 
 	const startsOptions = $derived(
@@ -115,7 +112,7 @@
 	);
 
 	async function save() {
-		if (inGame && listed) {
+		if (live && listed) {
 			if (!(await ensureSignedIn(t('public-games.signInBody')))) return;
 			if (!(await ensureAdult('public-games'))) return;
 		}
@@ -127,7 +124,7 @@
 		if (rulesText) kept.listing.rules = { ...rulesValue, text: rulesText, at: Date.now() };
 		else delete kept.listing.rules;
 		writeListingDraft(kept);
-		const sent = !inGame || host.listing.set(listed ? draftListing(kept, Date.now()) : null);
+		const sent = !live || host.listing.set(listed ? draftListing(kept, Date.now()) : null);
 		// Just signed in, the room is connecting as this account and hears it in a moment.
 		if (!sent && host.status !== 'connecting') {
 			toast(t('public-games.listOffline'));
@@ -138,7 +135,7 @@
 </script>
 
 <Dialog bind:open title={t('public-games.listing')} size={wide.current ? 'wide' : 'max'} scroll>
-	{#if inGame}
+	{#if where === 'game'}
 		<div class="listed">
 			<Toggle label={t('public-games.listed')} checked={listed} onChange={(v) => (listed = v)} />
 		</div>

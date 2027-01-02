@@ -7,7 +7,7 @@
 	interface Streamed {
 		room: string;
 		tally: ChatTally;
-		/** When !script was last answered. */
+		/** When !game was last answered. */
 		answered: number;
 		/** A prediction was opened, or tried: once a game. */
 		predicted: boolean;
@@ -15,6 +15,8 @@
 		/** The game's nominations so far, for the viewer panel. */
 		votes: PanelVote[];
 		panel?: ViewerPanel;
+		/** When this device first had it, for a prediction that waits for people's yeses. */
+		since: number;
 		/** The stream was ended before the game: chat and the video hear no more of it. */
 		stopped?: true;
 	}
@@ -47,33 +49,47 @@
 	import { ChatReader } from './chat-reader.ts';
 	import { panelGame, votesWith } from './panel-game.ts';
 	import { prediction } from './prediction.ts';
-	import { scriptAnswer } from './script-answer.ts';
+	import { gameAnswer } from './script-answer.ts';
 	import { markMoment, sayInChat, twitch } from './twitch-account.svelte.ts';
 
 	/**
 	 * A streamed game and the streamer's Twitch channel (plan M227), nothing on this screen. Their
-	 * own device does it all: it counts who chat thinks is evil and sends the room only the totals,
-	 * answers !script, opens and settles the prediction, and marks the game's moments.
+	 * own device does it all: it counts whom chat guesses and sends the room only the totals,
+	 * answers !game, opens and settles the prediction, and marks the game's moments.
 	 */
 	let { call }: { call: VoiceCall } = $props();
 
 	/** The page moves at most this often, and the room is told no more. */
 	const TELL_MS = 3000;
-	/** `!script` is answered once in this long, however many ask. */
+	/** `!game` is answered once in this long, however many ask. */
 	const ANSWER_MS = 30_000;
 	/** How many of chat's guesses the line after the game names. */
 	const NAMED = 3;
 	const CHECK_MS = 10 * 60 * 1000;
 	const LEFT_MS = 10_000;
+	/**
+	 * A prediction on the players themselves names those who said yes by then, and can't be changed.
+	 */
+	const ASKED_MS = 60_000;
+	/** Twitch's most and fewest outcomes (https://dev.twitch.tv/docs/api/reference/#create-prediction). */
+	const MOST_OUTCOMES = 10;
+	const FEWEST_OUTCOMES = 2;
 
 	const live = $derived(call.stream?.live);
 	const mine = $derived(!!live && live.by === call.you);
 	const over = $derived(call.stream?.over);
 	const choices = $derived(twitch.choices);
 	const game = $derived(mine ? call.streamGame : undefined);
-	/** None for a game where nobody hides. */
-	const question = $derived(game && guessQuestion(gameRuleset(), game.seats.length));
-	const title = $derived(question && guessTitle(question.team));
+	/**
+	 * Who is on the hidden team; none for a game where nobody hides. Of one played without a board
+	 * (cards, words, an open table) chat guesses who will win: this device doesn't have its words.
+	 */
+	const title = $derived.by(() => {
+		if (!game) return undefined;
+		if (game.party !== undefined) return t('twitch.guess.winner');
+		const question = guessQuestion(gameRuleset(), game.seats.length);
+		return question && guessTitle(question.team);
+	});
 	const guessing = $derived(choices.guesses && !!title);
 	const reading = $derived(guessing || (mine && choices.script));
 
@@ -89,7 +105,8 @@
 				tally: new ChatTally(),
 				answered: 0,
 				predicted: prediction.runs(room),
-				votes: []
+				votes: [],
+				since: Date.now()
 			};
 		return streamed;
 	}
@@ -104,7 +121,7 @@
 			if (seatId && now.tally.guess(viewer, seatId)) changes++;
 		} else if (choices.script && game && Date.now() - now.answered >= ANSWER_MS) {
 			now.answered = Date.now();
-			scriptAnswer(game)
+			gameAnswer(game)
 				.then((answer) => (answer ? sayInChat(answer) : undefined))
 				.catch(failed);
 		}
@@ -128,6 +145,7 @@
 	$effect(() => {
 		void live?.at;
 		void choices.when;
+		void title;
 		if (guessing) untrack(tell);
 		// Turned off, not only another screen of the same game.
 		else if (mine && !choices.guesses) call.streamOwn({ type: 'stream-chat', chat: null });
@@ -167,6 +185,37 @@
 		});
 	});
 
+	/** A game with no board has no first day: it opens once people had a minute to say yes. */
+	$effect(() => {
+		const next = game;
+		if (!choices.predict || next?.party === undefined) return;
+		const { length } = next.seats;
+		if (length < FEWEST_OUTCOMES || length > MOST_OUTCOMES) return;
+		const now = untrack(current);
+		if (now.predicted) return;
+		const wait = setTimeout(
+			() => {
+				now.predicted = true;
+				const players = next.seats.map((seat) => ({
+					id: seat.seatId,
+					name: nameOf(seat),
+					person: !!seat.name
+				}));
+				prediction.open(now.room, t('twitch.predict.title'), players).catch(failed);
+			},
+			Math.max(0, now.since + ASKED_MS - Date.now())
+		);
+		return () => clearTimeout(wait);
+	});
+
+	/** Someone it names took their yes back: Twitch can't take a name off one, so it ends. */
+	$effect(() => {
+		const next = game;
+		if (!next) return;
+		const named = next.seats.filter(({ name }) => name).map(({ seatId }) => seatId);
+		prediction.keepNamed(untrack(() => call.code) ?? '', named).catch(failed);
+	});
+
 	/** The page came back from the browser's history, where its closing emptied the panel. */
 	let returns = $state(0);
 	/** The panel on the streamer's channel: the game as it is now, with chat's guesses. */
@@ -195,7 +244,14 @@
 		if (!call.stream || over) return;
 		const stopped = !mine;
 		untrack(() => {
-			if (streamed) streamed.stopped = stopped || undefined;
+			if (!streamed) return;
+			const ended = stopped && !streamed.stopped && streamed.last?.party !== undefined;
+			streamed.stopped = stopped || undefined;
+			// A game with no board isn't over as the room sees it: this is all the end it has.
+			if (!ended) return;
+			prediction.settle(streamed.room, undefined).catch(failed);
+			sayGuesses(streamed);
+			streamed = undefined;
 		});
 	});
 
@@ -207,6 +263,10 @@
 		});
 		return names.length ? t('twitch.said', { names: intl.list(names) }) : undefined;
 	}
+	function sayGuesses(now: Streamed): void {
+		const line = choices.guesses && choices.when === 'end' && guessesLine(now);
+		if (line) sayInChat(line).catch(failed);
+	}
 	/** The prediction settles even when the stream was ended before the game. */
 	$effect(() => {
 		if (!over) return;
@@ -216,8 +276,7 @@
 			streamed = undefined;
 			now?.panel?.show(undefined).catch(failed);
 			if (!now || now.room !== call.code || now.stopped) return;
-			const line = choices.guesses && choices.when === 'end' && guessesLine(now);
-			if (line) sayInChat(line).catch(failed);
+			sayGuesses(now);
 			if (choices.marks && now.last) markMoment(t('twitch.mark.over')).catch(failed);
 		});
 	});

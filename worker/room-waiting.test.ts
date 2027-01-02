@@ -4,6 +4,7 @@ import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts'
 import type { SeatId } from '../src/lib/core/model/index.ts';
 import type { WaitingHostView, WaitingView } from '../src/lib/core/sync/room-waiting.ts';
 import type { PlayerView } from '../src/lib/core/sync/room-protocol.ts';
+import type { PublicGame } from '../src/lib/core/sync/public-games.ts';
 import type { RoomPreview } from '../src/lib/core/sync/room.ts';
 import {
 	Device,
@@ -192,6 +193,53 @@ describe('a game in Public games', () => {
 		host.send({ type: 'listing', listing: { ...listing, name: 'Still open' } as never });
 		await host.until(() => heard(host).includes('Still open'), 'the new name');
 		expect(waiting(host).on).toBe(false);
+	});
+
+	it('asks those already in the room for an account of an adult, and keeps their seats', async () => {
+		const storyteller = await signedIn('turned-public-host@example.com');
+		expect((await storyteller.put('/api/account/adult', { adult: true })).status).toBe(200);
+		const { code, host } = await openRoom(storyteller);
+		const ann = await RoomPhone.connect(code, 'player');
+		ann.send({ type: 'request', name: 'Ann' });
+		const ben = await signedIn('turned-public-ben@example.com');
+		expect((await ben.put('/api/account/adult', { adult: true })).status).toBe(200);
+		const bens = await RoomPhone.connect(code, 'player', undefined, ben);
+		bens.send({ type: 'request', name: 'Ben' });
+		const away = await RoomPhone.connect(code, 'player');
+		away.send({ type: 'request', name: 'Cat' });
+		await host.until(() => ['Ann', 'Ben', 'Cat'].every((n) => heard(host).includes(n)), 'them');
+		away.close();
+		host.send({ type: 'publish', gameId: 'g', state: table });
+		await ann.until(() => inRoom(ann)?.public, 'the table');
+		host.send({ type: 'seat', memberId: await memberId(ann.key), seatId: 's1' as SeatId });
+		await ann.until(() => inRoom(ann)?.me.seatId, 'a seat');
+
+		const listing = { name: 'Open now', description: '', tags: [], language: 'en', talk: 'voice' };
+		host.send({ type: 'listing', listing: listing as never });
+		await ann.until(() => ann.closed, 'being asked');
+		expect(ann.last('refused')?.reason).toBe('now-public');
+		await bens.until(() => bens.last('now-public'), 'the news');
+		expect(bens.closed).toBeFalsy();
+		// Her seat is taken, without her name, until she says yes.
+		const shown = async () =>
+			((await (await new Device().get(`/api/public-games/${code}`)).json()) as PublicGame).seats;
+		expect(await shown()).toEqual(['']);
+
+		// Coming back the same way, or for the first time since, is asked too.
+		for (const key of [ann.key, away.key]) {
+			const again = await RoomPhone.connect(code, 'player', key);
+			await again.until(() => again.closed, 'being asked again');
+			expect(again.last('refused')?.reason).toBe('now-public');
+		}
+		const anns = await signedIn('turned-public-ann@example.com');
+		const young = await RoomPhone.connect(code, 'player', ann.key, anns);
+		await young.until(() => young.closed, 'being asked for her age');
+		expect(young.last('refused')?.reason).toBe('now-public');
+		expect((await anns.put('/api/account/adult', { adult: true })).status).toBe(200);
+		const back = await RoomPhone.connect(code, 'player', ann.key, anns);
+		// Straight in, past the waiting room, to her own seat.
+		await back.until(() => inRoom(back)?.me.seatId === 's1', 'her seat');
+		expect(await shown()).toEqual(['Ann']);
 	});
 
 	// Trevor, 2026-12-24: "consent before joining" a game tagged Recorded or streamed.

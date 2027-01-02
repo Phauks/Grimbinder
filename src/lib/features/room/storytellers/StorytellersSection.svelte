@@ -52,9 +52,11 @@
 	}
 
 	let adding = $state(false);
-	async function add() {
-		if (await roomTransfer().start(true, host.gameTowns.here)) adding = true;
-		else toast(t('room.transfer.failed'));
+	function add() {
+		const transfer = roomTransfer();
+		// Someone asked and not in yet stays asked for the town they were.
+		if (!transfer.asked) transfer.setTown(host.gameTowns.here ?? 0);
+		adding = true;
 	}
 
 	let going = $state.raw<StorytellerEntry>();
@@ -107,11 +109,8 @@
 		{/each}
 	</ul>
 	<div class="add">
-		<Button
-			icon="add"
-			data-testid="add-storyteller"
-			disabled={!addsStoryteller(host)}
-			onclick={() => void add()}>{t('co-storytellers.add')}</Button
+		<Button icon="add" data-testid="add-storyteller" disabled={!addsStoryteller(host)} onclick={add}
+			>{t('co-storytellers.add')}</Button
 		>
 	</div>
 </Collapsible>

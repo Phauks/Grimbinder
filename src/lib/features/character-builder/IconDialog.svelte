@@ -1,14 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import EMOJI from '#lib/core/data/icon-emoji.json';
 	import { FIRST_OWN_COLOUR, imageColourFor, MIN_STRENGTH } from '#lib/core/data/image-colour.ts';
-	import {
-		defaultAlignment,
-		emojiIcon,
-		emojiOfIcon,
-		type Character
-	} from '#lib/core/data/index.ts';
+	import { defaultAlignment, type Character } from '#lib/core/data/index.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -18,18 +12,15 @@
 	import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
-	import { afterPaint } from '#lib/ui/after-paint.ts';
+	import PictureSource from '#lib/ui/builder/PictureSource.svelte';
+	import { KEPT_ICON } from '#lib/ui/kept-icon.ts';
 	import { keptPicture } from '#lib/ui/kept-picture.ts';
-	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import Tabs from '#lib/ui/primitives/Tabs.svelte';
-	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import SettingColor from '#lib/ui/settings/SettingColor.svelte';
 	import SettingSlider from '#lib/ui/settings/SettingSlider.svelte';
 	import {
@@ -63,17 +54,10 @@
 
 	let { open = $bindable(false), character, icon, ruleset, onchange }: Props = $props();
 
-	/** An uploaded picture, small enough for a script of them to fit in a room (256 KB). */
-	const UPLOAD = { sides: [256, 192, 128, 96], most: 12_000, quality: 0.75 };
 	const DISC_SIDE = 96;
-	const EMOJI_NAMES = Object.values(EMOJI).flat();
-	const emojiWords = (name: string) => name.replaceAll('-', ' ');
-	const EMOJI_OPTIONS = EMOJI_NAMES.map((name) => ({ value: name, label: emojiWords(name) }));
 
 	const wide = new MediaQuery('min-width: 56rem', true);
 
-	type Source = 'emoji' | 'upload' | 'link';
-	let source = $state<Source>('emoji');
 	let image = $state('');
 	const shownTeams = $derived(iconTeams(character.type, ruleset));
 	/** Each team's colour, in the teams' order. */
@@ -82,15 +66,6 @@
 	const ALL = 'all';
 	let target = $state(ALL);
 	let strength = $state(1);
-	let find = $state('');
-	let failed = $state(false);
-	let input = $state<HTMLInputElement>();
-	/**
-	 * How many emoji are built: none until the window is up, so pressing Edit icon answers at
-	 * once, then more as they are scrolled to (all 500 at once held a phone up for seconds).
-	 */
-	const EMOJI_STEP = 72;
-	let built = $state(0);
 
 	const isLink = (picture: string) => /^https?:/i.test(picture);
 
@@ -101,12 +76,7 @@
 			picks = picksFrom(icon.imageColour, shownTeams);
 			target = ALL;
 			strength = icon.imageColour?.strength ?? 1;
-			source = isLink(image) ? 'link' : image.startsWith('data:') ? 'upload' : 'emoji';
-			find = '';
-			built = 0;
-			failed = false;
 		});
-		return afterPaint(() => (built = EMOJI_STEP));
 	});
 
 	/** The picture's pixels, whole and small, once read; none when it can't be. */
@@ -200,28 +170,6 @@
 		ICON_LOOKS.map((value) => ({ value, label: t(`character-builder.icon.look.${value}`) }))
 	);
 
-	const words = $derived(find.trim().toLowerCase());
-	const found = $derived(
-		words ? EMOJI_OPTIONS.filter((option) => option.label.includes(words)) : EMOJI_OPTIONS
-	);
-
-	function buildMore({ currentTarget: box }: { currentTarget: HTMLElement }) {
-		if (built < found.length && box.scrollTop + 3 * box.clientHeight > box.scrollHeight)
-			built += EMOJI_STEP;
-	}
-
-	async function picked(event: Event) {
-		const file = (event.currentTarget as HTMLInputElement).files?.[0];
-		if (input) input.value = '';
-		if (!file) return;
-		failed = false;
-		try {
-			image = await keptPicture(file, UPLOAD);
-		} catch {
-			failed = true;
-		}
-	}
-
 	/** The linked picture on show, copied, to be coloured on every device. */
 	async function copied(pixels: ImageData): Promise<string> {
 		const canvas = document.createElement('canvas');
@@ -229,7 +177,7 @@
 		canvas.height = pixels.height;
 		canvas.getContext('2d')!.putImageData(pixels, 0, 0);
 		const file = await new Promise<Blob | null>((done) => canvas.toBlob(done));
-		return keptPicture(file!, UPLOAD);
+		return keptPicture(file!, KEPT_ICON);
 	}
 
 	async function confirm() {
@@ -271,78 +219,12 @@
 
 {#snippet controls()}
 	<div class="controls">
-		<Tabs
-			bind:value={source}
-			steady
-			dense
-			label={t('character-builder.icon')}
-			tabs={[
-				{ value: 'emoji', label: t('character-builder.icon.emoji') },
-				{ value: 'upload', label: t('character-builder.icon.upload') },
-				{ value: 'link', label: t('character-builder.icon.link') }
-			]}
-		>
-			{#snippet panel(from: Source)}
-				<div class="panel">
-					{#if from === 'emoji'}
-						<TextField
-							label={t('character-builder.icon.search')}
-							hideLabel
-							type="search"
-							placeholder={t('character-builder.icon.search')}
-							bind:value={find}
-						/>
-						<div class="grid" data-testid="icon-emoji" onscroll={buildMore} {@attach moreGlow}>
-							{#if !found.length}<NoneState inline />{/if}
-							{#if built}
-								<ChoiceGroup
-									label={t('character-builder.icon.emoji')}
-									hideLabel
-									layout="row"
-									value={emojiOfIcon(image) ?? ''}
-									options={found.slice(0, built)}
-									onChange={(name) => (image = emojiIcon(name))}
-								>
-									{#snippet item(option)}<img
-											class="emoji"
-											src={emojiIcon(option.value)}
-											alt={option.label}
-											title={option.label}
-											loading="lazy"
-										/>{/snippet}
-								</ChoiceGroup>
-							{/if}
-						</div>
-					{:else if from === 'upload'}
-						<Button icon="add" onclick={() => input?.click()}
-							>{t('character-builder.icon.choose')}</Button
-						>
-						<input
-							bind:this={input}
-							class="file"
-							type="file"
-							accept="image/*"
-							aria-label={t('character-builder.icon.choose')}
-							onchange={picked}
-						/>
-						<p class="status" role="status">
-							{failed ? t('character-builder.icon.unread') : ''}
-						</p>
-					{:else}
-						<TextField
-							label={t('character-builder.icon.address')}
-							type="url"
-							value={isLink(image) ? image : ''}
-							oninput={(link) => (image = link.trim())}
-							testid="icon-link"
-						/>
-						<p class="status" role="status">
-							{isLink(image) && unreadable ? t('character-builder.icon.uncolourable') : ''}
-						</p>
-					{/if}
-				</div>
-			{/snippet}
-		</Tabs>
+		<PictureSource
+			bind:image
+			from={icon.image}
+			{open}
+			linkProblem={unreadable ? t('character-builder.icon.uncolourable') : ''}
+		/>
 		{#if shownTeams.length > 1}
 			<!-- Whose colour, then the colour (Trevor picked it 2026-12-25). -->
 			<ChoiceGroup
@@ -486,44 +368,6 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 		container-type: inline-size;
-	}
-	.panel {
-		display: grid;
-		gap: var(--space-2);
-		align-content: start;
-	}
-	.grid {
-		height: calc(3.5 * var(--tap-target));
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		padding: calc(0.25 * var(--u));
-	}
-	.grid :global([data-scope='radio-group'] .options) {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(var(--tap-target), 1fr));
-		gap: var(--space-1);
-	}
-	/* Two rows and a half on a phone, so the whole window fits its screen. */
-	@media (max-width: 40rem) {
-		.grid {
-			height: calc(2.6 * var(--tap-target));
-		}
-	}
-	.emoji {
-		display: block;
-		width: 1.75em;
-		height: 1.75em;
-		margin: auto;
-	}
-	.file {
-		display: none;
-	}
-	/* A line kept for it, so a message never moves what is under it. */
-	.status {
-		min-height: 2lh;
-		margin: 0;
-		color: var(--evil-text);
-		font-size: 0.85rem;
 	}
 	.looks.looks :global([data-scope='radio-group'] .options) {
 		display: grid;

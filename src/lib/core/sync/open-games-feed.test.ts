@@ -30,6 +30,14 @@ const game = (over: Partial<PublicGame> = {}): PublicGame => ({
 });
 
 describe('the open games feed', () => {
+	it('leaves out a Room whose game is not chosen yet', () => {
+		const { game: _none, ...waiting } = game({ code: '654321' });
+		void _none;
+		const feed = openGamesFeed([waiting, game()], site, 0, words);
+		expect(feed.numberOfItems).toBe(1);
+		expect(feed.itemListElement).toHaveLength(1);
+	});
+
 	it('names each game as a schema.org Event other sites can read', () => {
 		const feed = openGamesFeed([game()], site, Date.UTC(2026, 11, 25, 13), words);
 		expect(feed).toMatchObject({

@@ -5,13 +5,15 @@
 		daysFit,
 		EVENT_AGES,
 		EVENT_COUNTRIES,
+		EVENT_TYPES,
 		eventPicturePath,
 		lastToday,
 		MAX_EVENT_ABOUT,
 		MAX_EVENT_LINE,
 		MAX_EVENT_NAME,
 		type EventAges,
-		type EventPlace
+		type EventPlace,
+		type EventType
 	} from '#lib/core/events/events.ts';
 	import { MAX_LINKS, parseLink, type ProfileLink } from '#lib/core/profile/links.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -21,6 +23,7 @@
 	import PublishPictures from '#lib/features/workshop/PublishPictures.svelte';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
+	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Combobox from '#lib/ui/primitives/Combobox.svelte';
 	import DateField from '#lib/ui/primitives/DateField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -46,6 +49,7 @@
 	const now = Date.now();
 
 	let name = $state('');
+	let types = $state.raw<readonly EventType[]>([]);
 	let site = $state('');
 	let from = $state('');
 	let to = $state('');
@@ -57,6 +61,7 @@
 	let ages = $state<EventAges | 'none'>('none');
 	let conduct = $state('');
 	let about = $state('');
+	let quoted = $state('');
 	let links = $state.raw<readonly ProfileLink[]>([]);
 	let typed = $state('');
 	let pictures = $state.raw<ChosenPictures>({ pictures: [] });
@@ -70,6 +75,7 @@
 		const old = start;
 		untrack(() => {
 			name = old?.name ?? '';
+			types = old?.types ?? [];
 			site = old?.site ?? '';
 			from = old?.from ?? '';
 			to = old?.to ?? '';
@@ -81,6 +87,7 @@
 			ages = old?.ages ?? 'none';
 			conduct = old?.conduct ?? '';
 			about = old?.about ?? '';
+			quoted = old?.quoted ?? '';
 			links = old?.links ?? [];
 			typed = '';
 			const kept = (hash: string) => ({
@@ -97,14 +104,16 @@
 
 	const siteLink = $derived(parseLink(site));
 	const conductLink = $derived(parseLink(conduct));
+	const quotedLink = $derived(parseLink(quoted));
 	const place = $derived<EventPlace | undefined>(
 		country && venue.trim() && city.trim()
 			? { venue: venue.trim(), city: city.trim(), country }
 			: undefined
 	);
 	const ready = $derived(
-		Boolean(name.trim() && siteLink && (online || place)) &&
+		Boolean(name.trim() && types.length && siteLink && (online || place)) &&
 			(!conduct.trim() || conductLink !== undefined) &&
+			(!quoted.trim() || quotedLink !== undefined) &&
 			daysFit(from, to, now) &&
 			!reading &&
 			!sending
@@ -113,6 +122,9 @@
 		(a, b) => intl.compare(a.label, b.label)
 	);
 
+	const pick = (type: EventType) =>
+		(types = types.includes(type) ? types.filter((each) => each !== type) : [...types, type]);
+
 	async function save() {
 		if (!ready || !siteLink || !linksField?.settle()) return;
 		sending = true;
@@ -120,7 +132,9 @@
 			const saved = await events.save({
 				...(start && { id: start.id }),
 				name,
+				types: [...types],
 				about,
+				...(quotedLink && { quoted: quotedLink }),
 				from,
 				to,
 				...(!online && place && { place }),
@@ -156,6 +170,14 @@
 	<div class="form" data-testid="event-form">
 		<div class="column">
 			<TextField label={t('events.name')} bind:value={name} maxlength={MAX_EVENT_NAME} />
+			<fieldset>
+				<legend>{t('events.types')}</legend>
+				{#each EVENT_TYPES as type (type)}
+					<Chip pressed={types.includes(type)} onclick={() => pick(type)}
+						>{t(`events.types.${type}`)}</Chip
+					>
+				{/each}
+			</fieldset>
 			<TextField
 				label={t('events.site')}
 				type="url"
@@ -235,6 +257,15 @@
 				rows={5}
 				maxlength={MAX_EVENT_ABOUT}
 			/>
+			{#if account.admin}
+				<TextField
+					label={t('events.quoted')}
+					type="url"
+					inputmode="url"
+					bind:value={quoted}
+					invalid={quoted.trim() !== '' && !quotedLink}
+				/>
+			{/if}
 			<TextField
 				label={t('events.conductLink')}
 				type="url"
@@ -290,6 +321,18 @@
 		align-content: start;
 		gap: var(--space-3);
 		min-width: 0;
+	}
+	fieldset {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	legend {
+		margin-block-end: var(--space-1);
+		padding: 0;
 	}
 	.pair {
 		display: grid;

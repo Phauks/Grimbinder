@@ -13,6 +13,7 @@ import { hasMedia, STORYTELLER, type VoiceState } from '../sync/room-voice.ts';
 import type { RoomMember, RoomState } from '../sync/room.ts';
 import type { ShownChat } from './stream-chat.ts';
 import { canStream, namedOnStream, type StreamLayout, type StreamState } from './stream-rules.ts';
+import { streamedTable, tablePeople, tableSeatId } from './stream-table.ts';
 
 /** Someone who said yes, as the page may show them. */
 export type StreamedPerson = Pick<RoomMember, 'name' | 'picture' | 'avatar' | 'frame'> & {
@@ -74,6 +75,8 @@ export interface ShownStream {
 	/** The game with no Storyteller being played, with its file when it has its own. */
 	party?: { kind: string; file?: PartyFile };
 	election?: StreamedElection;
+	/** The open table its people are at; what lies on it comes apart (stream-table.ts). */
+	table?: { name?: string };
 	/** Chat's guesses, while the streamer has them on. */
 	chat?: ShownChat;
 }
@@ -88,13 +91,13 @@ function picked<T extends object, K extends keyof T>(from: T, keys: readonly K[]
 export const townAsleep = (room: RoomState, voice: VoiceState | undefined): boolean =>
 	voice?.phase === 'night' || (!room.party && room.public?.now?.kind === 'night');
 
-/** What the page shows now; nothing while nobody streams. */
+/** What the page shows now; nothing while nobody streams. `title`: the script's or the table's name. */
 export function streamView(
 	state: StreamState,
 	room: RoomState,
 	voice: VoiceState | undefined,
 	now: number,
-	script?: string
+	title?: string
 ): ShownStream | undefined {
 	if (!state.link || !canStream(state)) return undefined;
 	const yes = namedOnStream(state);
@@ -113,6 +116,18 @@ export function streamView(
 		call: hasMedia(voice),
 		asleep: townAsleep(room, voice)
 	};
+	const openTable = streamedTable(room);
+	if (openTable)
+		return {
+			...view,
+			seats: tablePeople(room).map((member, i) => ({
+				seatId: tableSeatId(openTable, member.memberId),
+				number: i + 1,
+				dead: false,
+				...personOf(member)
+			})),
+			table: title ? { name: title } : {}
+		};
 	const party = partySeats(room);
 	if (party && room.party) {
 		const { table } = partyHostView(room, now) ?? {};
@@ -152,7 +167,7 @@ export function streamView(
 					}
 				}
 			: {},
-		...(script && { script }),
+		...(title && { script: title }),
 		...(table && { board: picked(table, BOARD_PARTS) }),
 		...(vote && { vote })
 	};

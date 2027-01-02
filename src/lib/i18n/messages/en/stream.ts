@@ -12,11 +12,11 @@ export const stream = {
 	'stream.voice': 'Stream my voice',
 	'stream.camera': 'Stream my camera',
 	'stream.agree.what':
-		'You get a link to a page made for streaming. It shows what everyone at the table can see, and never characters, notes, chats or the join code.',
+		'You get a link to a page made for streaming. It shows what everyone at the table can see, and never hidden cards, characters, notes, chats or the join code.',
 	'stream.agree.each':
 		'Each person says yes for themselves. Anyone who doesn’t is a seat number, with no voice or face.',
 	'stream.agree.twitch':
-		'On Twitch, chat’s guesses, markers and the panel name only people who said yes.',
+		'On Twitch, chat’s guesses, predictions, markers and the panel name only people who said yes.',
 	'stream.agree.only':
 		'Stream that page only, never the app’s own screen: it shows and plays people who said no.',
 	'stream.agree.name':
@@ -47,14 +47,15 @@ export const stream = {
 	'stream.ask.title': '{name} is streaming this game',
 	'stream.ask.titleNobody': 'This game is being streamed',
 	'stream.ask.body':
-		'Anyone can watch, and it may stay online. With both off, the stream shows only your place at the table, with no name or picture.',
+		'Anyone can watch, and it may stay online. With both off, the stream shows only your place at the table and how many cards you hold, with no name or picture. Whatever is face up on the table shows, with any words on it.',
 	'stream.ask.twitch':
-		'On Twitch, viewers can guess who’s evil, and your name can show in the chat, in the video’s markers and in a panel. With both off, you’re a number there too.',
+		'On Twitch, viewers can guess who’s evil or who’ll win, and bet channel points on it. Your name can show in the chat, in predictions, in the video’s markers and in a panel. With both off, you’re a number there too.',
 	'stream.ask.off':
 		'For people 18 or over. Your name and picture show with either one. Turn them off at any time in Call; what already went out can’t be taken back.',
 	'stream.ask.others': 'Others may still say your name, and their microphones may pick you up.',
 	'stream.page.player': 'Player {number}',
 	'stream.page.players': '{count} players',
+	'stream.page.cards': { one: '{count} card', other: '{count} cards' },
 	'stream.page.alive': '{alive} alive',
 	'stream.page.aliveGhost': '{alive} alive, 1 ghost vote',
 	'stream.page.aliveGhosts': '{alive} alive, {ghosts} ghost votes',

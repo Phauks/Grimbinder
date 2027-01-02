@@ -11,8 +11,11 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { roomPlace } from '#lib/features/room/party-route.ts';
+	import { roomNow } from '#lib/features/room/room-now.svelte.ts';
 	import ScriptBallot from '#lib/features/room/ScriptBallot.svelte';
 	import ChooseGameDialog from './ChooseGameDialog.svelte';
+	import RoomBar from './RoomBar.svelte';
+	import RoomHere from './RoomHere.svelte';
 	import RoomJoinCode from './RoomJoinCode.svelte';
 	import RoomNaming from './RoomNaming.svelte';
 	import RoomPeople from './RoomPeople.svelte';
@@ -63,6 +66,12 @@
 			if (!moved) void goto(to, { replaceState: true });
 		});
 		return () => (moved = true);
+	});
+	// On another page they are still in the room, until they leave it (room-now.svelte.ts).
+	const staying = $derived(room.sample || status !== 'open' ? undefined : room.code);
+	$effect(() => {
+		if (staying) roomNow.stay(staying, room.hosting, { Here: RoomHere, Bar: RoomBar });
+		else if (!room.code) roomNow.end();
 	});
 	// The game Back dropped is still the room's until everyone is brought back here.
 	let putBack = !page.state.back;
@@ -123,6 +132,7 @@
 			code={room.code}
 			{wide}
 			title={t('room.lobby.title')}
+			invite={room.hosting ? (game ?? '') : undefined}
 		/>{/if}
 {/snippet}
 {#snippet turn()}

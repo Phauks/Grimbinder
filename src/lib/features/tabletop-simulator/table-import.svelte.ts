@@ -3,6 +3,7 @@
  * it changes, so leaving the page or a refresh loses nothing. One at a time: another table asks
  * before it takes the place of one that was worked on and never made into a draft.
  */
+import { rulebooksIn } from '#lib/core/tabletop-simulator/rulebooks.ts';
 import type { Json } from '#lib/core/tabletop-simulator/save-json.ts';
 import {
 	readTableFile,
@@ -69,7 +70,7 @@ export const tableImport = {
 		const table = readTableFile(file);
 		if (!table) return false;
 		const json = file as Json;
-		const layout = layTable(json, table.name);
+		const layout = { ...layTable(json, table.name), books: rulebooksIn(json) };
 		if (!table.groups.length && !layout.pieces.length) return false;
 		if (sorting?.unsaved) waiting = { table, layout, json };
 		else open({ table, layout, json });

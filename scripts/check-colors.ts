@@ -43,6 +43,13 @@ const allowed = [
 	'src/lib/core/profile/name-colour.ts',
 	// So are an open table's pieces', which look the same on every device at it.
 	'src/lib/core/open-table/piece-colours.ts',
+	// A dice set's colours are its maker's, saved in its file.
+	'src/lib/core/dice-sets/',
+	'src/lib/core/workshop/file-guide/dice-sets.ts',
+	// And those on the screens its maker drew.
+	'src/lib/core/open-table/screen-blocks.test.ts',
+	'src/lib/core/tabletop-simulator/scripts/screens.test.ts',
+	'src/lib/core/tabletop-simulator/scripts/xml.test.ts',
 	'src/lib/core/profile/name-colour.test.ts',
 	// A laurel's layers may have colours of their own, picked by its maker and saved in its file.
 	'src/lib/core/frames/laurel-layers.ts',

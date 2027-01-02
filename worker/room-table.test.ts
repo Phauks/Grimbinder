@@ -368,6 +368,33 @@ describe('a table opened from a file', () => {
 		expect(are(ben)[1].cards).toEqual(opened.cards);
 	});
 
+	it('has rulebooks everyone is told of, which only the host adds to', async () => {
+		const { code, host, people } = await atTable('Ana');
+		const [ana] = people;
+		const books = () => heard(ana).filter((m) => m.type === 'table-books');
+		const rules = { name: 'Rules', link: 'https://books.test/rules.pdf', page: 3 };
+		const more = { name: 'More', link: 'https://books.test/more.pdf' };
+		const file = JSON.stringify({
+			name: 'The Inn',
+			size: { width: 300, height: 200 },
+			pieces: [],
+			books: [rules, rules, { name: 'Open', link: 'http://books.test/open.pdf' }]
+		});
+		expect((await put(roomTablePath(code), host.key, bytes(file))).status).toBe(204);
+		const opened = await ana.until(() => wholes(ana)[1], 'the new table');
+		expect(opened.books).toEqual([{ id: expect.any(String), ...rules }]);
+
+		say(ana, { type: 'table-book-add', book: { name: 'Not hers', link: more.link } });
+		say(host, { type: 'table-book-add', book: more });
+		const both = await ana.until(() => books()[0], 'the second book');
+		expect(both.books).toMatchObject([rules, more]);
+		say(ana, { type: 'table-book-remove', id: both.books[0].id });
+		say(host, { type: 'table-book-remove', id: both.books[1].id });
+		const one = await ana.until(() => books()[1], 'the book gone');
+		expect(one.books).toMatchObject([rules]);
+		expect((await come(ana)).books).toEqual(one.books);
+	});
+
 	it('is taken only from the device that runs the room', async () => {
 		const { code, people } = await atTable('Ana');
 		const [ana] = people;
@@ -623,6 +650,73 @@ describe("an imported table's scripts, on the device that runs the room", () => 
 		await late.until(
 			() => heard(late).find((m) => m.type === 'table-buttons' && m.all && !m.set.length),
 			'no buttons'
+		);
+	});
+
+	it('send each person only what they may see of a screen, and hear only what they can press', async () => {
+		const { code, host, people } = await running();
+		const [ana, ben] = people;
+		const idOf = (phone: RoomPhone) =>
+			(phone.last('player-view') as unknown as { me: { memberId: string } }).me.memberId;
+		const part = { kind: 'button' as const, width: 90, height: 30, press: true as const };
+		const screen = {
+			...{ id: 'view', width: 1920, height: 1080 },
+			parts: [
+				{ ...part, id: 1, words: 'For all' },
+				{ ...part, id: 2, words: "Ana's", who: [idOf(ana)] },
+				{ ...part, id: 3, words: 'Not now', off: true as const }
+			]
+		};
+		const own = { id: 'own', width: 50, height: 50, parts: [screen.parts[1]] };
+		say(host, { type: 'table-script-screens', set: [screen, own], gone: [] });
+		const shown = async (phone: RoomPhone) =>
+			(
+				await phone.until(
+					() => heard(phone).findLast((m) => m.type === 'table-screens'),
+					'the screens'
+				)
+			).set;
+		const words = (parts: readonly { words?: string }[]) => parts.map((one) => one.words);
+		const anas = await shown(ana);
+		expect(anas.map(({ id, parts }) => [id, words(parts)])).toEqual([
+			['view', ['For all', "Ana's", 'Not now']],
+			['own', ["Ana's"]]
+		]);
+		const bens = await shown(ben);
+		expect(bens.map(({ id, parts }) => [id, words(parts)])).toEqual([
+			['view', ['For all', 'Not now']]
+		]);
+		// Nobody is told who else sees what.
+		expect(JSON.stringify([anas, bens])).not.toContain('"who"');
+
+		for (const id of ['view:screen:2', 'own:screen:2', 'view:screen:3', 'view:screen:1'])
+			say(ben, { type: 'table-press', id });
+		const presses = () => feeds(host).filter((f) => f.type === 'press');
+		await host.until(() => presses()[0], "Ben's press");
+		say(ana, { type: 'table-press', id: 'own:screen:2' });
+		await host.until(() => presses().length === 2 || undefined, 'the presses');
+		expect(presses()).toEqual([
+			{ type: 'press', by: idOf(ben), id: 'view:screen:1', text: '-1' },
+			{ type: 'press', by: idOf(ana), id: 'own:screen:2', text: '-1' }
+		]);
+
+		// A change only Ana can see is sent to her alone.
+		const count = () => heard(ben).filter((m) => m.type === 'table-screens').length;
+		const before = count();
+		say(host, { type: 'table-script-screens', set: [], gone: ['own'] });
+		await ana.until(
+			() => heard(ana).find((m) => m.type === 'table-screens' && m.gone.includes('own')),
+			'one gone'
+		);
+		const late = await sit(code, 'Cy');
+		expect((await come(late)).screens?.map(({ parts }) => words(parts))).toEqual([
+			['For all', 'Not now']
+		]);
+		expect(count()).toBe(before);
+		say(host, { type: 'table-script-stop' });
+		await late.until(
+			() => heard(late).find((m) => m.type === 'table-screens' && m.gone.includes('view')),
+			'no screens'
 		);
 	});
 });

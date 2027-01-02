@@ -1,6 +1,6 @@
 /** Reading what a script hands a command: anything at all, in the ways makers write it. */
 import { isLuaFunction, isPlayer, isThing, NUMBERED, type LuaValue } from './lua.ts';
-import type { Place } from './world.ts';
+import type { Place } from '../lying.ts';
 
 export type Table = { [key: string]: LuaValue };
 
@@ -12,7 +12,10 @@ export const table = (value: LuaValue): Table =>
 	!isThing(value) &&
 	!isPlayer(value)
 		? value
-		: {};
+		: // `{ guid = '0edac2' }` and nothing else reads the same as the object itself.
+			typeof value === 'object' && isThing(value)
+			? { guid: value.guid }
+			: {};
 export const list = (value: LuaValue): LuaValue[] => (Array.isArray(value) ? value : []);
 export const words = (value: LuaValue): string =>
 	value === undefined ? '' : typeof value === 'object' ? '' : String(value);

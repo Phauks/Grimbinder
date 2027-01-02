@@ -11,12 +11,18 @@ describe('the code libraries on Credits', () => {
 	it.each([
 		['npm', npmNames(root), list.website, leftOut.website],
 		['Cargo', crateNames(root), list.apps, leftOut.crates],
+		[
+			'Cargo, for pictures in PDFs,',
+			crateNames(root, 'programs/pdf-pictures').filter((name) => name !== 'pdf-pictures'),
+			list.website,
+			leftOut.pictures
+		],
 		['Go', goNames(root), list.apps, leftOut.go]
 	])(
 		'have every library %s installs, or say it is left out (npm run licences)',
 		(_, installed, listed, out) => {
 			const known = new Set([...listed.map((library) => library.name), ...out]);
-			expect(installed.length).toBeGreaterThan(10);
+			expect(installed.length).toBeGreaterThan(3);
 			expect(installed.filter((name) => !known.has(name))).toEqual([]);
 		}
 	);

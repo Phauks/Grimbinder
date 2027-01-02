@@ -67,7 +67,7 @@
 	@media (min-width: 60rem) {
 		.floating {
 			inset-block-start: 0.95rem;
-			inset-inline-start: 7rem;
+			inset-inline-start: calc(var(--page-start, 0rem) + 7rem);
 			translate: none;
 		}
 	}

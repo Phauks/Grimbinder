@@ -16,6 +16,8 @@ const SHARED = new Set(['kind', 'cite', 'instructions']);
 /** How a value is written, in the guide's words. */
 export function typeText(spec: FieldSpec): string {
 	switch (spec.kind) {
+		case 'string':
+			return spec.picture ? 'picture' : 'text';
 		case 'true':
 		case 'boolean':
 			return 'true or false';

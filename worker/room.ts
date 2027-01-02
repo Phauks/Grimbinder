@@ -336,7 +336,7 @@ export class Room extends DurableObject<RoomEnv> {
 	/** A picture on its open table and whose room it is, for an admin with the picture's link. */
 	async tablePicture(hash: string) {
 		const room = await this.load();
-		const picture = room && (await this.table.picture(hash));
+		const picture = room && (await this.table.pictureToHide(hash));
 		return picture && { ...picture, account: (await reportedRoom(this.ctx, room))?.account };
 	}
 
@@ -407,6 +407,8 @@ export class Room extends DurableObject<RoomEnv> {
 		const touch = async () => room && this.touch(room);
 		const checked = (bytes: ArrayBuffer, hash: string) => pictureState(this.env, bytes, hash);
 		const table = await this.table.request(request, room, touch, checked);
+		// A game put on the table has its name on the stream.
+		if (table && room && request.url.endsWith('/table')) stream.tellPagesNow(this.parts, room);
 		if (table) return table;
 		const file = roomFile(this.ctx.storage, request, room, touch, checked);
 		if (file) return file;
@@ -447,7 +449,8 @@ export class Room extends DurableObject<RoomEnv> {
 		if (message.type === 'hello') {
 			const back = await backIn(this.ctx, this.table, room, ws);
 			if (back !== room) await this.save(back);
-			return hello(live, ws, message, back);
+			await hello(live, ws, message, back);
+			return this.table.showPage(ws, back);
 		}
 		if (!who || who.role === 'call-host') return;
 		if (message.type === 'move-offer') return offerMove(ws, who, message.ticket);
@@ -462,9 +465,8 @@ export class Room extends DurableObject<RoomEnv> {
 		if (message.type.startsWith('voice-'))
 			return voice.voiceMessage(live, ws, who, JSON.parse(raw), room);
 		if (message.type === 'listing' && who.role === 'host') {
-			const listed = await listing.listingMessage(live, ws, message.listing);
-			const now = listed === undefined ? undefined : await this.load();
-			return now && followListing(live, now, listed!);
+			const change = await listing.listingMessage(live, ws, message.listing);
+			return change && followListing(live, change);
 		}
 		if (isTableMessage(message)) return this.table.receive(ws, who, message, room);
 		if (isLobbyMessage(message)) return lobbyMessage(live, ws, who, message, room);

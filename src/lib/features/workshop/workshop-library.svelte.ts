@@ -33,6 +33,8 @@ import { libraryConverters } from '#lib/features/converters/library-converters.s
 import type { ConverterFile } from '#lib/core/converters/converter-file.ts';
 import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
 import type { ClockFile } from '#lib/core/nomination-clock/clock-file.ts';
+import type { DiceSetFile } from '#lib/core/dice-sets/dice-set-file.ts';
+import { diceSets } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 import type { ConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -46,6 +48,7 @@ import {
 	dataKey,
 	characterKey,
 	clockKey,
+	diceKey,
 	collectionKey,
 	connectorKey,
 	converterKey,
@@ -345,6 +348,17 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 			return clock.id;
 		},
 		keptBy: () => nominationClocks.list
+	},
+	'dice-set': {
+		has: (ref) => diceSets.get(ref) !== undefined,
+		key: diceKey,
+		// Kept, not chosen: Theme > Dice picks this person's dice.
+		async save(file) {
+			const set = file as DiceSetFile;
+			await diceSets.add(set);
+			return set.id;
+		},
+		keptBy: () => diceSets.list
 	},
 	connector: {
 		has: (ref) => libraryConnectors.get(ref) !== undefined,

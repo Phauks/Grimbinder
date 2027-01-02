@@ -8,9 +8,10 @@
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
-	 * The room talks on Discord (Trevor, 2026-12-22, picked "Call on Discord"): the link every
-	 * device gets as one button (CallControls). Moving there warns first that it closes everyone's
-	 * voice and video in the app (Trevor, 2026-12-31); a new link for a call already there doesn't.
+	 * The room talks outside the app (Trevor, 2026-12-22, picked "Call on Discord"), with a link
+	 * that every device gets as one button (CallControls), or none (Trevor, 2027-01-02: "adding a
+	 * link could be useful, but should not be necessary"). Moving there warns first that it closes
+	 * everyone's voice and video in the app (Trevor, 2026-12-31); changing the link doesn't.
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -27,7 +28,8 @@
 	const bad = $derived(!!typed.trim() && !link);
 
 	function save(): void {
-		if (link) call.control({ type: 'voice-discord', link });
+		if (bad) return;
+		call.control({ type: 'voice-discord', external: true, ...(link && { link }) });
 		open = false;
 	}
 </script>
@@ -43,7 +45,7 @@
 			testid="call-link"
 		/>
 		<p class="note">{t(bad ? 'voice.discord.bad' : 'voice.discord.note')}</p>
-		{#if !call.discord}<p class="closes" data-testid="call-closes">
+		{#if !call.external}<p class="closes" data-testid="call-closes">
 				<Icon name="warning" />{t('voice.discord.closes')}
 			</p>{/if}
 	</div>
@@ -51,9 +53,9 @@
 		<ModalActions
 			onCancel={() => (open = false)}
 			onConfirm={save}
-			disabled={!link}
-			confirmLabel={call.discord ? t('common.save') : undefined}
-			confirmIcon={call.discord ? 'save' : undefined}
+			disabled={bad}
+			confirmLabel={call.external ? t('common.save') : undefined}
+			confirmIcon={call.external ? 'save' : undefined}
 		/>
 	{/snippet}
 </Dialog>

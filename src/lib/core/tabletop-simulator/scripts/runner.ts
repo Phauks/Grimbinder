@@ -3,23 +3,28 @@
  * and sends on what they change, say and put out. It knows nothing of where it runs; the sealed
  * place it does is features/open-table/script-sandbox.
  */
+import { keyedChange } from '../../open-table/keyed-change.ts';
 import {
-	buttonChange,
 	MAX_BUTTONS,
 	MAX_SAID,
 	type ButtonChange,
 	type ScriptButton
 } from '../../open-table/script-buttons.ts';
+import { MAX_SCREENS, type ScreenChange, type TableScreen } from '../../open-table/screens.ts';
 import { ROLL_MS } from '../../open-table/live-parts.ts';
 import type { ScriptChange, ScriptFeed } from '../../open-table/script-change.ts';
 import { shownButtons, type ThingButton } from './buttons.ts';
 import { KNOWN, runCommand } from './commands.ts';
-import type { CommandHost, Waiting } from './thing-commands.ts';
+import { FRAME, type CommandHost, type Waiting } from './thing-commands.ts';
 import { GLOBAL, isThing, Lua, type LuaValue } from './lua.ts';
+import { Screens, VIEW_SCREEN, type KeptScreens } from './screens.ts';
 import { words } from './values.ts';
 import { text as plain } from '../save-json.ts';
+import { Notebook } from './notebook.ts';
 import type { ScriptSource } from './source.ts';
-import { World, type Happening, type Seat, type Thing } from './world.ts';
+import { SEAT_COLORS } from '../lying.ts';
+import type { Happening, Seat, Thing } from './things.ts';
+import { World } from './world.ts';
 
 /** What the room says of the table, who is at it, and that time passed. */
 export type ScriptInput =
@@ -39,17 +44,19 @@ export type ScriptOutput =
 	/** `loud` is for everyone to see at once; the rest is only in the log. */
 	| { type: 'say'; words: string; loud: boolean; to?: string }
 	| ({ type: 'buttons' } & ButtonChange)
+	| ({ type: 'screens' } & ScreenChange)
 	/** A script went wrong: which, and what Lua said. */
 	| { type: 'problem'; script: string; problem: string }
 	/** A command that does nothing here, told once. */
 	| { type: 'missing'; name: string }
 	/** What the scripts keep for the next time they start, by GUID. */
-	| { type: 'saved'; saved: Record<string, string> };
+	| { type: 'saved'; saved: Record<string, string>; screens: KeptScreens };
 
 export interface RunnerOptions {
 	source: ScriptSource;
 	/** What they kept the last time (`saved`). */
 	saved?: Record<string, string>;
+	screens?: KeptScreens;
 	send: (output: ScriptOutput) => void;
 	now: () => number;
 	/** The time of day, in milliseconds. */
@@ -63,14 +70,25 @@ const MAX_WAITING = 2000;
 const FALL_MS = 500;
 /** Problems shown of one run; after these a script that fails each time is only in the way. */
 const MAX_PROBLEMS = 50;
+/**
+ * The most time that passes for the scripts from one tick to the next. Makers wait a second for
+ * what others do a frame at a time, so a slow device's clock waits for those, as in their game.
+ */
+const MAX_STEP_MS = 100;
 const SAVE_EVERY_MS = 20_000;
+/** A script may change a screen many times a second, and each time it is sent whole. */
+const SCREENS_EVERY_MS = 200;
 
 export class ScriptRunner implements CommandHost {
 	readonly world: World;
 	readonly lua: Lua;
 	readonly buttons = new Map<string, ThingButton[]>();
+	readonly screens: Screens;
+	readonly notebook: Notebook;
 	readonly #options: RunnerOptions;
-	readonly #start: number;
+	/** How long the scripts have run, and when that last went on. */
+	#clock = 0;
+	#ticked: number;
 	readonly #missing = new Set<string>();
 	readonly #saved: Record<string, string>;
 	#waiting: Waiting[] = [];
@@ -84,31 +102,42 @@ export class ScriptRunner implements CommandHost {
 	/** The scripts that are open, by the GUID of what they are on. */
 	readonly #open = new Set<string>();
 	#began = false;
+	/** The colour a script gave someone, which stands for as long as they keep their place. */
+	readonly #given = new Map<string, { place: number | undefined; color: string }>();
+	#places = new Map<string, number | undefined>();
 	#turn = 0;
 	#sent = 0;
 	/** The script's own last change to each piece that the room hasn't said it made. */
 	#pending = new Map<string, number>();
 	/** The buttons the room has now; none known when it started afresh. */
 	#shown: ScriptButton[] | undefined;
+	/** And the screens; when they were last looked at, and whether they wait to be. */
+	#shownScreens: readonly TableScreen[] = [];
+	#screensAt = -SCREENS_EVERY_MS;
+	#screensWait = false;
 	/**
 	 * What each thing with buttons is called to everyone, never its GUID, which whoever has the
 	 * file could look a hidden card up by. Another once its piece is another, after a shuffle say.
 	 */
 	readonly #names = new Map<string, { name: string; piece: string | undefined }>();
-	#kept = '';
+	#kept = '[{},{}]';
 	#savedAt = 0;
 	#problems = 0;
 
 	constructor(options: RunnerOptions) {
 		this.#options = options;
-		this.#start = options.now();
+		this.#ticked = options.now();
 		this.#saved = options.saved ?? {};
 		this.world = new World(options.source, options.id, options.random);
+		this.notebook = new Notebook(options.source.json);
+		this.screens = new Screens(options.source.pictures, options.screens, (name) =>
+			this.missing(name)
+		);
 		this.lua = new Lua((name, args) => runCommand(this, name, args), KNOWN);
 	}
 
 	get now(): number {
-		return this.#options.now() - this.#start;
+		return this.#clock;
 	}
 
 	get time(): number {
@@ -120,6 +149,7 @@ export class ScriptRunner implements CommandHost {
 		return (
 			this.#waiting.length > 0 ||
 			this.#landing.size > 0 ||
+			this.#screensWait ||
 			this.lua.busy ||
 			this.#ticking().length > 0
 		);
@@ -133,6 +163,8 @@ export class ScriptRunner implements CommandHost {
 			case 'all': {
 				this.#turn = input.turn;
 				this.#shown = undefined;
+				this.#shownScreens = [];
+				this.#screensAt = -SCREENS_EVERY_MS;
 				this.#pending.clear();
 				const happened = this.world.reset(input.pieces);
 				if (this.#began) this.#tell(happened);
@@ -199,7 +231,9 @@ export class ScriptRunner implements CommandHost {
 	wait(waiting: Omit<Waiting, 'id'>): number {
 		if (this.#waiting.length >= MAX_WAITING) throw new Error('Too many timers at once');
 		const id = this.#nextId++;
-		this.#waiting.push({ ...waiting, id });
+		// Never in the frame that asked for it, or one that asks again each time would hold us here.
+		const at = waiting.at === undefined ? undefined : Math.max(waiting.at, this.now + FRAME);
+		this.#waiting.push({ ...waiting, at, id });
 		return id;
 	}
 	stopWaiting(which: (waiting: Waiting) => boolean): boolean {
@@ -215,12 +249,14 @@ export class ScriptRunner implements CommandHost {
 		this.#began = true;
 		const { json } = this.#options.source;
 		const text = typeof json.LuaScript === 'string' ? json.LuaScript : '';
-		this.#openScript(GLOBAL, text, 'Global');
+		this.screens.open(GLOBAL, json);
 		const all = [...this.world.things.values()];
+		for (const { guid, save } of all) this.screens.open(guid, save);
+		this.#openScript(GLOBAL, text, 'Global');
 		for (const thing of all) this.#openOf(thing);
-		// Each object is ready before the table itself, whose script asks things of them.
-		for (const { guid } of all) this.#load(guid);
+		// The table is ready before what is on it, whose scripts ask things of it.
 		this.#load(GLOBAL);
+		for (const { guid } of all) this.#load(guid);
 		this.world.zoneChanges();
 		this.#flush();
 	}
@@ -249,18 +285,33 @@ export class ScriptRunner implements CommandHost {
 	/* What people do. */
 
 	#seat(people: ScriptPerson[]): void {
-		// A place at the table has its colour. Where there are none, everyone keeps the colour they
-		// have, and the device's own person gets the first.
+		// A place at the table has its colour, unless a script gave its person another. Where there
+		// are no places, everyone keeps the colour they have, and the device's own person gets the
+		// first.
+		this.#places = new Map(people.map(({ member, place }) => [member, place]));
+		for (const [member, { place }] of this.#given)
+			if (!this.#places.has(member) || this.#places.get(member) !== place)
+				this.#given.delete(member);
+		const given = new Set([...this.#given.values()].map(({ color }) => color));
+		const { colors } = this.world;
+		const ofPlaces = new Set(people.map(({ place }) => place !== undefined && colors[place]));
+		const spare = colors.filter((color) => !given.has(color) && !ofPlaces.has(color));
+		const ofPlace = (member: string, place: number) => {
+			const own = this.#given.get(member)?.color;
+			return own ?? (given.has(colors[place]) ? spare.shift() : colors[place]);
+		};
 		const had = new Map(this.world.seats.map((seat) => [seat.member, seat.color]));
 		const here = new Set(people.map(({ member }) => member));
 		const taken = new Set([...had].filter(([member]) => here.has(member)).map(([, c]) => c));
-		const free = this.world.colors.filter((name) => !taken.has(name));
+		const free = colors.filter((name) => !taken.has(name));
 		const seats = people
 			.toSorted((a, b) => Number(b.host) - Number(a.host))
 			.flatMap((person): Seat[] => {
 				const { place, ...who } = person;
 				const color =
-					place === undefined ? (had.get(person.member) ?? free.shift()) : this.world.colors[place];
+					place === undefined
+						? (had.get(person.member) ?? free.shift())
+						: ofPlace(person.member, place);
 				return color ? [{ ...who, color }] : [];
 			});
 		const before = this.world.seats;
@@ -276,6 +327,17 @@ export class ScriptRunner implements CommandHost {
 				this.#everyone('onPlayerDisconnect', [{ player: color }]);
 	}
 
+	reseat(from: string, to: string): boolean {
+		const seat = this.world.seatOf(from);
+		const color = SEAT_COLORS.find((own) => own.toLowerCase() === to.toLowerCase());
+		if (!seat || !color || this.world.seatOf(color)) return false;
+		this.world.seats = this.world.seats.map((own) => (own === seat ? { ...own, color } : own));
+		this.#given.set(seat.member, { place: this.#places.get(seat.member), color });
+		// Told once the script that asked is over.
+		this.wait({ at: this.now, run: () => this.#everyone('onPlayerChangeColor', [color]) });
+		return true;
+	}
+
 	#name(thing: Thing): string {
 		const piece = this.world.pieceOf(thing)?.id;
 		const known = this.#names.get(thing.guid);
@@ -286,6 +348,7 @@ export class ScriptRunner implements CommandHost {
 	}
 	#press(by: string, id: string, text: string | undefined): void {
 		const [name, kind, at] = id.split(':');
+		if (kind === 'screen') return this.#pressScreen(by, name, Number(at), text ?? '');
 		const guid = [...this.#names].find(([, own]) => own.name === name)?.[0] ?? '';
 		const thing = this.world.things.get(guid);
 		const seat = this.world.seats.find(({ member }) => member === by);
@@ -299,6 +362,20 @@ export class ScriptRunner implements CommandHost {
 			button.given = { ...given, value: typed };
 			this.#call(owner, words(given.input_function), [{ guid }, color, typed, false]);
 		} else this.#call(owner, words(given.click_function), [{ guid }, color, false]);
+	}
+
+	#pressScreen(by: string, name: string, part: number, value: string): void {
+		const on =
+			name === VIEW_SCREEN ? GLOBAL : [...this.#names].find(([, own]) => own.name === name)?.[0];
+		const calls = on === undefined ? [] : this.screens.pressed(on, part, value);
+		const color = this.world.seats.find(({ member }) => member === by)?.color ?? 'Grey';
+		// One the object's own script hasn't got is the table's.
+		for (const call of calls) {
+			const owner = this.#open.has(call.owner) && this.lua.has(call.owner, call.name);
+			const whose = owner ? call.owner : GLOBAL;
+			this.#call(whose, call.name, [{ player: color }, call.value, call.id]);
+		}
+		this.screens.told();
 	}
 
 	#tell(happened: Happening[]): void {
@@ -347,6 +424,7 @@ export class ScriptRunner implements CommandHost {
 		this.world.forget(thing);
 		this.#open.delete(guid);
 		this.buttons.delete(guid);
+		this.screens.forget(guid);
 		this.#names.delete(guid);
 		this.#rolling.delete(thing);
 		this.lua.forget(guid);
@@ -362,33 +440,58 @@ export class ScriptRunner implements CommandHost {
 		);
 
 	#tick(): void {
-		const { now } = this;
-		for (const waiting of this.#waiting.slice()) {
+		const time = this.#options.now();
+		this.#clock += Math.min(time - this.#ticked, MAX_STEP_MS);
+		this.#ticked = time;
+		this.#catchUp(this.#clock);
+		for (const waiting of this.#waiting.filter(({ when }) => when)) {
 			// An earlier one may have stopped it.
 			if (!this.#waiting.includes(waiting)) continue;
-			const due = waiting.at !== undefined && now >= waiting.at;
-			let run = due ? waiting.run : undefined;
-			if (waiting.when) {
-				let holds = false;
-				this.#guard(GLOBAL, () => void (holds = waiting.when!()));
-				run = holds ? waiting.run : due ? (waiting.otherwise ?? (() => undefined)) : undefined;
-			}
-			if (!run) continue;
-			const times = waiting.when ? 0 : (waiting.times ?? 1) - 1;
-			if (times === 0 || waiting.when) this.stopWaiting(({ id }) => id === waiting.id);
-			else {
-				waiting.times = times;
-				waiting.at = now + (waiting.every ?? 0);
-			}
-			this.#guard(GLOBAL, run);
-		}
-		for (const [thing, at] of this.#landing) {
-			if (now < at) continue;
-			this.#landing.delete(thing);
-			this.#tell(this.world.land(thing));
+			let holds = false;
+			this.#guard(GLOBAL, () => void (holds = waiting.when!()));
+			const due = waiting.at !== undefined && this.now >= waiting.at;
+			if (!holds && !due) continue;
+			this.stopWaiting(({ id }) => id === waiting.id);
+			const run = holds ? waiting.run : waiting.otherwise;
+			if (run) this.#guard(GLOBAL, run);
 		}
 		this.#guard(GLOBAL, () => this.lua.resume());
 		for (const { owner, name } of this.#ticking()) this.#call(owner, name, []);
+	}
+
+	/**
+	 * Runs what is due by now in the order of its time, and each at its own time: what one starts
+	 * for the next frame comes before what another put off for five, however long this tick is.
+	 */
+	#catchUp(now: number): void {
+		for (;;) {
+			const waiting = this.#waiting
+				.filter(({ at, when }) => !when && at !== undefined && at <= now)
+				.reduce<Waiting | undefined>((a, b) => (a && a.at! <= b.at! ? a : b), undefined);
+			const landing = [...this.#landing].reduce<[Thing, number] | undefined>(
+				(a, b) => (b[1] > now || (a && a[1] <= b[1]) ? a : b),
+				undefined
+			);
+			if (waiting && (!landing || waiting.at! <= landing[1])) {
+				this.#clock = waiting.at!;
+				const left = (waiting.times ?? 1) - 1;
+				if (left === 0) this.stopWaiting(({ id }) => id === waiting.id);
+				else {
+					waiting.times = left;
+					waiting.at = this.#clock + Math.max(waiting.every ?? 0, FRAME);
+				}
+				this.#guard(GLOBAL, waiting.run);
+			} else if (landing) {
+				this.#clock = landing[1];
+				this.#landing.delete(landing[0]);
+				this.#tell(this.world.land(landing[0]));
+			} else break;
+			this.#fall();
+		}
+		this.#clock = now;
+	}
+	#fall(): void {
+		for (const thing of this.world.takeFalling()) this.#landing.set(thing, this.now + FALL_MS);
 	}
 
 	/* Calling them, and what comes of it. */
@@ -421,10 +524,11 @@ export class ScriptRunner implements CommandHost {
 		for (let round = 0; round < 20 && this.#toStart.length; round++)
 			for (const thing of this.#toStart.splice(0)) {
 				if (!this.world.things.has(thing.guid)) continue;
+				this.screens.open(thing.guid, thing.save);
 				this.#openOf(thing);
 				this.#load(thing.guid);
 			}
-		for (const thing of this.world.takeFalling()) this.#landing.set(thing, this.now + FALL_MS);
+		this.#fall();
 		if (!this.#began) return;
 		for (const it of this.world.zoneChanges()) {
 			if (it.what !== 'zone-in' && it.what !== 'zone-out') continue;
@@ -446,10 +550,25 @@ export class ScriptRunner implements CommandHost {
 				return thing ? shownButtons(this.world, thing, own, this.#name(thing)) : [];
 			})
 			.slice(0, MAX_BUTTONS);
-		const changed = buttonChange(this.#shown, buttons);
+		const changed = keyedChange(this.#shown, buttons);
 		this.#shown = buttons;
 		if (changed) this.#options.send({ type: 'buttons', ...changed });
+		this.#sendScreens();
 		this.#keep();
+	}
+
+	#sendScreens(): void {
+		if (!this.screens.any && !this.#shownScreens.length) return;
+		this.#screensWait = this.now - this.#screensAt < SCREENS_EVERY_MS;
+		if (this.#screensWait) return;
+		this.#screensAt = this.now;
+		const far = !!this.#options.source.far;
+		const screens = this.screens
+			.shown(this.world, (thing) => this.#name(thing), far)
+			.slice(0, MAX_SCREENS);
+		const change = keyedChange(this.#shownScreens, screens);
+		this.#shownScreens = screens;
+		if (change) this.#options.send({ type: 'screens', ...change });
 	}
 
 	/** Asks each script what it wants kept, now and then. */
@@ -462,9 +581,10 @@ export class ScriptRunner implements CommandHost {
 			const text = typeof kept === 'string' ? kept : this.#saved[owner];
 			if (text) saved[owner] = text;
 		}
-		const all = JSON.stringify(saved);
+		const screens = this.screens.changed();
+		const all = JSON.stringify([saved, screens]);
 		if (all === this.#kept) return;
 		this.#kept = all;
-		this.#options.send({ type: 'saved', saved });
+		this.#options.send({ type: 'saved', saved, screens });
 	}
 }

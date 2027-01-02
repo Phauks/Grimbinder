@@ -84,8 +84,6 @@ describe('group game push message', () => {
 	const groupWords = {
 		body: '{name} started a game',
 		bodyWithScript: '{name} started {title}',
-		needs: '{name} needs players',
-		needsWithScript: '{name} needs players for {title}',
 		someone: 'Someone'
 	};
 
@@ -107,15 +105,5 @@ describe('group game push message', () => {
 		expect(groupGameNotification(groupGamePushMessage(null, 'Cafe', ''), groupWords).body).toBe(
 			'Someone started a game'
 		);
-	});
-
-	it('says a game already on needs players', () => {
-		expect(
-			groupGameNotification(groupGamePushMessage('ann', 'Cafe', 'First Round', true), groupWords)
-				.body
-		).toBe('ann needs players for First Round');
-		expect(
-			groupGameNotification(groupGamePushMessage('ann', 'Cafe', '', true), groupWords).body
-		).toBe('ann needs players');
 	});
 });

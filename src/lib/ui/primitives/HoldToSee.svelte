@@ -19,6 +19,11 @@
 		tapLabel: string;
 		/** What shows while held. */
 		children: Snippet;
+		/**
+		 * What is there while it isn't, in place of the round token with its name on it: a card's
+		 * back. It is as wide as its box then, and takes its shape from the two.
+		 */
+		face?: Snippet;
 		/** Told on every press and release. */
 		onhold?: (on: boolean) => void;
 		testid?: string;
@@ -36,13 +41,14 @@
 		label,
 		tapLabel,
 		children,
+		face,
 		onhold,
 		testid,
 		preload = []
 	}: Props = $props();
 
 	const tap = $derived(preferences.current.tapToSee);
-	const face = $derived(tap ? tapLabel : label);
+	const name = $derived(tap ? tapLabel : label);
 
 	/** Every preload image is decoded (or failed); marked on the button for tests. */
 	let preloaded = $state(false);
@@ -81,9 +87,10 @@
 <button
 	type="button"
 	class="hold"
+	class:shaped={face}
 	data-testid={testid}
 	aria-pressed={held}
-	aria-label={held ? undefined : face}
+	aria-label={held ? undefined : name}
 	data-preloaded={preloaded ? '' : undefined}
 	{@attach press}
 >
@@ -95,7 +102,9 @@
 			class="secret"
 			data-held={held ? '' : undefined}
 			aria-hidden={!held}>{@render children()}</span
-		>{/if}{#if !held}<span class="hidden-face">{face}</span>{/if}
+		>{/if}{#if !held}{#if face}<span class="own-face">{@render face()}</span>{:else}<span
+				class="hidden-face">{name}</span
+			>{/if}{/if}
 </button>
 
 <style>
@@ -116,8 +125,18 @@
 	}
 	/* The secret and the face share one cell, so seeing it moves nothing. */
 	.secret,
+	.own-face,
 	.hidden-face {
 		grid-area: 1 / 1;
+	}
+	.shaped {
+		width: 100%;
+		min-width: 0;
+		min-height: 0;
+		border-radius: 8% / 5.7%;
+	}
+	.shaped > * {
+		width: 100%;
 	}
 	.secret:not([data-held]) {
 		visibility: hidden;

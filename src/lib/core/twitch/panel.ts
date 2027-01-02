@@ -48,6 +48,8 @@ export interface PanelGame {
 	at: number;
 	/** "Night 2" */
 	phase?: string;
+	/** The name of a game played without a board, which has players but no script or nominations. */
+	party?: string;
 	seats: PanelSeat[];
 	/** The latest first. */
 	votes: PanelVote[];
@@ -110,6 +112,7 @@ function parsePanel(raw: unknown): PanelGame | undefined {
 	return given<PanelGame>({
 		at: game.at,
 		phase: words(game.phase, 40),
+		party: words(game.party, 80),
 		guess: words(game.guess, 60),
 		seats: list(game.seats, 40).flatMap((seat) => {
 			const number = count(seat.number);

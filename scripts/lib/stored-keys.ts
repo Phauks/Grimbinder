@@ -74,6 +74,8 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games-art': { home: 'synced', why: 'art packs (kind media)' },
 	'grim-games-clocks': { home: 'synced', why: 'nomination clocks (kind media)' },
+	'grim-games-dice-sets': { home: 'synced', why: 'dice sets (kind media)' },
+	'grim-games-own-dice': { home: 'synced', why: 'pictures on your own dice (kind media)' },
 	'grim-games-library-backgrounds': { home: 'synced', why: 'backgrounds added (kind media)' },
 	'grim-games-sounds': { home: 'synced', why: 'sound packs (kind media)' },
 	'grim-games-backgrounds': {
@@ -240,6 +242,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'the age someone without an account said they are at least'
 	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
+	'grim-games:rulebook-wide': { home: 'device', why: 'a rulebook beside a game, kept narrow' },
 	'grim-games:panels:*': { home: 'device', why: 'where the panels beside a board are' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:voice-channels-told:v1': {

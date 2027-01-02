@@ -93,6 +93,7 @@
 	.cover {
 		position: fixed;
 		inset: 0;
+		inset-inline-start: var(--page-start, 0rem);
 		z-index: var(--z-banner);
 	}
 	.scroll {

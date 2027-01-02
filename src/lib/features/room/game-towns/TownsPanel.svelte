@@ -18,7 +18,6 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { roomHost } from '../host.svelte.ts';
 	import PlayerDisc from '../PlayerDisc.svelte';
@@ -76,9 +75,9 @@
 	);
 
 	let adding = $state(false);
-	async function add(town: number) {
-		if (await roomTransfer().start(true, town)) adding = true;
-		else toast(t('room.transfer.failed'));
+	function add(town: number) {
+		roomTransfer().setTown(town);
+		adding = true;
 	}
 </script>
 
@@ -117,7 +116,7 @@
 					icon="add"
 					label={t('co-storytellers.addTo', { number: i + 1 })}
 					disabled={!addsStoryteller(host)}
-					onclick={() => void add(i)}
+					onclick={() => add(i)}
 				/>
 				{#if town.here}
 					<span class="here"><Icon name="check" />{t('modes.towns.here')}</span>

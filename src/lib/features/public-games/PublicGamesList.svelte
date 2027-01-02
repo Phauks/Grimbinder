@@ -39,7 +39,9 @@
 	import PingBars from './PingBars.svelte';
 	import { listPublicGames, pingPublicGame } from './public-games-api.ts';
 	import {
+		gameText,
 		languageOptions,
+		playsText,
 		regionName,
 		seatsText,
 		spectatorsText,
@@ -127,7 +129,6 @@
 	/** New game with its Public games listing on. */
 	const hostHref = `${resolve('/new-game')}#public` as ResolvedPathname;
 	const gameHref = (g: PublicGame) => resolve('/public-games/[code]', { code: g.code });
-	const subline = (g: PublicGame) => [g.script, g.game.name].filter(Boolean).join(' · ');
 
 	type Column =
 		'name' | 'language' | 'spectators' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
@@ -139,7 +140,7 @@
 			flush: true,
 			width: 'minmax(8rem, 3fr)',
 			// Its filter picks the game; Search finds a name.
-			value: (g) => g.game.name
+			value: gameText
 		},
 		{
 			id: 'language',
@@ -286,7 +287,7 @@
 											>{/if}{#if g.own?.length}<OwnMark />{/if}</span
 									>
 									<span class="sub"
-										>{subline(g)}<span class="lang-line"
+										>{playsText(g)}<span class="lang-line"
 											>{` · ${languageName(g.listing.language)}`}</span
 										></span
 									>

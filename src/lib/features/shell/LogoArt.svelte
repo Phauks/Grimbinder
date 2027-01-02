@@ -34,7 +34,7 @@
 		night?: boolean;
 		/** What this logo's coming on screen means, which its moons play (moons/moves.ts). */
 		moment?: Extract<MoonMoment, 'appOpens' | 'menuOpens' | 'errorOpens'>;
-		/** Pressing the moons plays a move. Only where the logo isn't a link. */
+		/** Pressing the moons plays a move. In a link, only where the logo stays as the page changes. */
 		pressable?: boolean;
 	}
 

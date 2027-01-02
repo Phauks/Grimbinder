@@ -10,6 +10,8 @@ export const openTable = {
 	'open-table.fit': 'Fit the whole table',
 	'open-table.piece': 'Piece',
 	'open-table.log': 'Log',
+	'open-table.screen': 'Game screen',
+	'open-table.screens': 'Screens',
 	'open-table.choose': 'Choose a piece to see what you can do with it.',
 	'open-table.empty': 'Nothing on the table',
 	'open-table.logEmpty': 'Nothing has happened yet',
@@ -143,6 +145,12 @@ export const openTable = {
 		one: "Couldn't copy {count} picture, so those pieces show their name.",
 		other: "Couldn't copy {count} pictures, so those pieces show their name."
 	},
+	'open-table.lostCards': {
+		one: "{count} card didn't fit, so this game is short of it.",
+		other: "{count} cards didn't fit, so this game is short of them."
+	},
+	'open-table.full': 'The table is full',
+	'open-table.fullLine': 'Stack some pieces or put them in a bag first.',
 	'open-table.leftOut': {
 		one: '{count} piece was left out, such as scenery.',
 		other: '{count} pieces were left out, such as scenery.'

@@ -5,7 +5,8 @@ import {
 	lockedDrawHidesShell,
 	mustAskBeforeLeaving,
 	setLeaveGuard,
-	showsAppShell
+	showsAppShell,
+	showsSidebar
 } from './shell.ts';
 
 describe('showsAppShell', () => {
@@ -14,6 +15,16 @@ describe('showsAppShell', () => {
 		expect(showsAppShell({ chrome: 'app' })).toBe(true);
 		expect(showsAppShell({})).toBe(true);
 		expect(showsAppShell(null)).toBe(true);
+	});
+});
+
+describe('showsSidebar', () => {
+	it('keeps it beside the Room, which is a game screen in everything else', () => {
+		expect(showsSidebar({ chrome: 'room' })).toBe(true);
+		expect(showsAppShell({ chrome: 'room' })).toBe(false);
+		expect(showsSidebar({})).toBe(true);
+		expect(showsSidebar({ chrome: 'game' })).toBe(false);
+		expect(showsSidebar({ chrome: 'none' })).toBe(false);
 	});
 });
 

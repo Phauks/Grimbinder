@@ -22,9 +22,9 @@ export function npmNames(root: string): string[] {
 }
 
 /** Every crate the app's lock file names; ours have no `source`. */
-export function crateNames(root: string): string[] {
+export function crateNames(root: string, program = 'programs/app'): string[] {
 	return sorted(
-		read(root, 'programs/app/Cargo.lock')
+		read(root, `${program}/Cargo.lock`)
 			.split('[[package]]')
 			.filter((entry) => entry.includes('\nsource = '))
 			.map((entry) => /\nname = "([^"]+)"/.exec(entry)![1])

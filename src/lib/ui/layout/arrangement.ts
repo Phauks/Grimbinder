@@ -231,6 +231,16 @@ export function resizeColumn(
 	return { ...sizes, widths };
 }
 
+/** A panel's own name for the width of a column that shows a page to read. */
+export const PAGE = 'page';
+/** As wide as a letter's page reads well at, in rem; a narrower window gives what it has. */
+const PAGE_WIDTH = 46;
+
+/** The sizes while a column shows a page to read, which has a width of its own. */
+export function pageSizes(sizes: PanelSizes, column: Column<string>): PanelSizes {
+	return resizeColumn(sizes, column, sizes.widths[PAGE] ?? PAGE_WIDTH);
+}
+
 /** The share of a shared column's height its top panel has. */
 export function topShare(column: Column<string>, sizes: PanelSizes): number {
 	return column[0].map((panel) => sizes.shares[panel]).find((share) => share !== undefined) ?? 0.5;
@@ -334,7 +344,7 @@ export function readSizes<V extends string>(raw: unknown, views: readonly V[]): 
 		Object.fromEntries(
 			Object.entries(value ?? {}).filter(
 				([panel, size]) =>
-					(panel === SIDEBAR || panel === VIDEOS || views.includes(panel as V)) &&
+					([SIDEBAR, VIDEOS, PAGE].includes(panel) || views.includes(panel as V)) &&
 					typeof size === 'number' &&
 					size >= least &&
 					size <= most

@@ -15,12 +15,17 @@
 	 * drops out as one gives way to the other. Nothing with no call. The waiting room covers the page
 	 * here while the Storyteller is in it.
 	 */
+	interface Props {
+		/** That the game is recorded or streamed, over the top; not where a bar says so (RoomBar). */
+		mark?: boolean;
+	}
+	let { mark = true }: Props = $props();
 	const gameCall = gameCallOf();
 </script>
 
 {#if gameCall?.call}<CallAudio call={gameCall.call} /><RecordYou call={gameCall.call} /><StreamedYou
 		call={gameCall.call}
-	/><LiveMark floating />{/if}
+	/>{#if mark}<LiveMark floating />{/if}{/if}
 {#if gameCall}<CallSetup {gameCall} />{/if}
 {#if gameCall?.holdsSwitches && roomHost().waiting.inside}<HostWaitingRoom />{/if}
 {#if gameCall?.call}<TalkAskCard call={gameCall.call} />{/if}

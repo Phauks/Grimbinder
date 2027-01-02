@@ -769,4 +769,6 @@ export type ServerMessage =
 			listing: PublicListing | null;
 			refused?: ListingRefusal;
 	  }
+	/** The room turned public while this device, which may stay, was in it. */
+	| { type: 'now-public' }
 	| { type: 'closed' };
