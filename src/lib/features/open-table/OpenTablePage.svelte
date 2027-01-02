@@ -11,6 +11,7 @@
 		type OwnPiece,
 		type PieceShape
 	} from '#lib/core/open-table/pieces.ts';
+	import { placeOf } from '#lib/core/open-table/places.ts';
 	import { canRead, readableOn, type ReadGroup } from '#lib/core/open-table/readable.ts';
 	import { sortedDice } from '#lib/core/open-table/sort-dice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
@@ -61,7 +62,7 @@
 	 * room's code in the hash, and goes back to the Room when it is put away.
 	 */
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);
-	const room = roomBefore(() => joined);
+	const room = roomBefore(() => joined, { kind: 'table' });
 	const view = new SurfaceView();
 	setTableRoom(() => room.code);
 
@@ -136,8 +137,20 @@
 	$effect(() => {
 		if (!room.hosting) return;
 		const own = player?.view?.me.memberId;
-		tableScripts.seat(room.people.map(({ id, name }) => ({ member: id, name, host: id === own })));
+		const seating = table?.seating;
+		const people = room.people.flatMap(({ id, name }) => {
+			const person = { member: id, name, host: id === own };
+			if (!seating) return [person];
+			// Whoever came when every place was taken only watches.
+			const place = placeOf(seating, id);
+			return place < 0 ? [] : [{ ...person, place }];
+		});
+		tableScripts.seat(people);
 	});
+	function putAway() {
+		if (lobby?.table) tableScripts.putAway(lobby.table);
+		room.host.send({ type: 'lobby-table', table: null });
+	}
 	async function opened(source: ScriptSource | undefined) {
 		if (!lobby?.table) return;
 		await tableScripts.opened(room.host, lobby.table, source);
@@ -419,5 +432,5 @@
 	title={t('open-table.putAwayTitle')}
 	description={t('open-table.putAwayText')}
 	danger
-	onConfirm={() => room.host.send({ type: 'lobby-table', table: null })}
+	onConfirm={putAway}
 />

@@ -46,10 +46,11 @@ export type FrameTarget =
 /** A page a frame may show: the menu's, or a page one of them opens. */
 export type FramePage = NavItem['path'] | SubPage;
 
-/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game, My items' numbers, Discover's Categories and How It Fits Together, the Library's Import for a Tabletop Simulator table. Achievements and Use a Code are in the menu, but past what NavItem's paths hold. */
+/** A page that is not in the menu but opens from one that is: Profile's Account, its API keys and its webhooks, the Room's New game, My items' numbers, Discover's Categories and How It Fits Together, the Library's Import for a Tabletop Simulator table. Achievements and Use a Code are in the menu, but past what NavItem's paths hold. */
 export type SubPage =
 	| '/account'
 	| '/account/api-keys'
+	| '/account/webhooks'
 	| '/new-game'
 	| '/achievements'
 	| '/use-a-code'
@@ -61,6 +62,7 @@ export type SubPage =
 const SUB_PAGES: readonly SubPage[] = [
 	'/account',
 	'/account/api-keys',
+	'/account/webhooks',
 	'/new-game',
 	'/achievements',
 	'/use-a-code',
@@ -76,6 +78,8 @@ export function pagePath(to: FramePage | NavItem['path']): string {
 	switch (to) {
 		case '/account/api-keys':
 			return resolve('/account/api-keys');
+		case '/account/webhooks':
+			return resolve('/account/webhooks');
 		case '/achievements':
 			return resolve('/achievements');
 		case '/use-a-code':

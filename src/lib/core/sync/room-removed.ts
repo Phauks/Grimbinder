@@ -44,11 +44,21 @@ export function removeMember(room: RoomState, memberId: string): RoomState {
 /**
  * The phone left the room itself (Trevor, 2026-11-16: "a way to leave the game if they don't
  * want to be in it", so they don't stay on as a spectator): it goes with its seat, vote and
- * ballot, and isn't listed or turned away, so its code joins it again as a new phone.
+ * ballot, and isn't listed or turned away, so its code joins it again as a new phone. Its name goes
+ * from the table too, unless the Storyteller `runs` the game now: then that is theirs to do.
  */
-export function leaveRoom(room: RoomState, memberId: string): RoomState {
-	if (!room.members.some((m) => m.memberId === memberId)) return room;
-	return withoutMember(room, memberId);
+export function leaveRoom(room: RoomState, memberId: string, runs = false): RoomState {
+	const member = room.members.find((m) => m.memberId === memberId);
+	if (!member) return room;
+	const left = withoutMember(room, memberId);
+	if (runs || !left.public || member.seatId === undefined) return left;
+	const seats = left.public.seats.map((seat) => {
+		if (seat.seatId !== member.seatId) return seat;
+		const { playerName: _gone, ...rest } = seat;
+		void _gone;
+		return rest;
+	});
+	return { ...left, public: { ...left.public, seats } };
 }
 
 function withoutMember(room: RoomState, memberId: string): RoomState {
@@ -89,7 +99,8 @@ export function withoutRemoved(room: RoomState): RoomState {
 /**
  * Header on a room's preview (`GET /api/room/<code>`) carrying `removedProbe`, so Join game turns
  * a removed phone away as the code is typed (Trevor, 2026-10-31: "it should show error before
- * you get to that screen"). Never a query string, which the Worker's logs keep.
+ * you get to that screen"), and a device that was in an unfinished game hears that it is still
+ * there (unfinished-game.ts). Never a query string, which the Worker's logs keep.
  */
 export const REMOVED_PROBE_HEADER = 'X-Removed-Probe';
 
@@ -107,7 +118,16 @@ export async function isRemovedProbe(
 	code: string,
 	probe: string | null | undefined
 ): Promise<boolean> {
-	if (!probe || !room.removed?.length) return false;
-	for (const m of room.removed) if ((await removedProbe(code, m.memberId)) === probe) return true;
+	return probeNames(room.removed ?? [], code, probe);
+}
+
+/** Whether `probe` (from `removedProbe`) names one of `people` in room `code`. */
+export async function probeNames(
+	people: readonly { memberId: string }[],
+	code: string,
+	probe: string | null | undefined
+): Promise<boolean> {
+	if (!probe) return false;
+	for (const m of people) if ((await removedProbe(code, m.memberId)) === probe) return true;
 	return false;
 }

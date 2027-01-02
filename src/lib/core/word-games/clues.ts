@@ -420,6 +420,10 @@ export function gameWinners(game: ClueGame): number[] {
 	return game.points.flatMap((p, seat) => (p === top ? [seat] : []));
 }
 
+/** The round is over, and nobody plays on towards a number of points. */
+export const isOver = (game: ClueGame): boolean =>
+	game.round.phase === 'done' && (!game.rules.vote.points?.goal || gameWinners(game).length > 0);
+
 /** The next round: new words and roles, everyone back in, the writing passed to the left. */
 export function nextRound(game: ClueGame, random: Random = Math.random): ClueGame {
 	const { master } = game.round;

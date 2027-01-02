@@ -26,7 +26,7 @@ Changing the email or password, making or changing an API key and deleting the a
 
 ## Admins
 
-- **Owners and admins.** An owner is an account whose email is in `OWNER_EMAILS`, a setting on Cloudflare's `grim-games-data`. Owners do all an admin does, and alone choose the admins, on the Team page (`worker/team.ts`). The list keeps each admin's and moderator's account ID, who gave the role and when (`worker/account/objects/team.ts`), and a row goes when the role ends or the account is deleted. It is read on every request, so ending a role works at once, and closes any live game that admin was watching (`endWatching`).
+- **Owners and admins.** An owner is an account whose email is in `OWNER_EMAILS`, a setting on Cloudflare's `the-midnight-saloon-data`. Owners do all an admin does, and alone choose the admins, on the Team page (`worker/team.ts`). The list keeps each admin's and moderator's account ID, who gave the role and when (`worker/account/objects/team.ts`), and a row goes when the role ends or the account is deleted. It is read on every request, so ending a role works at once, and closes any live game that admin was watching (`endWatching`).
 - Nobody can make or remove an owner in the app, and an owner's email changes there only once `OWNER_EMAILS` has the new one. If the list can't be read, owners still get in and nobody else does.
 - **`ADMIN_EMAILS`** is the older setting. While `OWNER_EMAILS` is empty, the addresses in it are the admins. Once an owner is named, each of its accounts goes on the list once and the setting counts no more for it. Open Team, check that everyone is there, then delete the setting.
 - `isAdmin` (`worker/admins.ts`) is the one check, and every admin route calls it. It answers yes only for a session that has passed 2-Factor Authentication, and never for an API key, so no key can give a role.
@@ -86,7 +86,8 @@ Every file is read by our own code before anyone else gets it, and is never run.
 - Every answer carries the headers in `worker/answer-headers.ts`, and every file those in `static/_headers`. The page's content security policy is in `vite.config.ts`.
 - A request that changes something with a session must come from our own pages (`sameOriginJson`), and so must a socket (`foreignSocket`).
 - The server asks other sites only through `fetchOutside` (`worker/outside-fetch.ts`), or for a Workshop connector's address, `src/lib/core/connectors/connector-fetch.ts`. A connector that searches adds the search to its own published link as query parameters, so what someone types never changes which site is asked, and new questions are limited per caller (`CONNECTOR_ASKS`).
-- The one route that takes a link from the app is `/api/table-picture-fetch` (`worker/table-picture-fetch.ts`): a signed-in session, the exact https hosts in `src/lib/core/tabletop-simulator/fetched-pictures.ts`, no redirects, PNG and JPEG only by their first bytes, with limits on size, time and pictures a minute per account (`PICTURE_FETCHES`).
+- The one route that fetches a picture by a link from the app is `/api/table-picture-fetch` (`worker/table-picture-fetch.ts`): a signed-in session, the exact https hosts in `src/lib/core/tabletop-simulator/fetched-pictures.ts`, no redirects, PNG and JPEG only by their first bytes, with limits on size, time and pictures a minute per account (`PICTURE_FETCHES`).
+- A webhook's address (`worker/webhooks/send.ts`) is https at a public name that isn't ours (`src/lib/core/connectors/public-address.ts`), and Cloudflare [refuses a name that leads to a private address](https://developers.cloudflare.com/workers/runtime-apis/fetch/#outbound-fetch-ip-protections). It answers a check before anything is sent, no redirect is followed, and of its answers only whether they took the message is kept. A message holds an event and an id, goes only while the account may see what it is about, and is signed. Making, moving and turning one on are limited per account (`SHARE_CREATES`).
 
 ## What is kept, and how
 
@@ -108,12 +109,13 @@ Other keys, all handled by the browser's and the Workers' own Web Crypto:
 | Notifications, each message            | ECDH P-256, AES-128-GCM | new for every message                         |
 | A room's, on the device that opened it | 256 random bits         | on that device; the server has its SHA-256    |
 | Services we use                        | theirs                  | Cloudflare's secrets, never in the repository |
+| A webhook's secret                     | HMAC-SHA256             | as it is, because the server signs with it    |
 
 Random values come from `crypto.getRandomValues`. A secret that may have been seen is replaced the same day in Cloudflare's dashboard.
 
 ## The log
 
-`worker/security-log.ts` writes these beside Cloudflare's request lines, which are deleted after 7 days: signing in and out, a refused sign-in, confirming it's you and failing to, 2-Factor Authentication set up, passed or refused, a changed email or password, an API key made, changed or revoked, sessions ended, an account deleted, and every `/api` answer of 401, 403 or 429. A line names an account by its ID. It never holds an email address, a code, a password or a key.
+`worker/security-log.ts` writes these beside Cloudflare's request lines, which are deleted after 7 days: signing in and out, a refused sign-in, confirming it's you and failing to, 2-Factor Authentication set up, passed or refused, a changed email or password, an API key made, changed or revoked, a webhook made, changed or deleted, sessions ended, an account deleted, and every `/api` answer of 401, 403 or 429. A line names an account by its ID. It never holds an email address, a code, a password or a key.
 
 ## Services outside Cloudflare
 

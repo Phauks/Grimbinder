@@ -86,6 +86,39 @@ test('its open tab cuts nothing off the view under it', async ({ page }, info) =
 	}
 });
 
+// Trevor (2027-01-02): "Widths and sizes of ribbons should all be the same, regardless of text
+// width". On a phone the three subjects' rows match too, Game's six tabs and Players' longer names.
+test('its ribbons are all one size, with their names inside them', async ({ page }, info) => {
+	await openDay(page);
+	const sizes: { width: number; height: number; spare: number }[] = [];
+	const phone = info.project.name === 'phone';
+	for (const subject of phone ? ['Game', 'Players', 'More'] : [undefined]) {
+		if (subject) await page.getByRole('tab', { name: subject, exact: true }).tap();
+		const tabs = pane(page).getByRole('tab');
+		await expect(tabs.nth(3)).toBeVisible();
+		sizes.push(
+			...(await tabs.evaluateAll((all) =>
+				all
+					// The open tab down the side runs on into the page.
+					.filter((tab) => !tab.closest('[data-along="left"]') || !tab.matches('[data-selected]'))
+					.map((tab) => {
+						const at = tab.getBoundingClientRect();
+						const name = document.createRange();
+						name.selectNodeContents(tab.querySelector(':scope > span:not(.icon)')!);
+						const words = name.getBoundingClientRect();
+						const spare = Math.min(words.left - at.left, at.right - words.right);
+						return { width: at.width, height: at.height, spare };
+					})
+			))
+		);
+	}
+	for (const side of ['width', 'height'] as const) {
+		const all = sizes.map((size) => size[side]);
+		expect(Math.max(...all) - Math.min(...all), side).toBeLessThan(0.5);
+	}
+	expect(Math.min(...sizes.map((size) => size.spare))).toBeGreaterThanOrEqual(0);
+});
+
 // Trevor (2026-12-31): "Space above needs to be filled". The cover meets what is over it: the strip
 // behind the status bar on the Storyteller's phone (leather-frame.e2e.ts), the toolbar on a player's.
 test('its cover leaves no gap above it', async ({ page, browser }, info) => {

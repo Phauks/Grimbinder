@@ -128,7 +128,7 @@
 				bind:value={() => viewIn(subject), (value) => value && (choice.views[subject] = value)}
 				tabs={own.map(({ value, label, count, warn }) => ({ value, label, count, warn }))}
 				label={viewsLabel(subjects.find((s) => s.value === subject)?.label ?? '')}
-				dense
+				even={Math.max(...subjects.map((own) => views(own.value).length))}
 				{panel}
 			/>
 		{/if}

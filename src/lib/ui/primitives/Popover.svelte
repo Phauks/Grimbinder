@@ -142,6 +142,8 @@
 		padding: var(--space-2) var(--space-4) var(--space-4);
 	}
 	:global([data-scope='popover'][data-part='content'][data-state='open']) {
+		/* A layer of its own after the fade too, as Dialog's parts have. */
+		will-change: opacity;
 		animation: popover-in var(--duration-fast) var(--ease-out);
 	}
 	:global([data-scope='popover'][data-part='title']) {

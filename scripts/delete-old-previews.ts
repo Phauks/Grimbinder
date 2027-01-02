@@ -1,18 +1,18 @@
 /**
- * Deletes every Worker Preview of grim-games except beta's. Each Preview owns its own copy of
+ * Deletes every Worker Preview of the-midnight-saloon except beta's. Each Preview owns its own copy of
  * every Durable Object class in wrangler.jsonc's `previews` block, and the account allows 500
  * Durable Object namespaces, so a Preview left behind by a merged branch keeps ten of them for
  * good (developers.cloudflare.com/workers/previews/: "Cloudflare automatically provisions a new
  * Durable Object namespace ... for each Preview"; nothing deletes a Preview when its branch goes).
  * Deleting a Preview deletes its namespaces and their storage; production, beta and the shared
- * data Worker (grim-games-data) are never touched.
+ * data Worker (the-midnight-saloon-data) are never touched.
  *
  * `node scripts/delete-old-previews.ts --run [--dry-run]`, with CLOUDFLARE_API_TOKEN (Workers
  * Scripts: Edit) set. The Preview cleanup workflow runs it; without the token it does nothing.
  */
 
 const ACCOUNT = 'b7902f2098c6d8cd1ac5910fc5373fee';
-const WORKER = 'grim-games';
+const WORKER = 'the-midnight-saloon';
 /** The one Preview kept: beta's (README, Deploying). */
 export const KEEP = 'beta';
 // The path Wrangler's own `wrangler preview delete` uses.

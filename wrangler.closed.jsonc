@@ -3,7 +3,7 @@
 // Maintenance). The app's build deploys it when it changes (scripts/deploy-beside.ts).
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "grim-games-closed",
+	"name": "the-midnight-saloon-closed",
 	"main": "worker/closed/index.ts",
 	"compatibility_date": "2026-10-01",
 	"workers_dev": false,

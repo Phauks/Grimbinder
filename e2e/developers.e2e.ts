@@ -13,7 +13,7 @@ test('the API page lists every call and shows one at a time', async ({ page }, t
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText('Developer API');
 	const calls = main.getByTestId('api-calls');
-	await expect(calls.getByRole('link')).toHaveCount(56);
+	await expect(calls.getByRole('link')).toHaveCount(57);
 
 	await calls.getByRole('link', { name: 'Open public games' }).tap();
 	await expect(page).toHaveURL(/\/developer-api\/open-games$/);
@@ -123,13 +123,13 @@ test('an admin sees the calls of an admin key last, and nobody else does', async
 	await page.goto('/developer-api/admin-games');
 	const main = page.getByRole('main');
 	const calls = main.getByTestId('api-calls');
-	await expect(calls.getByRole('link')).toHaveCount(56);
+	await expect(calls.getByRole('link')).toHaveCount(57);
 	await expect(main).not.toContainText('Games open now');
 
 	await signIn(page, listedAdmin(testInfo, 27));
 	await goTo(page, 'App', 'Developer API');
 	await expect(calls.getByRole('heading', { name: 'Admin' })).toBeVisible();
-	await expect(calls.getByRole('link')).toHaveCount(63);
+	await expect(calls.getByRole('link')).toHaveCount(64);
 	await calls.getByRole('link', { name: 'Update feedback' }).tap();
 	const call = main.getByTestId('api-call');
 	await expect(call).toContainText('Admin: Feedback, Write');

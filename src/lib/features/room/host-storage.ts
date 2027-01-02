@@ -1,6 +1,7 @@
 import type { ShareChoices } from '#lib/core/engine/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { leftUnfinished, withPutBy, type RoomGame, type RoomUse } from './unfinished-room.ts';
 
 /**
  * The window name of the app inside a frame on another of its pages: the Character Analyzer's
@@ -38,9 +39,10 @@ export function inAppFrame(): boolean {
 const STORAGE_KEY = inAppFrame() ? 'grim-games-room-host:lab' : 'grim-games-room-host';
 
 /**
- * Where a slow game's own room is kept (plan M198): beside the game, so it follows the account to
- * the Storyteller's other devices (game/sync/game-docs.ts), and a game played tonight in this
- * device's usual room leaves the slow one's players where they are.
+ * Where a game's own room is kept: a slow one's (plan M198) from its start, and that of one left
+ * half way once another is played (M259). Beside the game, so it follows the account to the
+ * Storyteller's other devices (game/sync/game-docs.ts), and a game played tonight in this
+ * device's usual room leaves that one's players where they are.
  */
 const slowRoomKey = (gameId: string) => `grim-games:slow-room:v1:${gameId}`;
 
@@ -52,7 +54,10 @@ export interface StoredTogether {
 	gameId?: GameId;
 }
 
-export interface StoredRoom {
+/** The rooms of games only the room server has: an open table, or a game with no Storyteller. */
+const PUT_BY_KEY = `${STORAGE_KEY}:put-by`;
+
+export interface StoredRoom extends RoomUse {
 	code: string;
 	key: string;
 	/** What of the game goes to the phones with Grim view (Trevor, 2026-11-16). */
@@ -65,6 +70,16 @@ export interface StoredRoom {
 	rolesShownUntil?: number;
 	/** Others run the room too (storytellers/host-storytellers.svelte.ts). */
 	together?: StoredTogether;
+}
+
+type RoomPutBy = StoredRoom & { putBy: number };
+const putBy = () => readStored<RoomPutBy[]>(PUT_BY_KEY) ?? [];
+
+/** Keeps `room` for the game that goes on in it, which may be opened again. */
+function keep(room: StoredRoom): void {
+	if (room.playing?.kind === 'game' && room.playing.id)
+		return void writeStored(slowRoomKey(room.playing.id), room);
+	writeStored(PUT_BY_KEY, withPutBy(putBy(), { ...room, putBy: Date.now() }));
 }
 
 /** The slow game whose own room this device is in now; none in its usual room. */
@@ -99,6 +114,41 @@ export const hostRoom = {
 		writeStored(slowRoomKey(gameId), undefined);
 		if (slowGame === gameId) slowGame = undefined;
 	},
+	/**
+	 * Something else is started: the usual room stays with the game its people left half way, unless
+	 * it is `next`, and there is no usual one. Whether it did.
+	 */
+	leaveUnfinished(next?: RoomGame): boolean {
+		const room = readStored<StoredRoom>(STORAGE_KEY);
+		if (!room || !leftUnfinished(room, Date.now(), next)) return false;
+		keep(room);
+		writeStored(STORAGE_KEY, undefined);
+		return true;
+	},
+	/**
+	 * A game left half way is opened again: its room is the usual one, and the one that was is kept
+	 * for when it is wanted. Whether there was such a room, by its game's id or its code.
+	 */
+	bringBack({ gameId, code }: { gameId?: string; code?: string }): boolean {
+		const room = gameId
+			? readStored<StoredRoom>(slowRoomKey(gameId))
+			: putBy().find((r) => r.code === code);
+		if (!room) return false;
+		const usual = readStored<StoredRoom>(STORAGE_KEY);
+		if (usual && usual.code !== room.code) keep(usual);
+		if (gameId) writeStored(slowRoomKey(gameId), undefined);
+		else
+			writeStored(
+				PUT_BY_KEY,
+				putBy().filter((r) => r.code !== code)
+			);
+		writeStored(STORAGE_KEY, { ...room, putBy: undefined });
+		return true;
+	},
+	/** The key this device runs room `code` with, whether it is in that room now or put it by. */
+	keyOf(code: string): string | undefined {
+		return [this.read(), ...putBy()].find((room) => room?.code === code)?.key;
+	},
 	/** Forgets a slow game's own room, and says which it was. */
 	forgetSlow(gameId: string): StoredRoom | undefined {
 		const room = readStored<StoredRoom>(slowRoomKey(gameId));
@@ -112,6 +162,6 @@ export const hostRoom = {
  * shows the game there too, and never waits to be let in (core/sync/room-waiting.ts).
  */
 export function ownHostKey(code: string): { host?: string } {
-	const stored = hostRoom.read();
-	return stored?.code === code && stored.key ? { host: stored.key } : {};
+	const host = hostRoom.keyOf(code);
+	return host ? { host } : {};
 }

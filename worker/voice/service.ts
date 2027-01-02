@@ -1,5 +1,5 @@
 /**
- * The voice Worker, `grim-games-voice` (wrangler.voice.jsonc): turns one phrase of the app's
+ * The voice Worker, `the-midnight-saloon-voice` (wrangler.voice.jsonc): turns one phrase of the app's
  * narrator into Bella's voice (Trevor, 2026-12-23: "generate when needed", on our own
  * Cloudflare). A phrase asked for the first time is made in a container (./container) and kept
  * in R2, so everyone after that gets the recording. A Worker of its own, so building the

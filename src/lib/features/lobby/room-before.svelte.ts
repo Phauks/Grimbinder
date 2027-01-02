@@ -15,6 +15,7 @@ import { sampleRoom } from '#lib/features/showcase/samples/sample-room.ts';
 import { ownRoom, type OwnRoom } from '#lib/features/room/own-room.svelte.ts';
 import { randomKey } from '#lib/features/room/room-socket.svelte.ts';
 import { roomSetup, type Location } from '#lib/features/room/room-setup.svelte.ts';
+import { resumeRoom, type RoomGame } from '#lib/features/room/unfinished-room.ts';
 
 export interface RoomBefore extends OwnRoom {
 	/** This device runs the room, or will once it is open: it chooses the game. */
@@ -45,9 +46,13 @@ export interface RoomBefore extends OwnRoom {
 	putAway(): void;
 }
 
-/** `joined` is the room code this device came with (the URL hash); none to open its own. */
-export function roomBefore(joined: () => string | undefined): RoomBefore {
+/**
+ * `joined` is the room code this device came with (the URL hash); none to open its own, which goes
+ * on with `next` when that is what was left in it.
+ */
+export function roomBefore(joined: () => string | undefined, next?: RoomGame): RoomBefore {
 	const host = roomHost();
+	resumeRoom(host, untrack(joined), next);
 	const sample = sampleRoom();
 	const code = $derived(
 		joined() ?? (roomSetup.current.place === 'person' ? undefined : (host.passed ?? host.code))

@@ -3,7 +3,7 @@
  * chat for weeks, so opening the game again must not show all of it as new.
  */
 import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
-import { MAX_SLOW_ROOMS } from '#lib/features/room/recent-rooms.ts';
+import { MAX_GOING_ROOMS } from '#lib/features/room/recent-rooms.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import type { ReadMarks } from './conversations.ts';
 
@@ -30,5 +30,5 @@ export const readMarks = (code: string): ReadMarks =>
 /** The room last read in first, as many as the slow games this device remembers. */
 export function keepReadMarks(code: string, read: ReadMarks): void {
 	const others = readParsed(KEY, parseKept).filter((kept) => kept.code !== code);
-	writeStored(KEY, [{ code, read }, ...others].slice(0, MAX_SLOW_ROOMS));
+	writeStored(KEY, [{ code, read }, ...others].slice(0, MAX_GOING_ROOMS));
 }

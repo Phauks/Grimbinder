@@ -449,6 +449,13 @@
 										aria-label={t('api-keys.title')}>{t('api-keys.open')}</Button
 									>{/snippet}
 							</SettingRow>
+							<SettingRow label={t('webhooks.title')} description={t('webhooks.cardLine')}>
+								{#snippet control()}<Button
+										variant="quiet"
+										href={resolve('/account/webhooks')}
+										aria-label={t('webhooks.title')}>{t('api-keys.open')}</Button
+									>{/snippet}
+							</SettingRow>
 						</div>
 					</PageSection>
 

@@ -25,7 +25,7 @@ import type { FollowedNotes } from '#lib/core/sync/follow-notes.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { isForTheTable, type TableServerMessage } from '#lib/core/sync/room-table.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
-import { noteSlowRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
+import { noteRoomGame, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import {
 	deviceKey,
@@ -37,6 +37,7 @@ import {
 	setTable
 } from './room-memory.svelte.ts';
 import { RoomSocket } from './room-socket.svelte.ts';
+import { gameGoing } from './unfinished-room.ts';
 import { travellersInPlay } from '#lib/features/player/travellers-in-play.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 import { avatarCheck } from '#lib/features/player/avatar-check.svelte.ts';
@@ -256,7 +257,7 @@ export class RoomPlayer {
 					this.view = asFollowed(m);
 					this.#askNotes();
 					news.saw(!!m.public?.slow);
-					noteSlowRoom(code, !!m.public?.slow);
+					noteRoomGame(code, { slow: !!m.public?.slow, ...gameGoing(m) });
 					if (joining && m.me?.name) {
 						joining = false;
 						countGame('game-joined');

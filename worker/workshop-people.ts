@@ -101,6 +101,22 @@ export function roleOf(
 export const isShared = (sql: SqlStorage, { id, author }: { id: string; author: string }) =>
 	[itemPlace(id), teamPlace(author)].some((place) => peopleAt(sql, place, false).length > 0);
 
+/** The accounts that work on an item, its author's first. */
+export function workersOn(
+	sql: SqlStorage,
+	{ id, author }: { id: string; author: string }
+): string[] {
+	const others = sql
+		.exec<{ account: string }>(
+			`SELECT DISTINCT account FROM person
+				WHERE place IN (?, ?) AND accepted = 1 AND role = 'collaborator'`,
+			itemPlace(id),
+			teamPlace(author)
+		)
+		.toArray();
+	return [author, ...others.map(({ account }) => account)];
+}
+
 /** What someone who works on an item needs to know to edit it with others. */
 export function worksOnItem(
 	sql: SqlStorage,

@@ -36,6 +36,15 @@ describe('the rooms this phone joined', () => {
 		expect(rooms[0]).toEqual({ code: '111111', at: 20, slow: true });
 	});
 
+	it('never pushes a game left half way off the list either, until it is over', () => {
+		let rooms = withRecentRoom([], { code: '111111', at: 1, going: true });
+		for (let i = 2; i <= MAX_RECENT_ROOMS + 3; i++)
+			rooms = withRecentRoom(rooms, { code: `${i}`.repeat(6), at: i });
+		expect(rooms).toHaveLength(MAX_RECENT_ROOMS + 1);
+		expect(parseRecentRooms(rooms)).toEqual(rooms);
+		expect(withRecentRoom(rooms, { code: '111111', at: 20 })[0].going).toBe(true);
+	});
+
 	it('ignores anything stored that is not a room', () => {
 		expect(parseRecentRooms('x')).toEqual([]);
 		expect(
