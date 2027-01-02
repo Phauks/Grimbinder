@@ -448,11 +448,20 @@
 	> .rail-tabs[data-along='top']
 	> [data-part='root']
 	> [data-part='list']
-	> [data-part='trigger'][data-selected]
+	> [data-part='trigger']
 	> .icon
 	+ span {
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+/* Two are one size, whatever their names. */
+.subject-pane[data-look='book'][data-alone]
+	> .rail-tabs[data-along='top']
+	> [data-part='root']
+	> [data-part='list']:not(:has(> [data-part='trigger']:nth-of-type(3)))
+	> [data-part='trigger'] {
+	flex: 1 1 0;
+	max-width: calc(9 * var(--u));
 }
 /* The count stands on the icon's corner, clear of the name beside it. */
 .subject-pane[data-look='book'][data-alone]
@@ -565,8 +574,15 @@
 	> [data-part='root']
 	> [data-part='list']
 	> [data-part='trigger'] {
-	max-width: calc(5 * var(--u));
 	margin: 0;
+}
+/* Under the board: columns all alike, wide enough for the longest name, on two rows if need be. */
+.subject-pane[data-look='book'][data-beside='under']
+	> .rail-tabs[data-along='top']
+	> [data-part='root']
+	> [data-part='list'] {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(max(3.75rem, var(--tap-target)), 1fr));
 }
 /* The tabs may take two rows here, so the page starts wherever they end. */
 .subject-pane[data-look='book'][data-beside='under']::after {
@@ -592,13 +608,9 @@
 	margin-inline: var(--turn); /* the first and last tabs turn into the page within its sides */
 	border: 0;
 }
-.subject-pane[data-look='book']
-	> .subject
-	> [data-part='root']
-	> .bar
-	> [data-part='list']
-	> [data-part='trigger'] {
-	font-size: 0.92em;
+/* The ⋯ that holds the tabs with no room lies on the leather. */
+.subject-pane[data-look='book'] > .subject > [data-part='root'] > .bar > button {
+	color: var(--book-letter);
 }
 
 /* Ribbons along the top run upwards. */
