@@ -43,8 +43,8 @@ import {
 /* People. */
 
 const handItems = (host: CommandHost, name: string) => refs(host.world.inHand(name));
-function handArea(host: CommandHost, name: string): LuaValue {
-	const hand = host.world.hand(name);
+function handArea(host: CommandHost, name: string, [which]: LuaValue[]): LuaValue {
+	const hand = host.world.hands.filter(({ color }) => color === name)[num(which, 1) - 1];
 	if (!hand) return undefined;
 	const { at, turned, scale } = hand;
 	const angle = (turned * Math.PI) / 180;
@@ -75,7 +75,7 @@ export const PERSON: Record<string, PersonCommand> = {
 	broadcast: tell(true),
 	print: tell(false),
 	getHandObjects: handItems,
-	getHandCount: (host, name) => (host.world.hand(name) ? 1 : 0),
+	getHandCount: (host, name) => host.world.hands.filter(({ color }) => color === name).length,
 	getHandTransform: handArea,
 	getPlayerHand: handArea,
 	changeColor: (host, name, [to]) => host.reseat(name, words(to)),
@@ -260,7 +260,7 @@ export const GROUPED: Record<string, Command> = {
 	'Player.getSpectators': () => [],
 	'Player.getColors': () => [...SEAT_COLORS, 'Grey', 'Black'],
 	// Every colour that can be sat at here, taken or not.
-	'Player.getAvailableColors': (host) => host.world.colors,
+	'Player.getAvailableColors': (host) => [...host.world.colors],
 
 	'JSON.encode': (_host, [value]) => JSON.stringify(plain(value)) ?? '',
 	'JSON.encode_pretty': (_host, [value]) => JSON.stringify(plain(value), null, 2) ?? '',

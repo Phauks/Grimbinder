@@ -2,15 +2,10 @@
 	import { page } from '$app/state';
 	import ResumeGameRow from '#lib/features/room/ResumeGameRow.svelte';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
-	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import {
-		lastGame,
-		lastGameCard,
-		lastGameHref,
-		openLastGame,
-		type LastGame
-	} from './last-game.svelte.ts';
+	import { lastGame, lastGameCard, lastGameHref, openLastGame } from './last-game.svelte.ts';
+
+	import RemoveGame from './RemoveGame.svelte';
 
 	/**
 	 * The game this device had open last, as Join game's row for it (Trevor, 2026-11-06): at
@@ -37,10 +32,8 @@
 	const href = $derived(game && lastGameHref(game));
 	const current = $derived(!!href && page.url.pathname.startsWith(href));
 
-	// ── ⋯ (Trevor, 2026-11-06): hide it, or remove the game the way Join game would ──
-	/** The game the open confirmation is about, kept while it closes. */
-	let asking = $state<LastGame>();
-	let confirmOpen = $state(false);
+	// ── ⋯ (Trevor, 2026-11-06): hide it, or remove the game the way Your games does ──
+	let removing = $state<RemoveGame>();
 	const remove = $derived(
 		game?.kind === 'storyteller' || game?.kind === 'table'
 			? t('shell.lastGameDelete')
@@ -48,32 +41,6 @@
 				? t('shell.lastGameLeave')
 				: t('shell.lastGameDeleteTown')
 	);
-	const confirmText = $derived(
-		asking?.kind === 'storyteller' || asking?.kind === 'table'
-			? { title: t('shell.lastGameDeleteTitle'), body: t('shell.lastGameDeleteBody') }
-			: asking?.kind === 'room'
-				? { title: t('shell.lastGameLeaveTitle'), body: t('shell.lastGameLeaveBody') }
-				: { title: t('shell.lastGameDeleteTownTitle'), body: t('shell.lastGameDeleteTownBody') }
-	);
-	async function confirmRemove() {
-		const gone = asking;
-		if (!gone) return;
-		// What removes a game downloads when one is removed: this row is on every screen.
-		if (gone.kind === 'storyteller') {
-			const { forgetGame } = await import('#lib/features/game/forget-game.ts');
-			await forgetGame(gone.gameId);
-		} else if (gone.kind === 'room') {
-			const { leaveRoom } = await import('#lib/features/room/room-connection.ts');
-			await leaveRoom(gone.code);
-		} else if (gone.kind === 'table') {
-			const { endTablePlay } = await import('#lib/features/history/table-play-links.ts');
-			await endTablePlay(gone.play.game);
-		} else {
-			const { forgetLocalTown } = await import('#lib/features/player/local-town.svelte.ts');
-			forgetLocalTown(gone.game.visit.key);
-		}
-		await lastGame.refresh();
-	}
 </script>
 
 {#if game && card}<div class="last-game">
@@ -97,24 +64,14 @@
 					{
 						value: 'remove',
 						label: remove,
-						onSelect: () => {
-							asking = game;
-							confirmOpen = true;
-						}
+						onSelect: () => removing?.ask(game)
 					}
 				]}
 			/></span
 		>
 	</div>{/if}
 
-<ConfirmDialog
-	bind:open={confirmOpen}
-	title={confirmText.title}
-	danger={asking?.kind !== 'room'}
-	onConfirm={() => void confirmRemove()}
->
-	<p>{confirmText.body}</p>
-</ConfirmDialog>
+<RemoveGame bind:this={removing} />
 
 <style>
 	/* ⋯ in the card's top corner, over space the card keeps free, so the sidebar's narrow

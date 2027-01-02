@@ -174,7 +174,7 @@ test(
 		await expect(phone.getByRole('heading', { name: 'Pocket Brew', level: 1 })).toBeVisible();
 		// The room is still in Your games, to join again.
 		await phone.goto('/join-game');
-		await expect(phone.getByTestId('recent-rooms').getByRole('button')).toHaveCount(1);
+		await expect(phone.getByTestId('your-games').getByRole('link')).toHaveCount(1);
 		await context.close();
 	}
 );

@@ -548,6 +548,35 @@ describe("a table's scripts", () => {
 		expect(pieces.size).toBe(4);
 	});
 
+	it('find a hand a script makes, and go by it wherever it moves', () => {
+		const { said, wait } = play(
+			`function onLoad()
+				printToAll(tostring(Player.Green.getHandTransform()))
+				spawnObjectData({ data = { Name = 'HandTrigger', GUID = 'handGr', FogColor = 'Green',
+					Transform = { posX = 0, posY = 1, posZ = 20, rotX = 0, rotY = 0, rotZ = 0,
+						scaleX = 10, scaleY = 1, scaleZ = 5 } } })
+				printToAll(tostring(Player.Green.getHandTransform().position.z))
+				getObjectFromGUID('handGr').setPosition({0, 1, 15})
+				Wait.time(function()
+					printToAll(tostring(Player.Green.getHandTransform().position.z))
+				end, 1)
+			end`
+		);
+		wait(2000);
+		expect(said().map((words) => words.replace('.0', ''))).toEqual(['nil', '20', '15']);
+	});
+
+	it("find a thing's other states by their number", () => {
+		const two = { ...BLOCK, GUID: 'block2', Nickname: 'Second' };
+		const { said } = play(
+			`function onLoad()
+				printToAll(getObjectFromGUID('block1').getData().States[2].Nickname)
+			end`,
+			[{ ...BLOCK, States: { 2: two } }]
+		);
+		expect(said()).toEqual(['Second']);
+	});
+
 	it('group cards into a deck, and drop what they let go over a bag into it', () => {
 		const bag = { Name: 'Bag', GUID: 'bag001', Transform: at(-20, 0) };
 		const spread = [1, 2, 3].map((n) => card(n, { Transform: at(n * 5, 0, { rotZ: 180 }) }));

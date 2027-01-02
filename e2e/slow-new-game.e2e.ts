@@ -58,7 +58,7 @@ test('New game starts a slow game with everyone in the room, and Back keeps it a
 	await expect
 		.poll(async () => {
 			await list.goto('/join-game');
-			return list.getByTestId('recent-rooms').getByRole('listitem').first().textContent();
+			return list.getByTestId('your-games').getByRole('listitem').first().textContent();
 		})
 		.toContain('Slow game');
 

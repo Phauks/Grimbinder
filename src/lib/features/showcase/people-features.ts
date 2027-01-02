@@ -181,7 +181,7 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			target: { page: '/groups' }
 		},
 		{
-			// Join game's Private tab: Coming up and Schedule (plan M117).
+			// Join game's Coming up, and Schedule in its bar (plan M117).
 			id: 'scheduled',
 			icon: 'join',
 			title: 'showcase.scheduled',
@@ -190,23 +190,23 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			spot: '[data-testid="schedule-game"]'
 		},
 		{
-			// The open games feed other sites read: the games on Join game's Public tab; the FAQ
+			// The open games feed other sites read: the public games on Join game; the FAQ
 			// gives its address (plan M199).
 			id: 'open-games-feed',
 			icon: 'share',
 			title: 'showcase.openGamesFeed',
 			line: 'showcase.openGamesFeedLine',
 			target: { page: '/join-game' },
-			spot: '[role="tab"][data-value="public"]'
+			spot: '[data-testid="find-games"]'
 		},
 		{
-			// On Join game's Public tab (plan M173).
+			// In Join game's bar (plan M173).
 			id: 'game-alerts',
 			icon: 'alerts',
 			title: 'showcase.gameAlerts',
 			line: 'showcase.gameAlertsLine',
 			target: { page: '/join-game' },
-			spot: '[role="tab"][data-value="public"]'
+			spot: '[data-testid="game-alerts"]'
 		},
 		{
 			id: 'games-history',

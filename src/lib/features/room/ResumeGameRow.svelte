@@ -2,14 +2,18 @@
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 
 	/**
-	 * One game to go back to on Join game: its script with two lines under it, the whole row one
-	 * tap target. As player's rooms, the Players only towns (plan M55), the menu's last game and
-	 * the leave dialog all use it, so a game looks the same wherever it is named. With neither
-	 * `href` nor `onclick` it is the card alone (the leave dialog's).
+	 * One game to go back to: its script with two lines under it, the whole row one tap target.
+	 * Your games (`game/YourGameRow`), the menu's last game and the leave dialog all use it, so a
+	 * game looks the same wherever it is named. With neither `href` nor `onclick` it is the card
+	 * alone (the leave dialog's).
 	 */
 	interface Props {
 		name: string | undefined;
 		logo?: string;
+		/** Its game mode and special rules, in their own colour after the name. */
+		mode?: string;
+		/** False in a list whose rows keep no place for a logo they don't have (ScriptName). */
+		logoRoom?: boolean;
 		/** Shown when there is no script name yet. */
 		empty?: string;
 		/** What it is (a room's code and Storyteller, or a town's seats). */
@@ -26,11 +30,25 @@
 		testid?: string;
 	}
 
-	let { name, logo, empty, line, when, href, onclick, label, current, testid }: Props = $props();
+	let {
+		name,
+		logo,
+		mode,
+		logoRoom,
+		empty,
+		line,
+		when,
+		href,
+		onclick,
+		label,
+		current,
+		testid
+	}: Props = $props();
 </script>
 
 {#snippet card()}
-	<ScriptName {name} {logo} {empty}>
+	<ScriptName {name} {logo} {empty} {logoRoom}
+		>{#if mode}<span class="mode" data-testid="game-mode">{` · ${mode}`}</span>{/if}
 		{#snippet sub()}<span class="resume-line">{line}</span>
 			<!-- Its own line, so a phone shows all of it (Trevor, 2026-10-26). -->
 			<span class="resume-line">{when}</span>{/snippet}
@@ -81,6 +99,10 @@
 		.resume-game:not(.still):hover {
 			background: var(--surface-hover);
 		}
+	}
+	/* As in the board's corner title. */
+	.mode {
+		color: var(--accent);
 	}
 	.resume-line {
 		overflow: hidden;

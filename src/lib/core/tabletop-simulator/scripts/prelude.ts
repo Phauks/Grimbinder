@@ -125,14 +125,29 @@ local function kind(name, letters, plain)
 	for i, letter in ipairs(letters) do at[letter] = i end
 	Kind.__index = function(on, key) return rawget(on, at[key]) or Kind[key] end
 	Kind.__newindex = function(on, key, value) rawset(on, at[key] or key, value) end
-	Kind.__eq = function(a, b)
-		for i = 1, #letters do if a[i] ~= b[i] then return false end end
-		return true
+	-- As in that game, whoever goes through one gets its letters.
+	Kind.__pairs = function(on)
+		local i = 0
+		return function()
+			i = i + 1
+			if letters[i] then return letters[i], on[i] end
+		end
 	end
+	Kind.equals = function(a, b, margin)
+		local apart = 0
+		for i = 1, #letters do apart = apart + (a[i] - b[i]) ^ 2 end
+		return apart <= (margin or #letters == 3 and 0.03 or 0.01) ^ 2
+	end
+	Kind.__eq = function(a, b) return Kind.equals(a, b) end
 	Kind.__tostring = function(on)
 		local parts = {}
-		for i, letter in ipairs(letters) do parts[i] = letter .. ' = ' .. tostring(on[i]) end
+		for i, letter in ipairs(letters) do
+			parts[i] = (#letters == 3 and '' or letter .. ' = ') .. tostring(on[i])
+		end
 		return name .. ': { ' .. table.concat(parts, ', ') .. ' }'
+	end
+	Kind.dump = function(on, prefix)
+		return (prefix and prefix .. ': ' or '') .. tostring(on):sub(#name + 3)
 	end
 	Kind.new = function(first, ...)
 		local from = type(first) == 'table' and first or { first, ... }
@@ -143,12 +158,11 @@ local function kind(name, letters, plain)
 	Kind.copy = function(on) return Kind.new(on) end
 	Kind.get = function(on) return table.unpack(on) end
 	Kind.set = function(on, ...)
-		local to = Kind.new(...)
-		for i = 1, #letters do on[i] = to[i] end
+		local to = type(...) == 'table' and Kind.new(...) or { ... }
+		for i = 1, #letters do on[i] = to[i] or on[i] end
 		return on
 	end
 	Kind.setAt = function(on, key, value) on[key] = value return on end
-	Kind.equals = function(a, b) return a == b end
 	Kind.lerp = function(a, b, t)
 		local out = {}
 		for i = 1, #letters do out[i] = a[i] + (b[i] - a[i]) * t end
@@ -191,7 +205,37 @@ Vector.normalized = function(a)
 end
 Vector.normalize = function(a) return a:set(a:normalized()) end
 Vector.inverse = function(a) return a:set(-a) end
-Vector.heading = function(a) return math.deg(math.atan(a[1], a[3])) end
+Vector.heading = function(a, axis)
+	local over = {
+		x = math.deg(math.atan(a[3], a[2])),
+		y = math.deg(math.atan(a[1], a[3])),
+		z = math.deg(math.atan(a[1], a[2]))
+	}
+	if axis then return over[axis] end
+	return over.x, over.y, over.z
+end
+Vector.string = Vector.dump
+Vector.min = each(math.min)
+Vector.max = each(math.max)
+Vector.reciprocal = function(a) return 1 / a end
+Vector.cross = function(a, b)
+	return Vector.new(a[2] * b[3] - a[3] * b[2], a[3] * b[1] - a[1] * b[3], a[1] * b[2] - a[2] * b[1])
+end
+Vector.angle = function(a, b)
+	local long = a:magnitude() * b:magnitude()
+	return long == 0 and 0 or math.deg(math.acos(math.max(-1, math.min(1, a:dot(b) / long))))
+end
+Vector.clamp = function(a, most)
+	local long = a:magnitude()
+	return long > most and a:scale(most / long) or a
+end
+Vector.project = function(a, b)
+	local long = Vector.dot(b, b)
+	return a:set(long == 0 and b or b * (a:dot(b) / long))
+end
+Vector.projectOnPlane = function(a, b) return a:sub(a:copy():project(b)) end
+Vector.reflect = function(a, b) return a:sub(a:copy():project(b) * 2) end
+Vector.moveTowards = function(a, b, most) return a:add(Vector.between(a, b):clamp(most)) end
 Vector.rotateOver = function(a, axis, angle)
 	local i, j = 1, 3
 	if axis == 'x' then i, j = 3, 2 elseif axis == 'z' then i, j = 2, 1 end
@@ -199,7 +243,7 @@ Vector.rotateOver = function(a, axis, angle)
 	a[i], a[j] = a[i] * c + a[j] * s, a[j] * c - a[i] * s
 	return a
 end
-Vector.between = Vector.sub
+Vector.between = function(a, b) return Vector.new(b) - a end
 
 Color = kind('Color', { 'r', 'g', 'b', 'a' }, { 0, 0, 0, 1 })
 Color.fromString = function(name) return Color[name] end
@@ -214,6 +258,11 @@ Color.toHex = function(on, alpha)
 		out = out .. string.format('%02x', math.floor(on[i] * 255 + 0.5))
 	end
 	return out
+end
+Color.toString = function(on, margin)
+	for _, name in ipairs(Color.list) do
+		if on:equals(Color[name], margin) then return name end
+	end
 end
 Color.list = {
 	'White', 'Brown', 'Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink', 'Grey',

@@ -5,6 +5,7 @@
  */
 import { authorLogo } from '#lib/core/data/index.ts';
 import type { JoinTerms, RoomPreview } from '#lib/core/sync/room.ts';
+import type { SlowTerms } from '#lib/core/sync/slow-game.ts';
 import { REMOVED_PROBE_HEADER } from '#lib/core/sync/room-removed.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -52,6 +53,12 @@ export function toGamePreview(preview: RoomPreview): GamePreview | undefined {
 	if (preview.joinRules) game.joinRules = preview.joinRules;
 	if (preview.streamedBy !== undefined) game.streamedBy = preview.streamedBy;
 	return game;
+}
+
+/** What a slow game keeps, for a newcomer to agree to before joining; empty at the usual pace. */
+export function slowTerms(game: GamePreview | undefined): SlowTerms {
+	const { slow, standIn } = game?.joinRules ?? {};
+	return { ...(slow && { slow }), ...(standIn && { standIn }) };
 }
 
 /** Who streams the game live, as the screens before joining say it. */

@@ -5,7 +5,7 @@
  * publish its own games the same way and one site can merge the lists. Joining and playing across
  * apps is not part of it.
  *
- * It carries only what anyone signed out already sees in Join game's Public tab, less: no player's
+ * It carries only what anyone signed out already sees on Join game, less: no player's
  * name, no room country, no Workshop items or own files, no join rules. Players' names stay in the
  * app, where a listed game's seats are shown.
  */
@@ -111,7 +111,7 @@ export function feedEvent(game: PublicGame, site: string, words: FeedWords): Fee
 	};
 }
 
-/** Every listed game, in the order the Public tab shows them (sortPublicGames). */
+/** Every listed game, in the order Join game shows them (sortPublicGames). */
 export function openGamesFeed(
 	games: readonly PublicGame[],
 	site: string,

@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { APP_NAME } from '#lib/core/brand.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import YourGames from '#lib/features/game/YourGames.svelte';
 	import LastGameRow from '#lib/features/game/LastGameRow.svelte';
 	import { useSharedWords } from '#lib/features/reference/game-words.svelte.ts';
 	import JoinPanel from '#lib/features/room/JoinPanel.svelte';
@@ -12,7 +13,6 @@
 	import AppName from './AppName.svelte';
 	import { firstVisit } from './first-visit.svelte.ts';
 	import GameTiles from './home/GameTiles.svelte';
-	import HomeYourGames from './home/HomeYourGames.svelte';
 	import OnNow from './home/OnNow.svelte';
 	import { navDrawer } from './nav-drawer.svelte.ts';
 
@@ -54,7 +54,7 @@
 			<div class="lists">
 				<OnNow />
 				<ComingUp list="mine" />
-				<HomeYourGames />
+				<YourGames rows={3} skipLast />
 			</div>
 		{/if}
 	</div>

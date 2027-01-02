@@ -5,6 +5,7 @@ import { itemAction, libraryItem } from './library-actions.ts';
 import { openListing } from './players.ts';
 import { goTo } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
+import { startSchedule } from './join-game-page.ts';
 
 // Everything that needs an account goes to the one sign-in page and comes back (Trevor,
 // 2026-12-24: "Whenever there is a requirement for a login page, make sure we route to the same
@@ -86,9 +87,8 @@ test('a page that needs an account opens once signed in, and Back leaves it', as
 test('an action that needs an account goes on once signed in', async ({ page }) => {
 	await ownNetwork(page);
 	await page.goto('/join-game#public');
-	const schedule = page.getByRole('tabpanel', { name: 'Public' }).getByTestId('schedule-game');
 	await expect(page).toHaveTitle(/^Join Game/);
-	await schedule.tap();
+	await startSchedule(page);
 	await expectSignIn(page, '/join-game#public');
 	await expect(page).toHaveTitle(/^Sign In/);
 	// The page drawn over keeps the address it was on, and still says its own name.
@@ -96,12 +96,14 @@ test('an action that needs an account goes on once signed in', async ({ page }) 
 	// Without signing in, back where they were with nothing opened.
 	await page.getByRole('button', { name: 'Back', exact: true }).tap();
 	await expect(page).toHaveURL(/\/join-game#public$/);
-	await expect(schedule).toBeFocused();
+	await expect(
+		page.getByTestId('schedule-game').or(page.getByTestId('host-or-schedule'))
+	).toBeFocused();
 	await expect(page).toHaveTitle(/^Join Game/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Join Game');
 	await expect(page.getByTestId('schedule-form')).toHaveCount(0);
 
-	await schedule.tap();
+	await startSchedule(page);
 	await expectSignIn(page, '/join-game#public');
 	await signInWithCode(page, email());
 	await expect(page.getByTestId('schedule-form')).toBeVisible();

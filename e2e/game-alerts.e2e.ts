@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { sayAdult, signedIn } from './friends.ts';
 import { fakePush } from './push.ts';
 
-// Game alerts (M173, Trevor, 2026-12-23): on Join game's Public tab, which public games to hear
+// Game alerts (M173, Trevor, 2026-12-23): in Join game's bar, which public games to hear
 // about. Which game reaches whom is worker/game-alerts.test.ts; this is the window. A push needs
 // the app's service worker, which the config blocks for every other test.
 test.use({ serviceWorkers: 'allow' });

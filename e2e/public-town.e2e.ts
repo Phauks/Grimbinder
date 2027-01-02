@@ -192,7 +192,7 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 	// Your games opens it the way it was last opened (Trevor, 2026-10-26: "shouldn't it reopen
 	// to that mode").
 	await tablet.goto('/join-game');
-	const recent = tablet.getByTestId('recent-rooms').getByRole('button');
+	const recent = tablet.getByTestId('your-games').getByRole('link');
 	await expect(recent).toHaveCount(1);
 	await expect(recent).toContainText('Public Town');
 	await recent.tap();

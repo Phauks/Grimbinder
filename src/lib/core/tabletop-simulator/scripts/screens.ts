@@ -126,9 +126,11 @@ export class Screens {
 			assets: assetsOf(from.CustomUIAssets)
 		});
 		const first = own(save);
-		if (first.nodes.length) this.#first.set(owner, asJson(first));
+		// One may list pictures for the screens its script is to make.
+		const any = ({ nodes, assets }: Drawn) => nodes.length + assets.size > 0;
+		if (any(first)) this.#first.set(owner, asJson(first));
 		const drawn = this.#kept[owner] ? own(this.#kept[owner]) : first;
-		if (drawn.nodes.length || this.#kept[owner]) this.#drawn.set(owner, drawn);
+		if (any(drawn) || this.#kept[owner]) this.#drawn.set(owner, drawn);
 	}
 	/** Those the scripts changed, as the fields a file has them in. */
 	changed(): KeptScreens {
@@ -220,7 +222,9 @@ export class Screens {
 				const nodes = name === 'setXml' ? readXml(words(id)) : fromTable(id);
 				this.#keepIds(own.nodes, nodes);
 				own.nodes = nodes;
-				if (given !== undefined) own.assets = assetsOf(list(given));
+				// An empty list leaves them, as games pass one and go on using their pictures.
+				const assets = assetsOf(list(given));
+				if (assets.size) own.assets = assets;
 				return true;
 			}
 			case 'getCustomAssets':

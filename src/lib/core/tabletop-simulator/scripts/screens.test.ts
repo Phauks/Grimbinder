@@ -216,6 +216,16 @@ describe("a table's own screens", () => {
 		expect(missing()).toEqual(['<VideoPlayer>']);
 	});
 
+	it('keep their pictures when a script passes none with new ones', () => {
+		const { screens } = play({
+			CustomUIAssets: [{ Name: 'Icon', URL: ICON, Type: 0 }],
+			LuaScript: `function onLoad()
+					UI.setXmlTable({{ tag = 'Image', attributes = { image = 'Icon' } }}, {})
+				end`
+		});
+		expect(JSON.stringify(screens())).toContain(FILE);
+	});
+
 	it('use the pictures of every screen in the file, in bags too', () => {
 		const bag = { Name: 'Bag', ContainedObjects: [token('<Image image="Icon"/>')] };
 		expect(screenPictures({ ObjectStates: [bag, token('')] })).toEqual([ICON]);

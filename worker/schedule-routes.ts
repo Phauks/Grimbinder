@@ -26,6 +26,7 @@ import {
 	type ScheduleList as ScheduleListBody,
 	type ScheduleReminder,
 	type ScheduleRole,
+	type ScheduleShownIn,
 	type ScheduleSummary,
 	type ScheduleView
 } from '../src/lib/core/schedule/schedule.ts';
@@ -112,6 +113,29 @@ function summary(
 	};
 }
 
+/** Where a game shows, naming only the groups in `mine` (names by code): others are not the viewer's business. */
+function shownTo(record: GameRecord, mine: ReadonlyMap<string, string>): ScheduleShownIn {
+	const { visibility } = record.draft;
+	const groups = visibility.flatMap((entry) => mine.get(entry) ?? []);
+	return {
+		...(visibility.includes(PUBLIC_VISIBILITY) ? { public: true as const } : {}),
+		...(groups.length ? { groups } : {})
+	};
+}
+
+/** The names, by code, of the groups in `codes` that any of `games` shows in. */
+async function groupNames(
+	env: Env,
+	codes: readonly string[],
+	games: readonly { record: GameRecord }[]
+): Promise<Map<string, string>> {
+	const shown = codes.filter((code) =>
+		games.some(({ record }) => record.draft.visibility.includes(code))
+	);
+	const infos = await Promise.all(shown.map((code) => friendGroup(env, code).info()));
+	return new Map(shown.flatMap((code, i) => (infos[i] ? [[code, infos[i].name]] : [])));
+}
+
 /** The games on a list, soonest first; ids whose game is gone are taken off it. */
 export async function listed(env: Env, key: string): Promise<{ id: string; record: GameRecord }[]> {
 	const store = list(env, key);
@@ -139,11 +163,10 @@ async function readList(
 	shown: (record: GameRecord) => boolean = () => true
 ): Promise<ScheduleSummary[]> {
 	const games = (await listed(env, key)).filter(({ record }) => shown(record));
-	const friends = new Set(
-		viewer && games.length
-			? (await friendBook(env, viewer).contents(Date.now())).friends.map((each) => each.id)
-			: []
-	);
+	const book = viewer && games.length ? friendBook(env, viewer) : undefined;
+	const [contents, groups] = await Promise.all([book?.contents(Date.now()), book?.groups()]);
+	const friends = new Set(contents?.friends.map((each) => each.id));
+	const names = await groupNames(env, groups ?? [], games);
 	return Promise.all(
 		games.map(async ({ id, record }) => {
 			const host = record.host ? ((await account(env, record.host)) ?? null) : null;
@@ -152,7 +175,13 @@ async function readList(
 			const told =
 				going > 0 &&
 				((await actsAsCohost(env, record, viewer)) || (await seesPeople(env, record, viewer)));
-			return { ...summary(id, record, host, viewer), ...(told ? { friends: going } : {}) };
+			return {
+				...summary(id, record, host, viewer),
+				...(told ? { friends: going } : {}),
+				shownIn: shownTo(record, names),
+				tags: knownTags(record.draft.tags),
+				players: record.draft.players ?? 'everyone'
+			};
 		})
 	);
 }

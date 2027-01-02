@@ -62,7 +62,7 @@ test(
 
 		// The player's list says which game is the slow one.
 		await phone.goto('/join-game');
-		await expect(phone.getByTestId('recent-rooms').getByRole('listitem')).toContainText([
+		await expect(phone.getByTestId('your-games').getByRole('listitem')).toContainText([
 			'Slow game'
 		]);
 		await phone.goto(`/join/${code}`);

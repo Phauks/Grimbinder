@@ -69,9 +69,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// what it makes rather than New game (Trevor, 2026-12-25: "Allow creating a room with no
 			// game set").
 			place('room', '/room', 'room'),
-			// Typing a room code, and the games this device is in: rooms joined as a player above games
-			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
-			// (Trevor, 2026-12-18: one screen).
+			// Typing a room code, the games this device is in, and every game to join, public or a
+			// group's (Trevor, 2026-12-18: one screen; 2027-01-02: one page, no tabs).
 			place('join', '/join-game', 'join')
 			// Groups is under Social (Trevor, 2026-12-25), and History under You (2026-10-29).
 		]

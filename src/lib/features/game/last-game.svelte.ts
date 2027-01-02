@@ -7,9 +7,9 @@
  * on).
  */
 import { resolve } from '$app/paths';
+import type { UnreadableGame } from '#lib/core/engine/persistence.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { scriptLogo } from '#lib/core/data/script-logo.ts';
-import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { storytellerGameLine, storytellerGames } from '#lib/features/game/storyteller-games.ts';
 import { localTownVisits } from '#lib/features/player/local-town-visits.svelte.ts';
@@ -19,6 +19,7 @@ import { recentRooms } from '#lib/features/room/recent-rooms.ts';
 import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 
 export type LastGame =
 	| {
@@ -27,6 +28,8 @@ export type LastGame =
 			gameId: GameId;
 			name?: string;
 			logo?: string;
+			/** The special rules it plays by, for its mode's name (game-mode-name.ts). */
+			ruleNames: readonly string[];
 			line: string;
 	  }
 	| { kind: 'room'; at: number; code: string; town: boolean; slow?: true; name?: string }
@@ -34,7 +37,9 @@ export type LastGame =
 	| { kind: 'table'; at: number; play: TablePlay; name: string; href: string };
 
 async function storytellerCandidates(): Promise<LastGame[]> {
-	const { all, ended } = await storytellerGames();
+	const games = await storytellerGames();
+	unreadable = games.unreadable;
+	const { all, ended } = games;
 	return all
 		.filter((g) => !ended[g.gameId])
 		.map((g) => ({
@@ -43,6 +48,7 @@ async function storytellerCandidates(): Promise<LastGame[]> {
 			gameId: g.gameId,
 			...(g.scriptName ? { name: g.scriptName } : {}),
 			...(g.scriptLogo ? { logo: g.scriptLogo } : {}),
+			ruleNames: g.ruleNames ?? [],
 			line: storytellerGameLine(g.gameId, g.days, g.seatCount, g.dayFirst)
 		}));
 }
@@ -105,6 +111,7 @@ const HIDDEN_KEY = 'grim-games:last-game-hidden';
 
 let current = $state.raw<LastGame | undefined>();
 let all = $state.raw<readonly LastGame[] | undefined>();
+let unreadable = $state.raw<readonly UnreadableGame[]>([]);
 let running: Promise<void> | undefined;
 
 async function find(): Promise<void> {
@@ -120,6 +127,8 @@ async function find(): Promise<void> {
 		current = newest && readStored(HIDDEN_KEY) === lastGameId(newest) ? undefined : newest;
 	} catch (e) {
 		reportError(e, { area: 'grimoire', notify: false });
+		// Nothing found, rather than still looking.
+		all ??= [];
 	}
 }
 
@@ -128,9 +137,13 @@ export const lastGame = {
 	get current(): LastGame | undefined {
 		return current;
 	},
-	/** Every game to go back to, newest first, for Home's Your games; undefined until looked for. */
+	/** Every game to go back to, newest first, for Your games; undefined until looked for. */
 	get all(): readonly LastGame[] | undefined {
 		return all;
+	},
+	/** Saved games this build can't open, to delete. */
+	get unreadable(): readonly UnreadableGame[] {
+		return unreadable;
 	},
 	/** Looks again, as the lists may have changed (a game left, saved or ended). */
 	refresh(): Promise<void> {
@@ -161,7 +174,7 @@ export async function openLastGame(game: LastGame): Promise<void> {
 	await openPlayersOnly(game.game.script, game.game.source);
 }
 
-/** The card's name, logo and lines, as Join game's row for it says them. */
+/** The card's name, logo and lines. */
 export function lastGameCard(
 	game: LastGame,
 	when: Intl.DateTimeFormat
@@ -177,7 +190,7 @@ export function lastGameCard(
 	if (game.kind === 'room')
 		return {
 			name: game.name,
-			line: formatRoomCode(game.code),
+			line: shownRoomCode(game.code),
 			when: recentRoomWhen(game, when)
 		};
 	if (game.kind === 'table')

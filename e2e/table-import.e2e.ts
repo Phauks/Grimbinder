@@ -524,6 +524,10 @@ test("a game's own screens open large from the table, and each person sees their
 	await fast.getByText('Fast').tap();
 	await told('fast: True');
 	await expect(fast).toBeChecked();
+	const tick = await fast.locator('svg').boundingBox();
+	const box = await fast.locator('.tick').boundingBox();
+	expect(tick!.y).toBeGreaterThanOrEqual(box!.y);
+	expect(tick!.y + tick!.height).toBeLessThanOrEqual(box!.y + box!.height);
 	await page.getByRole('button', { name: 'Team name' }).tap();
 	await page.getByRole('dialog').getByRole('textbox').fill('Foxes');
 	await page.getByRole('dialog').getByRole('textbox').press('Enter');

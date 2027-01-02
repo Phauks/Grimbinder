@@ -64,8 +64,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 					question: t('faq.otherSites'),
 					answer: t('faq.otherSites.answer', {
 						address: `${SITE_URL}${versioned(OPEN_GAMES_API)}`,
-						join: t('shell.navJoinGame'),
-						public: t('room.tabPublic')
+						join: t('shell.navJoinGame')
 					}),
 					more: { label: t('developers.title'), icon: 'api', path: '/developer-api' }
 				}

@@ -3,6 +3,7 @@ import { pageAction } from './page-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { adult, sayAdult, signedIn, unique } from './friends.ts';
 import { fakePush } from './push.ts';
+import { foundGame, startSchedule } from './join-game-page.ts';
 
 // Games scheduled ahead (plan M117; Trevor, 2026-12-18, option B): anyone signed in schedules a
 // game from Join game's Coming up, people say they're going on its page, someone else can host
@@ -13,7 +14,7 @@ const PNG = Buffer.from(
 	'base64'
 );
 
-/** Schedules a game from Join game's Private tab; its page's address. */
+/** Schedules a game from Join game; its page's address. */
 async function schedule(
 	page: Page,
 	name: string,
@@ -21,9 +22,7 @@ async function schedule(
 ): Promise<string> {
 	await page.goto('/join-game');
 	const form = page.getByTestId('schedule-form');
-	await page.getByRole('tab', { name: 'Private' }).tap();
-	// Schedule is off until the page knows this device is signed in.
-	await page.getByTestId('schedule-game').tap();
+	await startSchedule(page);
 	await form.getByLabel('Name').fill(name);
 	if (cover) {
 		await form
@@ -65,13 +64,14 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 	await expect(facts).toContainText('Public');
 	await expect(host.page.getByTestId('scheduled-count')).toHaveText('1 of 12');
 
-	// Someone else finds it on Join game's Public tab and says they're going.
+	// Someone else finds it on Join game and says they're going.
 	const player = await signedIn(browser, 'goer');
 	await player.page.goto('/join-game');
-	await player.page.getByRole('tab', { name: 'Public' }).tap();
-	const row = player.page.getByTestId('coming-up').locator('li').filter({ hasText: name });
-	await expect(row).toContainText(`${host.username} · 1 of 12 going`);
-	await row.getByRole('link', { name }).tap();
+	const row = foundGame(player.page, name);
+	await expect(row).toContainText(host.username);
+	await expect(row).toContainText('1 of 12');
+	await expect(row).toContainText('Public');
+	await row.getByRole('link', { name }).first().tap();
 	await expect(player.page).toHaveURL(new RegExp(`${path}$`));
 	const theirFacts = player.page.locator('dl');
 	await expect(theirFacts).toContainText('Shown to people the poster picks');
@@ -95,12 +95,10 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 	await expect(goer.getByRole('checkbox')).toBeChecked();
 	await player.page.reload();
 	await expect(theirFacts).toContainText('In person, The back room');
-	// Now on their own Coming up, on the Private tab.
+	// Their answer shows on its row, which is still there once.
 	await player.page.goto('/join-game');
-	await player.page.getByRole('tab', { name: 'Private' }).tap();
-	await expect(
-		player.page.getByRole('tabpanel', { name: 'Private' }).getByTestId('coming-up')
-	).toContainText(name);
+	await expect(row).toHaveCount(1);
+	await expect(row.getByTestId('coming-up-answer')).toHaveText(/Going/);
 
 	// The host opens it from New game: the room opens, and Join takes its people there.
 	await host.page.getByTestId('scheduled-open').tap();
@@ -206,8 +204,7 @@ test('maybe, can’t go and a co-host who changes it and stops', async ({ browse
 
 	// The same answer from its row in Coming up, and taken back.
 	await friend.page.goto('/join-game');
-	await friend.page.getByRole('tab', { name: 'Private' }).tap();
-	const row = friend.page.getByTestId('coming-up').locator('li').filter({ hasText: name });
+	const row = foundGame(friend.page, name);
 	const answer = row.getByTestId('coming-up-answer');
 	await expect(answer).toHaveText(/Going/);
 	await answer.tap();
@@ -274,11 +271,7 @@ test('going to two games at about the same time asks first', async ({ browser })
 
 	// The list marks the clash, and asks there too.
 	await player.page.goto('/join-game');
-	await player.page.getByRole('tab', { name: 'Private' }).tap();
-	const row = player.page
-		.getByTestId('coming-up')
-		.getByRole('listitem')
-		.filter({ hasText: second });
+	const row = foundGame(player.page, second);
 	await expect(row.getByRole('img', { name: `Clashes with ${first}` })).toBeVisible();
 	await row.getByTestId('coming-up-answer').tap();
 	await player.page.getByRole('option', { name: 'Going', exact: true }).tap();

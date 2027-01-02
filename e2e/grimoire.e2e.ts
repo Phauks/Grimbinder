@@ -79,6 +79,7 @@ import { buildBag, openStep as openBagStep, setPlayers } from './bag-steps.ts';
 import { openFilter } from './tables.ts';
 import { addSpecialRules } from './special-rules.ts';
 import { addGameModes } from './game-mode-files.ts';
+import { allYourGames } from './join-game-page.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
@@ -383,54 +384,15 @@ test('New game and Join game are screens of their own', async ({ page }) => {
 	await expect(page).toHaveURL(/\/$/);
 	await startGame(page);
 
-	// Join game lists every saved game with where it is up to, under As host,
-	// below the rooms joined as a player (Trevor, 2026-10-28).
+	// Join game lists the games to go back to with where each is up to, over every game to join
+	// (plan M273, Trevor's pick 2027-01-02).
 	await page.goto('/join-game');
 	await expect(page.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
-	// Players only (plan M55) sits between them.
-	await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-		'Coming up',
-		'As player',
-		'Players only',
-		'As host'
-	]);
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Your games', 'Find a game']);
 	const saved = page.getByRole('link', { name: /First Round.*Setting up · 8 seats/ });
 	await expect(saved).toBeVisible();
 	await saved.tap();
 	await expect(page.getByTestId('seat')).toHaveCount(8);
-});
-
-test('Join game folds As player and As host, and boxes the room code', async ({ page }) => {
-	// Trevor, 2026-10-28: the two lists are collapsible, and the join area has a border and its
-	// own background.
-	await startGame(page);
-	await page.goto('/join-game');
-	const saved = page.getByRole('link', { name: /First Round.*Setting up/ });
-	await expect(saved).toBeVisible();
-	const storyteller = page.getByRole('button', { name: /As host/ });
-	await expect(storyteller).toHaveAttribute('aria-expanded', 'true');
-	await storyteller.tap();
-	await expect(saved).toBeHidden();
-	// Closed, it still says how many games it holds; remembered on the device.
-	await expect(storyteller).toContainText('1');
-	await page.reload();
-	await expect(page.getByRole('button', { name: /As host/ })).toHaveAttribute(
-		'aria-expanded',
-		'false'
-	);
-	const player = page.getByRole('button', { name: /As player/ });
-	await player.tap();
-	await expect(player).toHaveAttribute('aria-expanded', 'false');
-	// Only Coming up's None (plan M117) and Players only's (plan M55) are left showing.
-	await expect(page.getByText('No games', { exact: true }).filter({ visible: true })).toHaveCount(
-		2
-	);
-
-	const form = page.locator('form.code-form');
-	await expect(form).toHaveCSS('border-top-style', 'solid');
-	const inside = await form.evaluate((el) => getComputedStyle(el).backgroundColor);
-	const outside = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-	expect(inside).not.toBe(outside);
 });
 
 test('a new game offers no "Is The Impostor" before anyone has a token', async ({ page }) => {
@@ -458,30 +420,24 @@ test(
 		await startGame(page, 'Loose Talk');
 
 		await page.goto('/join-game');
-		const games = page.getByRole('region', { name: 'Saved games' }).getByRole('link');
+		const sheet = await allYourGames(page);
+		const games = sheet.getByRole('link');
 		await expect(games).toHaveCount(2);
 		// Trevor (2026-10-18): one button clears the whole list, after asking.
-		const clear = page.getByRole('button', { name: 'Delete all saved games' });
-		// On the As host heading's line, phones too (Trevor, 2026-10-19 and 2026-10-28).
-		const title = (await page.getByRole('heading', { name: 'As host' }).boundingBox())!;
-		const button = (await clear.boundingBox())!;
-		expect(Math.abs(button.y + button.height / 2 - (title.y + title.height / 2))).toBeLessThan(
-			title.height / 2
-		);
-		expect(button.x).toBeGreaterThan(title.x + title.width);
+		const clear = sheet.getByRole('button', { name: 'Delete all saved games' });
 		await clear.tap();
-		const confirm = page.getByRole('alertdialog', { name: 'Delete all 2 saved games?' });
+		const confirm = page.getByRole('alertdialog', { name: 'Delete 2 saved games?' });
 		await confirm.getByRole('button', { name: 'Cancel' }).tap();
 		await expect(games).toHaveCount(2);
 		await clear.tap();
 		await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
 		await expect(games).toHaveCount(0);
-		await expect(
-			page.getByRole('region', { name: 'Saved games' }).getByText('No games', { exact: true })
-		).toBeVisible();
+		await expect(sheet.getByText('No games', { exact: true })).toBeVisible();
 		await expect(clear).toBeDisabled();
 		await page.reload();
-		await expect(games).toHaveCount(0);
+		await expect(
+			page.getByRole('region', { name: 'Your games' }).getByText('No games', { exact: true })
+		).toBeVisible();
 
 		await page.goto('/history');
 		await expect(
@@ -1794,7 +1750,7 @@ test("the board's info names the Storyteller, when named", async ({ page }) => {
 	await expect(corner).toContainText('by Wildheart');
 	await expect(page.getByTestId('board-storyteller')).toHaveCount(0);
 	await nameStoryteller(page, 'Sam');
-	await expect(page.getByTestId('board-storyteller')).toHaveText('Storyteller: Sam');
+	await expect(page.getByTestId('board-storyteller')).toHaveText('Host: Sam');
 });
 
 // Trevor, 2026-12-29: "we shouldn't blur the background, since we should allow storytellers to
@@ -6510,7 +6466,7 @@ test('Join game names a game’s alternative mode beside its script', async ({ p
 		gameId
 	);
 	await page.goto('/join-game');
-	const saved = page.getByRole('region', { name: 'Saved games' });
+	const saved = await allYourGames(page);
 	await expect(saved.getByRole('link', { name: /Loose Talk · Sushi Buffet/ })).toBeVisible();
 	// A standard game shows nothing extra.
 	await expect(saved.locator(`a[href$="${plain}"]`).getByTestId('game-mode')).toHaveCount(0);

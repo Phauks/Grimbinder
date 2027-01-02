@@ -214,7 +214,7 @@ test('the demo games stay out of the games to resume and History', async ({ page
 	await openGrimoire(page);
 	// Each list says None once it has read this device's games (not just before it has).
 	await page.goto('/join-game');
-	const saved = page.getByRole('region', { name: 'Saved games' });
+	const saved = page.getByRole('region', { name: 'Your games' });
 	await expect(saved.getByText('No games', { exact: true })).toBeVisible();
 	await expect(saved.getByRole('link')).toHaveCount(0);
 	await page.goto('/history');
