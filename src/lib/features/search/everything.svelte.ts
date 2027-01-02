@@ -21,7 +21,8 @@ import { LibraryContents, loadLibrary } from '#lib/features/library/library-cont
 import { libraryItemHref } from '#lib/features/library/library-link.ts';
 import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
-import { searchSettings, type SettingEntry } from '#lib/features/settings/settings-search.ts';
+import { settingsIndex } from '#lib/features/settings/settings-index.svelte.ts';
+import { searchSettings } from '#lib/features/settings/settings-search.ts';
 import { navGroups } from '#lib/features/shell/nav-groups.ts';
 import { navHref } from '#lib/features/shell/nav.ts';
 import { featureHref, SHOWCASE_GROUPS } from '#lib/features/showcase/showcase-items.ts';
@@ -39,8 +40,6 @@ const FORUM_LETTERS = 3;
 const say = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
 export class Everything {
-	/** Settings' own rows, once read (SettingsIndex). */
-	settings = $state.raw<readonly SettingEntry[]>();
 	#data = $state.raw<GameData>();
 	readonly #library = new LibraryContents(() => this.#data);
 	/** What the forum found, and for which words. */
@@ -186,7 +185,7 @@ export class Everything {
 	/** What the words find, a group for each part of the app, those with nothing left out. */
 	find(query: string): ResultGroup[] {
 		if (!query.trim()) return [];
-		const settings = searchSettings(this.settings ?? [], query).map(
+		const settings = searchSettings(settingsIndex.entries ?? [], query).map(
 			({ section, sectionLabel, label, index }): Result => ({
 				id: `setting:${section}:${index}`,
 				icon: 'settings',
