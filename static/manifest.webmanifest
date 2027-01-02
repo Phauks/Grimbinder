@@ -1,7 +1,7 @@
 {
 	"name": "The Midnight Saloon",
 	"short_name": "Midnight Saloon",
-	"description": "A touch-first toolkit for running and playing social deduction games.",
+	"description": "A touch-first app for hosting and playing games with your friends.",
 	"id": "/",
 	"start_url": "/",
 	"scope": "/",

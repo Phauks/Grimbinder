@@ -51,6 +51,7 @@
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 	import PanelMoveButton from '#lib/ui/layout/PanelMoveButton.svelte';
+	import PaneShutButton from '#lib/ui/layout/PaneShutButton.svelte';
 	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
@@ -171,6 +172,8 @@
 	let height = $state(0);
 	const placement = $derived(choice.placed(besidePlacement(width, height, rootRem())));
 	const wide = $derived(!!placement);
+	/** The pane shows beside the table; closed to its tabs, the turn goes where a phone has it. */
+	const beside = $derived(wide && !choice.shut);
 	$effect.pre(() => {
 		choice.beside = placement;
 	});
@@ -370,12 +373,14 @@
 				<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
 				{#if tools}{@render tools()}{:else if !wide}<GameLogo end {night} />{/if}
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
-				{#if wide}<PanelMoveButton {choice} /><PaneWindowButton own={choice.own} />{/if}
+				{#if wide}<PanelMoveButton {choice} /><PaneWindowButton own={choice.own} /><PaneShutButton
+						{choice}
+					/>{/if}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
 				<ErrorBoundary area="grimoire">
-					{#if board}{@render board(wide)}{:else if stage && !wide}
+					{#if board}{@render board(beside)}{:else if stage && !wide}
 						<div class="stage words">{@render stage()}</div>
 					{:else}
 						<div class="ring" style:--seats={seats.length}>
@@ -397,8 +402,8 @@
 							</CallBeside>
 						</div>
 					{/if}
-					{#if hand}<div class="hand">{@render hand(wide)}</div>
-					{:else if !wide && !board}<div class="turn under words">{@render turn(false)}</div>{/if}
+					{#if hand}<div class="hand">{@render hand(beside)}</div>
+					{:else if !beside && !board}<div class="turn under words">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>
 			</div>
 		</div>

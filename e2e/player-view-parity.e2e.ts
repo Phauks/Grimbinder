@@ -157,9 +157,10 @@ async function playerScreenButtons(screen: Locator) {
 					const own = b.closest('.game-lead, [data-testid="player-status-row"]');
 					return !(bar && own && bar.contains(own));
 				})
-				// Full width goes with where the pane sits, not with who looks: only beside the
-				// grim, and a dialog's room is too short for that, so it gets the phone's bar.
-				.filter((b) => b.getAttribute('data-testid') !== 'pane-full-width')
+				// Full width and Close sidebar go with where the pane sits, not with who looks: only
+				// beside or under the grim, and a dialog's room is too short for that, so it gets the
+				// phone's bar.
+				.filter((b) => !['pane-full-width', 'pane-shut'].includes(b.dataset.testid ?? ''))
 				.map((b) => b.getAttribute('data-testid') ?? b.getAttribute('aria-label') ?? b.textContent)
 				.map((n) => (n ?? '').trim())
 				.sort()

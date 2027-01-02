@@ -103,6 +103,7 @@ export const apiKeys = {
 	'api-keys.part.friends.friends': 'Friends',
 	'api-keys.part.friends.requests': 'Requests',
 	'api-keys.part.friends.groups': 'Groups',
+	'api-keys.part.friends.profiles': 'Profiles',
 	'api-keys.part.history.games': 'Games',
 	'api-keys.part.history.feedback': 'Feedback'
 } as const;

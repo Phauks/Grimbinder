@@ -264,6 +264,8 @@ interface GameFileHeader {
 	authors?: SourceLink[];
 	/** The Helper, an AI, wrote some of it, which Publish says. */
 	ai?: boolean;
+	/** Made from a Tabletop Simulator table, so its pictures may be someone else's: never printed. */
+	imported?: boolean;
 	about?: string;
 	/** Goes up with every change to the game; a mode names the version it was written for. */
 	version: number;

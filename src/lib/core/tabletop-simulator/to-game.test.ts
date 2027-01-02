@@ -57,6 +57,12 @@ describe('gameFromTable', () => {
 		]);
 	});
 
+	it('is marked as imported when it holds pictures from the table, which nobody may print', () => {
+		const copied = gameFromTable(inn, new Map([['Seer', PIXEL]]), options);
+		expect(copied.imported).toBe(true);
+		expect(gameFromTable(inn, new Map(), options)).not.toHaveProperty('imported');
+	});
+
 	it('is a game the app reads once each side has a way to win, which no table says', () => {
 		const game = gameFromTable(inn, new Map([['Seer', PIXEL]]), options);
 		const read = readAnyGameFile(game);

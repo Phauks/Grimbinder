@@ -35,8 +35,11 @@ async function openExport(page: Page, project: string): Promise<Locator> {
 	await libraryTable(page)
 		.getByRole('button', { name: /^Werewolf/ })
 		.tap();
-	await (await itemAction(libraryItem(page, 'Werewolf'), 'Download for Tabletop Simulator')).tap();
-	return page.getByRole('dialog', { name: 'Download for Tabletop Simulator' });
+	await (await itemAction(libraryItem(page, 'Werewolf'), 'Print or export')).tap();
+	const dialog = page.getByRole('dialog', { name: 'Print or export Werewolf' });
+	// Downloaded from the Workshop, so only its maker can print it.
+	await expect(dialog.getByRole('radio', { name: 'Tabletop Simulator' })).toBeChecked();
+	return dialog;
 }
 
 /** The table's file, once its pictures are online. */

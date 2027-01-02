@@ -1,6 +1,5 @@
 /** Saving a game as a table for Tabletop Simulator (features/tabletop-simulator). */
 export const tableExport = {
-	'table-export.title': 'Download for Tabletop Simulator',
 	'table-export.what':
 		'A card for every character, a bag of reminder tokens, and a notebook. You run the game by hand.',
 	'table-export.online':

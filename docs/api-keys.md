@@ -44,6 +44,10 @@ in the app before they show: no key is an admin there, an admin's included
 (`worker/events/routes.ts`). What an admin edits goes back to the account, where the person approves
 it, never a key. Reading the events that show needs no key.
 
+A public profile (`friends.profiles:read`) is one exact username a call, and `keyedProfile`
+(`src/lib/core/protocol/friends/friend-scripts-protocol.ts`) names each field a key gets: never the
+picture, words, links, pronouns or flags, also when the page shows them to everyone.
+
 Writing Workshop issues (`workshop.issues:write`) is never brought by the whole Workshop category
 (`isNamedOnly`), so a key made before it existed can't post words under its account's name. Such a
 key meets what a session meets (username, stopped words, suspension, the same limit), deletes

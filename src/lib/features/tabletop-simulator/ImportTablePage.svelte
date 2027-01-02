@@ -25,6 +25,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SortPicture from './SortPicture.svelte';
+	import GetTable from './GetTable.svelte';
 	import { needsSignIn } from './sheet.ts';
 	import { copiedPictures } from './table-images.ts';
 	import { tableImport } from './table-import.svelte.ts';
@@ -55,6 +56,16 @@
 	const current = $derived(all[at]);
 	let sheet = $state(false);
 	let notesOpen = $state(false);
+
+	/** Bringing in another while this one is being sorted. */
+	let another = $state(false);
+	let sorted = tableImport.table;
+	$effect.pre(() => {
+		if (tableImport.asked) another = true;
+		if (tableImport.table === sorted) return;
+		sorted = tableImport.table;
+		another = false;
+	});
 
 	function choose(picture: TablePicture | undefined) {
 		if (!picture) return;
@@ -157,7 +168,7 @@
 	>
 {/snippet}
 
-{#if table}
+{#if table && !another}
 	<Page
 		crumbs={[{ label: t('table-import.from') }]}
 		title={table.name || t('table-import.unnamed')}
@@ -173,6 +184,7 @@
 				].join(' · ')}</span
 			>{/snippet}
 		{#snippet actions()}
+			<IconButton icon="add" label={t('table-import.another')} onclick={() => (another = true)} />
 			<IconButton
 				icon="notes"
 				label={t('table-import.notes')}
@@ -235,13 +247,7 @@
 		</Columns>
 	</Page>
 {:else}
-	<Page title={t('table-import.title')} full fill>
-		<div class="none">
-			<NoneState icon="uploadFile" text={t('table-import.empty')} fill />
-			<p>{t('table-import.emptyLine')}</p>
-			<Button icon="library" href={resolve('/library')}>{t('table-import.toLibrary')}</Button>
-		</div>
-	</Page>
+	<GetTable onback={table ? () => (another = false) : undefined} />
 {/if}
 
 {#if current}
@@ -386,18 +392,6 @@
 	}
 	.pane {
 		padding: var(--space-2) var(--space-4) var(--space-4);
-	}
-	.none {
-		display: grid;
-		justify-items: center;
-		align-content: center;
-		gap: var(--space-3);
-		height: 100%;
-		padding: var(--space-4);
-		text-align: center;
-	}
-	.none p {
-		margin: 0;
 	}
 	.note p {
 		margin: 0 0 var(--space-4);
