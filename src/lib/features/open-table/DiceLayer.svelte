@@ -5,11 +5,12 @@
 
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import type { DiceLook } from '#lib/core/open-table/dice-looks.ts';
 	import type { PieceFace, ShownPiece } from '#lib/core/open-table/pieces.ts';
 	import { SCRIPT_PIECE } from '#lib/core/open-table/piece-colours.ts';
 	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
+	import { dieStyle, picturesOf } from '#lib/features/dice-sets/die-style.ts';
+	import { myDice } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 	import type { Landed } from './dice-3d/dice-stage.ts';
 	import type { DiceTools } from './dice-3d/dice-tools.ts';
 	import { tableRoomOf } from './piece-look.ts';
@@ -27,7 +28,6 @@
 		/** The one this person is dragging, and those others are. */
 		isHeld: (id: string) => boolean;
 		view: SurfaceView;
-		look: DiceLook;
 		/** Told whether they are drawn here now. */
 		onsolid: (solid: boolean) => void;
 		/** Dice came to lie after a roll. */
@@ -39,19 +39,8 @@
 		/** The place between those was pressed. */
 		onclose: () => void;
 	}
-	let {
-		pieces,
-		placeOf,
-		isHeld,
-		view,
-		look,
-		onsolid,
-		onlanded,
-		lined,
-		picked,
-		onpick,
-		onclose
-	}: Props = $props();
+	let { pieces, placeOf, isHeld, view, onsolid, onlanded, lined, picked, onpick, onclose }: Props =
+		$props();
 	const room = tableRoomOf();
 
 	let canvas = $state.raw<HTMLCanvasElement>();
@@ -122,6 +111,23 @@
 			}
 	});
 
+	onMount(() => void myDice.load());
+	/** The pictures of this person's own dice as they load; a side shows its number until then. */
+	let ownPictures = $state.raw<ReadonlyMap<string, CanvasImageSource>>(new Map());
+	$effect(() => {
+		if (!stage || !tools) return;
+		const { loadedPicture } = tools;
+		for (const picture of picturesOf(myDice.design.sides)) {
+			if (asked.has(picture)) continue;
+			asked.add(picture);
+			void loadedPicture(picture).then(
+				(image) => (ownPictures = new Map([...ownPictures, [picture, image]])),
+				// Not a picture this browser can read: its number stays.
+				() => undefined
+			);
+		}
+	});
+
 	const shown = $derived.by(() => {
 		if (!tools) return [];
 		const own = new Map(dice.map((piece) => [piece.id, piece]));
@@ -135,12 +141,13 @@
 			const sides = piece.die!.faces?.map(({ words, picture }) =>
 				picture ? `${keyOf(picture)} ${pictures.has(keyOf(picture))}` : words
 			);
-			const key = JSON.stringify([look, colour, sides]);
-			return {
-				...die,
-				held: isHeld(die.id),
-				style: { look, colour, key, ...(faces && { faces }) }
-			};
+			const { design } = myDice;
+			const { look } = design;
+			// What a maker put on a die is part of their game, and so is its colour.
+			const style = faces
+				? { look, colour, key: JSON.stringify([look, colour, sides]), faces }
+				: dieStyle(design, die.sides, colour, ownPictures);
+			return { ...die, held: isHeld(die.id), style };
 		});
 	});
 

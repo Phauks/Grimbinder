@@ -27,6 +27,10 @@ export const resets = {
 				'bookLook',
 				'bookColors',
 				'diceLook',
+				'diceColour',
+				'diceNumbers',
+				'dicePictures',
+				'diceSet',
 				'animations',
 				'shaders'
 			)

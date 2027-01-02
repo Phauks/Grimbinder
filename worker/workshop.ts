@@ -8,8 +8,8 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { editsTogether } from '../src/lib/core/drafts/draft-protocol.ts';
+import { allNeeds } from '../src/lib/core/workshop/all-needs.ts';
 import {
-	allNeeds,
 	MAX_ITEMS_PER_AUTHOR,
 	type WorkshopDownload,
 	type WorkshopItem,

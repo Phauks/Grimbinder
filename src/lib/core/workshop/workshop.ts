@@ -16,6 +16,7 @@ import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { readMotionFile } from '#lib/core/frames/motion-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
+import { MAX_DICE_SET_CHARS, readDiceSetFile } from '#lib/core/dice-sets/dice-set-file.ts';
 import { MAX_CLOCK_CHARS, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { readConverterFile } from '#lib/core/converters/converter-file.ts';
@@ -103,6 +104,7 @@ export const WORKSHOP_TAGS = {
 	'info-tokens': [],
 	theme: ['Dark', 'Light', 'Colourful', 'Calm'],
 	'nomination-clock': ['Painted', 'Simple', 'Dark', 'Light'],
+	'dice-set': ['Simple', 'Colourful', 'Dark', 'Light'],
 	connector: [],
 	converter: []
 } as const satisfies Record<WorkshopKind, readonly string[]>;
@@ -604,6 +606,11 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		maxBytes: MAX_CLOCK_CHARS,
 		anyGame: true
 	},
+	'dice-set': {
+		fits: (file) => readDiceSetFile(file).ok,
+		maxBytes: MAX_DICE_SET_CHARS,
+		anyGame: true
+	},
 	connector: { fits: (file) => readConnectorFile(file).ok },
 	converter: {
 		fits: (file) => readConverterFile(file).ok,
@@ -740,27 +747,6 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 export function fitsTests(tests: unknown): boolean {
 	if (!isObject(tests) || !Array.isArray(tests.tests) || !tests.tests.every(isObject)) return false;
 	return JSON.stringify(tests).length <= MAX_TESTS;
-}
-
-/**
- * Every item `id` needs, and everything those need, once each and never `id` itself, in the
- * order they should download (what is needed comes before what needs it). `needsOf` gives an
- * item's own needs, or undefined when it is no longer published; those are left out.
- */
-export function allNeeds(id: string, needsOf: (id: string) => string[] | undefined): string[] {
-	const order: string[] = [];
-	const seen = new Set<string>([id]);
-	const visit = (from: string) => {
-		for (const need of needsOf(from) ?? []) {
-			if (seen.has(need)) continue;
-			seen.add(need);
-			if (needsOf(need) === undefined) continue;
-			visit(need);
-			order.push(need);
-		}
-	};
-	visit(id);
-	return order;
 }
 
 /** A checksum's shape: the hash's name, then its 64 hex digits. */
