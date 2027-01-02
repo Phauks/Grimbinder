@@ -43,8 +43,11 @@
 		/** The main column fills its height and never scrolls (a picture, a board). */
 		mainCard?: boolean;
 		endCard?: boolean;
-		/** Stacked, the start's pieces join the page's flow (Page's `sideFlow`). */
-		flow?: boolean;
+		/**
+		 * Stacked, the start's pieces join the page's flow (Page's `sideFlow`), or every column's,
+		 * so their `order` can mix them (a Workshop item's Play between its gallery and its tabs).
+		 */
+		flow?: 'start' | 'all';
 		/**
 		 * On a `full` page: the columns reach its edges and each other with a line between them,
 		 * and each part brings its own padding (Trevor, 2026-12-23: "might as well use full space").
@@ -63,7 +66,7 @@
 		startCard = false,
 		mainCard = false,
 		endCard = false,
-		flow = false,
+		flow,
 		joined = false,
 		children
 	}: Props = $props();
@@ -73,7 +76,7 @@
 	class="columns"
 	class:joined
 	data-side-by-side={on ? '' : undefined}
-	data-flow={flow ? '' : undefined}
+	data-flow={flow}
 	style:--columns={template}
 	{@attach on ? columnScroll : undefined}
 >
@@ -127,7 +130,8 @@
 	.column.start {
 		gap: var(--space-2);
 	}
-	[data-flow]:not([data-side-by-side]) > .start {
+	[data-flow]:not([data-side-by-side]) > .start,
+	[data-flow='all']:not([data-side-by-side]) > .column {
 		display: contents;
 	}
 	.columns[data-side-by-side] {

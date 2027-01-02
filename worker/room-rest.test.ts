@@ -5,7 +5,7 @@ import type { Piece } from '../src/lib/core/open-table/pieces.ts';
 import type { SeatId } from '../src/lib/core/model/index.ts';
 import { roomTablePath, type TableServerMessage } from '../src/lib/core/sync/room-table.ts';
 import { REMOVED_PROBE_HEADER, removedProbe } from '../src/lib/core/sync/room-removed.ts';
-import type { RoomState } from '../src/lib/core/sync/room.ts';
+import type { HostView, RoomState } from '../src/lib/core/sync/room.ts';
 import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts';
 import { UNFINISHED_MS } from '../src/lib/core/sync/unfinished-game.ts';
 import { Device, memberId, openRoom, RoomPhone, signedIn, testEnv } from './testing/client.ts';
@@ -19,11 +19,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const roomObject = (code: string) => testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code));
 /** A day goes by with nobody in the room. */
 async function dayAlone(code: string) {
-	// What a game with moments of its own keeps of when the room expires.
-	await inRoom(code, async (storage) => {
-		if (await storage.get('expiresAt')) await storage.put('expiresAt', Date.now());
-	});
-	expect(await runDurableObjectAlarm(roomObject(code))).toBe(true);
+	// Again if the room was still answering its devices, which gives it another day.
+	await expect
+		.poll(async () => {
+			// What a game with moments of its own keeps of when the room expires.
+			await inRoom(code, async (storage) => {
+				if (await storage.get('expiresAt')) await storage.put('expiresAt', Date.now());
+			});
+			expect(await runDurableObjectAlarm(roomObject(code))).toBe(true);
+			return inRoom(code, (storage) => storage.get('room'));
+		})
+		.toBeUndefined();
 }
 const keysIn = (code: string) =>
 	inRoom(code, async (storage) => [...(await storage.list()).keys()]);
@@ -164,7 +170,12 @@ describe('a game left half way', () => {
 		act(ana, { do: 'clock', id, step: { to: 'down', seconds: 600 } });
 		act(ana, { do: 'clock', id, step: { to: 'go' } });
 		await ana.until(() => seen(ana)?.clock?.startedAt, 'the clock running');
+		// One after the other: the room writes down when each who is the last to go does.
 		ana.close();
+		await host.until(
+			() => !(host.last('host-view') as unknown as HostView).present?.length,
+			'Ana away'
+		);
 		host.close();
 		const left = () => inRoom(code, (storage) => storage.get<number>('left-at'));
 		await expect.poll(left).toBeDefined();
