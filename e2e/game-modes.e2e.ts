@@ -1757,11 +1757,12 @@ test('New game shows each script’s author under its name, and its versions in 
 	await page.goto('/new-game');
 	await openGameTab(page, 'Script');
 	// Under the picker once chosen, on a line that was already there (Trevor, 2026-10-19):
-	// Saved chooses the most recent saved script. Its version is a drop-down, kept in
-	// place but hidden while an official script is chosen (Trevor, 2026-11-15).
+	// Saved chooses the most recent saved script. Its version is a drop-down, off
+	// while the script has only one.
 	const line = page.getByTestId('chosen-script');
 	const version = page.getByRole('combobox', { name: 'Script version' });
-	await expect(version).toBeHidden();
+	await expect(version).toHaveText('N/A');
+	await expect(version).toBeDisabled();
 	const before = await line.boundingBox();
 	await chooseCustom(page);
 	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText(
@@ -1915,7 +1916,8 @@ test('a custom script without a version shows N/A as its version', async ({ page
 	await page.goto('/new-game');
 	await openGameTab(page, 'Script');
 	const version = page.getByRole('combobox', { name: 'Script version' });
-	await expect(version).toBeHidden();
+	await expect(version).toHaveText('N/A');
+	await expect(version).toBeDisabled();
 	await chooseCustom(page);
 	await expect(page.getByTestId('script-choice')).toHaveText('No Version Test');
 	await expect(version).toHaveText('N/A');
@@ -2101,6 +2103,12 @@ test('Win Conditions opens the Script preview: each team, the game mode and the 
 }) => {
 	// Trevor, 2026-12-17, option B: "a win-condition space that showcases how each team wins,
 	// or if special win cons are potentially in play based upon the game or script".
+	// A game mode's two scripts come from BotC Scripts through our Worker.
+	await twoTownsScripts(page, (name, demon) => [
+		{ id: '_meta', name, author: 'Ekin' },
+		'saloonowner',
+		demon
+	]);
 	await page.goto('/new-game');
 	await openGameTab(page, 'Script');
 	const win = page.getByTestId('script-preview').getByTestId('how-to-win').first();
@@ -2121,13 +2129,7 @@ test('Win Conditions opens the Script preview: each team, the game mode and the 
 		await expect(characters).toContainText(name);
 	await expect(win.getByText('Special Win Conditions')).toBeVisible();
 	await expect(win.getByTestId('how-to-win-mode')).toHaveCount(0);
-	// A game mode with its own way to win adds its line, in every town's preview. Its two
-	// scripts come from BotC Scripts through our Worker.
-	await twoTownsScripts(page, (name, demon) => [
-		{ id: '_meta', name, author: 'Ekin' },
-		'saloonowner',
-		demon
-	]);
+	// A game mode with its own way to win adds its line, in every town's preview.
 	await chooseMode(page, 'Two Towns and a Boomdandy');
 	await openGameTab(page, 'Script');
 	const modeLines = page.getByTestId('script-preview').getByTestId('how-to-win-mode');

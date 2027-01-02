@@ -370,6 +370,7 @@ test("New game's Visibility card sets the room's language once it is Public", as
 		)
 	);
 	await host.page.goto('/new-game');
+	await openGameTab(host.page, 'Settings');
 	const language = host.page.getByRole('combobox', { name: 'Language' });
 	await expect(language).toBeDisabled();
 	await host.page.getByText('Public', { exact: true }).tap();
@@ -406,6 +407,7 @@ test("New game's Public stays off when sign-in or the age question is backed out
 	// Signed in but not yet asked their age: cancelling that question leaves it off too.
 	const host = await signedIn(browser, 'backedout');
 	await host.page.goto('/new-game');
+	await openGameTab(host.page, 'Settings');
 	await host.page.getByText('Public', { exact: true }).tap();
 	const asked = host.page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
 	await asked.getByRole('button', { name: 'Cancel' }).tap();

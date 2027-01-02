@@ -2543,6 +2543,8 @@ test('New game offers the scripts a collection links to, without saving them', a
 	await contents.getByRole('button', { name: /Boozling/ }).tap();
 	await opened.getByRole('button', { name: 'Play', exact: true }).tap();
 	await expect(page).toHaveURL(/\/new-game$/);
+	await expect(page.getByTestId('about-tab')).toContainText('Boozling');
+	await openGameTab(page, 'Script');
 	await expect(chosen).toHaveText('Boozling');
 	await expect(menu).toContainText(name);
 	// Looking through a collection leaves the Library alone.

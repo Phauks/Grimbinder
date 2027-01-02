@@ -193,9 +193,10 @@
 		if (carried) players = carried;
 		// A script or game the vote played, even over a carried game (seat count only), is kept.
 		else if (!votedScript(voted) && !votedGame(voted)) {
-			if (quickPlayScript.takeRequest()) edition = `recent:${QUICK_PLAY_ID}`;
+			if (quickPlayScript.takeRequest()) [edition, opened] = [`recent:${QUICK_PLAY_ID}`, true];
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
 			else if (back) {
+				opened = true;
 				const draft = readDraft();
 				if (draft.edition && stillHere(draft.edition)) edition = draft.edition as ScriptChoice;
 				if (draft.players) players = draft.players;

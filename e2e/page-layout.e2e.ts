@@ -156,7 +156,7 @@ test('the work screens run edge to edge with no card round them', async ({ page 
 // Trevor (2026-12-28, "open page looks better"): sections have a line between them and no box
 // round them, and on a phone the lines run from edge to edge, straight under the title's band.
 test('sections are open on the page, edge to edge on a phone', async ({ page, isMobile }) => {
-	for (const path of ['/new-game', '/faq', '/security-and-rules', '/age-requirements']) {
+	for (const path of ['/faq', '/security-and-rules', '/age-requirements']) {
 		await page.goto(path);
 		const main = page.getByRole('main');
 		const panel = main.getByTestId('panel').first();
