@@ -30,6 +30,7 @@ import ph_bug from '~icons/ph/bug';
 import ph_calendar_star from '~icons/ph/calendar-star';
 import ph_camera from '~icons/ph/camera';
 import ph_camera_plus from '~icons/ph/camera-plus';
+import ph_cards from '~icons/ph/cards';
 import ph_caret_double_left from '~icons/ph/caret-double-left';
 import ph_caret_double_right from '~icons/ph/caret-double-right';
 import ph_caret_down from '~icons/ph/caret-down';
@@ -41,6 +42,7 @@ import ph_chat_text from '~icons/ph/chat-text';
 import ph_chats from '~icons/ph/chats';
 import ph_check from '~icons/ph/check';
 import ph_check_circle from '~icons/ph/check-circle';
+import ph_circle from '~icons/ph/circle';
 import ph_circle_dashed from '~icons/ph/circle-dashed';
 import ph_clipboard_text from '~icons/ph/clipboard-text';
 import ph_clock_clockwise from '~icons/ph/clock-clockwise';
@@ -55,6 +57,7 @@ import ph_crop from '~icons/ph/crop';
 import ph_database from '~icons/ph/database';
 import ph_device_mobile from '~icons/ph/device-mobile';
 import ph_device_tablet from '~icons/ph/device-tablet';
+import ph_diamond from '~icons/ph/diamond';
 import ph_dice_five from '~icons/ph/dice-five';
 import ph_door from '~icons/ph/door';
 import ph_door_open from '~icons/ph/door-open';
@@ -231,6 +234,7 @@ const icons: IconMap = {
 	'ph:calendar-star': ph_calendar_star,
 	'ph:camera': ph_camera,
 	'ph:camera-plus': ph_camera_plus,
+	'ph:cards': ph_cards,
 	'ph:caret-double-left': ph_caret_double_left,
 	'ph:caret-double-right': ph_caret_double_right,
 	'ph:caret-down': ph_caret_down,
@@ -242,6 +246,7 @@ const icons: IconMap = {
 	'ph:chats': ph_chats,
 	'ph:check': ph_check,
 	'ph:check-circle': ph_check_circle,
+	'ph:circle': ph_circle,
 	'ph:circle-dashed': ph_circle_dashed,
 	'ph:clipboard-text': ph_clipboard_text,
 	'ph:clock-clockwise': ph_clock_clockwise,
@@ -256,6 +261,7 @@ const icons: IconMap = {
 	'ph:database': ph_database,
 	'ph:device-mobile': ph_device_mobile,
 	'ph:device-tablet': ph_device_tablet,
+	'ph:diamond': ph_diamond,
 	'ph:dice-five': ph_dice_five,
 	'ph:door': ph_door,
 	'ph:door-open': ph_door_open,

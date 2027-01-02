@@ -35,6 +35,9 @@ export const showcase = {
 	'showcase.openTable': 'Open table',
 	'showcase.openTableLine':
 		'Put cards, dice and counters on a table everyone in the room can move.',
+	'showcase.cardReader': 'Read any card',
+	'showcase.cardReaderLine':
+		'Open a card up close, or hold Alt over it. Cards lists every card in an imported game.',
 	'showcase.roomVote': 'Room vote',
 	'showcase.roomVoteLine': 'Everyone in the room votes on what to play next.',
 	'showcase.ownScreen': 'Your own screen',
@@ -56,6 +59,10 @@ export const showcase = {
 	'showcase.grimoireLine': 'Every seat with its character and reminders, and who has died.',
 	'showcase.stepTalk': 'Talk with who wakes',
 	'showcase.stepTalkLine': 'Message a player or start a private talk from their night step.',
+	'showcase.secretChoice': 'Secret choices',
+	'showcase.secretChoiceLine': 'Players choose at once: rock paper scissors, a bid, or yes or no.',
+	'showcase.choiceDesigner': 'Your own secret choices',
+	'showcase.choiceDesignerLine': 'Say what players choose from, what beats what, and who sees.',
 	'showcase.nightInfo': "Night info on a player's own screen",
 	'showcase.nightInfoLine': 'Ask a player to choose, or send a card to the middle of their board.',
 	'showcase.narrator': 'The app reads the night',
@@ -308,6 +315,8 @@ export const showcase = {
 	'showcase.buildBackground': 'Background Builder',
 	'showcase.buildBackgroundLine':
 		'Make a board background from clouds, light, particles, your own pictures or a shader.',
+	'showcase.buildLaurel': 'Laurel Builder',
+	'showcase.buildLaurelLine': 'Make a laurel from bands, rings and shapes you draw.',
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine': 'Make your own game, or change one with a mode or rule.',
 	'showcase.narratorPauses': "The narrator's pauses",

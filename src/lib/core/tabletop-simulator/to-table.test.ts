@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { facesIn, MAX_FACES, MAX_PIECES, MAX_PILE, TABLE_SIZE } from '../open-table/pieces.ts';
+import {
+	facesIn,
+	MAX_FACES,
+	MAX_PIECE_LENGTH,
+	MAX_PIECES,
+	MAX_PILE,
+	TABLE_SIZE
+} from '../open-table/pieces.ts';
 import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import { layTable, pictureCopies, withPictures } from './to-table.ts';
 
@@ -50,6 +57,20 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 			[true, 0],
 			[false, 1]
 		]);
+	});
+
+	it("reads a card's notes, without the marks that colour them, and a long name whole", () => {
+		const name = 'This device can change alcohol into gold! Watch!';
+		const card = {
+			Name: 'CardCustom',
+			CardID: 300,
+			Nickname: name,
+			Description: 'Wins with the [83384D]Red Team[-].\nOnce.',
+			CustomDeck: { 3: sheet },
+			...at(0, 0)
+		};
+		const [{ front }] = lay(card).pieces[0].pile;
+		expect(front).toMatchObject({ words: name, about: 'Wins with the Red Team.\nOnce.' });
 	});
 
 	it('keeps a deck in order, each card a square of its sheet', () => {
@@ -157,6 +178,15 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		});
 		expect(pieces.map(({ inside }) => inside!.length)).toEqual([2, 1]);
 		for (const piece of pieces) expect(facesIn(piece as never)).toBeLessThanOrEqual(MAX_FACES);
+	});
+
+	it('splits a deck with too much written on its cards for one pile', () => {
+		const written = cards(MAX_PILE).map((card) => ({ ...card, Description: 'x'.repeat(600) }));
+		const deck = { Name: 'Deck', CustomDeck: { 3: sheet }, ...at(0, 0) };
+		const { pieces } = lay({ ...deck, ContainedObjects: written });
+		expect(pieces.length).toBeGreaterThan(1);
+		expect(pieces.reduce((sum, { pile }) => sum + pile.length, 0)).toBe(MAX_PILE);
+		for (const piece of pieces) expect(JSON.stringify(piece).length).toBeLessThan(MAX_PIECE_LENGTH);
 	});
 
 	it('finds cards however many bags deep they are', () => {

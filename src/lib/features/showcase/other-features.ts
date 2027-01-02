@@ -325,6 +325,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/background-builder' }
 			},
 			{
+				id: 'build-laurel',
+				icon: 'laurel',
+				title: 'showcase.buildLaurel',
+				line: 'showcase.buildLaurelLine',
+				target: { page: '/laurel-builder' }
+			},
+			{
 				id: 'build-game',
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
@@ -339,6 +346,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.gameContentsLine',
 				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
+			},
+			{
+				// A game's own rock paper scissors, bids and the like (M247).
+				id: 'choice-designer',
+				icon: 'hide',
+				title: 'showcase.choiceDesigner',
+				line: 'showcase.choiceDesignerLine',
+				target: { page: '/game-designer' },
+				spot: '[data-testid="designer-nav"] [data-section="step.day"]'
 			},
 			{
 				// How many of each character type are dealt, a rule for each, in the Game designer.

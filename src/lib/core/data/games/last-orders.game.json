@@ -9818,7 +9818,8 @@
 				"protects": {
 					"who": "self",
 					"from": "execution",
-					"storytellerDecides": true
+					"storytellerDecides": true,
+					"choice": "rock-paper-scissors"
 				},
 				"dayReminders": {
 					"impairable": true,

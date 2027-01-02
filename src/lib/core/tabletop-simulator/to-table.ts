@@ -13,13 +13,15 @@ import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import {
 	facesIn,
 	facesOf,
+	MAX_ABOUT,
 	MAX_FACES,
+	MAX_NAME_WORDS,
+	MAX_PIECE_LENGTH,
 	MAX_PIECES,
 	MAX_PILE,
 	MAX_SIDES,
 	MAX_SQUARES,
 	MAX_TABLE_SIZE,
-	MAX_WORDS,
 	TABLE_SIZE,
 	turnsRound,
 	type BagItem,
@@ -157,7 +159,7 @@ const guidOf = (piece: Json): { guid?: string } =>
 	typeof piece.GUID === 'string' && /^[\w-]{1,20}$/.test(piece.GUID) ? { guid: piece.GUID } : {};
 
 const named = (value: unknown): { words?: string } => {
-	const words = text(value).replace(/\s+/g, ' ').slice(0, MAX_WORDS).trim();
+	const words = text(value).replace(/\s+/g, ' ').slice(0, MAX_NAME_WORDS).trim();
 	return words ? { words } : {};
 };
 
@@ -166,6 +168,12 @@ const PLAYING_CARDS = (
 	'K♣ Q♣ J♣ A♣ 10♣ K♦ Q♦ J♦ A♦ 10♦ 9♣ 8♣ 7♣ 6♣ 5♣ 9♦ 8♦ 7♦ 6♦ 5♦ 4♣ 3♣ 2♣ 3♦ 2♦ 4♦ ' +
 	'5♠ 4♠ 3♠ 2♠ K♥ Q♥ J♥ A♥ 10♥ K♠ Q♠ J♠ A♠ 10♠ 9♥ 8♥ 7♥ 6♥ 5♥ 9♠ 8♠ 7♠ 6♠ 4♥ 3♥ 2♥'
 ).split(' ');
+
+/** What its maker wrote about it, a line each. */
+const aboutOf = (value: unknown): { about?: string } => {
+	const about = text(value).slice(0, MAX_ABOUT).trim();
+	return about ? { about } : {};
+};
 
 /** One card's two sides, from the sheets it or its deck names. */
 function cardSides(card: Json, sheets: Json, deckName: unknown): PieceSides {
@@ -186,6 +194,7 @@ function cardSides(card: Json, sheets: Json, deckName: unknown): PieceSides {
 		...guidOf(card),
 		front: {
 			...named(card.Nickname),
+			...aboutOf(card.Description),
 			// One with no picture is a card all the same, which a deck would be short of.
 			...(front ? { picture: { file: front, ...square } } : { colour: NO_PICTURE_COLOUR })
 		},
@@ -209,39 +218,51 @@ type Item =
 			size: LaidSize;
 	  };
 
-/** So many at a time. */
-const chunks = <T>(items: readonly T[], size: number): T[][] =>
-	Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
-		items.slice(i * size, (i + 1) * size)
-	);
+/**
+ * How long one piece may be as JSON here. The room takes longer ones (`MAX_PIECE_LENGTH`), as a
+ * picture's name there can be longer than the link it has now.
+ */
+const MAX_LENGTH = MAX_PIECE_LENGTH * 0.75;
+
+/** These in as few groups as one pile or bag each can hold, in order. */
+function groups<T>(items: readonly T[], faces: (item: T) => number): T[][] {
+	const full: T[][] = [[]];
+	let [held, length] = [2, 0];
+	for (const item of items) {
+		const more = { faces: faces(item), length: JSON.stringify(item).length };
+		const group = full.at(-1)!;
+		const fits =
+			group.length < MAX_PILE &&
+			held + more.faces <= MAX_FACES &&
+			length + more.length <= MAX_LENGTH;
+		if (fits || !group.length) group.push(item);
+		else {
+			full.push([item]);
+			[held, length] = [2, 0];
+		}
+		held += more.faces;
+		length += more.length;
+	}
+	return full;
+}
 
 /**
- * The same as piles and bags no fuller than one may be (`MAX_PILE`, `MAX_FACES`): the first has
- * its name for the scripts, and of a pile it is the top.
+ * The same as piles and bags no fuller than one may be: the first has its name for the scripts,
+ * and of a pile it is the top.
  */
 function split(item: Item): Item[] {
 	const { guid, ...rest } = item;
 	const named = (each: Item, i: number): Item =>
 		i || guid === undefined ? each : { ...each, guid };
-	if (!('inside' in rest)) {
-		if (item.pile.length <= MAX_PILE) return [item];
-		// From the bottom up, so the full ones are cut off the top.
-		return chunks(item.pile.toReversed(), MAX_PILE).map((pile, i) =>
-			named({ ...rest, pile: pile.reverse() }, i)
-		);
-	}
-	const bags: Laid<BagItem>[][] = [[]];
-	let faces = 2;
-	for (const one of rest.inside.flatMap((each) => split(each) as Laid<BagItem>[])) {
-		const more = facesIn(one);
-		if (bags.at(-1)!.length >= MAX_PILE || faces + more > MAX_FACES) {
-			bags.push([]);
-			faces = 2;
-		}
-		bags.at(-1)!.push(one);
-		faces += more;
-	}
-	return bags.map((inside, i) => named({ ...rest, inside }, i));
+	if ('inside' in rest)
+		return groups(
+			rest.inside.flatMap((each) => split(each) as Laid<BagItem>[]),
+			facesIn
+		).map((inside, i) => named({ ...rest, inside }, i));
+	// From the bottom up, so the full ones are cut off the top.
+	const piles = groups(item.pile.toReversed(), () => 2);
+	if (piles.length === 1) return [item];
+	return piles.map((pile, i) => named({ ...rest, pile: pile.reverse() }, i));
 }
 
 function itemOf(piece: Json, depth = 0): Item | undefined {
@@ -320,7 +341,11 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 		const image = isObject(piece.CustomImage) ? piece.CustomImage : {};
 		const file = pictureLink(image.ImageURL);
 		if (!file) return undefined;
-		const front: PieceFace = { ...named(piece.Nickname), picture: { file } };
+		const front: PieceFace = {
+			...named(piece.Nickname),
+			...aboutOf(piece.Description),
+			picture: { file }
+		};
 		const other = pictureLink(image.ImageSecondaryURL);
 		const back: PieceFace = other ? { picture: { file: other } } : front;
 		const tile = isObject(image.CustomTile) ? image.CustomTile : undefined;

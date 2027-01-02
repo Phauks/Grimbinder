@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { picturesOf, readLoadedTable } from './loaded.ts';
 import { PIECE_COLOURS } from './piece-colours.ts';
-import { MAX_PIECES, MAX_PILE, MAX_SIDES, TABLE_SIZE } from './pieces.ts';
+import { MAX_ABOUT, MAX_PIECES, MAX_PILE, MAX_SIDES, TABLE_SIZE } from './pieces.ts';
 
 const HASH = 'a'.repeat(64);
 const side = { front: { words: 'Map', picture: { file: HASH } }, back: {} };
@@ -51,7 +51,7 @@ describe('a table sent to the room', () => {
 			y: 20,
 			z: 1,
 			turn: 1,
-			pile: [{ front: { words: 'x'.repeat(40) }, back: {} }]
+			pile: [{ front: { words: 'x'.repeat(80) }, back: {} }]
 		});
 	});
 
@@ -61,6 +61,14 @@ describe('a table sent to the room', () => {
 		const { name, pieces } = read([rude], { name: 'faggots' })!;
 		expect(name).toBe('');
 		expect(pieces[0].pile[0].front).toEqual({ colour });
+	});
+
+	it("keeps what a card's maker wrote about it, up to a limit, without words we take from nobody", () => {
+		const about = (words: string) =>
+			read([{ ...piece, pile: [{ front: { about: words } }] }])!.pieces[0].pile[0].front.about;
+		expect(about('Cost: 24\nTags: Space')).toBe('Cost: 24\nTags: Space');
+		expect(about('a'.repeat(MAX_ABOUT + 9))).toHaveLength(MAX_ABOUT);
+		expect(about('faggot')).toBeUndefined();
 	});
 
 	it('takes a square only when it is on its sheet', () => {

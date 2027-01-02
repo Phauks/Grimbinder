@@ -110,6 +110,8 @@ export class World {
 	readonly #zones = new Map<string, Set<string>>();
 	/** What is left where a deck was, by the deck's GUID: its last card. */
 	readonly remainders = new Map<string, Thing>();
+	/** The deck a script last took down to one card, and when by the scripts' own clock. */
+	ended: { guid: string; now: number } | undefined;
 	/** The pile made last. */
 	latest: Thing | undefined;
 

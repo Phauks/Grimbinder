@@ -83,6 +83,7 @@ export const apiKeys = {
 	'api-keys.part.workshop.versions': 'Versions',
 	'api-keys.part.workshop.pages': 'Item pages',
 	'api-keys.part.workshop.favourites': 'Favourites',
+	'api-keys.part.workshop.issues': 'Issues',
 	'api-keys.part.library.scripts': 'Scripts',
 	'api-keys.part.library.games': 'Games',
 	'api-keys.part.library.collections': 'Collections',

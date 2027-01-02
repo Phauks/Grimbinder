@@ -53,6 +53,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'votes' }
 			},
 			{
+				// Rock paper scissors, bids and the like, chosen in secret (plan M247).
+				id: 'secret-choice',
+				icon: 'hide',
+				title: 'showcase.secretChoice',
+				line: 'showcase.secretChoiceLine',
+				target: { demo: 'day', view: 'votes' },
+				spot: '[data-secret-choice]'
+			},
+			{
 				id: 'bluffs',
 				icon: 'demon',
 				title: 'showcase.bluffs',
@@ -300,6 +309,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'deal',
 				title: 'showcase.openTable',
 				line: 'showcase.openTableLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
+				// On the open table; its Cards tab lists an imported game's (plan M250).
+				id: 'card-reader',
+				icon: 'deck',
+				title: 'showcase.cardReader',
+				line: 'showcase.cardReaderLine',
 				target: { page: '/room' },
 				spot: '[data-testid="room-open-table"]'
 			},

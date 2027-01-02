@@ -79,7 +79,12 @@ function plays(at: Table, card: string, power?: true): Table {
 /** Only before a card has been passed or played does a test say what is dealt. */
 function fresh(at: Table): Table {
 	const { game } = at;
-	const moved = game.tricks || game.trick.plays.length || game.passing.some((given) => given);
+	const moved =
+		game.tricks ||
+		game.trick.plays.length ||
+		game.held ||
+		game.passing.some((given) => given) ||
+		[...game.aside, ...game.shown].some((cards) => cards.length);
 	if (moved) throw new Error('the round has begun');
 	return at;
 }
@@ -127,10 +132,14 @@ const TRICK_STEPS = {
 		}
 	},
 	passes: {
-		about: 'Each seat passes these cards, in seat order.',
+		about:
+			'Each seat chooses these cards, in seat order: to pass, to set aside, for the pot, or for a power. None for a seat not asked.',
 		check: (value, seats) => eachSeatProblem(value, seats, cardsProblem),
 		run: (at, given: string[][]) =>
-			given.reduce((now, cards, seat) => does(now, seat, { type: 'pass', cards }), collected(at))
+			given.reduce(
+				(now, cards, seat) => (cards.length ? does(now, seat, { type: 'pass', cards }) : now),
+				collected(at)
+			)
 	},
 	plays: {
 		about: 'These cards are played, each by whoever’s turn it is. A full trick is taken first.',
@@ -160,6 +169,15 @@ const TRICK_STEPS = {
 				...(on === undefined ? {} : { seat: on }),
 				...(card === undefined ? {} : { card })
 			})
+	},
+	trades: {
+		about: 'Whoever took the trick swaps a card of theirs for one in it: { "card", "wanted" }.',
+		check: (value) =>
+			isObject(value) && isText(value.card) && isText(value.wanted)
+				? undefined
+				: 'a card, and the one wanted for it',
+		run: (at, { card, wanted }: { card: string; wanted: string }) =>
+			does(at, at.game.taker ?? 0, { type: 'trade', card, wanted })
 	},
 	taken: {
 		about: 'The full trick is taken, and the round is counted after its last.',
