@@ -79,9 +79,10 @@ interface Shown {
 
 /**
  * The most time that passes between two pictures. When a busy device draws the next one late, dice
- * go on from where they were seen last, never to the end at once.
+ * go on from where they were seen last, never to the end at once. One that draws them all late
+ * gets longer steps, so that a roll doesn't take many times as long there.
  */
-const LONGEST_MS = 50;
+const LONGEST_MS = { once: 50, always: 200 } as const;
 /** How far dice are tilted while they are shaken, in radians. */
 const SHAKE = 0.14;
 /** How long dice take to be put in order. */
@@ -144,6 +145,11 @@ export class DiceStage {
 	/** The time of the picture last drawn, which stands still while nothing moves. */
 	#clock = 1;
 	#drawn = 0;
+	/** How long the last picture took to come after the one before, while something moves. */
+	#took = 0;
+	#moved = false;
+	/** The dice on the table are where their shadows were last drawn. */
+	#shaded = false;
 	#throwing: (ask: ThrowAsk) => Promise<DieFlight[]>;
 
 	constructor(
@@ -161,6 +167,7 @@ export class DiceStage {
 		this.#renderer.toneMapping = NeutralToneMapping;
 		this.#renderer.shadowMap.enabled = true;
 		this.#renderer.shadowMap.type = PCFShadowMap;
+		this.#renderer.shadowMap.autoUpdate = false;
 		this.#sun = inTrueColour(() => {
 			const light = new PMREMGenerator(this.#renderer);
 			this.#scene.environment = light.fromScene(room(), 0.05).texture;
@@ -200,6 +207,7 @@ export class DiceStage {
 		shade.updateProjectionMatrix();
 		this.#table.position.set(x, y, 0);
 		this.#table.scale.set((width / scale) * 1.5, (height / scale) * 1.5, 1);
+		this.#shaded = false;
 		this.#big.look({ width, height });
 		this.#redraw();
 	}
@@ -250,6 +258,7 @@ export class DiceStage {
 			moves
 		);
 		this.#forgetPaints();
+		this.#shaded = false;
 		this.#redraw();
 	}
 
@@ -425,7 +434,9 @@ export class DiceStage {
 	readonly #draw = (): void => {
 		this.#frame = 0;
 		const at = performance.now();
-		this.#clock += Math.min(at - this.#drawn, LONGEST_MS);
+		const took = at - this.#drawn;
+		const { once, always } = LONGEST_MS;
+		this.#clock += Math.min(took, Math.max(once, Math.min(this.#took, always)));
 		this.#drawn = at;
 		const now = this.#clock;
 		let rolling = false;
@@ -466,8 +477,13 @@ export class DiceStage {
 		}
 		if (put.length) this.#put(put);
 		gliding ||= put.length > 0;
+		const stirred = rolling || gliding || landed.size > 0;
+		const was = this.#big.open;
 		const close = this.#big.step(now);
 		rolling ||= close.spinning;
+		if (stirred || was !== this.#big.open) this.#shaded = false;
+		this.#renderer.shadowMap.needsUpdate = !this.#shaded;
+		this.#shaded = true;
 		// One up close isn't on the table meanwhile.
 		for (const [id, { mesh }] of this.#shown) mesh.visible = !this.#big.has(id);
 		inTrueColour(() => {
@@ -479,6 +495,10 @@ export class DiceStage {
 		});
 		if (landed.size || rolling !== this.#rolling)
 			this.#onrolling((this.#rolling = rolling), landed);
-		if (rolling || gliding || close.moving) this.#redraw();
+		const moves = rolling || gliding || close.moving;
+		// The wait for the first picture after standing still says nothing about the device.
+		this.#took = moves && this.#moved ? took : 0;
+		this.#moved = moves;
+		if (moves) this.#redraw();
 	};
 }
