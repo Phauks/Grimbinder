@@ -36,14 +36,13 @@
 
 {#if piece.die}
 	{@const { die } = piece}
-	<Button
-		icon="roll"
-		disabled={disabled || !!piece.locked}
-		onclick={() => onact({ do: 'roll', id })}>{t('open-table.roll')}</Button
-	>
-	<Button icon="roll" {disabled} onclick={() => onact({ do: 'roll-all' })}
-		>{t('open-table.rollAll')}</Button
-	>
+	<div class="wide">
+		<Button
+			icon="roll"
+			disabled={disabled || !!piece.locked}
+			onclick={() => onact({ do: 'roll', ids: [id] })}>{t('open-table.roll')}</Button
+		>
+	</div>
 	<div class="wide">
 		<Select
 			label={t('open-table.sideUp')}
@@ -121,6 +120,7 @@
 
 <style>
 	.wide {
+		display: grid;
 		grid-column: 1 / -1;
 	}
 </style>

@@ -109,6 +109,8 @@ import { LEVEL_MESSAGE, voiceBudget } from './voice-budget.ts';
 /** A recording still going ends with its room (room.ts forget), opening its owner's download. */
 export { recordGone } from './room-record.ts';
 import { tellViews } from './room-voice-views.ts';
+import { callTown, heardIn, speakerTown, withTownsOf } from './room-voice-towns.ts';
+import { voiceIn, withVoiceIn } from '../src/lib/core/sync/room-voice-towns.ts';
 
 const VOICE_KEY = 'voice';
 export const SFU_KEY = 'voice-sfu';
@@ -326,7 +328,7 @@ export function voiceMessage(
 				resync: async () => {
 					const voice = await loadVoice(host.ctx);
 					const roster = rosterOf(room);
-					if (voice && (voice.talks || voice.screens || anyoneAlong(roster)))
+					if (voice && (voice.talks || voice.towns || voice.screens || anyoneAlong(roster)))
 						await tellViews(host.ctx, await settledTalks(host, roster, voice), room);
 					if (sfu) await syncAll(host, sfu, room);
 				}
@@ -336,7 +338,8 @@ export function voiceMessage(
 	const talk = parseTalkMessage(raw);
 	if (talk) {
 		return serial(host.ctx, async () => {
-			const next = await talkMessage(host, rosterOf(room), speaker, talk);
+			const at = callTown(room, speakerTown(host.ctx, room, speaker));
+			const next = await talkMessage(host, at, speaker, talk);
 			if (!next) return;
 			await tellViews(host.ctx, next, room);
 			const sfu = callSfu(host);
@@ -376,7 +379,8 @@ async function switchedCall(
 	room: RoomState
 ): Promise<void> {
 	const { ctx } = host;
-	const next = to && settleScreen(to, rosterOf(room));
+	const on = to && withTownsOf(ctx, room, to);
+	const next = on && settleScreen(on, rosterOf(room));
 	const sfu = callSfu(host);
 	// No voice or video left: recording's streams stop with the call.
 	if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
@@ -431,14 +435,15 @@ async function changeVoice(
 	voice: VoiceState,
 	change: VoiceState,
 	room: RoomState,
-	by: VoiceMove['by']
+	by: VoiceMove['by'],
+	town = 0
 ): Promise<void> {
 	if (change === voice) return;
 	const { ctx } = host;
 	const next = await settledTalks(host, rosterOf(room), change);
 	await ctx.storage.put(VOICE_KEY, next);
 	await tellViews(ctx, next, room);
-	const moves = movesBetween(voice, next, Date.now(), by);
+	const moves = movesBetween(voiceIn(voice, town), voiceIn(next, town), Date.now(), by);
 	if (moves.length) {
 		const history = withMoves((await ctx.storage.get<VoiceMove[]>(MOVES_KEY)) ?? [], moves);
 		await ctx.storage.put(MOVES_KEY, history);
@@ -450,10 +455,14 @@ async function changeVoice(
 }
 
 /** Back to town: private talks end, and everyone is with the rest again. */
-export function voiceToTown(host: VoiceHost, room: RoomState): Promise<void> {
+export function voiceToTown(host: VoiceHost, room: RoomState, town = 0): Promise<void> {
 	return serial(host.ctx, async () => {
 		const voice = await loadVoice(host.ctx);
-		if (voice) await changeVoice(host, voice, allToTown(voice), room, 'storyteller');
+		if (!voice) return;
+		const heard = voiceIn(voice, town);
+		const back = allToTown(heard);
+		if (back !== heard)
+			await changeVoice(host, voice, withVoiceIn(voice, town, back), room, 'storyteller', town);
 	});
 }
 
@@ -503,10 +512,14 @@ async function voiceStep(
 			}
 			// Night, the Storyteller's talks and moves are the room's own to keep: they hold with no
 			// call service, and while only chat is on (its night rule needs the night too).
-			const change = voice && changed(voice, rosterOf(room), speaker, message);
-			if (change) {
+			const { town, roster: people } = callTown(room, speakerTown(ctx, room, speaker));
+			const heard = heardIn(voice, town);
+			const change = heard && changed(heard, people, speaker, message);
+			if (voice && change) {
+				if (change === heard) return;
 				const by = isStoryteller(speaker) ? 'storyteller' : 'self';
-				return await changeVoice(host, voice, change, room, by);
+				const next = withVoiceIn(voice, town, change);
+				return await changeVoice(host, voice, next, room, by, town);
 			}
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			if (!hasMedia(voice)) return send(ws, { type: 'voice-unavailable', reason: 'off' });
@@ -718,7 +731,9 @@ export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<vo
 	return serial(host.ctx, async () => {
 		await followStream(host, room);
 		const saved = await loadVoice(host.ctx);
-		const here = saved && (await withoutGoneStorytellers(host.ctx, room, saved));
+		const followed = saved && withTownsOf(host.ctx, room, saved);
+		if (followed !== saved) await host.ctx.storage.put(VOICE_KEY, followed);
+		const here = followed && (await withoutGoneStorytellers(host.ctx, room, followed));
 		const voice = here && (await settledTalks(host, rosterOf(room), here));
 		await tellViews(host.ctx, voice, room);
 		const sfu = callSfu(host);

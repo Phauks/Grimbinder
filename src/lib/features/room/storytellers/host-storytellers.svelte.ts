@@ -41,9 +41,18 @@ export class HostStorytellers {
 		this.#host = host;
 	}
 
-	/** Several Storytellers run this room. */
+	/**
+	 * The room has the game, which several devices can have open: several Storytellers run it, or
+	 * it has several towns (game-towns/host-towns.svelte.ts).
+	 */
 	get together(): boolean {
 		return this.#together;
+	}
+
+	/** Those with the town this device has open; with one town, everyone. */
+	get #inTown(): readonly StorytellerEntry[] {
+		const { here } = this.#host.gameTowns;
+		return here === undefined ? this.list : this.list.filter(({ town = 0 }) => town === here);
 	}
 
 	/** The others, not this device. */
@@ -67,8 +76,9 @@ export class HostStorytellers {
 	 */
 	called(own: string): string | undefined {
 		if (!this.#together) return own;
-		const names = this.list.flatMap(({ name, you }) => (you && own) || name || []);
-		if (!this.publishes || names.length < this.list.length) return undefined;
+		const list = this.#inTown;
+		const names = list.flatMap(({ name, you }) => (you && own) || name || []);
+		if (!this.publishes || names.length < list.length) return undefined;
 		return new Intl.ListFormat(undefined, { type: 'conjunction' }).format(names);
 	}
 
@@ -90,7 +100,7 @@ export class HostStorytellers {
 		hostRoom.write({ ...stored, together: { me: this.me, gameId } });
 	}
 
-	/** The line to the room is open again: it says first what it has. */
+	/** The line to the room is open again, or another town is: the room says first what it has. */
 	connected(): void {
 		this.#settled = false;
 	}
@@ -168,7 +178,7 @@ export class HostStorytellers {
 		this.#change(() => {
 			this.list = list;
 			this.#publishes = publishes;
-			this.#together = list.length > 1;
+			this.#together = list.length > 1 || this.#host.gameTowns.several;
 		});
 		if (this.#together !== before) {
 			const stored = hostRoom.read();

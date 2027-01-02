@@ -7,6 +7,7 @@
 	const chat = new LazyView(() => import('#lib/features/voice/ChatHere.svelte'));
 	const transcript = new LazyView(() => import('#lib/features/voice/TranscriptView.svelte'));
 	const call = new LazyView(() => import('#lib/features/voice/CallView.svelte'));
+	const towns = new LazyView(() => import('#lib/features/room/game-towns/TownsPanel.svelte'));
 	const places = new LazyView(() => import('#lib/features/voice/places/PlacesPanel.svelte'));
 	const notes = new LazyView(() => import('#lib/features/room/StorytellerNotes.svelte'));
 </script>
@@ -30,7 +31,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import { inSampleFrame } from '#lib/features/room/host-storage.ts';
-	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import { gameTownsOf, roomHost } from '#lib/features/room/host.svelte.ts';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import {
 		PANE_VIEWS,
@@ -138,6 +139,7 @@
 		bluffs: { label: t('room.pane.bluffs'), icon: 'yourCharacter' },
 		script: { label: t('player.tab.script'), icon: 'script' },
 		players: { label: t('room.players.title'), icon: 'players' },
+		towns: { label: t('modes.towns.all'), icon: 'home' },
 		places: { label: t('voice.place.title'), icon: 'places' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
 		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
@@ -153,6 +155,8 @@
 	/** Where what waits from the players is seen to: the chat in a call, else the inbox. */
 	const waitingView = $derived<PaneView>(gameCall?.call ? 'chat' : 'players');
 	const subjects = $derived(paneSubjects(watching ? 0 : rulingsWaiting.answers, watching, waiting));
+	/** Each town's game, in a game with several. */
+	const townGames = $derived(watching ? [] : gameTownsOf(host, game.game.gameId));
 	/**
 	 * What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. Places
 	 * needs a call, which the Features page's demo starts as it opens.
@@ -162,6 +166,7 @@
 		night,
 		seats,
 		sounds,
+		towns: townGames.length > 1,
 		places: gameCall?.call?.on || inSampleFrame(),
 		rulings: !watching
 	});
@@ -223,6 +228,10 @@
 		{:else if view === 'players'}
 			<div class="players">
 				{#if players.current}<players.current {game} {run} />{/if}
+			</div>
+		{:else if view === 'towns'}
+			<div class="notes" {@attach moreGlow} data-testid="pane-towns">
+				{#if towns.current}<towns.current {game} games={townGames} />{/if}
 			</div>
 		{:else if view === 'places'}
 			<div class="notes" {@attach moreGlow} data-testid="pane-places">

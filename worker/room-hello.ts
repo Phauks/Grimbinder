@@ -36,6 +36,7 @@ import { runsRoom, storytellerId } from '../src/lib/core/sync/room-storytellers.
 import { sendGames, tellGameTowns, tellHostTown } from './room-game-towns.ts';
 import { tellStorytellers } from './room-storytellers.ts';
 import { pageHello } from './room-stream-messages.ts';
+import { voiceRosterChanged } from './room-voice.ts';
 import { tellTowns, welcomeTown } from './room-towns.ts';
 import { claimHello } from './room-transfer.ts';
 import { holdsHostKey, tellWaiting, waitAtDoor } from './room-waiting.ts';
@@ -97,7 +98,11 @@ async function storytellerHello(
 	const built = setInbox(setStorytellerBuild(back, message.builtAt), message.inbox);
 	if (built !== room) await live.save(built);
 	else live.followPro();
-	if (severalTowns(built)) tellGameTowns(ctx, built, ws);
+	if (severalTowns(built)) {
+		tellGameTowns(ctx, built, ws);
+		// Their part of the call is that of the town they came back to.
+		ctx.waitUntil(voiceRosterChanged(live, built));
+	}
 	tellHostTown(ctx, ws, built, town);
 	tellStorytellers(ctx, built);
 	await sendGames(ctx, ws, built);

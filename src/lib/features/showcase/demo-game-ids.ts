@@ -12,20 +12,26 @@ export interface DemoGames {
 	day: GameId;
 	/** The same game played to its end. */
 	over: GameId;
+	/** The game under way as the first of two towns (plan M246), and the second. */
+	towns: GameId;
+	secondTown: GameId;
 }
 
 function parseDemo(raw: unknown): Partial<DemoGames> {
 	const value = (raw ?? {}) as Record<string, unknown>;
-	return {
-		...(typeof value.day === 'string' ? { day: value.day } : {}),
-		...(typeof value.over === 'string' ? { over: value.over } : {})
-	};
+	const kept = ['day', 'over', 'towns', 'secondTown'].filter((k) => typeof value[k] === 'string');
+	return Object.fromEntries(kept.map((k) => [k, value[k]]));
 }
 
 /** The demo games on this device now. */
 export function demoGameIds(): GameId[] {
-	const { day, over } = readParsed(KEY, parseDemo);
-	return [day, over].filter((id) => id !== undefined);
+	return Object.values(readParsed(KEY, parseDemo));
+}
+
+/** The two that are towns of one game, in order; none of a person's own games is one. */
+export function demoTowns(): readonly GameId[] {
+	const { towns, secondTown } = readParsed(KEY, parseDemo);
+	return towns && secondTown ? [towns, secondTown] : [];
 }
 
 export function keepDemoGames(games: DemoGames): void {

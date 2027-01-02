@@ -51,6 +51,7 @@
 		const { missing, screens: pictures, copies } = made;
 		const lines = [
 			missing ? t('open-table.noPictures', { count: missing }) : '',
+			needsSignIn(copies.map(({ link }) => link)) ? t('table-import.signIn') : '',
 			layout.leftOut ? t('open-table.leftOut', { count: layout.leftOut }) : ''
 		];
 		const { size, origin, far } = layout;

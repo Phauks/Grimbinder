@@ -8,10 +8,13 @@ import { scenario } from '#lib/core/testing/scenario.ts';
 import { gameStore } from '#lib/features/game/game-store.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { hostRoom } from '../host-storage.ts';
+import { HostTowns } from '../game-towns/host-towns.svelte.ts';
 import type { RoomHost } from '../host.svelte.ts';
 import { HostStorytellers } from './host-storytellers.svelte.ts';
 
-const host = { send: () => true, resend: () => {} } as unknown as RoomHost;
+/** A room with one game. */
+const gameTowns = new HostTowns({} as RoomHost);
+const host = { gameTowns, send: () => true, resend: () => {} } as unknown as RoomHost;
 const list: StorytellersView = {
 	type: 'storytellers',
 	list: [
@@ -76,6 +79,7 @@ it('shares the game again when its page opened it as the room told of it', async
 		desk: {}
 	};
 	const room = {
+		gameTowns,
 		resend: () => {},
 		clearGame: () => {},
 		send: ({ type }: { type: string }) => {

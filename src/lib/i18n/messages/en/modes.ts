@@ -148,6 +148,9 @@ export const modes = {
 	'modes.towns.day': 'Day {day}',
 	'modes.towns.setup': 'Setup',
 	'modes.towns.open': 'Open town {number}',
+	'modes.towns.openShort': 'Open',
+	/** On the town this device shows. */
+	'modes.towns.here': 'Here',
 	'modes.towns.all': 'Towns',
 	'modes.towns.townScript': 'Town {number} · {script}',
 	'modes.towns.draw': 'Draw both games',

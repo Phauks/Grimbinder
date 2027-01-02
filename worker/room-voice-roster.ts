@@ -1,4 +1,5 @@
 /** Who is in a room's call, read from the room: order, names, seats and pictures. */
+import { everyTown, severalTowns } from '../src/lib/core/sync/room-game-towns.ts';
 import { storytellerId } from '../src/lib/core/sync/room-storytellers.ts';
 import {
 	avoids,
@@ -16,7 +17,8 @@ import { partySeats } from '../src/lib/core/sync/room-party.ts';
 /**
  * Everyone in the room, as its call sees them. In a party game (no Storyteller) its players are
  * the ones seated, by their place at the table; before any game (room-lobby.ts) everyone with a
- * name is, together at one table; otherwise those with a seat on the board.
+ * name is, together at one table; otherwise those with a seat on the board, each in their town
+ * (`place`) when there are several.
  */
 export function rosterOf(room: RoomState): VoiceMember[] {
 	const party = partySeats(room);
@@ -32,9 +34,12 @@ export function rosterOf(room: RoomState): VoiceMember[] {
 			seated: !!name,
 			...channel
 		}));
+	if (severalTowns(room) && room.seenFrom === undefined) return everyTown(room).flatMap(rosterOf);
 	const seats = room.public?.seats ?? [];
 	const order = new Map(seats.map((seat, i) => [seat.seatId, i]));
-	return room.members.map((m) => {
+	const town = room.seenFrom;
+	const here = room.members.filter((m) => town === undefined || (m.inTown ?? 0) === town);
+	return here.map((m) => {
 		const seat = m.seatId === undefined ? undefined : order.get(m.seatId);
 		const along = goesAlongWith(room, m.memberId, 'talks');
 		const alongRooms = goesAlongWith(room, m.memberId, 'rooms');
@@ -44,6 +49,7 @@ export function rosterOf(room: RoomState): VoiceMember[] {
 			seated: m.seatId !== undefined,
 			...(seat !== undefined && { seat, seatId: m.seatId }),
 			...(dead && { dead: true as const }),
+			...(town !== undefined && { place: town }),
 			...(along !== undefined && { along }),
 			...(alongRooms !== undefined && { alongRooms })
 		};
@@ -128,6 +134,8 @@ export function shownOf(room: RoomState, viewer: string) {
  * only their own camera, a player saw both). So does a new game, or its end.
  */
 export function voiceRosterKey(room: RoomState): string {
+	if (severalTowns(room) && room.seenFrom === undefined)
+		return JSON.stringify(everyTown(room).map(voiceRosterKey));
 	const vote = nominationVoteHostView(room);
 	return JSON.stringify([
 		rosterOf(room),

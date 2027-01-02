@@ -36,6 +36,8 @@ export interface StreamLink {
 	hash: string;
 	at: number;
 	layout: StreamLayout;
+	/** The town it stays on, from 0, in a room with several; absent, the one its streamer is in. */
+	town?: number;
 }
 
 /** The streamer agreed to the rules of streaming and said they are 18 or over. */
@@ -123,6 +125,31 @@ export function setStreamLayout(
 	return { ...state, link: { ...state.link, layout } };
 }
 
+/** The streamer has their page stay on `town`, or go with them to whichever they are in. */
+export function setStreamTown(
+	state: StreamState,
+	speaker: string,
+	town: number | undefined
+): StreamState {
+	if (state.link?.by !== speaker || state.link.town === town) return state;
+	const { town: _was, ...link } = state.link;
+	void _was;
+	return { ...state, link: { ...link, ...(town !== undefined && { town }) } };
+}
+
+/**
+ * The stream as its page has it, with nobody's yes but that of those `here`: the people of the
+ * town it shows, in a room with several.
+ */
+export const streamAmong = (
+	state: StreamState,
+	here: (speaker: string) => boolean
+): StreamState => ({
+	...state,
+	optedIn: state.optedIn.filter(here),
+	cameras: state.cameras.filter(here)
+});
+
 /** Someone's own yes or no to being streamed. A yes needs a stream to say it to; a no always lands. */
 export function chooseStreamed(
 	state: StreamState,
@@ -191,7 +218,10 @@ export function streamedSpeakers(
 	if (!canStream(state) || !state.link || voice.phase !== 'day') return [];
 	const yes = kind === 'audio' ? state.optedIn : state.cameras;
 	const open = yes.filter((speaker) => inTown(voice, speaker));
-	const listeners = [...members, { memberId: PAGE, seated: false }];
+	// In a room with several towns, it listens in the one it shows.
+	const place = voice.heardIn;
+	const page = { memberId: PAGE, seated: false, ...(place !== undefined && { place }) };
+	const listeners = [...members, page];
 	return heardBy(voice, listeners, PAGE, open, kind);
 }
 

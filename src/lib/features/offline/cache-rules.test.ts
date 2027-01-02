@@ -59,6 +59,12 @@ describe('precached', () => {
 		expect(cachedOnUse(other)).toBe(true);
 	});
 
+	it('leaves what dice are painted from until there is a die', () => {
+		const path = '/_app/immutable/assets/dice-marble.CEZja-vj.webp';
+		expect(precached(path)).toBe(false);
+		expect(cachedOnUse(path)).toBe(true);
+	});
+
 	it('leaves the code libraries’ licences until one is read', () => {
 		const path = '/_app/immutable/assets/texts.CEZja-vj.json';
 		expect(precached(path)).toBe(false);

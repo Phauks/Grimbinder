@@ -36,6 +36,8 @@ class RoomTransferHost {
 	bringGame = $state(false);
 	/** It adds a Storyteller (plan M237), who runs the game with this device rather than after it. */
 	together = $state(false);
+	/** The town they run, in a game with several (plan M246). */
+	town = $state(0);
 	/** This device joins the room as a player once it is handed over. */
 	joinAsPlayer = $state(true);
 	#codeHash: string | undefined;
@@ -47,8 +49,9 @@ class RoomTransferHost {
 	}
 
 	/** Opens a transfer with a new code; false when the room can't be reached. */
-	async start(together = false): Promise<boolean> {
+	async start(together = false, town = 0): Promise<boolean> {
 		this.together = together;
+		this.town = town;
 		const code = makeTransferCode(() => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
 		this.#codeHash = await sha256Hex(code);
 		if (!this.#send()) return false;
@@ -60,6 +63,12 @@ class RoomTransferHost {
 	/** Brings the game with the room, or not; the code stays the same. */
 	setBringGame(on: boolean): void {
 		this.bringGame = on;
+		this.#send();
+	}
+
+	/** Whoever joins runs that town; the code stays the same. */
+	setTown(town: number): void {
+		this.town = town;
 		this.#send();
 	}
 
@@ -112,7 +121,7 @@ class RoomTransferHost {
 			type: 'open-transfer',
 			codeHash: this.#codeHash,
 			bringGame,
-			...(this.together && { together: true as const }),
+			...(this.together && { together: true as const, town: this.town }),
 			...(to !== undefined && { to })
 		});
 	}
@@ -269,7 +278,7 @@ export class RoomClaim {
 			this.#denied?.(new Error('Turned down'));
 		} else if (message.type === 'transferred') {
 			this.#socket.stop();
-			if ('together' in message) return void this.#taken?.(await this.#joinThem());
+			if ('together' in message) return void this.#taken?.(await this.#joinThem(message.game));
 			const gameId = message.grimoire ? await keepGrimoire(message.grimoire) : undefined;
 			const slow = gameId && parseSlowGame(message.slow);
 			if (slow) gameSettings.set(gameId, { slow });
@@ -279,9 +288,9 @@ export class RoomClaim {
 	}
 
 	/** One of the room's Storytellers now: the game they run comes as this device says hello. */
-	async #joinThem(): Promise<GameId | undefined> {
+	async #joinThem(game?: GameId): Promise<GameId | undefined> {
 		const host = roomHost();
-		host.adopt(this.#roomCode, this.#key, undefined, true);
+		host.adopt(this.#roomCode, this.#key, undefined, true, game);
 		const gameId = await host.storytellers.arrives(!!this.details?.game);
 		this.taking = false;
 		return gameId;

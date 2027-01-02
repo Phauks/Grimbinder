@@ -23,10 +23,12 @@ import {
 	cutOf,
 	faceUp,
 	hasBack,
+	insideTray,
 	MAX_PIECES,
 	MAX_PILE,
 	onTable,
 	sizeOfPiece,
+	trayUnder,
 	turnsRound,
 	type BagItem,
 	type Piece,
@@ -36,6 +38,7 @@ import {
 	type Size
 } from './pieces.ts';
 import { playingCards } from './playing-cards.ts';
+import { sortDice } from './sort-dice.ts';
 
 /** Who acts, and what the room server gives the table: ids, the time and chance. */
 export interface TableActor {
@@ -144,15 +147,54 @@ export function actAtTable(
 	};
 
 	/** Rolls these, as one line with every side that came up. */
-	const roll = (dice: readonly Piece[]): TableChange | undefined => {
-		const free = dice.filter(({ die, locked }) => die && !locked);
-		if (!free.length) return undefined;
-		const set = free.map((piece) => ({ ...piece, die: rolled(piece.die!, random), rev }));
+	const roll = (dice: readonly Piece[], big?: boolean): TableChange | undefined => {
+		if (!dice.length) return undefined;
+		const set = dice.map((piece) => ({ ...piece, die: rolled(piece.die!, random, big), rev }));
 		const reads = set.map(({ die }) => upWords(die)).join(', ');
-		return done('roll', set[0], { before: free, set, count: set.length, reads });
+		return done('roll', set[0], { before: [...dice], set, count: set.length, reads });
 	};
-	if (act.do === 'roll-all')
-		return roll(all.filter(({ holder }) => holder === undefined).sort((a, b) => a.x - b.x));
+	/** Those of these on the table that can be moved, or every one, from left to right. */
+	const looseDice = (ids?: readonly string[]) =>
+		all
+			.filter(
+				({ id, die, holder, locked }) =>
+					die && holder === undefined && !locked && (!ids || ids.includes(id))
+			)
+			.sort((a, b) => a.x - b.x);
+	if (act.do === 'roll') return roll(looseDice(act.ids), act.big);
+
+	if (act.do === 'sort') {
+		const before = looseDice(act.ids);
+		const asLying = (piece: Piece) => ({ ...piece, width: sizeOfPiece(piece).width });
+		const trayOf = (piece: Piece) => trayUnder(piece, all);
+		const set = [...Map.groupBy(before, trayOf)].flatMap(([tray, dice]) => {
+			const others = all.filter((p) => p.die && p.holder === undefined && !dice.includes(p));
+			const places = sortDice(
+				dice.map((piece) => ({ ...asLying(piece), sides: piece.die!.sides, up: piece.die!.up })),
+				tray ? insideTray(tray) : { left: 0, top: 0, ...table.size },
+				others.map(asLying)
+			);
+			return dice.map((piece): Piece => {
+				const { x, y } = places.get(piece.id)!;
+				return { ...piece, ...onTable(x, y, table.size), turn: 0 };
+			});
+		});
+		const moved = set.some(({ id, x, y }) => {
+			const was = table.pieces.get(id)!;
+			return was.x !== x || was.y !== y;
+		});
+		return moved ? done('sort', set[0], { before, set, count: set.length }) : undefined;
+	}
+
+	if (act.do === 'settle') {
+		// Only after the roll they are of, so a die moved or rolled since stays as it is.
+		const set = act.dice.flatMap(({ id, rolls, x, y }): Piece[] => {
+			const piece = table.pieces.get(id);
+			if (piece?.die?.rolls !== rolls || piece.holder !== undefined || piece.locked) return [];
+			return [{ ...piece, x, y }];
+		});
+		return set.length ? { set, gone: [] } : undefined;
+	}
 
 	if (act.do === 'add' && act.shape === 'die') {
 		// Dice never make a pile, so several lie in a row.
@@ -335,6 +377,17 @@ export function actAtTable(
 	switch (act.do) {
 		case 'move':
 			if (piece.locked) return undefined;
+			if (piece.shape === 'tray') {
+				// The dice in it come along.
+				const { x, y } = onTable(act.x, act.y, table.size);
+				const inside = all.filter((p) => p.die && !p.locked && trayUnder(p, all) === piece);
+				const along = inside.map((die) => ({
+					...die,
+					...onTable(die.x + x - piece.x, die.y + y - piece.y, table.size)
+				}));
+				const moved = { ...piece, x, y, z: top };
+				return done('move', piece, { before: [piece, ...inside], set: [moved, ...along] });
+			}
 			return putDown(piece, act, 'move', { gone: [], added: [] });
 		case 'turn-over': {
 			if (!hasBack(piece.shape)) return undefined;
@@ -342,8 +395,6 @@ export function actAtTable(
 			// The line names what everyone sees now, never what has just been hidden.
 			return done('turn-over', over, { before, set: [over] });
 		}
-		case 'roll':
-			return roll([piece]);
 		case 'side': {
 			const { die } = piece;
 			if (!die || piece.locked || act.up < 0 || act.up >= die.sides || act.up === die.up)
@@ -407,7 +458,7 @@ export function actAtTable(
 				set: [{ ...piece, pile: shuffled(piece.pile, random), rev }]
 			});
 		case 'deal': {
-			if (piece.shape === 'board') return undefined;
+			if (piece.shape === 'board' || piece.shape === 'tray') return undefined;
 			const from = places(people.length, true);
 			const { left, out } = without(from);
 			if (!out.length || !roomFor(out.length)) return undefined;

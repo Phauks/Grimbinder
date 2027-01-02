@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { sizeOfPiece, type OwnPiece, type PieceShape } from '#lib/core/open-table/pieces.ts';
+	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import PieceFace from './PieceFace.svelte';
@@ -23,6 +24,8 @@
 		/** Something is held over it, to be taken into it. */
 		over: boolean;
 		offline: boolean;
+		/** What is done with the table's dice, at the end of its heading. */
+		dice: Snippet;
 	}
 	let {
 		hand,
@@ -32,7 +35,8 @@
 		onplay,
 		coming = $bindable(),
 		over,
-		offline
+		offline,
+		dice
 	}: Props = $props();
 
 	/** How far a finger moves, in CSS pixels, before it drags rather than presses. */
@@ -75,7 +79,7 @@
 	<header>
 		<h2>{t('open-table.hand')}</h2>
 		<CountBadge count={hand.length} />
-		<p>{t('open-table.handOnlyYou')}</p>
+		{@render dice()}
 	</header>
 	<div class="cards">
 		{#each hand as piece (piece.id)}
@@ -133,10 +137,8 @@
 		margin: 0;
 	}
 	h2 {
+		white-space: nowrap;
 		font-size: 1rem;
-	}
-	header p {
-		margin-inline-start: auto;
 	}
 	p {
 		color: var(--on-surface-muted);
