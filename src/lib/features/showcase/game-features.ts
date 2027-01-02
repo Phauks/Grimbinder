@@ -321,6 +321,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="room-open-table"]'
 			},
 			{
+				// Dice as solids, in six looks, on the same table (plan M249).
+				id: 'dice',
+				icon: 'roll',
+				title: 'showcase.dice',
+				line: 'showcase.diceLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// On the open table; its Cards tab lists an imported game's (plan M250).
 				id: 'card-reader',
 				icon: 'deck',
@@ -362,6 +371,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.secondStoryteller',
 				line: 'showcase.secondStorytellerLine',
 				target: { demo: 'day', view: 'players' }
+			},
+			{
+				// A demo game of its own, as the tab is only in a game with several towns (plan M246).
+				id: 'town-storytellers',
+				icon: 'home',
+				title: 'showcase.townStorytellers',
+				line: 'showcase.townStorytellersLine',
+				target: { demo: 'towns', view: 'towns' }
 			},
 			{
 				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).

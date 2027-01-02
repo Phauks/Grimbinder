@@ -21,6 +21,7 @@ import type { LiveRoom } from './room-live.ts';
 import { presentMembers, send, type Attachment } from './room-sockets.ts';
 import { sendSharedGame, tellStorytellers } from './room-storytellers.ts';
 import { watchersOf } from './room-views.ts';
+import { voiceRosterChanged } from './room-voice.ts';
 import { sendTable } from './room-welcome.ts';
 import { townContext, townPrefix } from './town-context.ts';
 
@@ -46,6 +47,7 @@ export function liveTown(live: LiveRoom, room: RoomState, town: number): LiveRoo
 	if (!severalTowns(room)) return live;
 	return {
 		...live,
+		whole: live,
 		ctx: townContext(live.ctx, town),
 		load: async () => {
 			const now = await live.load();
@@ -92,7 +94,7 @@ export async function gameTownsMessage(
 		case 'game-towns':
 			return setGames(live, message.games, room);
 		case 'open-game-town':
-			return openTown(live.ctx, ws, message.town, room);
+			return openTown(live, ws, message.town, room);
 		case 'move-between-towns': {
 			const next = moveBetweenTowns(room, message.moves);
 			return next === room ? undefined : live.save(next);
@@ -134,12 +136,13 @@ function setSocketTown(ws: WebSocket, who: Attachment, town: number): void {
 
 /** This Storyteller's device looks at another town: it is sent that one as if it had just come. */
 async function openTown(
-	ctx: DurableObjectState,
+	live: LiveRoom,
 	ws: WebSocket,
 	town: unknown,
 	room: RoomState
 ): Promise<void> {
 	if (!isTown(room, town) || !severalTowns(room)) return;
+	const { ctx } = live;
 	const { at: _seat, ...who } = ws.deserializeAttachment() as Host;
 	void _seat;
 	setSocketTown(ws, who, town);
@@ -147,6 +150,8 @@ async function openTown(
 	tellHostTown(ctx, ws, room, town);
 	tellStorytellers(ctx, room);
 	await sendSharedGame(townContext(ctx, town), ws, inTown(room, town));
+	// In the call too, they hear the town they have open.
+	await voiceRosterChanged(live, room);
 }
 
 /** What a Storyteller's device sees of the town it has open. */

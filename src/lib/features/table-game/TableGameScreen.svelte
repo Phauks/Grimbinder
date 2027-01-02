@@ -26,8 +26,9 @@
 </script>
 
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { untrack, type ComponentProps, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
+	import type ThemePanelType from '#lib/features/settings/ThemePanel.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ActionList from '#lib/ui/primitives/ActionList.svelte';
 	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
@@ -119,6 +120,8 @@
 		people?: Snippet;
 		/** More's Session, ActionLists in place of New game's and Close room's. */
 		session?: Snippet;
+		/** What of the theme shows on this table, in the pane's Theme. */
+		themeBands?: ComponentProps<typeof ThemePanelType>['bands'];
 		/** The turn's view as the pane names it, when it isn't a turn. */
 		turnView?: { label: string; icon: IconSlot };
 		/** Beside the table the pane starts on the chat, where this screen is mostly for talking. */
@@ -145,6 +148,7 @@
 		views = [],
 		people,
 		session,
+		themeBands = ['text', 'book', 'icons', 'colours'],
 		turnView = { label: t('room.pane.turn'), icon: 'vote' },
 		startOnChat = false,
 		testid
@@ -309,7 +313,7 @@
 						<div class="turn">{@render turn(true)}</div>
 					{:else if view === 'theme'}
 						{#await import('#lib/features/settings/ThemePanel.svelte') then { default: ThemePanel }}
-							<ThemePanel bands={['text', 'book', 'icons', 'colours']} />
+							<ThemePanel bands={themeBands} />
 						{/await}
 					{:else if view === 'session'}
 						{#if session}{@render session()}{:else}

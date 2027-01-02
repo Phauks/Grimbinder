@@ -335,6 +335,8 @@ test(
 	'scripts sync between two devices, unless a device turns it off',
 	{ tag: '@data-check' },
 	async ({ page, browser }, testInfo) => {
+		// 20 seconds alone, over 30 on a busy runner.
+		test.slow();
 		const email = uniqueEmail('sync');
 		const other = await browser.newContext({ ...testInfo.project.use });
 		const second = await other.newPage();

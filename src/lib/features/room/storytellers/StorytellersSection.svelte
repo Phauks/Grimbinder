@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
-	import { MAX_STORYTELLERS, type StorytellerEntry } from '#lib/core/sync/room-storytellers.ts';
+	import type { StorytellerEntry } from '#lib/core/sync/room-storytellers.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
@@ -18,6 +18,7 @@
 	import PlayerDisc from '../PlayerDisc.svelte';
 	import { playerName } from '../room-memory.svelte.ts';
 	import { roomTransfer } from '../room-transfer.svelte.ts';
+	import { addsStoryteller } from './adds.ts';
 	import { storytellerColour } from './storyteller-colour.ts';
 
 	/**
@@ -42,6 +43,9 @@
 	function doing(one: StorytellerEntry): string {
 		if (one.you) return t('co-storytellers.you');
 		if (!one.here) return t('room.players.away');
+		const { here, several } = host.gameTowns;
+		if (several && (one.town ?? 0) !== here)
+			return t('modes.towns.town', { number: (one.town ?? 0) + 1 });
 		const at = game.game.seating.find((seatId) => seatId === one.at);
 		// eslint-disable-next-line grim/names-as-badges -- a faint word after their own badge
 		return at ? t('co-storytellers.inSeat', { name: seatName(game.game, at as SeatId) }) : '';
@@ -49,7 +53,7 @@
 
 	let adding = $state(false);
 	async function add() {
-		if (await roomTransfer().start(true)) adding = true;
+		if (await roomTransfer().start(true, host.gameTowns.here)) adding = true;
 		else toast(t('room.transfer.failed'));
 	}
 
@@ -73,7 +77,7 @@
 				data-testid="room-storyteller"
 				style:--name-colour={storytellerColour(one, list)}
 			>
-				<span class="disc" class:ringed={storytellers.together}>
+				<span class="disc" class:ringed={list.length > 1}>
 					<PlayerDisc
 						name={nameOf(one)}
 						phone={one.here ? 'here' : 'away'}
@@ -83,7 +87,7 @@
 				</span>
 				<span class="who"><PlayerBadge name={nameOf(one) as PlayerName} /></span>
 				<span class="doing">{doing(one)}</span>
-				{#if storytellers.together}
+				{#if list.length > 1}
 					<Menu
 						label={t('co-storytellers.more', { name: nameOf(one) })}
 						items={[
@@ -107,7 +111,7 @@
 			variant="quiet"
 			icon="add"
 			data-testid="add-storyteller"
-			disabled={host.status !== 'open' || list.length >= MAX_STORYTELLERS}
+			disabled={!addsStoryteller(host)}
 			onclick={() => void add()}>{t('co-storytellers.add')}</Button
 		>
 	</div>

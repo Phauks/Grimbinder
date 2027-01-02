@@ -4,14 +4,14 @@
  * changes; `keep` stores what another Storyteller changed, and shows it on the open `board`.
  */
 import { parseSharedTimer } from '#lib/core/rules/day/day-timer.ts';
-import type { DeskValue } from '#lib/core/sync/shared-desk.ts';
+import type { Desk, DeskValue } from '#lib/core/sync/shared-desk.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import type { TownDay } from '#lib/features/day/timer-store.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { parseGameSettings } from '#lib/features/game-settings/game-settings.ts';
 import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
-import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
+import { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import {
 	bankCopies,
 	parseBankCopies,
@@ -28,12 +28,20 @@ import {
 	parseStageStarts,
 	stageStarts
 } from '#lib/features/board/game-progress.ts';
+import {
+	readGameMode,
+	writeGameMode,
+	type GameModeRecord
+} from '#lib/features/modes/game-mode-store.ts';
+import { keepTownsMode } from '#lib/features/modes/game-towns.ts';
+import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { untrack } from 'svelte';
 import { parseSeatLayout } from '#lib/ui/seating/seat-layout.ts';
 import type { RoomHost } from '../host.svelte.ts';
 import { playerNominations } from '../player-nominations.svelte.ts';
 import { ROLES_SHOWN_MS } from '../roles-shown.svelte.ts';
 
-interface DeskPart {
+export interface DeskPart {
 	/** Without one, the part is only changed on an open board. */
 	read(board: Grimoire, host: RoomHost): DeskValue;
 	keep(gameId: GameId, value: DeskValue, board: Grimoire | undefined, host: RoomHost): void;
@@ -76,6 +84,23 @@ const isTownDay = (day: unknown): day is TownDay =>
 
 const ofGame = (gameId: GameId, day: TownDay | undefined) =>
 	whole(day?.gameId === gameId ? day : undefined);
+
+/** What is of the moment, on the device's one screen; the rest is stored with its game. */
+const LIVE: readonly string[] = ['timer', 'town', 'nominations', 'roles', 'look'];
+
+export const isLivePart = (part: string): boolean => LIVE.includes(part);
+
+/** All of it for `open`; with no board on screen, as in setup, what one would open with. */
+export function deskOf(
+	parts: Record<string, DeskPart>,
+	open: OpenGame,
+	host: RoomHost,
+	board = new Grimoire(open)
+): Desk {
+	return untrack(() =>
+		Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, part.read(board, host)]))
+	);
+}
 
 /** Every part, for one room. */
 export function deskParts(): Record<string, DeskPart> {
@@ -169,6 +194,16 @@ export function deskParts(): Record<string, DeskPart> {
 			read: (board) => ({ ...gameSettings.of(board.game.gameId) }),
 			keep: (gameId, value) =>
 				gameSettings.set(gameId, parseGameSettings(value, gameSettings.of(gameId)))
+		},
+		// The mode it is played in, which the log doesn't have.
+		mode: {
+			read: (board) => whole(readGameMode(board.game.gameId)),
+			keep(gameId, { one }) {
+				const record = one as GameModeRecord | undefined;
+				if (typeof record?.modeId !== 'string' || !Array.isArray(record.stacked)) return;
+				writeGameMode(gameId, record);
+				keepTownsMode(gameId, record.modeId);
+			}
 		},
 		timer: {
 			read(board) {

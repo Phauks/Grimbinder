@@ -27,6 +27,7 @@ import ph_arrows_left_right_bold from '~icons/ph/arrows-left-right-bold';
 import ph_arrows_out_bold from '~icons/ph/arrows-out-bold';
 import ph_arrows_out_cardinal_bold from '~icons/ph/arrows-out-cardinal-bold';
 import ph_arrows_out_line_horizontal_bold from '~icons/ph/arrows-out-line-horizontal-bold';
+import ph_arrows_out_simple_bold from '~icons/ph/arrows-out-simple-bold';
 import ph_arrows_split_bold from '~icons/ph/arrows-split-bold';
 import ph_bag_simple_bold from '~icons/ph/bag-simple-bold';
 import ph_beer_bottle_bold from '~icons/ph/beer-bottle-bold';
@@ -191,6 +192,7 @@ import ph_lock_open_bold from '~icons/ph/lock-open-bold';
 import ph_lock_simple_bold from '~icons/ph/lock-simple-bold';
 import ph_lock_simple_open_bold from '~icons/ph/lock-simple-open-bold';
 import ph_magnifying_glass_bold from '~icons/ph/magnifying-glass-bold';
+import ph_magnifying_glass_plus_bold from '~icons/ph/magnifying-glass-plus-bold';
 import ph_map_pin_bold from '~icons/ph/map-pin-bold';
 import ph_map_trifold_bold from '~icons/ph/map-trifold-bold';
 import ph_mask_happy_bold from '~icons/ph/mask-happy-bold';
@@ -369,6 +371,7 @@ const icons: IconMap = {
 	'ph:arrows-out-bold': ph_arrows_out_bold,
 	'ph:arrows-out-cardinal-bold': ph_arrows_out_cardinal_bold,
 	'ph:arrows-out-line-horizontal-bold': ph_arrows_out_line_horizontal_bold,
+	'ph:arrows-out-simple-bold': ph_arrows_out_simple_bold,
 	'ph:arrows-split-bold': ph_arrows_split_bold,
 	'ph:bag-simple-bold': ph_bag_simple_bold,
 	'ph:beer-bottle-bold': ph_beer_bottle_bold,
@@ -533,6 +536,7 @@ const icons: IconMap = {
 	'ph:lock-simple-bold': ph_lock_simple_bold,
 	'ph:lock-simple-open-bold': ph_lock_simple_open_bold,
 	'ph:magnifying-glass-bold': ph_magnifying_glass_bold,
+	'ph:magnifying-glass-plus-bold': ph_magnifying_glass_plus_bold,
 	'ph:map-pin-bold': ph_map_pin_bold,
 	'ph:map-trifold-bold': ph_map_trifold_bold,
 	'ph:mask-happy-bold': ph_mask_happy_bold,

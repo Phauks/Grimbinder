@@ -17,6 +17,8 @@ export interface CornerSource {
 	storytellerName?: string;
 	corner?: PublicCorner;
 	roomCode?: string;
+	/** Which town this is, from 0, in a game with several (plan M246). */
+	town?: number;
 }
 
 export class CornerText {
@@ -85,6 +87,11 @@ export class CornerText {
 		if (!this.#shows('join-code')) return undefined;
 		const code = this.#source().roomCode;
 		return code ? shownRoomCode(code) : t('common.none');
+	});
+	/** "Town 2", in a game with several. */
+	readonly town = $derived.by(() => {
+		const { town } = this.#source();
+		return town === undefined ? undefined : t('modes.towns.town', { number: town + 1 });
 	});
 	/** Whether that is a code, not the None before a room opens. */
 	readonly inRoom = $derived.by(() => !!this.#source().roomCode);

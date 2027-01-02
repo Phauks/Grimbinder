@@ -6,6 +6,7 @@
 import type { Alignment } from '../data/index.ts';
 import type { PlayersPhase } from '../rules/game-phase.ts';
 import type { ShownStream } from './stream-view.ts';
+import { MAX_GAME_TOWNS } from '../sync/room-game-towns.ts';
 import { parseStreamChat, type StreamChat } from './stream-chat.ts';
 import { isStreamLayout, type StreamLayout } from './stream-rules.ts';
 import type { ChatSeat } from '../twitch/chat-guesses.ts';
@@ -21,6 +22,8 @@ export type StreamClientMessage =
 	| { type: 'stream-start'; hash: string; agreed: boolean; adult: boolean; layout: StreamLayout }
 	| { type: 'stream-end' }
 	| { type: 'stream-layout'; layout: StreamLayout }
+	/** The town the stream stays on, from 0; `null` for whichever its streamer is in. */
+	| { type: 'stream-town'; town: number | null }
 	/** This person's own choices: their voice and their camera on the stream. */
 	| { type: 'stream-me'; voice: boolean; camera: boolean; adult: boolean }
 	/** Chat's guesses so far, counted on the streamer's device; `null` stops showing them. */
@@ -32,7 +35,7 @@ export interface StreamStatus {
 	/** Whoever runs the room allows this game to be streamed. */
 	on: boolean;
 	/** The game streams now: who streams it, by speaker id and name, since when. */
-	live?: { by: string; name: string; at: number; layout: StreamLayout };
+	live?: { by: string; name: string; at: number; layout: StreamLayout; town?: number };
 	/** This person's own yes to their voice and their camera on it. */
 	me: { voice: boolean; camera: boolean };
 	/** The game is over, which is what ended its stream, and who won when that was said. */
@@ -86,6 +89,12 @@ export function parseStreamMessage(raw: unknown): StreamClientMessage | null {
 			return { type: m.type };
 		case 'stream-layout':
 			return isStreamLayout(m.layout) ? { type: m.type, layout: m.layout } : null;
+		case 'stream-town': {
+			const { town } = m;
+			const isOne =
+				Number.isInteger(town) && (town as number) >= 0 && (town as number) < MAX_GAME_TOWNS;
+			return town === null || isOne ? { type: m.type, town: town as number | null } : null;
+		}
 		case 'stream-me':
 			return {
 				type: m.type,

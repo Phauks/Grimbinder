@@ -38,7 +38,7 @@ import type { PictureReportView } from './room-pictures.ts';
 import type { PlayerMessage } from './room-messages.ts';
 import type { Reaction } from './room-chat.ts';
 import type { GameOver, RoomMember } from './room.ts';
-import type { TransferDetails, TransferStatus } from './room-transfer.ts';
+import type { OpenTransferMessage, TransferDetails, TransferStatus } from './room-transfer.ts';
 import type { PushAddress } from './web-push.ts';
 import type { TownsView } from './room-towns.ts';
 import type { PublicListing } from './public-games.ts';
@@ -421,7 +421,7 @@ export type ClientMessage =
 	 * Opens a room transfer with this code's hash, or changes whether it brings the game. `to`
 	 * hands it to someone in the room, by member id: their phone is told as a friend's is.
 	 */
-	| { type: 'open-transfer'; codeHash: string; bringGame: boolean; to?: string; together?: boolean }
+	| OpenTransferMessage
 	| { type: 'close-transfer' }
 	/** Allows, or turns down, the device asking to take over (`HostView.transfer.asking`). */
 	| { type: 'answer-transfer'; allow: boolean }
@@ -727,7 +727,7 @@ export type ServerMessage =
 	/** To the device that took over: the room is its now, with the game when it came along, `slow` for a slow one. */
 	| { type: 'transferred'; grimoire?: SharedGrimoire; slow?: SlowGame }
 	/** The same for one that joined the Storytellers: their game comes as it says hello (`shared-game`). */
-	| { type: 'transferred'; together: true; grimoire?: undefined; slow?: undefined }
+	| { type: 'transferred'; together: true; game?: string; grimoire?: undefined; slow?: undefined }
 	/**
 	 * To the Storyteller's old device: another device took the room over. `lobby`: someone in the
 	 * room became its Storyteller, so this device stays in it as one of its people.

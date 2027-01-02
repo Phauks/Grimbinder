@@ -31,6 +31,8 @@ const allowed = [
 	'src/app.html',
 	'src/lib/core/backgrounds/',
 	'src/lib/features/board/moving/plain-layers.ts',
+	// What dice are made of and the lamps over them, drawn in three dimensions on any theme.
+	'src/lib/features/open-table/dice-3d/',
 	'src/lib/core/themes/',
 	'src/lib/core/nomination-clock/',
 	'src/lib/core/avatars/ready-made.ts',

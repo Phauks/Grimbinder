@@ -60,6 +60,7 @@ import { callTown, callTownSound, playTownSound } from './room-town.ts';
 import { hostTownMessage } from './room-towns.ts';
 import { hostTransfer, keepsStandInGame, keepsTransferGame } from './room-transfer.ts';
 import { voiceToTown } from './room-voice.ts';
+import { townOfContext } from './town-context.ts';
 import { keepStandInOff } from '../src/lib/core/sync/room-stand-in.ts';
 
 type Message<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
@@ -179,7 +180,9 @@ export async function storytellerSays(
 				lastCalls.set(ctx, now);
 				callTown(ctx, env, callTownSound(message.sound));
 			}
-			return voiceToTown(live, room);
+			const all = live.whole ?? live;
+			const whole = live.whole ? await all.load() : room;
+			return whole && voiceToTown(all, whole, townOfContext(ctx));
 		}
 		case 'town-sound':
 			return playTownSound(ctx, message);

@@ -27,6 +27,7 @@ import ph_arrows_left_right_fill from '~icons/ph/arrows-left-right-fill';
 import ph_arrows_out_fill from '~icons/ph/arrows-out-fill';
 import ph_arrows_out_cardinal_fill from '~icons/ph/arrows-out-cardinal-fill';
 import ph_arrows_out_line_horizontal_fill from '~icons/ph/arrows-out-line-horizontal-fill';
+import ph_arrows_out_simple_fill from '~icons/ph/arrows-out-simple-fill';
 import ph_arrows_split_fill from '~icons/ph/arrows-split-fill';
 import ph_bag_simple_fill from '~icons/ph/bag-simple-fill';
 import ph_beer_bottle_fill from '~icons/ph/beer-bottle-fill';
@@ -191,6 +192,7 @@ import ph_lock_open_fill from '~icons/ph/lock-open-fill';
 import ph_lock_simple_fill from '~icons/ph/lock-simple-fill';
 import ph_lock_simple_open_fill from '~icons/ph/lock-simple-open-fill';
 import ph_magnifying_glass_fill from '~icons/ph/magnifying-glass-fill';
+import ph_magnifying_glass_plus_fill from '~icons/ph/magnifying-glass-plus-fill';
 import ph_map_pin_fill from '~icons/ph/map-pin-fill';
 import ph_map_trifold_fill from '~icons/ph/map-trifold-fill';
 import ph_mask_happy_fill from '~icons/ph/mask-happy-fill';
@@ -369,6 +371,7 @@ const icons: IconMap = {
 	'ph:arrows-out-fill': ph_arrows_out_fill,
 	'ph:arrows-out-cardinal-fill': ph_arrows_out_cardinal_fill,
 	'ph:arrows-out-line-horizontal-fill': ph_arrows_out_line_horizontal_fill,
+	'ph:arrows-out-simple-fill': ph_arrows_out_simple_fill,
 	'ph:arrows-split-fill': ph_arrows_split_fill,
 	'ph:bag-simple-fill': ph_bag_simple_fill,
 	'ph:beer-bottle-fill': ph_beer_bottle_fill,
@@ -533,6 +536,7 @@ const icons: IconMap = {
 	'ph:lock-simple-fill': ph_lock_simple_fill,
 	'ph:lock-simple-open-fill': ph_lock_simple_open_fill,
 	'ph:magnifying-glass-fill': ph_magnifying_glass_fill,
+	'ph:magnifying-glass-plus-fill': ph_magnifying_glass_plus_fill,
 	'ph:map-pin-fill': ph_map_pin_fill,
 	'ph:map-trifold-fill': ph_map_trifold_fill,
 	'ph:mask-happy-fill': ph_mask_happy_fill,

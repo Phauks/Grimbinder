@@ -17,7 +17,7 @@ import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
  */
 export const PANE_VIEWS = {
 	game: ['day', 'night', 'votes', 'bluffs', 'script', 'history'],
-	players: ['players', 'places', 'chat', 'transcript', 'call', 'notes'],
+	players: ['players', 'towns', 'places', 'chat', 'transcript', 'call', 'notes'],
 	more: ['rulings', 'seats', 'sounds', 'theme', 'session']
 } as const;
 
