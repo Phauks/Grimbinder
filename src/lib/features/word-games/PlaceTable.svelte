@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type { PlaceTableView } from '#lib/core/word-games/place-party.ts';
 	import { outsideRole, type PlaceRules } from '#lib/core/word-games/place-rules.ts';
 	import type { RoundClock } from '#lib/core/word-games/table.ts';
@@ -101,6 +102,7 @@
 
 <TableGameScreen
 	testid={rules.id}
+	features={tableFeatures(rules)}
 	name={rules.name}
 	status={t(`word-games.placePhase.${table.phase}`, { role: outsideRole(rules).one })}
 	phase={table.phase}

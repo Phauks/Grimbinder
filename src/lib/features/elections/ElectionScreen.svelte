@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type { Snippet } from 'svelte';
 	import type { TableView } from '#lib/core/elections/game.ts';
 	import { tracksOf, type ElectionRules } from '#lib/core/elections/rules.ts';
@@ -77,6 +78,7 @@
 
 <TableGameScreen
 	testid="election"
+	features={tableFeatures(rules)}
 	name={rules.name}
 	status={roundName(rules, table)}
 	phase={table.phase}

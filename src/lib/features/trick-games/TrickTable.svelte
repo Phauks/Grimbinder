@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type { PowerEffect } from '#lib/core/data/ruleset/trick-parts.ts';
 	import { suitOf, type TrickRules } from '#lib/core/data/ruleset/read-trick.ts';
 	import { seatTo, type PowerUse, type TrickPhase } from '#lib/core/trick-games/game.ts';
@@ -615,6 +616,7 @@
 
 <TableGameScreen
 	testid={rules.id}
+	features={tableFeatures(rules)}
 	name={rules.name}
 	{status}
 	phase={over ? `over ${table.round}` : 'play'}

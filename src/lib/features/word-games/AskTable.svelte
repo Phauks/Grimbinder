@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type { AskTableView } from '#lib/core/word-games/ask-party.ts';
 	import { askRest, askRole, type AskRules } from '#lib/core/word-games/ask-rules.ts';
 	import type { RoundClock } from '#lib/core/word-games/table.ts';
@@ -109,6 +110,7 @@
 
 <TableGameScreen
 	testid={rules.id}
+	features={tableFeatures(rules)}
 	name={rules.name}
 	status={[
 		table.category ?? t('word-games.ownWords'),

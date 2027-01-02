@@ -12,6 +12,7 @@
 	generics="T extends RoomTableView, S extends DaySeatView & { seat: number; done: boolean }"
 >
 	import type { Snippet } from 'svelte';
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type { NightRules } from '#lib/core/one-night/rules.ts';
 	import type { DaySeatView } from '#lib/core/one-night/table-day.ts';
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
@@ -77,6 +78,7 @@
 <NightTable
 	{testid}
 	name={rules.name}
+	features={tableFeatures(rules)}
 	status={phaseLine(table.phase)}
 	phase={table.phase}
 	players={table.players}

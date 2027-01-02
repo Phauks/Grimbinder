@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { NO_FEATURES } from '#lib/core/data/ruleset/features.ts';
 	import { canUndo, type TableAct } from '#lib/core/open-table/acts.ts';
 	import {
 		onTable,
@@ -318,7 +319,7 @@
 {/snippet}
 {#snippet cards()}{#if table}<CardList {table} onread={read} />{/if}{/snippet}
 {#snippet log()}<TableLog log={table?.log ?? []} said={table?.said ?? []} />{/snippet}
-{#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
+{#snippet people()}<RoomPeople {room} table onRename={() => (naming = true)} />{/snippet}
 {#snippet session()}
 	<RoomSession {room} away>
 		<ActionList title={t('room.pane.table')}>
@@ -351,6 +352,7 @@
 	<TableGameScreen
 		name={table?.name || t('open-table.title')}
 		{status}
+		features={NO_FEATURES}
 		phase="table"
 		themeBands={['text', 'book', 'dice', 'icons', 'colours']}
 		seats={[]}

@@ -85,9 +85,11 @@ export class GameCall {
 	readonly talk = new PushToTalk(() => this.call);
 	/** The rules of conduct this device goes by in the room, when it has any (its chats show them). */
 	readonly conduct: RoomConduct | undefined;
+	/** The screen has faces on its people only (the open table), whatever this device chose elsewhere. */
+	onPeople = $state(false);
 	/** Each seated face, yours too, by its seat, while the call is on and shown On the seats. */
 	readonly onSeats = $derived(
-		this.call?.on && callSettings.current.view === 'seats'
+		this.call?.on && (this.onPeople || callSettings.current.view === 'seats')
 			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
 	);

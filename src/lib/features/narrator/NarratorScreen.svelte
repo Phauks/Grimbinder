@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gameFeatures } from '#lib/core/data/ruleset/features.ts';
 	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { boardNightSteps, tonight } from '#lib/core/rules/night/board-steps.ts';
@@ -133,6 +134,7 @@
 </script>
 
 <TableGameScreen
+	features={gameFeatures(rulesetOf(game.script))}
 	testid="narrator"
 	name={rulesetOf(game.script).name}
 	{status}

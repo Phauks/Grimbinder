@@ -30,13 +30,19 @@
 		 * pane's Theme, only the band folds (Trevor, 2026-11-18).
 		 */
 		flat?: boolean;
+		/** The colour groups shown; every one unless a game uses fewer. */
+		groups?: readonly ColorGroup[];
 	}
 
-	let { flat = false }: Props = $props();
+	let { flat = false, groups: shown }: Props = $props();
 
 	const theme = $derived(preferences.theme);
 	const colors = $derived(preferences.current.colors);
-	const groups = Object.entries(COLOR_GROUPS) as [ColorGroup, readonly ColorToken[]][];
+	const groups = $derived(
+		(Object.entries(COLOR_GROUPS) as [ColorGroup, readonly ColorToken[]][]).filter(
+			([group]) => !shown || shown.includes(group)
+		)
+	);
 	const name = (token: ColorToken) => t(`settings.color.${token.slice(2)}` as PlainMessageKey);
 
 	/** Picks a style; the theme's own is no change to it. */

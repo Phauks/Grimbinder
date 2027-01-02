@@ -56,7 +56,7 @@ export function withoutNumber(name: string): string {
 }
 
 /** Whether the game's rounds have a night (Dry County's kind of round has none). */
-export function hasNights(ruleset: Ruleset): boolean {
+export function hasNights(ruleset: Pick<Ruleset, 'rounds'>): boolean {
 	return ruleset.rounds.phases.some((p) => p.runs === 'night');
 }
 

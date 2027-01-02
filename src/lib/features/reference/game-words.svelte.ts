@@ -21,6 +21,7 @@ import {
 	phaseTitle,
 	startsWithDay
 } from '#lib/core/data/ruleset/round-names.ts';
+import { gameFeatures, type GameFeatures } from '#lib/core/data/ruleset/features.ts';
 import type { PhaseRuns } from '#lib/core/data/ruleset/parts/rounds.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
@@ -218,6 +219,9 @@ export function dayLabel(number: number): string {
 export function phaseTab(runs: PhaseRuns): string {
 	return phaseTitle(active, runs) || t(runs === 'night' ? 'room.pane.night' : 'room.pane.day');
 }
+
+/** What the game on screen has, for the shared views that show only that. */
+export const featuresHere = (): GameFeatures => gameFeatures(active);
 
 /** Whether the game on screen has nights; without them no night order shows. */
 export function gameHasNights(): boolean {

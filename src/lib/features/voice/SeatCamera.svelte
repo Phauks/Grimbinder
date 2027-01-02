@@ -36,7 +36,7 @@
 	const muted = $derived(marks?.muted ?? false);
 	const cameraOff = $derived(marks?.cameraOff ?? false);
 	const big = $derived(
-		callSettings.current.size === 'big' && !!face && !!(face.video || face.picture)
+		callSettings.current.size === 'big' && !covers && !!face && !!(face.video || face.picture)
 	);
 	const shape = $derived(callSettings.current.shape);
 	/** Who sits here, in the call. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { GameFeatures } from '#lib/core/data/ruleset/features.ts';
 	import type { Snippet } from 'svelte';
 	import type { RoundClock } from '#lib/core/word-games/table.ts';
 	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
@@ -15,6 +16,7 @@
 	interface Props {
 		testid: string;
 		name: string;
+		features: GameFeatures;
 		status: string;
 		phase: string;
 		players: readonly string[];
@@ -39,6 +41,7 @@
 	let {
 		testid,
 		name,
+		features,
 		status,
 		phase,
 		players,
@@ -58,6 +61,7 @@
 <TableGameScreen
 	{testid}
 	{name}
+	{features}
 	{status}
 	{phase}
 	night={phase === 'night'}

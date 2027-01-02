@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NO_FEATURES } from '#lib/core/data/ruleset/features.ts';
 	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -146,6 +147,7 @@
 	/>
 {:else}
 	<TableGameScreen
+		features={NO_FEATURES}
 		name={t('room.lobby.title')}
 		status={line}
 		phase={ballot ? 'vote' : 'waiting'}

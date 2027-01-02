@@ -1,5 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { GameFeatures } from '#lib/core/data/ruleset/features.ts';
+	import { featuresHere } from '#lib/features/reference/game-words.svelte.ts';
+	import { PLAIN_COLOR_GROUPS } from '#lib/ui/themes/colors.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
@@ -36,9 +39,12 @@
 	interface Props {
 		/** Only these bands, for a game whose table shows no more (TableGameScreen); all but the dice by default. */
 		bands?: readonly (typeof BANDS)[number][];
+		/** What the game has, so its icons and colours are the ones it uses; the board's by default. */
+		features?: GameFeatures;
 	}
 
-	let { bands = BANDS.filter((name) => name !== 'dice') }: Props = $props();
+	let { bands = BANDS.filter((name) => name !== 'dice'), features = featuresHere() }: Props =
+		$props();
 
 	const tokens = $derived(preferences.current.tokenAppearance);
 	const setTokens = (tokenAppearance: typeof tokens) => preferences.update({ tokenAppearance });
@@ -121,8 +127,11 @@
 			/>{/snippet}
 	</TokenAppearanceSettings>
 {/snippet}
-{#snippet icons()}<IconsSection boardMarks />{/snippet}
-{#snippet colours()}<ThemeSection flat />{/snippet}
+{#snippet icons()}<IconsSection marksFor={features} />{/snippet}
+{#snippet colours()}<ThemeSection
+		flat
+		groups={features.has('characters') ? undefined : PLAIN_COLOR_GROUPS}
+	/>{/snippet}
 
 <style>
 	.theme-panel {

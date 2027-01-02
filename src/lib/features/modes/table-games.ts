@@ -20,6 +20,7 @@ import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 import type { PlaceRules } from '#lib/core/word-games/place-rules.ts';
 import type { RoomsRules } from '#lib/core/two-rooms/rules.ts';
 import type { WordRules } from '#lib/core/word-games/rules.ts';
+import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
 import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import {
@@ -133,7 +134,7 @@ function election(rules: ElectionRules): TableGame {
 		players: rules.setup,
 		teams: teamsOf(rules),
 		rounds: true,
-		deaths: true,
+		deaths: tableFeatures(rules).has('death'),
 		screen: () => OWN_PAGES.election(id),
 		clear: async () => (await store()).clear(),
 		seats: store,
@@ -159,8 +160,8 @@ function oneNight(rules: NightRules): TableGame {
 		name,
 		players: rules.setup,
 		teams: teamsOf(rules),
-		// With cards, no one can win, and anyone can be voted out; dice always leave a winner.
-		deaths: cards,
+		// With cards, no one can win; dice always leave a winner.
+		deaths: tableFeatures(rules).has('death'),
 		nobody: cards,
 		screen: () => OWN_PAGES['one-night'](id),
 		clear: async () => (await store()).set(undefined),
@@ -182,7 +183,7 @@ function secretWord(rules: WordRules): TableGame {
 		players: rules.setup,
 		teams: teamsOf(rules),
 		rounds: goesOn,
-		deaths: goesOn,
+		deaths: tableFeatures(rules).has('death'),
 		screen: () => OWN_PAGES.word(id),
 		clear: async () => (await store()).set(undefined),
 		seats: store,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableFeatures } from '#lib/core/data/ruleset/features.ts';
 	import { resolve } from '$app/paths';
 	import {
 		cardAct,
@@ -67,6 +68,7 @@
 <NightTable
 	testid={rules.id}
 	name={rules.name}
+	features={tableFeatures(rules)}
 	status={phaseLine(game.phase, { seat, count: game.players.length })}
 	phase={game.phase}
 	players={game.players}
