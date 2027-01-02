@@ -48,6 +48,7 @@ Shared pieces, one list line each, in alphabetical order. How this list works: [
 - An icon, or a button's icon: a catalogue slot (`ui/icons/catalogue.ts`) through `<Icon name>` or a button's `icon`, never an icon package; one slot per meaning: edit, rename or change in place = `edit` (the pencil); `pen` and `eraser` are the scratch pad's tools only (enforced by `grim/icon-meaning`)
 - Cancel and Confirm in a modal: `ui/primitives/ModalActions.svelte` (enforced by `grim/modal-actions`)
 - Code to type in, with line numbers and coloured words: `ui/primitives/CodeArea.svelte` (a shader's, in the Background builder); code only shown is `FileView` (enforced by review)
+- Code to read in a screen of its own, with numbered, coloured lines and some of them lit: `ui/primitives/CodeLines.svelte` (a `FileView`'s text, an imported table's scripts); with a name, Copy and Download it is `FileView` (enforced by review)
 - Colours: theme tokens; no hex, colour functions or named colours (`white`) outside the themes; mixes, washes and fixed looks (print paper, ghost vote) are tokens in `ui/tokens/components.css`; a sheet's colours come from the sheet scope there (enforced by `npm run lint:colors`)
 - Delete, remove, clear (not Account settings¹): `ui/primitives/DeleteButton.svelte` (enforced by `grim/delete-button`)
 - Hide contents (a note, a scratch pad, guesses on the Grim): `ui/primitives/HideContentsButton.svelte` (enforced by review)

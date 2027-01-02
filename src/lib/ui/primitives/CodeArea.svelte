@@ -1,12 +1,6 @@
-<script lang="ts" module>
-	/** One piece of a line and what colours it; the same kinds a shown file has (FileView). */
-	export interface CodePiece {
-		text: string;
-		kind?: 'key' | 'string' | 'number' | 'literal' | 'note';
-	}
-</script>
-
 <script lang="ts">
+	import type { CodePiece } from './CodeLines.svelte';
+
 	/**
 	 * Code to type in: a plain text box with line numbers and coloured words drawn behind it, so
 	 * typing, selecting and a screen reader work as in any other field. A long line wraps under

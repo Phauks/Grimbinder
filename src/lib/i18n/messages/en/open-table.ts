@@ -153,6 +153,7 @@ export const openTable = {
 	'open-table.scripts.askLine':
 		"They run sealed off on this device, which then gets everyone's hidden cards. Everyone at the table is told.",
 	'open-table.scripts.run': 'Run scripts',
+	'open-table.scripts.read': 'Read scripts',
 	'open-table.scripts.status': 'Host can see all hidden cards',
 	'open-table.scripts.note': "Buttons and deals the table's maker wrote.",
 	'open-table.scripts.waiting':

@@ -8,7 +8,7 @@
  */
 
 /** A piece of the text: `code` may be changed, a string or a comment is left alone. */
-interface Token {
+export interface Token {
 	text: string;
 	kind: 'space' | 'quiet' | 'name' | 'symbol';
 }
@@ -29,7 +29,8 @@ function longEnd(source: string, from: number): number | undefined {
 	return end < 0 ? source.length : end + open[1].length + 2;
 }
 
-function tokens(source: string): Token[] {
+/** A script's text in pieces that put together are all of it. */
+export function tokens(source: string): Token[] {
 	const out: Token[] = [];
 	let at = 0;
 	const take = (kind: Token['kind'], end: number) => {

@@ -358,8 +358,8 @@ export function placeOf(groups: readonly NavSection[][], pathname: string): NavS
 	const named = (id: NavSection['id']) => sections.find((each) => each.id === id);
 	// An item's own page is no row of the menu, but it is the Workshop's.
 	if (pathname.startsWith('/workshop/')) return named('workshop');
-	// Nor is a table being sorted into a game, which the Game designer opens next.
-	if (pathname === '/import-table') return named('build');
+	// Nor is a table being sorted into a game, which the Game designer opens next, or its scripts.
+	if (/^\/import-table(\/|$)/.test(pathname)) return named('build');
 	return pathname === '/new-game' ? named('games') : undefined;
 }
 

@@ -36,6 +36,9 @@ export const keepImported = (json: Json) =>
 			? store.run('readwrite', (files) => files.put(json, IMPORTED))
 			: store.run('readwrite', (files) => files.delete(IMPORTED))
 	);
+/** Whether the file being imported has scripts, without reading it. */
+export const importedHasScripts = async () =>
+	(await quietly(() => store.run('readonly', (files) => files.getKey(IMPORTED)))) !== undefined;
 export const importedJson = () =>
 	quietly(() => store.run<Json | undefined>('readonly', (files) => files.get(IMPORTED)));
 

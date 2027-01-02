@@ -47,6 +47,15 @@ export async function openImport(page: Page): Promise<void> {
 	await expect(page.getByRole('dialog', { name: 'Import', exact: true })).toBeVisible();
 }
 
+/** Brings a Tabletop Simulator table in by its file, as far as its own page. */
+export async function importTableFile(page: Page, json: object): Promise<void> {
+	await openImport(page);
+	const box = page.getByRole('dialog', { name: 'Import', exact: true });
+	await box.getByTestId('import-text').fill(JSON.stringify(json));
+	await box.getByRole('button', { name: 'Confirm' }).tap();
+	await page.waitForURL('**/import-table');
+}
+
 /** New folder makes "New folder" at once; Rename, under its ⋯, then names it. */
 export async function newFolder(page: Page, name: string): Promise<void> {
 	await (await libraryAdd(page, 'New folder')).tap();
