@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
 	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
+	import type { StreamedTable } from '#lib/core/stream/stream-table.ts';
 	import type { ShownStream } from '#lib/core/stream/stream-view.ts';
 	import { parsePublicLook } from '#lib/core/sync/public-projection.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
@@ -12,6 +13,7 @@
 	import AppName from '#lib/features/shell/AppName.svelte';
 	import type { RemoteMedia } from '#lib/features/voice/voice-call.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import StreamAtTable from './StreamAtTable.svelte';
 	import StreamFace from './StreamFace.svelte';
 	import StreamRing from './StreamRing.svelte';
 	import StreamRows from './StreamRows.svelte';
@@ -25,12 +27,14 @@
 	 */
 	interface Props {
 		view: ShownStream;
+		/** What lies on the open table, when that is what is streamed. */
+		table?: StreamedTable;
 		code: string;
 		media: readonly RemoteMedia[];
 		/** The browser's counts of the page's connection, while there is one. */
 		stats: () => Promise<RTCStatsReport> | undefined;
 	}
-	let { view, code, media, stats }: Props = $props();
+	let { view, table, code, media, stats }: Props = $props();
 
 	let speaking = $state<readonly string[]>([]);
 	const seats = $derived(seatedFaces(view, code, media));
@@ -40,12 +44,16 @@
 	const look = $derived(drawnLook(parsePublicLook(view.board?.look)));
 
 	const title = $derived(
-		view.party ? (view.party.file?.name ?? gameName(view.party.kind)) : view.script
+		view.table
+			? (view.table.name ?? t('open-table.title'))
+			: view.party
+				? (view.party.file?.name ?? gameName(view.party.kind))
+				: view.script
 	);
 	const alive = $derived(view.seats.filter((s) => !s.dead).length);
 	const ghosts = $derived(view.seats.filter((s) => s.dead && s.ghostVote !== 'used').length);
 	const standing = $derived(
-		view.party || !view.seats.length
+		view.party || view.table || !view.seats.length
 			? t('stream.page.players', { count: view.seats.length })
 			: ghosts
 				? t(ghosts === 1 ? 'stream.page.aliveGhost' : 'stream.page.aliveGhosts', {
@@ -56,7 +64,11 @@
 	);
 </script>
 
-<main class="stream" data-layout={view.layout} data-testid="stream-view">
+<main
+	class="stream"
+	data-layout={view.table ? 'open-table' : view.layout}
+	data-testid="stream-view"
+>
 	<BoardBackdrop
 		contained
 		url={look.image ? roomImagePath(code, look.image) : undefined}
@@ -64,7 +76,8 @@
 		vignette={look.vignette}
 		night={phase?.kind === 'night'}
 	/>
-	{#if view.layout === 'rows'}<StreamRows {view} {seats} {storyteller} {speaking} />
+	{#if view.table}<StreamAtTable {view} {table} {seats} {speaking} {code} />
+	{:else if view.layout === 'rows'}<StreamRows {view} {seats} {storyteller} {speaking} />
 	{:else}<StreamRing {view} {seats} {storyteller} {speaking} />{/if}
 	{#if phase}<div class="corner day"><PlayersDayStatus {phase} {timer} /></div>{/if}
 	{#if view.chat}<div class="corner chat" data-testid="stream-chat">
@@ -153,6 +166,26 @@
 		inset: calc(1.2 * var(--v)) auto auto 50%;
 		translate: -50% 0;
 		justify-items: center;
+	}
+	/* Everything about a game on the open table is one line over it. */
+	[data-layout='open-table'] > .app {
+		inset-block-start: calc(1.4 * var(--v));
+	}
+	[data-layout='open-table'] > .game {
+		inset: calc(1.6 * var(--v)) auto auto calc(2.4 * var(--v));
+		max-inline-size: calc(32 * var(--v));
+	}
+	[data-layout='open-table'] .title {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	[data-layout='open-table'] > .chat {
+		inset: calc(1.6 * var(--v)) auto auto calc(38 * var(--v));
+		max-inline-size: calc(36 * var(--v));
+	}
+	[data-layout='open-table'] > .chat > .sub {
+		display: none;
 	}
 	.title {
 		color: var(--heading);

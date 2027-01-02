@@ -13,6 +13,7 @@ import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vot
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
 import { partySeats } from '../src/lib/core/sync/room-party.ts';
+import { streamedTable } from '../src/lib/core/stream/stream-table.ts';
 
 /**
  * Everyone in the room, as its call sees them. In a party game (no Storyteller) its players are
@@ -151,6 +152,8 @@ export function voiceRosterKey(room: RoomState): string {
 		room.hostKeyHash,
 		// The same people playing a game with no Storyteller again: another game to stream.
 		room.party?.game?.gameId,
+		// So is an open table, and putting it away ends its stream.
+		streamedTable(room),
 		// The board's night stops a stream even before the call's own phase does.
 		room.public?.now?.kind === 'night',
 		// A slow game came to the table, or its chat has gone since it ended.

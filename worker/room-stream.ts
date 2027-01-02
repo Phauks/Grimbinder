@@ -19,6 +19,7 @@ import {
 } from '../src/lib/core/stream/stream-rules.ts';
 import { shownChat, streamGame } from '../src/lib/core/stream/stream-chat.ts';
 import type { StreamServerMessage, StreamStatus } from '../src/lib/core/stream/stream-protocol.ts';
+import { streamedTable } from '../src/lib/core/stream/stream-table.ts';
 import { streamView, townAsleep } from '../src/lib/core/stream/stream-view.ts';
 import {
 	everyTown,
@@ -41,6 +42,7 @@ import {
 import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
 import { callHostId } from './call-host.ts';
 import type { Sfu } from './realtime-sfu.ts';
+import { tableName } from './room-table.ts';
 import { accountOn, changedSeats, NO_ACCOUNT } from './record/seat-accounts.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
 import { stopSending, syncOne, type SfuState, type SyncFor } from './room-voice-sync.ts';
@@ -73,8 +75,13 @@ const PAGES_KEY = 'voice-stream-pages';
 
 export const streamAvailable = (env: StreamEnv): boolean => env.STREAM_VIEW === 'on';
 
-/** What of the room its stream follows: a game with no Storyteller has an id of its own. */
+/**
+ * What of the room its stream follows: a game with no Storyteller has an id of its own, and so has
+ * an open table, which is never over and ends its stream by being put away.
+ */
 function streamedRoom(room: RoomState): StreamedRoom {
+	const table = streamedTable(room);
+	if (table) return { gameId: table, over: false, host: room.hostKeyHash };
 	const towns = everyTown(room);
 	// With several towns it is one stream of them all, so moving between them never ends it.
 	const gameId = severalTowns(room)
@@ -331,8 +338,10 @@ export async function tellPages(
 	const chat = await chatOf(ctx.storage, state.link);
 	const shown = shownTown(ctx, room, voice, state);
 	const { storage } = townContext(ctx, shown.town);
-	const script = (await storage.get<ScriptView>('script'))?.script.meta?.name;
-	const view = streamView(shown.state, shown.room, shown.voice, Date.now(), script);
+	const title = streamedTable(shown.room)
+		? await tableName(storage)
+		: (await storage.get<ScriptView>('script'))?.script.meta?.name;
+	const view = streamView(shown.state, shown.room, shown.voice, Date.now(), title);
 	if (!view) return;
 	const game = streamGame(view);
 	tellStreamer(ctx, state.link.by, game);

@@ -513,7 +513,9 @@
 			Your voice or camera goes on that page only if you turn on Stream my voice or Stream my camera
 			yourself, for that game. Both start off, and you must be {AGES.streaming} or over. Your name and
 			picture in the game show with either one. With both off, the page shows only your seat number and
-			what the table can see of it, such as whether you are dead or how you voted.
+			what the table can see of it, such as whether you are dead or how you voted. On an open table, it
+			shows every piece that is face up, with any words on it, and how many cards each person holds. It
+			never shows what is in a hand or face down.
 		</p>
 		<p>
 			Nothing goes out at night, from a private talk or from the waiting room. We don't store the
