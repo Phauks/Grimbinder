@@ -74,11 +74,11 @@ export function followHostCall(
 	// The room's call talks as the game says (its communication part), and keeps a game's dead
 	// silent when its death part says they may not speak (Werewolf), and a player a reminder keeps
 	// from speaking today; sent again on reconnect. The Storyteller's choices go over the game's
-	// (Room Settings, Trevor 2026-12-23), and over its mode's and special rules'. The room holds them with only chat on, and
-	// with no call service.
+	// (Room Settings, Trevor 2026-12-23), and over its mode's and special rules'. The room holds them with only chat or
+	// quick emoji on, and with no call service.
 	const callRules = $derived.by(() => {
 		const call = gameCall.main;
-		if (!call || !(call.on || call.chatOn) || call.status === 'connecting') return '';
+		if (!call?.view || call.status === 'connecting') return '';
 		const game = open();
 		return JSON.stringify({
 			rules: game

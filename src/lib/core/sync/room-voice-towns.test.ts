@@ -40,7 +40,7 @@ describe('the call of a room with several towns', () => {
 	});
 
 	it('shows a shared screen in its own town', () => {
-		const voice = startScreen(allowScreens(call(), true), PEOPLE, 'bo')!;
+		const voice = startScreen(allowScreens(call(), true)!, PEOPLE, 'bo')!;
 		expect(screenOf(voice, PEOPLE, 'bea')).toBe('bo');
 		expect(screenOf(voice, PEOPLE, SECOND)).toBe('bo');
 		expect(screenOf(voice, PEOPLE, 'ana')).toBeUndefined();

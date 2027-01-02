@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { AGES } from '#lib/core/ages.ts';
 	import { VIDEOS } from '#lib/ui/layout/arrangement.ts';
 	import { videosPlace } from '#lib/ui/layout/panel-layout.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -27,6 +29,7 @@
 		type ScreenPlace,
 		type TalkLook
 	} from './call-settings.svelte.ts';
+	import { callAge } from './call-age.svelte.ts';
 	import { screensHere } from './call-screen.svelte.ts';
 	import { callTrouble } from './call-state.ts';
 	import { callFloat } from './float/call-float.svelte.ts';
@@ -80,13 +83,20 @@
 	}: Props = $props();
 	const call = $derived(gameCall?.call);
 	const trouble = $derived(callTrouble(call));
-	/** Allowed in the room, nobody else shares, and this device sends in the call. */
+	/** Allowed in the room, nobody else shares, and this device is in the call, with a camera or not. */
 	const canShare = $derived(
-		!!call?.screen.may && !call.screen.who && call.camera && call.status === 'in'
+		!!call?.screen.may &&
+			!call.screen.who &&
+			!call.camerasOff &&
+			call.camera &&
+			call.status === 'in'
 	);
+	/** With voice and video off nobody has asked them their age yet, as the call's set-up does. */
+	let askAge = $state(false);
 	function share() {
 		if (call?.screen.own) call.screen.stop();
-		else call?.screen.share().catch(() => toast(t('voice.screen.failed')));
+		else if (callAge.needed) askAge = true;
+		else void call?.screen.share().catch(() => toast(t('voice.screen.failed')));
 	}
 	const seats = $derived(callSettings.current.view === 'seats');
 	/** The faces may be in a panel of their own (plan M225): none of the places here, until one is picked. */
@@ -151,7 +161,7 @@
 					<Button
 						variant="quiet"
 						icon="shareScreen"
-						disabled={!canShare && !call?.screen.own}
+						disabled={(!canShare || callAge.checking) && !call?.screen.own}
 						data-testid="share-screen"
 						onclick={share}
 						>{t(call?.screen.own ? 'voice.screen.stop' : 'voice.screen.share')}</Button
@@ -223,6 +233,14 @@
 		</div>
 	</Collapsible>
 </div>
+<ConfirmDialog
+	bind:open={askAge}
+	title={t('voice.screen.age', { age: AGES.call })}
+	onConfirm={() => {
+		callAge.say();
+		share();
+	}}
+/>
 
 <style>
 	.yours {

@@ -13,8 +13,11 @@ import { endTalks, withTalks } from './room-voice-talk-state.ts';
 import { SCREEN, startedTracks, wantedTracks, type Publication } from './room-voice-pulls.ts';
 import {
 	allToTown,
+	callOutside,
+	carriesPeople,
 	closeRoom,
 	communicationOf,
+	hasMedia,
 	moveTo,
 	newVoiceState,
 	openRoom,
@@ -31,7 +34,7 @@ const table: VoiceMember[] = ['ann', 'bob', 'cat'].map((memberId, seat) => ({
 	seated: true,
 	seat
 }));
-const allowed = allowScreens(newVoiceState(), true);
+const allowed = allowScreens(newVoiceState(), true)!;
 const annShares = startScreen(allowed, table, 'ann')!;
 const publication = (who: string): Publication => ({
 	sessionId: `s-${who}`,
@@ -51,9 +54,9 @@ describe('sharing a screen in the call', () => {
 		expect(mayShareScreen(newVoiceState(), table, 'ann')).toBe(false);
 		expect(startScreen(newVoiceState(), table, 'ann')).toBeUndefined();
 		expect(screenOf(annShares, table, 'bob')).toBe('ann');
-		const off = allowScreens(annShares, false);
+		const off = allowScreens(annShares, false)!;
 		expect(off.screen).toBeUndefined();
-		expect(screenOf(allowScreens(off, true), table, 'bob')).toBeUndefined();
+		expect(screenOf(allowScreens(off, true)!, table, 'bob')).toBeUndefined();
 	});
 
 	it('is one person at a time', () => {
@@ -98,10 +101,33 @@ describe('sharing a screen in the call', () => {
 		expect(screenOf(inTalk, table, 'cat')).toBe('ann');
 	});
 
-	it('works in a game with voice alone, and not without a call', () => {
-		expect(screenOf(switchCall(annShares, false, 'video')!, table, 'bob')).toBe('ann');
-		const chatOnly = switchCall(switchCall(annShares, false, 'video')!, false, 'audio')!;
-		expect(screenOf(chatOnly, table, 'bob')).toBeUndefined();
+	// Trevor, 2027-01-02: "without having the webcam enabled or on".
+	it('works with voice alone, and with voice and video both off', () => {
+		const noVideo = switchCall(annShares, false, 'video')!;
+		expect(screenOf(noVideo, table, 'bob')).toBe('ann');
+		const neither = switchCall(noVideo, false, 'audio')!;
+		expect(screenOf(neither, table, 'bob')).toBe('ann');
+		expect(screenOf(setPhase(neither, 'night'), table, 'bob')).toBeUndefined();
+	});
+
+	it('can be the only thing on, and turning it off then leaves nothing on', () => {
+		const alone = allowScreens(undefined, true)!;
+		expect(hasMedia(alone)).toBe(true);
+		expect(carriesPeople(alone)).toBe(false);
+		const shared = startScreen(alone, table, 'ann')!;
+		expect(pulled(shared, 'bob')).toEqual(['ann/screen']);
+		expect(allowScreens(shared, false)).toBeUndefined();
+	});
+
+	it('stops when the call moves outside the app', () => {
+		const moved = callOutside(annShares, 'https://discord.gg/abc');
+		expect(moved.screen).toBeUndefined();
+		expect(mayShareScreen(moved, table, 'ann')).toBe(false);
+		// Moving closed the video here. Screens alone can go on beside it.
+		const again = startScreen(allowScreens(moved, true)!, table, 'ann')!;
+		expect(screenOf(again, table, 'bob')).toBe('ann');
+		// Only the link changes: nothing closes.
+		expect(screenOf(callOutside(again), table, 'bob')).toBe('ann');
 	});
 
 	it('is sent beside the camera, and only to those who look at it', () => {

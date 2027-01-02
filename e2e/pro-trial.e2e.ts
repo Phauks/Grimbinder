@@ -11,6 +11,7 @@ test('someone tries Pro free with a card, and cancels before it is charged', asy
 	page,
 	request
 }, testInfo) => {
+	// Several pages one after another, and a second try can't pass: the account has had its trial.
 	test.slow();
 	await signIn(page, listedAdmin(testInfo, 23));
 	await page.goto('/plans');

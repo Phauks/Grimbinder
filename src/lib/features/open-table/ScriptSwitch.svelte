@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ActionRow from '#lib/ui/primitives/ActionRow.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -28,6 +29,11 @@
 			onChange={(on) => (on ? tableScripts.start() : tableScripts.stop())}
 		/>
 	</div>
+	<ActionRow
+		icon="script"
+		label={t('open-table.scripts.read')}
+		href="{resolve('/import-table/scripts')}#table={encodeURIComponent(tableScripts.kept.table)}"
+	/>
 	<ActionRow
 		icon="warning"
 		label={t('open-table.scripts.missing', { count })}

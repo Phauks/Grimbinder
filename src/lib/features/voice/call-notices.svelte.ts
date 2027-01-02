@@ -1,11 +1,14 @@
-/** What the room tells everyone in the call that this device only shows. */
+/** What the room tells everyone in the call that this device only shows, and what it says with no connection. */
 import { discordLink } from '#lib/core/sync/call-link.ts';
 import type { ChannelFace } from '#lib/core/sync/voice-channel.ts';
 import type { StreamGame, StreamNews, StreamStatus } from '#lib/core/stream/stream-protocol.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import type { VoicePhase } from '#lib/core/sync/room-voice.ts';
 import type { CallServersHere } from './call-servers.svelte.ts';
+import type { Reaction } from '#lib/core/sync/room-chat.ts';
+import { CallReactions } from './call-reactions.svelte.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 
@@ -41,6 +44,22 @@ export abstract class CallNotices extends CallChat {
 	/** People whose connection is slow, yours too (signal bars by their name), by speaker id. */
 	slow = $state.raw<readonly string[]>([]);
 
+	/** The quick emoji people sent just now, on their faces and seats. */
+	readonly reactions = new CallReactions();
+
+	/** Sends a quick emoji: the room shows it to whoever sees this person now, this device too. */
+	reactAloud(emoji: Reaction): void {
+		this.sendChat({ type: 'voice-react', emoji });
+	}
+
+	move(room: string, member?: string): void {
+		this.sendChat(member ? { type: 'voice-move', room, member } : { type: 'voice-move', room });
+	}
+
+	setPhase(phase: VoicePhase): void {
+		this.sendChat({ type: 'voice-phase', phase });
+	}
+
 	/** Whether the room talks outside the app, and where. */
 	protected outside(message: Extract<VoiceServerMessage, { type: 'voice-view' }>): void {
 		this.external = message.external === true;
@@ -57,6 +76,7 @@ export abstract class CallNotices extends CallChat {
 		else if (message.type === 'voice-mirrors') this.mirrored = message.speakers;
 		else if (message.type === 'voice-servers') this.servers.receive(message);
 		else if (message.type === 'voice-slows') this.slow = message.speakers;
+		else if (message.type === 'voice-react') this.reactions.show(message.from, message.emoji);
 		else return false;
 		return true;
 	}

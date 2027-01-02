@@ -18,7 +18,7 @@
  */
 import type { SeenOutside } from '#lib/core/data/ruleset/parts/communication.ts';
 import {
-	hasMedia,
+	carriesPeople,
 	silenced,
 	isStoryteller,
 	talkRule,
@@ -53,7 +53,7 @@ const seenByAll = (voice: VoiceState) => ['video', 'shown'].includes(talkRule(vo
 export function mayTalk(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
 	return (
 		talkRule(voice) !== 'off' &&
-		hasMedia(voice) &&
+		carriesPeople(voice) &&
 		!voice.movementLocked &&
 		!voice.call?.includes(who) &&
 		!silenced(voice, members, who) &&
@@ -65,7 +65,7 @@ export function mayTalk(voice: VoiceState, members: readonly VoiceMember[], who:
 export function mayWatch(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
 	return (
 		talkRule(voice) !== 'off' &&
-		hasMedia(voice) &&
+		carriesPeople(voice) &&
 		members.some((member) => member.memberId === who && !member.seated)
 	);
 }
@@ -332,7 +332,7 @@ export function applyTalk(
  */
 export function settleTalks(voice: VoiceState, members: readonly VoiceMember[]): VoiceState {
 	if (!voice.talks) return voice;
-	if (talkRule(voice) === 'off' || !hasMedia(voice)) return endTalks(voice);
+	if (talkRule(voice) === 'off' || !carriesPeople(voice)) return endTalks(voice);
 	const may = (who: string) => isStoryteller(who) || mayTalk(voice, members, who);
 	const next = withTalks(
 		voice,

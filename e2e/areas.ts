@@ -309,6 +309,7 @@ export const E2E_AREAS: E2eArea[] = [
 		files: [
 			'back-to-town.e2e.ts',
 			'back-to-town-push.e2e.ts',
+			'choose-game.e2e.ts',
 			'claims.e2e.ts',
 			'deal.e2e.ts',
 			'end-screens.e2e.ts',
@@ -482,6 +483,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'table-export.e2e.ts',
 			'table-get.e2e.ts',
 			'table-import.e2e.ts',
+			'table-scripts.e2e.ts',
 			'server.e2e.ts',
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',

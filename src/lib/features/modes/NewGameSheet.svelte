@@ -76,8 +76,8 @@
 	onConfirm={() => show(false)}
 />
 
-<NewGameDialog bind:open title={t('setup.newGame')}>
-	{#if open && Setup}<Setup bind:this={newGame} compact onRoomVote={vote} />{/if}
+<NewGameDialog bind:open title={t('setup.newGame')} onRoomVote={vote}>
+	{#if open && Setup}<Setup bind:this={newGame} compact />{/if}
 </NewGameDialog>
 
 <LazyDialog

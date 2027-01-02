@@ -17,7 +17,7 @@
 	const asks = $derived(!!route?.asks);
 </script>
 
-{#if gameCall.call?.on && route}
+{#if gameCall.call?.linked && route}
 	<LazyDialog
 		load={() => import('./CallOnHost.svelte')}
 		bind:open={() => gameCall.setupOpen && asks, (open) => (gameCall.setupOpen = open)}

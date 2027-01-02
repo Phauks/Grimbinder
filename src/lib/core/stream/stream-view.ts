@@ -9,7 +9,7 @@ import type { PartyFile } from '../party/registry.ts';
 import { nominationVoteView, type NominationVoteView } from '../sync/room-nomination-vote.ts';
 import { partyHostView, partySeats } from '../sync/room-party.ts';
 import type { PublicGameState, PublicSeat } from '../sync/public-projection.ts';
-import { hasMedia, STORYTELLER, type VoiceState } from '../sync/room-voice.ts';
+import { carriesPeople, STORYTELLER, type VoiceState } from '../sync/room-voice.ts';
 import type { RoomMember, RoomState } from '../sync/room.ts';
 import type { ShownChat } from './stream-chat.ts';
 import { canStream, namedOnStream, type StreamLayout, type StreamState } from './stream-rules.ts';
@@ -113,7 +113,7 @@ export function streamView(
 	const view = {
 		type: 'stream-view' as const,
 		layout: state.link.layout,
-		call: hasMedia(voice),
+		call: carriesPeople(voice),
 		asleep: townAsleep(room, voice)
 	};
 	const openTable = streamedTable(room);

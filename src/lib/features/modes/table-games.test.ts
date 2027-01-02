@@ -22,7 +22,7 @@ import { rulesOfParty } from '#lib/core/party/registry.ts';
 import { partyHref } from '#lib/features/room/party-route.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { knownGameName } from './game-names.ts';
-import { categoryOfGame, gameOptions, gameVersions, isScriptless } from './game-choice.ts';
+import { categoriesOf, gameOptions, gameVersions, isScriptless } from './game-choice.ts';
 import {
 	askGame,
 	electionGame,
@@ -78,7 +78,7 @@ describe('a game of elections someone made', () => {
 		expect(customGames.add({ ...electionFileValue(), categories: ['Courts'] }).ok).toBe(true);
 		const value = 'own:round-table';
 		expect(gameOptions()).toContainEqual({ value, label: 'Round Table (Custom)' });
-		expect(categoryOfGame(value)).toBe('courts');
+		expect(categoriesOf(value)).toEqual(['Courts']);
 		expect(gameVersions(value).map((v) => v.value)).toEqual(['2']);
 		expect(isScriptless(value)).toBe(true);
 		const game = tableGame(value);

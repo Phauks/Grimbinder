@@ -25,7 +25,7 @@ import {
 import { list, table, words } from './values.ts';
 import type { Seat, Thing } from './things.ts';
 import type { World } from './world.ts';
-import { readXml, writeXml, type XmlNode } from './xml.ts';
+import { calledBy, everyNode, readXml, writeXml, type XmlNode } from './xml.ts';
 
 interface Drawn {
 	nodes: XmlNode[];
@@ -47,13 +47,6 @@ export const VIEW_SCREEN = 'view';
 const VIEW = { width: 1920, height: 1080 };
 /** How many of a screen's pixels are one of their units, on an object. */
 const PIXELS = 100;
-
-const everyNode = function* (nodes: readonly XmlNode[]): Generator<XmlNode> {
-	for (const node of nodes) {
-		yield node;
-		yield* everyNode(node.children);
-	}
-};
 
 const attribute = (node: XmlNode, name: string): string | undefined =>
 	Object.keys(node.attributes).find((own) => own.toLowerCase() === name.toLowerCase());
@@ -366,12 +359,11 @@ function callOf(
 	id: string,
 	index?: number
 ): ScreenCall | undefined {
-	const [, whose, name, given] =
-		/^\s*(?:([^/()]+)\/)?\s*([^/()]+?)\s*(?:\(([\s\S]*)\))?\s*$/.exec(handler) ?? [];
-	if (!name) return undefined;
-	const told = given?.trim();
+	const call = calledBy(handler);
+	if (!call) return undefined;
+	const { whose, name, told } = call;
 	return {
-		owner: whose ? (whose.trim().toLowerCase() === 'global' ? GLOBAL : whose.trim()) : owner,
+		owner: whose === 'table' ? GLOBAL : whose || owner,
 		name,
 		value: told === 'selectedIndex' && index !== undefined ? String(index) : told || value,
 		id

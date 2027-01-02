@@ -12,6 +12,11 @@ import { heardLines } from './heard-lines.svelte.ts';
 import TranscriptViewTest from './TranscriptView.test-support.svelte';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
+vi.mock('./call-media.ts', async (original) => ({
+	...(await original<typeof import('./call-media.ts')>()),
+	// There is no way out of here to look for.
+	gathered: () => Promise.resolve()
+}));
 vi.mock('./captions/voice-listener.ts', () => ({ VoiceListener: FakeListener }));
 
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];

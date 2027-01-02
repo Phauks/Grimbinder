@@ -8,7 +8,9 @@ import {
 	chooseScript,
 	modesAndRules,
 	openModesAndRules,
-	toBoard
+	toBoard,
+	openGameTab,
+	showGames
 } from './new-game.ts';
 import { chooseExecution, startExecution } from './execution.ts';
 import { closePane, openPane } from './players.ts';
@@ -163,6 +165,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	const about = page.getByTestId('game-about');
 	await expect(about.getByTestId('inspect-about')).toHaveText('Five players and no Henchman.');
 	await expect(about.getByTestId('inspect-authors')).toHaveText('Ann · example.com');
+	await openGameTab(page, 'Modes and rules');
 	await expect(panel(page).getByTestId('mode-about').getByTestId('inspect-about')).toHaveText(
 		'Normal rules for No Henchmen'
 	);
@@ -179,10 +182,15 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new-game');
 	await chooseGame(page, 'Werewolf');
-	// The app can run it (Trevor, 2026-12-22), which its line says after its name.
+	// The app can run it (Trevor, 2026-12-22), which its line says under its name.
+	await showGames(page);
 	await expect(
-		page.getByRole('radio', { name: 'Werewolf No host needed 6 to 15 players', exact: true })
+		page.getByRole('radio', {
+			name: 'Werewolf 6 to 15 players Execution games · No host',
+			exact: true
+		})
 	).toBeChecked();
+	await openGameTab(page, 'About');
 	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
 	await star.tap();
 	await expect(

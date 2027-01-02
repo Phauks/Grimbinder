@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles, WEREWOLF_FILE } from './game-files.ts';
 import { openStep } from './bag-steps.ts';
-import { chooseGame, openGameInfo, pickOption, toBoard } from './new-game.ts';
+import { chooseGame, openGameInfo, pickOption, toBoard, openModesAndRules } from './new-game.ts';
 import { addRule } from './table-designer.ts';
 import { openBoardTheme } from './theme.ts';
 import { openInfoTokens } from './toolbar.ts';
@@ -402,8 +402,7 @@ test('a mode made in a game opens in the designer, goes back, and plays from New
 
 	await page.goto('/new-game');
 	await chooseGame(page, 'Village Wolves (Custom)');
-	await page.getByTestId('modes-and-rules').tap();
-	const dialog = page.getByRole('dialog', { name: 'Modes and rules' });
+	const dialog = await openModesAndRules(page);
 	await dialog.getByTestId('game-modes').getByText('Silent village').tap();
 	await dialog.getByTestId('special-rules').getByText('Full moon').tap();
 	// They are the game's, so they are changed in it, not deleted here.

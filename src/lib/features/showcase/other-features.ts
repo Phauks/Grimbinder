@@ -30,7 +30,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'feedback',
 				title: 'showcase.howToWin',
 				line: 'showcase.howToWinLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#script' },
 				spot: '[data-testid="how-to-win"]'
 			}
 		]
@@ -261,12 +261,20 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/import-table' }
 			},
 			{
+				// An imported table's Lua, step by step (Trevor, 2027-01-02, plan M264).
+				id: 'table-scripts',
+				icon: 'script',
+				title: 'showcase.tableScripts',
+				line: 'showcase.tableScriptsLine',
+				target: { page: '/import-table/scripts' }
+			},
+			{
 				// Collections or Custom, and one Import box (2026-12-22).
 				id: 'import',
 				icon: 'uploadFile',
 				title: 'showcase.import',
 				line: 'showcase.importLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#script' },
 				spot: '[data-testid="script-side"]'
 			},
 			{
@@ -275,7 +283,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'glossary',
 				title: 'showcase.almanacs',
 				line: 'showcase.almanacsLine',
-				target: { page: '/new-game' },
+				target: { page: '/new-game#script' },
 				spot: '[data-testid="script-side"]'
 			}
 		]

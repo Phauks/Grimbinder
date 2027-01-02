@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { expectAccessible } from './accessible.ts';
 import { adult, liveRoom, sayAdult, signedIn } from './friends.ts';
-import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
+import { chooseCustom, chooseScript, toBoard, openGameTab } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
 import { openListing, openPane, settingsWindow } from './players.ts';
 import { goTo } from './shell.ts';
@@ -412,6 +412,7 @@ test("New game's Visibility card sets the room's language once it is Public", as
 		)
 	);
 	await host.page.goto('/new-game');
+	await openGameTab(host.page, 'Settings');
 	const language = host.page.getByRole('combobox', { name: 'Language' });
 	await expect(language).toBeDisabled();
 	await host.page.getByText('Public', { exact: true }).tap();
@@ -437,6 +438,7 @@ test("New game's Public stays off when sign-in or the age question is backed out
 	const publicSwitch = (on: Page) =>
 		on.getByRole('checkbox', { name: 'Public', exact: true, includeHidden: true });
 	await page.goto('/new-game');
+	await openGameTab(page, 'Settings');
 	await page.getByText('Public', { exact: true }).tap();
 	await expect(page.getByTestId('sign-in')).toBeVisible();
 	await page.getByRole('button', { name: 'Back', exact: true }).tap();
@@ -447,6 +449,7 @@ test("New game's Public stays off when sign-in or the age question is backed out
 	// Signed in but not yet asked their age: cancelling that question leaves it off too.
 	const host = await signedIn(browser, 'backedout');
 	await host.page.goto('/new-game');
+	await openGameTab(host.page, 'Settings');
 	await host.page.getByText('Public', { exact: true }).tap();
 	const asked = host.page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
 	await asked.getByRole('button', { name: 'Cancel' }).tap();

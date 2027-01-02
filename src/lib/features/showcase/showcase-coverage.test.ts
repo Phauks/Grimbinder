@@ -115,10 +115,12 @@ const NOT_SHOWN_TODO: Record<string, string> = {
 
 const items = SHOWCASE_GROUPS.flatMap((g) => g.items);
 const shownPages = new Set(items.flatMap((i) => ('page' in i.target ? [i.target.page] : [])));
+/** Without the tab a page is opened on, as in `/new-game#script`. */
+const pathsOf = (pages: Iterable<string>) => [...pages].map((p) => p.split('#')[0]);
 const shownViews = new Set(items.flatMap((i) => ('demo' in i.target ? [i.target.view] : [])));
 /** The demo game's board is the game's own page. */
 const shownRoutes = new Set<string>([
-	...shownPages,
+	...pathsOf(shownPages),
 	...(shownViews.has('board') ? ['/game/[gameId]'] : [])
 ]);
 const listed = (key: string) => key in NOT_FEATURES || key in NOT_SHOWN_TODO;
@@ -159,7 +161,7 @@ describe('the Features page keeps up with the app', () => {
 	});
 
 	it('shows only pages that exist', () => {
-		expect([...shownPages].filter((p) => !all.includes(p))).toEqual([]);
+		expect(pathsOf(shownPages).filter((p) => !all.includes(p))).toEqual([]);
 	});
 
 	it('rings only what the app still has', () => {

@@ -2,6 +2,7 @@
 	import { copyText } from '#lib/ui/clipboard.ts';
 	import { downloadFile } from '#lib/ui/download.ts';
 	import { jsonLineTokens } from '#lib/ui/json-tokens.ts';
+	import CodeLines from './CodeLines.svelte';
 	import IconButton from './IconButton.svelte';
 
 	/**
@@ -36,9 +37,11 @@
 		testid
 	}: Props = $props();
 
-	const NL = '\n';
-	const lines = $derived(text.split(NL));
-	const json = $derived(type === 'application/json');
+	const lines = $derived(
+		text
+			.split('\n')
+			.map((line) => (type === 'application/json' ? jsonLineTokens(line) : [{ text: line }]))
+	);
 </script>
 
 <figure class="file" data-testid={testid}>
@@ -54,15 +57,7 @@
 			/>
 		</span>
 	</figcaption>
-	<pre class="body"><code
-			>{#each lines as line, i (i)}<span class="line"
-					><!-- One grid cell beside the number, however many coloured pieces. --><span
-						>{#if json}{#each jsonLineTokens(line) as token, j (j)}{#if token.kind === 'plain'}{token.text}{:else}<span
-										class={token.kind}>{token.text}</span
-									>{/if}{/each}{:else}{line}{/if}{NL}</span
-					></span
-				>{/each}</code
-		></pre>
+	<div class="body"><CodeLines {lines} /></div>
 </figure>
 
 <style>
@@ -99,42 +94,7 @@
 		flex: none;
 	}
 	.body {
-		margin: 0;
-		padding: var(--space-2) var(--space-2) var(--space-2) 0;
-		/* A pre keeps the browser's monospace face (no font role for code). */
-		counter-reset: line;
-		font-size: 0.85rem;
-		line-height: calc(1.5 * var(--line-spacing));
-		tab-size: 2;
-	}
-	/* Each line wraps under itself, its number in a gutter beside it. */
-	.line {
-		display: grid;
-		grid-template-columns: 3.5ch minmax(0, 1fr);
-		column-gap: 1.5ch;
-		counter-increment: line;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-	.line::before {
-		content: counter(line);
-		color: var(--on-surface-muted);
-		text-align: end;
-		user-select: none;
-	}
-	.key {
-		color: var(--code-key);
-	}
-	.string {
-		color: var(--code-string);
-	}
-	.number {
-		color: var(--code-number);
-	}
-	.literal {
-		color: var(--code-literal);
-	}
-	.punctuation {
-		color: var(--code-punctuation);
+		--gutter: 3.5ch;
+		padding-inline-end: var(--space-2);
 	}
 </style>

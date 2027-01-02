@@ -75,3 +75,30 @@ it('tells everyone the call is external, with a link or none', async () => {
 	expect(view().discord).toBeUndefined();
 	expect(view().noVoice).toBeUndefined();
 });
+
+// Trevor, 2027-01-02: "video sharing and reactions should be able to be used without having the
+// webcam enabled or on".
+it('has quick emoji and screen sharing with voice and video off', async () => {
+	const { code, host } = await openRoom();
+	const player = await RoomPhone.connect(code, 'player', newKey());
+	await player.until(() => player.last('player-view'), 'joining');
+	const say = (phone: RoomPhone, message: unknown) => phone.sendRaw(JSON.stringify(message));
+	for (const phone of [host, player]) {
+		say(phone, { type: 'voice-ready' });
+		await phone.until(() => phone.last('voice-view'), 'the call');
+	}
+	say(host, { type: 'voice-reactions', on: true });
+	await host.until(() => host.last('voice-view')!.react === true, 'reactions');
+	expect(host.last('voice-view')).toMatchObject({ on: true, noVoice: true, noVideo: true });
+	expect(host.last('voice-view')!.noChat).toBe(true);
+	say(host, { type: 'voice-react', emoji: '👍' });
+	await player.until(() => player.last('voice-react'), 'the reaction');
+
+	say(host, { type: 'voice-screens', on: true });
+	await host.until(() => host.last('voice-view')!.mayShare === true, 'screen sharing');
+	say(host, { type: 'voice-reactions', on: false });
+	await host.until(() => host.last('voice-view')!.noReactions === true, 'reactions off');
+	expect(host.last('voice-view')!.screens).toBe(true);
+	say(host, { type: 'voice-screens', on: false });
+	await player.until(() => player.last('voice-view')!.on === false, 'nothing on');
+});

@@ -136,7 +136,7 @@ export const showcase = {
 	'showcase.screensLine': 'Show the call your screen, or just one window, from a computer.',
 	'showcase.reactions': 'Emoji reactions',
 	'showcase.reactionsLine':
-		'Send a quick emoji in the call. It shows on your seat for a few seconds.',
+		'Send a quick emoji, in a call or not. It shows on your seat for a few seconds.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and the whole game, by day and night.',
 	'showcase.history': 'History',
@@ -301,6 +301,8 @@ export const showcase = {
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
 		'Play a table you saved there, with its own buttons and menus, or turn its cards into a game.',
+	'showcase.tableScripts': 'Read a table’s scripts',
+	'showcase.tableScriptsLine': 'See what each button of an imported game does, step by step.',
 	'showcase.tableGet': 'Get a game from Steam',
 	'showcase.tableGetLine': 'Paste its Workshop link, or choose from the games on your computer.',
 	'showcase.library': 'Library',

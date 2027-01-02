@@ -10,7 +10,8 @@
 	import { shaderCheck, type ShaderSource } from '#lib/core/backgrounds/shader-layer.ts';
 	import { shaderGuard } from '#lib/features/board/moving/shader-guard.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import CodeArea, { type CodePiece } from '#lib/ui/primitives/CodeArea.svelte';
+	import CodeArea from '#lib/ui/primitives/CodeArea.svelte';
+	import type { CodePiece } from '#lib/ui/primitives/CodeLines.svelte';
 	import type { ShaderProblem } from './layer-list.svelte.ts';
 
 	/**

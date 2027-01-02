@@ -73,7 +73,7 @@ export class GameCall {
 	 * or a player's yes to a call on someone's own computer (CallRoute).
 	 */
 	readonly needsSetup = $derived(
-		!!this.call?.on &&
+		!!this.call?.linked &&
 			this.call.status === 'ready' &&
 			!this.call.moderation.removed &&
 			(this.call.route.asks ||
@@ -293,7 +293,7 @@ export function followGameCall(
 	// The microphone and camera start as this device last left them (CallControls).
 	$effect(() => {
 		const call = held.call;
-		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
+		if (!call?.linked || call.status !== 'ready' || call.moderation.removed) return;
 		if (call.maySend && callAge.checking) return;
 		if (held.needsSetup) return;
 		// Everyone comes into a voice channel with both off.

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { buildBag, setPlayers } from './bag-steps.ts';
-import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseScript, openGameTab } from './new-game.ts';
 import { addGameFiles } from './game-files.ts';
 import { join } from './demo-room.ts';
 import { openChat } from './storyteller-chat.ts';
@@ -29,6 +29,7 @@ test('phones follow a game the app runs, and its device turns their chat and cal
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
+	await openGameTab(page, 'Settings');
 	await page.getByRole('combobox', { name: 'Host' }).tap();
 	await page.getByRole('option', { name: /^The app \(Beta\)/ }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();

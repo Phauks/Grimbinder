@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
 import { buildBag, openStep } from './bag-steps.ts';
-import { chooseGame, pickModes, pickScript } from './new-game.ts';
+import { chooseGame, openGameTab, pickModes, pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { addGameModes } from './game-mode-files.ts';
 
@@ -114,8 +114,10 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 	await page.goto('/new-game');
 	await pickModes(page, 'Two games at once (Beta)');
 	const panel = page.getByRole('main');
+	await openGameTab(page, 'Script');
 	await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
 	await page.getByRole('option', { name: /^Bad Blood by/ }).tap();
+	await openGameTab(page, 'Modes and rules');
 	await pickNumber(panel, 'Players', 5);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -154,6 +156,7 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 	for (const name of ['Players', 'Town 1', 'Players', 'New game'])
 		await bar(page).getByRole('button', { name }).tap();
 	await expect(page).toHaveURL(/\/new-game#back$/);
+	await openGameTab(page, 'Script');
 	await expect(panel.getByRole('combobox', { name: 'Town 2 script' })).toContainText('Bad Blood');
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await expect(step(page, 'Characters 5/5')).toBeVisible();

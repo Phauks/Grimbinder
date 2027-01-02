@@ -20,7 +20,8 @@
 	 * apart (Trevor, 2026-12-17: "make voice and video separate controls, a game can have one but
 	 * not the other, ex) charades, audio only games"). The call is on while either is; both off
 	 * ends it for everyone. Typed chat is a third switch (Trevor, 2026-12-17: "even if voice and
-	 * video is on, having chat on is still a storyteller decision"), and works with both off.
+	 * video is on, having chat on is still a storyteller decision"), and works with both off. So do
+	 * quick emoji and screen sharing (Trevor, 2027-01-02: "without having the webcam enabled or on").
 	 * Record is a fourth and Streaming a fifth: each person still says yes for themselves
 	 * (RecordYou, StreamedYou).
 	 * Then who can talk in each part of a nomination (WhoCanTalk); everyone by default. Last,
@@ -105,8 +106,8 @@
 	<Toggle
 		fromRoom
 		label={t('voice.react.switch')}
-		checked={!!call?.on && call.reactions.on}
-		disabled={off || !call?.on}
+		checked={!!call?.reactions.on}
+		disabled={off || (noCall && !call?.reactions.on)}
 		onChange={(on) => call?.control({ type: 'voice-reactions', on })}
 	/>
 	<!-- Off until chosen: it is more to send, and a screen can show more than its owner meant. -->
@@ -114,7 +115,7 @@
 		fromRoom
 		label={t('voice.screen.switch')}
 		checked={!!call?.screen.allowed}
-		disabled={off || !call?.on}
+		disabled={off || (noCall && !call?.screen.allowed)}
 		onChange={(on) => call?.control({ type: 'voice-screens', on })}
 	/>
 	<!-- Recording (Trevor, 2026-12-22: "should be pro"): where the room can record, in a game

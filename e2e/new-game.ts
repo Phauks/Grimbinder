@@ -30,16 +30,14 @@ export async function chooseScript(
 	name: string,
 	scope: Page | Locator = page
 ): Promise<void> {
+	await openScriptTab(scope);
 	if (BASE_THREE.includes(name)) {
 		await chooseMainGame(scope);
 		await chooseCollection(page, 'Last Orders', scope);
 	}
 	const list = scope.getByTestId('script-list').filter({ visible: true }).first();
 	if (await list.count()) {
-		const line = list.getByText(name, { exact: true });
-		// A tap on touch screens, a click in a computer window.
-		if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await line.tap();
-		else await line.click();
+		await press(list.getByText(name, { exact: true }));
 		await expect(list.getByTestId('script-choice')).toHaveText(name);
 		return;
 	}
@@ -50,33 +48,82 @@ export async function chooseScript(
 	);
 }
 
+/** The tabs of the chosen game's page on New game (plan M272). */
+type GameTab = 'About' | 'Settings' | 'Script' | 'Modes and rules';
+
+/** A tap on touch screens, a click in a computer window. */
+async function press(target: Locator): Promise<void> {
+	if (await target.page().evaluate(() => navigator.maxTouchPoints > 0)) await target.tap();
+	else await target.click();
+}
+
+const gamePage = (scope: Page | Locator) => scope.getByTestId('game-page');
+
+/** Opens a tab of the chosen game's page, which a phone shows once its game is pressed in the list. */
+export async function openGameTab(scope: Page | Locator, name: GameTab): Promise<void> {
+	const tab = gamePage(scope).getByRole('tab', { name, exact: true, includeHidden: true });
+	const chosen = scope
+		.getByTestId('new-game-games')
+		.locator('[data-part="item"][data-state="checked"]');
+	// A tap straight after the page loads can land before the list listens.
+	await expect(async () => {
+		if (!(await gamePage(scope).isVisible())) await press(chosen);
+		await expect(gamePage(scope)).toBeVisible({ timeout: 2000 });
+		// At the largest text on a narrow phone, the tabs that don't fit are in the row's ⋯.
+		if (!(await tab.isVisible())) {
+			const page = 'goto' in scope ? scope : scope.page();
+			await press(gamePage(scope).getByRole('button', { name: 'More tabs' }));
+			await press(page.getByRole('menuitem', { name, exact: true }));
+		}
+		await expect(tab).toBeVisible({ timeout: 2000 });
+		if ((await tab.getAttribute('aria-selected')) !== 'true') await press(tab);
+		await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 2000 });
+	}).toPass();
+}
+
+/** The Script tab, where the picker is New game's own. */
+async function openScriptTab(scope: Page | Locator): Promise<void> {
+	const picker = scope.getByTestId('script-collection').or(scope.getByTestId('script-list'));
+	await expect(gamePage(scope).or(picker).first()).toBeAttached();
+	if (await gamePage(scope).count()) await openGameTab(scope, 'Script');
+}
+
+/** The list of games, which a phone shows in place of the chosen game's page. */
+export async function showGames(scope: Page | Locator): Promise<void> {
+	const list = scope.getByTestId('new-game-list');
+	const back = scope.getByTestId('new-game-back');
+	await expect(list.or(back).first()).toBeAttached();
+	if (!(await list.isVisible())) await press(back);
+	await expect(list).toBeVisible();
+}
+
 /**
  * Chooses New game's game (Trevor, 2026-12-17), which lists only that game's collections and
  * picks its first script: All games in the Category drop-down, then the game's line in the
- * list it loads (Trevor, 2026-12-18).
+ * list it loads (Trevor, 2026-12-18), which a phone's page of the game then covers.
  */
 export async function chooseGame(scope: Page | Locator, name: string): Promise<void> {
 	const page = 'goto' in scope ? scope : scope.page();
 	const chosen = scope.getByTestId('new-game-game');
+	await expect(chosen).toBeAttached();
 	if ((await chosen.textContent())?.trim() === name) return;
+	await showGames(scope);
 	const line = scope.getByTestId('new-game-games').getByText(name, { exact: true });
 	if (!(await line.isVisible())) await chooseGameCategory(page, 'All games');
-	// A tap on touch screens, a click in a computer window.
-	if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await line.tap();
-	else await line.click();
+	await press(line);
 	await expect(chosen).toHaveText(name);
 }
 
 /** Last Orders, where a game is picked; it is in the list New game opens on. */
 async function chooseMainGame(scope: Page | Locator): Promise<void> {
-	const chosen = scope.getByTestId('new-game-game');
-	const script = scope.getByTestId('script-collection').or(scope.getByTestId('script-list'));
-	await expect(chosen.or(script).first()).toBeVisible();
-	if (await chosen.count()) await chooseGame(scope, 'Last Orders');
+	if (!(await gamePage(scope).count())) return;
+	await chooseGame(scope, 'Last Orders');
+	await openGameTab(scope, 'Script');
 }
 
 /** Sets New game's Category drop-down, which loads the list of its games. */
 export async function chooseGameCategory(page: Page, name: string): Promise<void> {
+	await showGames(page);
 	await pickOption(page, page.getByTestId('new-game-category'), name);
 }
 
@@ -117,6 +164,7 @@ const scriptSide = (scope: Page | Locator) =>
 
 /** Custom in the Script card: the import field over this device's scripts. */
 export async function chooseCustom(page: Page, scope: Page | Locator = page): Promise<void> {
+	await openScriptTab(scope);
 	await chooseScriptSide(scriptSide(scope), 'Custom');
 }
 
@@ -126,6 +174,7 @@ export async function chooseCollection(
 	name: string,
 	scope: Page | Locator = page
 ): Promise<void> {
+	await openScriptTab(scope);
 	const collection = scope.getByTestId('script-collection').filter({ visible: true }).first();
 	await expect(collection.or(scriptSide(scope)).first()).toBeVisible();
 	if (await scriptSide(scope).count()) await chooseScriptSide(scriptSide(scope), 'Collections');
@@ -151,6 +200,7 @@ export async function pickScript(page: Page, name: string): Promise<void> {
  * returns the chosen script.
  */
 export async function openCustomSheet(page: Page, scope: Page | Locator = page) {
+	await openScriptTab(scope);
 	const trigger = scope.getByTestId('script-collection').filter({ visible: true }).first();
 	const find = page.getByRole('option', { name: 'Find more scripts' });
 	const sheet = page.getByTestId('script-sheet');
@@ -194,8 +244,7 @@ export async function toBoard(page: Page): Promise<void> {
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	// A tap on touch screens: a click would leave the mouse over the board, pausing its toasts.
 	const shortcut = page.getByTestId('setup-to-board');
-	if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await shortcut.tap();
-	else await shortcut.click();
+	await press(shortcut);
 	await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 }
 
@@ -240,6 +289,7 @@ export const modesAndRules = (page: Page): Locator =>
 
 /** Opens New game's Modes and rules dialog. */
 export async function openModesAndRules(page: Page): Promise<Locator> {
+	await openGameTab(page, 'Modes and rules');
 	await modesAndRules(page).tap();
 	const dialog = page.getByRole('dialog', { name: 'Modes and rules' });
 	await expect(dialog).toBeVisible();

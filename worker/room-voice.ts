@@ -7,14 +7,12 @@
  */
 import {
 	allToTown,
+	carriesPeople,
 	chatOn,
 	communicationOf,
 	hasCall,
 	hasMedia,
 	isStoryteller,
-	callInApp,
-	callOutside,
-	switchCall,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
 import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
@@ -56,8 +54,9 @@ import {
 } from './call-computers.ts';
 import { changed } from '../src/lib/core/sync/room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
-import { isScreenMessage, screenChange } from './room-screens.ts';
+import { isScreenMessage, markScreen, screenChange } from './room-screens.ts';
 import { settleScreen, stopScreen } from '../src/lib/core/sync/room-screens.ts';
+import { isSwitch, switched } from '../src/lib/core/sync/room-voice-switches.ts';
 import { sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
@@ -372,7 +371,7 @@ export function voiceMessage(
 	return serial(host.ctx, () => voiceStep(host, ws, speaker, message, room));
 }
 
-/** The call goes from `voice` to `to`: its voice, video or chat turned on or off. */
+/** The call goes from `voice` to `to`: one of the things it can have turned on or off. */
 async function switchedCall(
 	host: VoiceHost,
 	voice: VoiceState | undefined,
@@ -384,7 +383,7 @@ async function switchedCall(
 	const next = on && settleScreen(on, rosterOf(room));
 	const sfu = callSfu(host);
 	// No voice or video left: recording's streams stop with the call.
-	if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
+	if (sfu && carriesPeople(voice) && !carriesPeople(next)) await streamsFor(host, sfu, room, true);
 	if (next) await ctx.storage.put(VOICE_KEY, next);
 	else if (voice) {
 		await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
@@ -394,12 +393,17 @@ async function switchedCall(
 		forgetChat(host);
 		await host.chatOff?.();
 	}
-	// Only chat left on: phones close their connections, and the room forgets them.
+	// Nothing left on that needs one: phones close their connections, and the room forgets them.
 	if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
+	else if (next && voice?.screen && !next.screen) {
+		const state = await loadSfu(ctx);
+		markScreen(state.pubs, undefined);
+		await ctx.storage.put(SFU_KEY, state);
+	}
 	if (voice && !hasMedia(next)) tellSlow(ctx, room, { pubs: {} });
 	await tellViews(ctx, next, room);
 	await tellModeration(ctx, room, voiceSockets(ctx));
-	// Voice or video turned off stops reaching anyone at once; on again, it comes back.
+	// What was turned off stops reaching anyone at once; on again, it comes back.
 	if (next && hasMedia(next) && voice && sfu) await syncAll(host, sfu, room);
 }
 
@@ -493,15 +497,7 @@ async function voiceStep(
 				if (left && sfu) await syncAll(host, sfu, room);
 				return;
 			}
-			if (message.type === 'voice-on' || message.type === 'voice-discord') {
-				const next =
-					message.type === 'voice-on'
-						? switchCall(voice, message.on, message.kind)
-						: message.external
-							? callOutside(voice, message.link)
-							: callInApp(voice);
-				return await switchedCall(host, voice, next, room);
-			}
+			if (isSwitch(message)) return await switchedCall(host, voice, switched(voice, message), room);
 			if (voice && isScreenMessage(message)) {
 				const state = await loadSfu(ctx);
 				const [roster, mod] = [rosterOf(room), await loadModeration(ctx)];

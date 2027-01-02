@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signedIn, unique } from './friends.ts';
 import { openPlace, toPlaces } from './group-page.ts';
-import { chooseScript, toBoard } from './new-game.ts';
+import { chooseScript, openGameTab, toBoard } from './new-game.ts';
 import { menuAt, goTo } from './shell.ts';
 import { accountMade, signInWithCode } from './sign-in.ts';
 import { pageAction } from './page-actions.ts';
@@ -107,6 +107,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	// Ann shows her next game in the group from New game, which remembers the switch.
 	await ann.page.goto('/new-game');
 	await chooseScript(ann.page, 'First Round');
+	await openGameTab(ann.page, 'Settings');
 	const showIn = ann.page.getByRole('checkbox', { name: 'Show in Board Game Cafe' });
 	await expect(showIn).not.toBeChecked();
 	await ann.page.getByText('Show in Board Game Cafe', { exact: true }).tap();
@@ -125,6 +126,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await expect(bob.page).toHaveURL(/\/join-game#\w+$/);
 
 	await ann.page.goto('/new-game');
+	await openGameTab(ann.page, 'Settings');
 	await expect(showIn).toBeChecked();
 
 	// Ann renames it.

@@ -6,7 +6,9 @@ import { customGames } from './custom-games.svelte.ts';
 import {
 	ALL_GAMES,
 	FIRST_CHOICE,
+	gameFile,
 	gameOptions,
+	gamesLike,
 	needsNoStoryteller,
 	playersOfGame,
 	tooFewFor
@@ -45,6 +47,34 @@ describe('searching the games', () => {
 		expect(found('')).toEqual(gameOptions().map((game) => game.value));
 		customGames.add(BAR_THE_DOORS_FILE);
 		expect(found('bar the', 'word games')).toEqual([]);
+	});
+});
+
+describe('a game beside the others', () => {
+	const ODD_ONE = 'own:odd-one';
+	const named = () => gamesLike(ODD_ONE).games.map((game) => game.value);
+
+	it('is shown with those in its first category, which is named', () => {
+		customGames.add({ ...wordFileValue(), categories: ['Word games', 'Party games'] });
+		customGames.add({ ...BAR_THE_DOORS_FILE, categories: ['word games'] });
+		expect(gamesLike(ODD_ONE).category).toBe('Word games');
+		expect(named()).toEqual([BAR_THE_DOORS]);
+	});
+
+	it('is shown with any others when none share it, and never with itself', () => {
+		customGames.add({ ...wordFileValue(), categories: ['Nothing like it'] });
+		customGames.add(BAR_THE_DOORS_FILE);
+		expect(gamesLike(ODD_ONE).category).toBeUndefined();
+		expect(named()).toContain(BAR_THE_DOORS);
+		expect(named()).not.toContain(ODD_ONE);
+	});
+
+	it('has what its file says of it, on the board or on its own screen', () => {
+		customGames.add(wordFileValue());
+		customGames.add(BAR_THE_DOORS_FILE);
+		expect(gameFile(ODD_ONE)?.id).toBe('odd-one');
+		expect(gameFile(BAR_THE_DOORS)?.id).toBe(BAR_THE_DOORS_FILE.id);
+		expect(gameFile('own:gone')).toBeUndefined();
 	});
 });
 

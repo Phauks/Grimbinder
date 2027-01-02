@@ -1,18 +1,20 @@
 /**
  * Sharing a screen in the call (Trevor, 2026-12-23: "Build functionality so ppl can share
- * screens"). Whoever runs the room allows it, off until they do. One person shares at a time, and
- * their screen goes to the people who see or hear them now, by the same rules as a quick emoji
- * (room-voice.ts), so none reaches the table at night or from a private talk. It stays where it
- * began: once its owner is anywhere else, it stops rather than reach other people.
+ * screens"). Whoever runs the room allows it, off until they do, with voice and video on or not.
+ * One person shares at a time, and their screen goes to the people the game lets see or hear them
+ * now, by the same rules as a quick emoji (room-voice.ts), so none reaches the table at night or
+ * from a private talk. It stays where it began: once its owner is anywhere else, it stops rather
+ * than reach other people.
  */
 import { mayBeNoticed, notices } from './room-reactions.ts';
 import { talkOf } from './room-voice-talk-state.ts';
 import { voiceFor } from './room-voice-towns.ts';
 import {
-	hasMedia,
+	nothingOn,
 	roomOf,
 	isStoryteller,
 	unseenHere,
+	whileOn,
 	type VoiceMember,
 	type VoiceState
 } from './room-voice.ts';
@@ -23,7 +25,7 @@ export function mayShareScreen(
 	members: readonly VoiceMember[],
 	who: string
 ): boolean {
-	const may = voice.screens === true && hasMedia(voice) && !unseenHere(members, who, who);
+	const may = voice.screens === true && !unseenHere(members, who, who);
 	return may && mayBeNoticed(voiceFor(voice, members, who), members, who);
 }
 
@@ -39,12 +41,12 @@ export function screenOf(
 	return notices(voice, members, listener, screen) ? screen : undefined;
 }
 
-/** The room lets people share screens, or stops them all. */
-export function allowScreens(voice: VoiceState, on: boolean): VoiceState {
-	const next = { ...voice };
-	delete next.screens;
+/** The room lets people share screens, also with nothing else on, or stops them all; `undefined` is nothing on. */
+export function allowScreens(voice: VoiceState | undefined, on: boolean): VoiceState | undefined {
+	const next = voice ? { ...voice } : nothingOn();
 	if (on) return { ...next, screens: true };
-	return withoutScreen(next);
+	delete next.screens;
+	return whileOn(withoutScreen(next));
 }
 
 /** `who` shares their screen; `undefined` when they may not, or someone else's is shared. */

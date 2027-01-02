@@ -71,10 +71,9 @@
 	onDestroy(clearNextGame);
 </script>
 
-<NewGameDialog bind:open title={t('room.lobby.choose')}>
+<NewGameDialog bind:open title={t('room.lobby.choose')} onRoomVote={() => (voting = true)}>
 	{#if open}<NewGame
 			bind:this={newGame}
-			onRoomVote={() => (voting = true)}
 			gathered={{ names, devices, ready, people: devices ? room.people.length : 0 }}
 		/>{/if}
 </NewGameDialog>

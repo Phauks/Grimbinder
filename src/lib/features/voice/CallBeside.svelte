@@ -12,6 +12,7 @@
 	import { VIDEOS } from '#lib/ui/layout/arrangement.ts';
 	import { videosPlace } from '#lib/ui/layout/panel-layout.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LooseReactions from './LooseReactions.svelte';
 	import ScreenStage from './ScreenStage.svelte';
 	import SpotlightFace from './SpotlightFace.svelte';
 
@@ -42,7 +43,7 @@
 	const below = $derived(callSettings.current.view === 'below');
 	let rowHeight = $state(0);
 	/** Someone's shared screen, over the board or in its middle, unless this device put it away. */
-	const screen = $derived(call?.on ? call.screen : undefined);
+	const screen = $derived(call?.linked ? call.screen : undefined);
 	const inMiddle = $derived(middle && !!gameCall?.screenInMiddle);
 	/** Its full screen is open, from the middle too. */
 	const filled = $derived(!!screen?.stage && fullScreenPart.current === screen.stage);
@@ -105,6 +106,7 @@
 			<div class="board">
 				{@render children()}
 				{#if !column && !out}<SpotlightFace {call} />{/if}
+				{#if !covered}<LooseReactions {call} />{/if}
 			</div>
 			{#if !out}<aside
 					class="faces"
@@ -122,7 +124,7 @@
 					/>
 				</aside>{/if}
 		</div>
-	{:else}{@render children()}{/if}
+	{:else}{@render children()}{#if call && !covered}<LooseReactions {call} />{/if}{/if}
 </div>
 
 <style>

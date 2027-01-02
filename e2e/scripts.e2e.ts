@@ -1,7 +1,7 @@
 import { itemAction, libraryItem, openImport } from './library-actions.ts';
 import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { openCustomSheet, pickScript, toBoard } from './new-game.ts';
+import { openCustomSheet, pickScript, toBoard, openGameTab } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import {
@@ -716,6 +716,7 @@ test('Play starts a new game with a found script, without saving it', async ({ p
 
 	// New game opens with it chosen (Trevor, 2026-10-17: the Library stays what was saved).
 	await expect(page).toHaveURL(/\/new-game$/);
+	await openGameTab(page, 'Script');
 	// On the Custom side of the Script card (Trevor, 2026-12-22).
 	const collection = page.getByTestId('script-collection');
 	const field = page.getByTestId('script-choice');

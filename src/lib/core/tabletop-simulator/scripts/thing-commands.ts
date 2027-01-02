@@ -724,15 +724,3 @@ export const WRITE: Record<string, (host: CommandHost, thing: Thing, value: LuaV
 	clock_paused: (host, thing, value) =>
 		void stepClock(host, thing, { to: value === true ? 'pause' : 'go' })
 };
-
-/** Commands and values the maker's guide lists that have no counterpart here. */
-export const THING_MISSING = new Set([
-	...['setState', 'shuffleStates', 'setInvisibleTo', 'setHiddenFrom'],
-	...['attachHider', 'attachInvisibleHider', 'cut', 'split', 'spread', 'search'],
-	...['dealToColorWithOffset', 'getSelectingPlayers', 'addToPlayerSelection', 'getComponent'],
-	...['removeFromPlayerSelection', 'attachTo'],
-	...['getComponents', 'getChildren', 'getChild', 'removeAttachments', 'destroyAttachment'],
-	...['getComponentInChildren', 'getComponentsInChildren', 'getVars'],
-	...['destroyAttachments', 'getFogOfWarReveal', 'setFogOfWarReveal', 'setAt', 'getBook'],
-	...['AssetBundle', 'Book', 'Browser', 'RPGFigurine', 'LayoutZone']
-]);

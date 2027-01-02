@@ -22,7 +22,7 @@ import { signInWithCode } from './sign-in.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
-import { chooseGame, pickOption } from './new-game.ts';
+import { chooseGame, pickOption, openGameTab } from './new-game.ts';
 import { goTo, mainGame, menuButton, openSettingsDialog, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer, sitesInWorkshop } from './script-sites.ts';
@@ -1743,15 +1743,18 @@ test('a downloaded game is in New game, and its Version drop-down keeps a versio
 	await page.getByRole('button', { name: 'Play', exact: true }).tap();
 	await expect(page).toHaveURL(/\/new-game/);
 	await expect(page.getByTestId('new-game-game')).toHaveText('Longer Nights');
-	const version = page.getByTestId('new-game-version');
+	const version = page
+		.getByTestId('new-game-version')
+		.getByRole('combobox', { includeHidden: true });
 	await expect(version).toHaveText('Latest');
-	await pickOption(page, version, 'Version 1.0');
+	await pickOption(page, version, '1.0');
 	// The older version replaces the newer one, and stays until set back to Latest.
 	await expect(page.getByTestId('new-game-game')).toHaveText('Long Nights');
-	await expect(version).toHaveText('Version 1.0');
+	await expect(version).toHaveText('1.0');
 	await page.reload();
 	await chooseGame(page, 'Long Nights');
-	await expect(version).toHaveText('Version 1.0');
+	await openGameTab(page, 'About');
+	await expect(version).toHaveText('1.0');
 	await pickOption(page, version, 'Latest');
 	await expect(page.getByTestId('new-game-game')).toHaveText('Longer Nights');
 	await expect(version).toHaveText('Latest');
@@ -2520,6 +2523,7 @@ test('New game offers the scripts a collection links to, without saving them', a
 	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
 
 	await page.goto('/new-game');
+	await openGameTab(page, 'Script');
 	const menu = page.getByTestId('script-collection').filter({ visible: true });
 	const list = page.getByTestId('script-list');
 	const before = await list.boundingBox();
@@ -2539,6 +2543,8 @@ test('New game offers the scripts a collection links to, without saving them', a
 	await contents.getByRole('button', { name: /Boozling/ }).tap();
 	await opened.getByRole('button', { name: 'Play', exact: true }).tap();
 	await expect(page).toHaveURL(/\/new-game$/);
+	await expect(page.getByTestId('about-tab')).toContainText('Boozling');
+	await openGameTab(page, 'Script');
 	await expect(chosen).toHaveText('Boozling');
 	await expect(menu).toContainText(name);
 	// Looking through a collection leaves the Library alone.

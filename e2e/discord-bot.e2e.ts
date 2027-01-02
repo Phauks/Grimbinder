@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openPlace } from './group-page.ts';
-import { chooseScript } from './new-game.ts';
+import { chooseScript, openGameTab } from './new-game.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { goTo } from './shell.ts';
 import { newUsername } from './sign-in.ts';
@@ -107,6 +107,7 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 	// New game says where showing it in the group also puts it.
 	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
+	await openGameTab(page, 'Settings');
 	await expect(page.getByText('Also posted on Discord, where anyone can join')).toBeVisible();
 
 	await page.goto(`/groups/${CODE}`);

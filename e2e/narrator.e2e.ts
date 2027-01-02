@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseScript, openGameTab } from './new-game.ts';
 import { addGameFiles } from './game-files.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
 import { silence } from './silence.ts';
@@ -39,6 +39,7 @@ async function dealWerewolf(page: Page): Promise<string> {
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
+	await openGameTab(page, 'Settings');
 	await host.tap();
 	await page.getByRole('option', { name: /^The app \(Beta\)/ }).tap();
 	await expect(page.getByTestId('host-hint')).toContainText('reads each night step aloud');
@@ -77,6 +78,7 @@ test('the app reads a Werewolf night aloud, and Last Orders needs a Storyteller'
 	// Who can run it is each game's own rule (Trevor, 2026-12-22): Last Orders needs
 	// a Storyteller, so the app is listed but can't be chosen.
 	await chooseScript(page, 'First Round');
+	await openGameTab(page, 'Settings');
 	await host.tap();
 	await expect(theApp).toContainText('Last Orders needs a Storyteller.');
 	await expect(theApp).toHaveAttribute('data-disabled', '');
