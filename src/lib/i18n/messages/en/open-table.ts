@@ -131,6 +131,10 @@ export const openTable = {
 	'open-table.did.clock-set': 'set {what}',
 	'open-table.did.clock-go': 'started {what}',
 	'open-table.did.clock-pause': 'paused {what}',
+	'open-table.did.area-add': 'added a hidden area',
+	'open-table.did.area-move': 'moved a hidden area',
+	'open-table.did.area-show': 'changed who sees into a hidden area',
+	'open-table.did.area-remove': 'removed a hidden area',
 	'open-table.did.scripts-on':
 		"This table's scripts are on, so the host's device gets every hidden card, even the ones in your hand.",
 	'open-table.did.scripts-off': "This table's scripts are off.",

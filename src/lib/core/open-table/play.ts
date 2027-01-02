@@ -42,8 +42,7 @@ import {
 	type Piece,
 	type PieceFace,
 	type PieceShape,
-	type PieceSides,
-	type Size
+	type PieceSides
 } from './pieces.ts';
 import { playingCards } from './playing-cards.ts';
 import { sortDice } from './sort-dice.ts';

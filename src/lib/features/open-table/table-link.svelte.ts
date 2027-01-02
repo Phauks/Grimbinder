@@ -15,6 +15,7 @@ import {
 	type ShownPiece,
 	type Size
 } from '#lib/core/open-table/pieces.ts';
+import type { HiddenArea } from '#lib/core/open-table/hidden-areas.ts';
 import type { Seating } from '#lib/core/open-table/places.ts';
 import type { CardsState, ListedCard } from '#lib/core/open-table/card-list.ts';
 import { changedButtons, type ScriptButton } from '#lib/core/open-table/script-buttons.ts';
@@ -52,6 +53,8 @@ export class TableLink {
 	name = $state<string>();
 	/** Where people sit, on a table with places for them. */
 	seating = $state.raw<Seating>();
+	/** The parts of it only some people see into; the room sends nothing of what the rest can't see. */
+	hidden = $state.raw<readonly HiddenArea[]>([]);
 	/** The oldest line first. */
 	log = $state.raw<readonly TableLine[]>([]);
 	held = $state.raw<Readonly<Record<string, Held>>>({});
@@ -158,6 +161,7 @@ export class TableLink {
 			this.size = message.size;
 			this.name = message.name;
 			this.seating = message.seating;
+			this.hidden = message.hidden ?? [];
 			this.log = message.log;
 			this.hand = message.hand;
 			this.hands = message.hands;
