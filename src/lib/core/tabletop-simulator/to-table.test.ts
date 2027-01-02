@@ -51,6 +51,20 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		]);
 	});
 
+	it("reads a card's notes, without the marks that colour them, and a long name whole", () => {
+		const name = 'This device can change alcohol into gold! Watch!';
+		const card = {
+			Name: 'CardCustom',
+			CardID: 300,
+			Nickname: name,
+			Description: 'Wins with the [83384D]Red Team[-].\nOnce.',
+			CustomDeck: { 3: sheet },
+			...at(0, 0)
+		};
+		const [{ front }] = lay(card).pieces[0].pile;
+		expect(front).toMatchObject({ words: name, about: 'Wins with the Red Team.\nOnce.' });
+	});
+
 	it('keeps a deck in order, each card a square of its sheet', () => {
 		const deck = (rotZ: number) => ({
 			Name: 'DeckCustom',

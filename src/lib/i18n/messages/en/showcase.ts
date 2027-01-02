@@ -37,6 +37,9 @@ export const showcase = {
 		'Put cards, dice and counters on a table everyone in the room can move.',
 	'showcase.dice': '3D dice',
 	'showcase.diceLine': 'Roll dice up close, in a tray or across the open table.',
+	'showcase.cardReader': 'Read any card',
+	'showcase.cardReaderLine':
+		'Open a card up close, or hold Alt over it. Cards lists every card in an imported game.',
 	'showcase.roomVote': 'Room vote',
 	'showcase.roomVoteLine': 'Everyone in the room votes on what to play next.',
 	'showcase.ownScreen': 'Your own screen',

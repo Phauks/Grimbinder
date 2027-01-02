@@ -50,6 +50,9 @@ export const MAX_PILE = 200;
 /** The most of one piece added at once. */
 export const MAX_COPIES = 20;
 export const MAX_WORDS = 40;
+/** Of a piece that came in a file: its name, and what its maker wrote about it. */
+export const MAX_NAME_WORDS = 80;
+export const MAX_ABOUT = 600;
 
 /**
  * The most squares a sheet in the room has. The picture check looks at a picture shrunk to 224
@@ -70,6 +73,8 @@ export interface FacePicture {
 /** A side of a piece: its words, on its colour (`#rrggbb`); no colour is a card's plain back. */
 export interface PieceFace {
 	words?: string;
+	/** What its maker wrote about it, in lines; read with the card up close. */
+	about?: string;
 	colour?: string;
 	/** The words' own colour (`#rrggbb`), else whichever of black and white reads best. */
 	ink?: string;

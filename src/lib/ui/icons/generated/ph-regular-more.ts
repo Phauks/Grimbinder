@@ -23,7 +23,6 @@ import ph_calculator from '~icons/ph/calculator';
 import ph_calendar_dots from '~icons/ph/calendar-dots';
 import ph_calendar_plus from '~icons/ph/calendar-plus';
 import ph_campfire from '~icons/ph/campfire';
-import ph_cards from '~icons/ph/cards';
 import ph_caret_circle_down from '~icons/ph/caret-circle-down';
 import ph_cat from '~icons/ph/cat';
 import ph_certificate from '~icons/ph/certificate';
@@ -165,7 +164,6 @@ const icons: IconMap = {
 	'ph:calendar-dots': ph_calendar_dots,
 	'ph:calendar-plus': ph_calendar_plus,
 	'ph:campfire': ph_campfire,
-	'ph:cards': ph_cards,
 	'ph:caret-circle-down': ph_caret_circle_down,
 	'ph:cat': ph_cat,
 	'ph:certificate': ph_certificate,

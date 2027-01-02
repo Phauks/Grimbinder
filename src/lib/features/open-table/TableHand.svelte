@@ -85,6 +85,7 @@
 		{#each hand as piece (piece.id)}
 			<button
 				type="button"
+				data-piece={piece.id}
 				data-shape={cornersOf(piece)}
 				style:--ratio={ratioOf(piece)}
 				data-dragged={dragged?.piece.id === piece.id || undefined}
