@@ -40,7 +40,7 @@
 
 	/** The game mode or special rule it is; undefined for a whole game. */
 	const addOn = $derived(mode.kind === 'game' ? undefined : mode);
-	/** A game played with characters round a board, which can go to Tabletop Simulator. */
+	/** A game played with characters round a board, which has cards to print or export. */
 	const board = $derived(mode.kind === 'game' && !isTableFile(mode) ? mode : undefined);
 	const itemKey = $derived(designerKey(mode));
 	let inspecting = $state(false);
@@ -67,7 +67,7 @@
 				? [entry('inspect', () => (inspecting = true)), entry('share', () => (sharing = true))]
 				: []),
 			entry('download', download),
-			...(board ? [entry('table', () => (exporting = true))] : []),
+			...(board ? [entry('export', () => (exporting = true))] : []),
 			entry('publish', () => (publishing = true)),
 			languagesEntry(itemKey),
 			entry('delete', () => (deleting = true))
@@ -90,7 +90,7 @@
 {/if}
 {#if exporting && board}
 	<LazyDialog
-		load={() => import('#lib/features/tabletop-simulator/ExportTableDialog.svelte')}
+		load={() => import('#lib/features/print-export/ExportDialog.svelte')}
 		bind:open={exporting}
 		game={board}
 	/>

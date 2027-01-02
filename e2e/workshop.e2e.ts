@@ -403,6 +403,8 @@ test('publishing over a version newer than the one you started from asks first',
 // Search opens on the Workshop (Trevor, 2026-12-17, layout A), narrowed by Kind, Game and Tags;
 // Kind Scripts is the script search Search always had.
 test('Search lists the Workshop, narrowed by kind, game and tags', async ({ browser }) => {
+	// 12 s on its own, and past 30 on a busy runner.
+	test.slow();
 	const author = await signedIn(browser, 'lister');
 	// Words of their own, so items other tests published never match.
 	const mark = `Qx${Date.now().toString(36)}`;
