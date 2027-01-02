@@ -76,9 +76,10 @@ const property = (
 	value
 });
 
-/** One listed game as an Event; `site` is the app's own address, without a trailing slash. */
-export function feedEvent(game: PublicGame, site: string, words: FeedWords): FeedEvent {
+/** One listed game as an Event, none while its room has yet to choose one; `site` is the app's own address, without a trailing slash. */
+export function feedEvent(game: PublicGame, site: string, words: FeedWords): FeedEvent | undefined {
 	const { listing } = game;
+	if (!game.game) return undefined;
 	const url = `${site}/public-games/${game.code}`;
 	const open = hasFreeSeat(game) ? game.seats.filter((s) => s === null).length : 0;
 	return {
@@ -117,7 +118,7 @@ export function openGamesFeed(
 	now: number,
 	words: FeedWords
 ): OpenGamesFeed {
-	const events = games.map((game) => feedEvent(game, site, words));
+	const events = games.flatMap((game) => feedEvent(game, site, words) ?? []);
 	return {
 		'@context': SCHEMA,
 		'@type': 'ItemList',

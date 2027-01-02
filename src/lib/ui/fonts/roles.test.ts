@@ -32,7 +32,9 @@ const fontTokens = ['--button-font', '--seat-font'];
 const codeFont = '--font-code';
 /** A game's sidebar's section headings: a script name's lettering, or the headings font someone chose (ui/layout/book-look.svelte.ts). */
 const bookFont = '--book-lettering';
-const fixedFonts = [codeFont, bookFont];
+/** The plain font of a PDF page's unseen words, which only have to lie over the page's own. */
+const unseenFont = '--font-unseen';
+const fixedFonts = [codeFont, bookFont, unseenFont];
 const usesRole = (value: string) =>
 	[...roleVariables, ...fontTokens, ...fixedFonts].some((name) => value.includes(`var(${name})`));
 

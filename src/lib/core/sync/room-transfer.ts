@@ -77,8 +77,6 @@ export interface TransferStatus {
 	asking?: { name?: string; check?: string };
 	/** The account of the friend it was handed to (plan F14), so their row says so. */
 	offered?: string;
-	/** Whoever takes it runs the room with its Storytellers, not in their place. */
-	together?: true;
 }
 
 /** Digits in a transfer's match check. */
@@ -208,7 +206,8 @@ export function offerTransfer(room: RoomState, accountId: unknown, now: number):
 
 /**
  * The Storyteller hands the live transfer to someone in the room, signed in or not (Trevor,
- * 2026-12-22: "someone can become" the Storyteller): Make Storyteller in Players. Only a member
+ * 2026-12-22: "someone can become" the Storyteller): Hand over the game in Players, and a
+ * Storyteller added there. Only a member
  * with a name; anyone else, nothing changes.
  */
 export function offerTransferToMember(room: RoomState, memberId: unknown, now: number): RoomState {

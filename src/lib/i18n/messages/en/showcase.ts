@@ -40,6 +40,8 @@ export const showcase = {
 	'showcase.cardReader': 'Read any card',
 	'showcase.cardReaderLine':
 		'Open a card up close, or hold Alt over it. Cards lists every card in an imported game.',
+	'showcase.rulebooks': 'Rulebooks',
+	'showcase.rulebooksLine': "Read and search a game's PDF rulebook beside the open table.",
 	'showcase.roomVote': 'Room vote',
 	'showcase.roomVoteLine': 'Everyone in the room votes on what to play next.',
 	'showcase.ownScreen': 'Your own screen',
@@ -187,8 +189,8 @@ export const showcase = {
 		'Pick a game, a script, who runs it, and any game modes and special rules.',
 	'showcase.howToWin': 'Win Conditions',
 	'showcase.howToWinLine': 'How each team wins, and which characters and rules can change it.',
-	'showcase.askPlayers': 'Ask for more players',
-	'showcase.askPlayersLine': 'Short a player? Ask friends and groups from the Room.',
+	'showcase.publicRoom': 'Public or private Room',
+	'showcase.publicRoomLine': 'Let anyone join from Public games, even before you choose a game.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups with games to join, where the owner approves new members.',
 	'showcase.events': 'Events',
@@ -298,7 +300,7 @@ export const showcase = {
 		'Cards, tokens and rules for The Game Crafter, other printers, home or Tabletop Simulator.',
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
-		'Play a table you saved there, with its own buttons, or turn its cards into a game.',
+		'Play a table you saved there, with its own buttons and menus, or turn its cards into a game.',
 	'showcase.tableGet': 'Get a game from Steam',
 	'showcase.tableGetLine': 'Paste its Workshop link, or choose from the games on your computer.',
 	'showcase.library': 'Library',

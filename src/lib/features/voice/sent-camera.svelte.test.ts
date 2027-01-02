@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import { KEEP_MS } from './spare-camera.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 
 type Sent = { type: string; tracks?: { name: string; idle?: true }[]; on?: boolean };
@@ -16,6 +17,8 @@ const watched = (track: MediaStreamTrack): MediaStreamTrack => {
 	track.clone = () => watched(clone());
 	return track;
 };
+/** A camera turned off runs on for a moment. */
+const LET_GO = { timeout: KEEP_MS + 1000 };
 const live = () => cameras.filter((track) => track.readyState === 'live').length;
 const types = () => sent.map(({ type }) => type);
 const idle = () =>
@@ -80,7 +83,7 @@ describe('the large picture', () => {
 		await call.join({ mic: true, camera: true });
 		say({ type: 'voice-large', on: true });
 		call.mute('video', true);
-		await expect.poll(live).toBe(0);
+		await expect.poll(live, LET_GO).toBe(0);
 		await expect.poll(types).toContain('voice-camera');
 		expect(types()).not.toContain('voice-large');
 	});

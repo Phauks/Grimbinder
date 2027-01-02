@@ -32,6 +32,12 @@ describe('what an alert is for', () => {
 		expect(alertWants(alert({ languages: ['de'] }), game())).toBe(false);
 	});
 
+	it('leaves out a Room with no game yet only when it asks for some games', () => {
+		const none = { ...game(), id: undefined };
+		expect(alertWants(alert(), none)).toBe(true);
+		expect(alertWants(alert({ games: ['botc'] }), none)).toBe(false);
+	});
+
 	it('goes by day and time, both ends counted', () => {
 		const evening = alert({ days: [3], from: 19 * 60, until: 23 * 60 });
 		expect(['18:59', '19:00', '23:00', '23:01'].map((t) => alertWants(evening, game(t)))).toEqual([

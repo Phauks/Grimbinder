@@ -18,8 +18,10 @@
 	interface Props {
 		/** Among what others see in the Profile, so it says that they never see this. */
 		onProfile?: boolean;
+		/** Where the heading over it says the age already. */
+		label?: string;
 	}
-	let { onProfile = false }: Props = $props();
+	let { onProfile = false, label = t('account.adult.row', { age: ADULT_AGE }) }: Props = $props();
 	const adult = $derived(account.user ? account.user.adult : deviceAge.atLeast(ADULT_AGE));
 	const at = $derived(account.user ? account.user.adultAt : deviceAge.at);
 	const date = (at: number) =>
@@ -38,7 +40,7 @@
 </script>
 
 <SettingRow
-	label={t('account.adult.row', { age: ADULT_AGE })}
+	{label}
 	description={onProfile ? t('account.adult.onProfile', { answer }) : answer}
 	descriptionTestid="account-adult"
 >

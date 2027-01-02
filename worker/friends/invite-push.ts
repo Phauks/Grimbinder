@@ -79,16 +79,14 @@ export async function pushGroupGame(
 	members: string[],
 	from: string,
 	group: string,
-	title: string,
-	/** The game is already on and asks for more players (plan M242). */
-	needs = false
+	title: string
 ): Promise<void> {
 	if (!members.length) return;
 	try {
 		// Blocked either way, one doesn't hear of the other's game.
 		const apart = new Set(await friendBook(env, from).apart());
 		const sender = await userStub(env, from).profile();
-		const message = groupGamePushMessage(sender?.username ?? null, group, title, needs);
+		const message = groupGamePushMessage(sender?.username ?? null, group, title);
 		await Promise.all(
 			members
 				.filter((member) => !apart.has(member))

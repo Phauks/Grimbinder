@@ -144,6 +144,33 @@ describe('publicGame', () => {
 		expect(hasFreeSeat(game)).toBe(true);
 	});
 
+	// Trevor, 2027-01-02: the Room may be public before anyone chooses a game.
+	it('names no game, seat or person while the Room waits to choose one, and can be joined', () => {
+		const room = newStoredRoom('a'.repeat(64));
+		room.lobby = { open: true } as RoomState['lobby'];
+		room.members = [{ memberId: 'm0', name: 'Ana' }];
+		const game = publicGame('482913', room, undefined, listing, {});
+		expect(game).not.toHaveProperty('game');
+		expect(game.seats).toEqual([]);
+		expect(JSON.stringify(game)).not.toContain('Ana');
+		expect(hasFreeSeat(game)).toBe(true);
+		expect(filterPublicGames([game], { game: MAIN_GAME.id })).toEqual([]);
+	});
+
+	it('names a game the app runs, whose seats are its players once it starts', () => {
+		const room = newStoredRoom('a'.repeat(64));
+		room.members = ['Ana', 'Ben'].map((name, i) => ({ memberId: `m${i}`, name }));
+		room.party = { kind: 'imposter', file: { name: 'Imposter' } } as unknown as RoomState['party'];
+		const gathering = publicGame('482913', room, undefined, listing, {});
+		expect(gathering.game).toEqual({ id: 'imposter', name: 'Imposter' });
+		expect(gathering.seats).toEqual([]);
+		expect(hasFreeSeat(gathering)).toBe(true);
+		room.party!.game = { gameId: 'g', members: ['m1', 'm0'], state: {} };
+		const begun = publicGame('482913', room, undefined, listing, {});
+		expect(begun.seats).toEqual(['Ben', 'Ana']);
+		expect(hasFreeSeat(begun)).toBe(false);
+	});
+
 	it('uses the planned seats until the board has its own', () => {
 		const room = newStoredRoom('a'.repeat(64));
 		expect(publicGame('482913', room, undefined, { ...listing, seats: 8 }, {}).seats).toHaveLength(

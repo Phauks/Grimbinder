@@ -26,14 +26,16 @@
 				"id": "settler",
 				"one": "Settler",
 				"many": "Settlers",
-				"alignment": "settler"
+				"alignment": "settler",
+				"image": "/data/icons/emoji/house.svg"
 			},
 			{
 				"id": "outlaw",
 				"one": "Outlaw",
 				"many": "Outlaws",
 				"alignment": "outlaw",
-				"sees": ["outlaw", "kingpin"]
+				"sees": ["outlaw", "kingpin"],
+				"image": "/data/icons/emoji/ninja.svg"
 			},
 			{
 				"id": "kingpin",
@@ -41,7 +43,8 @@
 				"many": "Kingpins",
 				"alignment": "outlaw",
 				"sees": ["outlaw"],
-				"seesUpTo": 6
+				"seesUpTo": 6,
+				"image": "/data/icons/emoji/crown.svg"
 			}
 		],
 		"setup": {
@@ -78,6 +81,17 @@
 				"execute": "Run out of town",
 				"executed": "run out of town"
 			},
+			"pictures": {
+				"back": "/data/icons/emoji/scroll.svg",
+				"roleBack": "/data/icons/emoji/cowboy-hat-face.svg",
+				"leader": "/data/icons/emoji/top-hat.svg",
+				"partner": "/data/icons/emoji/star.svg",
+				"yes": "/data/icons/emoji/thumbs-up.svg",
+				"no": "/data/icons/emoji/raised-hand.svg",
+				"failTrack": "/data/icons/emoji/fire.svg",
+				"specialElection": "/data/icons/emoji/top-hat.svg",
+				"execute": "/data/icons/emoji/person-running.svg"
+			},
 			"leaderLimitAbove": 5,
 			"failLimit": 3,
 			"policies": {
@@ -85,12 +99,14 @@
 					{
 						"id": "fair",
 						"name": "Fair law",
-						"alignment": "settler"
+						"alignment": "settler",
+						"image": "/data/icons/emoji/balance-scale.svg"
 					},
 					{
 						"id": "crooked",
 						"name": "Crooked law",
-						"alignment": "outlaw"
+						"alignment": "outlaw",
+						"image": "/data/icons/emoji/money-bag.svg"
 					}
 				],
 				"deck": {

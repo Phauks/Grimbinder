@@ -205,18 +205,20 @@
 	 * never spoke to the room, which keeps any seat it had, and may accept them from here.
 	 */
 	const turnedForTerms = $derived(status === 'refused' && player?.refusedReason === 'terms');
+	/** The room turned public around this device, which keeps its place until it may come back. */
+	const nowPublic = $derived(status === 'refused' && player?.refusedReason === 'now-public');
 	async function readTerms() {
 		if (await ensureTerms()) openAgain();
 	}
 	// A closed or refused room is forgotten, so /play's Room tab opens on the code form.
 	$effect(() => {
-		if (valid && !turnedForTerms && out) forgetRoom(valid);
+		if (valid && !turnedForTerms && !nowPublic && out) forgetRoom(valid);
 	});
 	// Out of the room, its game closes on this device, which lands on the room's join screen,
 	// saying why, with no script or tabs: closed, or removed by the Storyteller (plan J37; Trevor,
 	// 2026-10-31). A room found gone on /play was only the last one: nothing to say there.
 	const saysWhy = $derived(
-		turnedForTerms || status === 'closed' || player?.refusedReason === 'removed'
+		turnedForTerms || nowPublic || status === 'closed' || player?.refusedReason === 'removed'
 	);
 	$effect(() => {
 		if (!valid || inRoom) return;
@@ -389,11 +391,11 @@
 	$effect(() => {
 		// Turned away while signed in (a sign-in that has ended): asking would join again without end.
 		if (turnedForAccount && untrack(() => account.status) !== 'signed-in')
-			void ensureSignedIn(t('room.signInPublic')).then((ok) => ok && joinSignedIn());
+			void ensureSignedIn(t('room.signInPublic')).then((ok) => ok && openAgain());
 	});
-	function joinSignedIn() {
-		if (player) dropRoom(player);
-		attempt++;
+	async function goBackIn() {
+		if (!(await ensureSignedIn(t('room.signInPublic')))) return;
+		if (await ensureAdult('public-games')) openAgain();
 	}
 
 	// A listed game is for people 18 or over: the room asks, and joins once they say so.
@@ -518,6 +520,8 @@
 					{t(turnedAway ? 'room.waiting.askAgain' : 'room.termsRead')}
 				</Button>
 			</div>
+		{:else if nowPublic}
+			<div class="again"><Button onclick={goBackIn}>{t('room.goBackIn')}</Button></div>
 		{/if}
 	{/if}
 	<!-- Join game: once there is room, the code on the left and the games to resume on the

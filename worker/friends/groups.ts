@@ -93,10 +93,9 @@ async function groupGames(env: FriendsEnv, code: string, now: number): Promise<G
 			)
 		).map((account) => [account.id, account])
 	);
-	return live.flatMap(({ room, storyteller, title, at, needUntil }) => {
+	return live.flatMap(({ room, storyteller, title, at }) => {
 		const account = storytellers.get(storyteller);
-		const needs = needUntil > now ? { needsPlayers: true as const } : {};
-		return account ? [{ room, title, storyteller: account, at, ...needs }] : [];
+		return account ? [{ room, title, storyteller: account, at }] : [];
 	});
 }
 

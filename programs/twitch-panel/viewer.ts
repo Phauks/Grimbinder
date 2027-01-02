@@ -22,6 +22,8 @@ type Tab = (typeof TABS)[number];
 const panel = document.querySelector('#panel')!;
 let game: PanelGame | undefined;
 let tab: Tab = 'script';
+/** A game with no board has only its players to show. */
+const tabsOf = ({ party }: PanelGame): readonly Tab[] => (party === undefined ? TABS : ['players']);
 /** Where each tab was scrolled to, kept as the game goes on. */
 const scrolled: Partial<Record<Tab, number>> = {};
 
@@ -97,10 +99,10 @@ const LISTS: Record<Tab, (shown: PanelGame) => Node[]> = {
 	players: playersList
 };
 
-function tabButton(id: Tab): HTMLButtonElement {
+function tabButton(id: Tab, selected: boolean): HTMLButtonElement {
 	const button = element(
 		'button',
-		{ type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(id === tab) },
+		{ type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(selected) },
 		WORDS[id]
 	);
 	button.addEventListener('click', () => {
@@ -119,6 +121,8 @@ function draw(): void {
 		panel.replaceChildren(empty(WORDS.noGame), made);
 		return;
 	}
+	const tabs = tabsOf(game);
+	const open = tabs.includes(tab) ? tab : tabs[0];
 	const living = game.seats.filter((seat) => !seat.dead).length;
 	const shown = element(
 		'div',
@@ -126,23 +130,31 @@ function draw(): void {
 			id: 'list',
 			role: 'tabpanel',
 			tabindex: '0',
-			'aria-labelledby': `tab-${tab}`,
-			'data-tab': tab
+			'aria-labelledby': `tab-${open}`,
+			'data-tab': open
 		},
-		...LISTS[tab](game)
+		...LISTS[open](game)
 	);
 	panel.replaceChildren(
 		element(
 			'header',
 			{},
-			element('strong', {}, game.phase),
-			element('span', { class: 'muted' }, WORDS.alive(living))
+			element('strong', {}, game.party ?? game.phase),
+			element(
+				'span',
+				{ class: 'muted' },
+				game.party === undefined ? WORDS.alive(living) : WORDS.playing(game.seats.length)
+			)
 		),
-		element('div', { role: 'tablist', class: 'tabs' }, ...TABS.map(tabButton)),
+		element(
+			'div',
+			{ role: 'tablist', class: 'tabs' },
+			...tabs.map((id) => tabButton(id, id === open))
+		),
 		shown,
 		made
 	);
-	shown.scrollTop = scrolled[tab] ?? 0;
+	shown.scrollTop = scrolled[open] ?? 0;
 }
 
 /** What came last is drawn, whichever is read first. */

@@ -5,8 +5,8 @@ export const twitch = {
 	'twitch.yours': 'Your chat',
 	'twitch.failed': 'Couldn’t reach Twitch. Check your connection.',
 	'twitch.notOpen': 'Twitch isn’t open to everyone yet.',
-	'twitch.guesses': 'Chat guesses who’s evil',
-	'twitch.guesses.how': 'Viewers type !evil and a name or number',
+	'twitch.guesses': 'Chat guesses the hidden team',
+	'twitch.guesses.how': 'Viewers type !guess and a name or number',
 	'twitch.when': 'Show the guesses',
 	'twitch.when.live': 'In the game',
 	'twitch.when.end': 'After the game',
@@ -38,7 +38,7 @@ export const twitch = {
 	'twitch.said': 'Chat’s guesses: {names}',
 	'twitch.said.one': '{name} {share}%',
 	'twitch.said.script': '{name}: {link}',
-	'twitch.page.how': 'Type !evil and a name in chat',
+	'twitch.page.how': 'Type !guess and a name in chat',
 	'twitch.page.voters': { one: '{count} guess', other: '{count} guesses' },
 	'twitch.page.share': '{share}%'
 } as const;

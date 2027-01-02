@@ -54,7 +54,7 @@ import { PlacedFaces } from './placed-faces.svelte.ts';
 import { UnseenFaces } from './unseen-faces.ts';
 import { camerasHere, sendMedia, stopCopies, type Senders } from './send-media.ts';
 import { whatIsOn } from './what-is-on.ts';
-import { holdMedia, keepsMic, letGoOfMedia } from './held-media.ts';
+import { holdMedia, keepsMic, letGoOfAll, letGoOfMedia } from './held-media.ts';
 import { SentCamera } from './sent-camera.ts';
 
 /** What the call needs of a room socket. */
@@ -426,12 +426,8 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	async #publish(pc: RTCPeerConnection, stream: MediaStream): Promise<void> {
 		this.local = stream;
 		this.camera = true;
-		const [video] = stream.getVideoTracks();
-		if (video && this.muted.video) {
-			video.stop();
-			this.local = new MediaStream(stream.getAudioTracks());
-		}
-		const sentVideo = video && !this.muted.video ? video : undefined;
+		if (this.muted.video) letGoOfMedia(this, 'video');
+		const [sentVideo] = this.local.getVideoTracks();
 		this.#letGoOfMic();
 		this.hush();
 		const sending = sendMedia(pc, this.local.getAudioTracks()[0], sentVideo);
@@ -614,8 +610,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 		this.#pc = undefined;
 		stopCopies(this.#senders.video);
 		if (!keep) {
-			for (const track of this.local?.getTracks() ?? []) track.stop();
-			this.local = undefined;
+			letGoOfAll(this);
 			this.camera = false;
 			this.voice.stop();
 		}

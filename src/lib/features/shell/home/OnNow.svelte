@@ -7,7 +7,7 @@
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import { groups } from '#lib/features/groups/groups.svelte.ts';
-	import { seatsText } from '#lib/features/public-games/public-game-text.ts';
+	import { gameText, seatsText } from '#lib/features/public-games/public-game-text.ts';
 	import { publicGamesNow } from '#lib/features/public-games/public-games-api.ts';
 	import { roomJoinPath } from '#lib/features/room/join-link.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -57,7 +57,7 @@
 		const name = row.person.username ?? t('friends.noUsername');
 		if (row.kind === 'invite') return t('shell.home.invited', { name });
 		if (row.kind === 'group') return t('shell.home.inGroup', { name, group: row.group });
-		return t('shell.home.public', { game: row.game.game.name, seats: seatsText(row.game) });
+		return t('shell.home.public', { game: gameText(row.game), seats: seatsText(row.game) });
 	};
 	const hrefOf = (row: OnNowRow): ResolvedPathname =>
 		row.kind === 'public'

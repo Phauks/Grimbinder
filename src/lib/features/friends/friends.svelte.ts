@@ -8,9 +8,6 @@ import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { readStored } from '#lib/ui/stored.ts';
 import {
-	FRIEND_ASK_API,
-	type AskRequest,
-	type AskResponse,
 	friendActionApi,
 	FRIEND_INVITE_API,
 	FRIEND_INVITE_DISMISS_API,
@@ -129,10 +126,6 @@ export const friends = {
 	 */
 	invite(request: InviteRequest): Promise<InviteResponse> {
 		return call<InviteResponse>(FRIEND_INVITE_API, 'POST', request);
-	},
-	/** Asks friends and groups for more players for the room this account runs (plan M242). */
-	ask(request: AskRequest): Promise<AskResponse> {
-		return call<AskResponse>(FRIEND_ASK_API, 'POST', request);
 	},
 	/** Declines an invite; it goes from the list at once. */
 	async dismissInvite(id: number): Promise<void> {

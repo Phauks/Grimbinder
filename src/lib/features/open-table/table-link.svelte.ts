@@ -9,15 +9,18 @@ import {
 	type TableAct,
 	type TableLine
 } from '#lib/core/open-table/acts.ts';
+import { busyArea, type Area } from '#lib/core/open-table/busy-area.ts';
 import {
 	TABLE_SIZE,
 	type OwnPiece,
 	type ShownPiece,
 	type Size
 } from '#lib/core/open-table/pieces.ts';
+import type { TableBook } from '#lib/core/open-table/books.ts';
 import type { Seating } from '#lib/core/open-table/places.ts';
 import type { CardsState, ListedCard } from '#lib/core/open-table/card-list.ts';
 import { changedButtons, type ScriptButton } from '#lib/core/open-table/script-buttons.ts';
+import { changedScreens, type TableScreen } from '#lib/core/open-table/screens.ts';
 import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 
@@ -50,6 +53,8 @@ export class TableLink {
 	/** How big it is, and what it was opened from, when it was. */
 	size = $state.raw<Size>(TABLE_SIZE);
 	name = $state<string>();
+	/** The part of it to open with in view, as its pieces lay when it came. */
+	opens = $state.raw<Area>();
 	/** Where people sit, on a table with places for them. */
 	seating = $state.raw<Seating>();
 	/** The oldest line first. */
@@ -63,13 +68,19 @@ export class TableLink {
 	/** What the scripts of an imported table put out, and what they said, the oldest first. */
 	buttons = $state.raw<readonly ScriptButton[]>([]);
 	said = $state.raw<readonly TableSaid[]>([]);
+	/** The game's own screens, as far as this person may see them. */
+	screens = $state.raw<readonly TableScreen[]>([]);
 	/** Whether this table has a list of its cards to read, and the list once it was asked for. */
 	cardsState = $state<CardsState>('none');
 	cards = $state.raw<readonly ListedCard[]>();
+	/** The game's rulebooks. */
+	books = $state.raw<readonly TableBook[]>([]);
 	/** They run now, so the host's device is sent every hand. */
 	scripts = $state(false);
 	/** Hears what they say that nobody is to miss. */
 	onSaid: ((words: string) => void) | undefined;
+	/** Hears that what this person just did had no room on the table. */
+	onFull: (() => void) | undefined;
 	/** Who did something just now, by member id. */
 	acting = $state<string>();
 	/** The parts of that list that have come so far. */
@@ -146,7 +157,7 @@ export class TableLink {
 		this.#player.send({ type: 'table-hold', id, x, y });
 	}
 
-	/** Presses a button of the table's scripts, or writes `text` in a box of theirs. */
+	/** Presses a button of the table's scripts or a part of a screen, with what it is set to. */
 	press(id: string, text?: string): void {
 		this.#player.send({ type: 'table-press', id, ...(text === undefined ? {} : { text }) });
 	}
@@ -154,19 +165,26 @@ export class TableLink {
 	#receive(message: TableServerMessage): void {
 		if (message.type === 'table-all') {
 			this.#seq = message.seq;
+			const { name, size } = message;
+			const same = name === this.name && size.width === this.size.width;
+			if (!this.pieces || !same || size.height !== this.size.height)
+				this.opens = busyArea(message.pieces, size);
 			this.pieces = asMap(message.pieces);
-			this.size = message.size;
-			this.name = message.name;
+			this.size = size;
+			this.name = name;
 			this.seating = message.seating;
 			this.log = message.log;
 			this.hand = message.hand;
 			this.hands = message.hands;
 			this.held = {};
 			this.buttons = message.buttons ?? [];
+			this.screens = message.screens ?? [];
 			this.scripts = !!message.scripts;
 			this.#cardsAre(message.cards);
+			this.books = message.books;
 			// What was seen inside may be out of date now.
 			this.inside = undefined;
+			if (message.full) this.onFull?.();
 			return;
 		}
 		if (message.type === 'table-inside') {
@@ -182,6 +200,10 @@ export class TableLink {
 			this.#cardsAre(message.cards);
 			return;
 		}
+		if (message.type === 'table-books') {
+			this.books = message.books;
+			return;
+		}
 		if (message.type === 'table-cards') {
 			if (!this.#parts || message.part !== this.#parts.length) return;
 			this.#parts.push(message.cards);
@@ -190,6 +212,10 @@ export class TableLink {
 		}
 		if (message.type === 'table-buttons') {
 			this.buttons = changedButtons(this.buttons, message);
+			return;
+		}
+		if (message.type === 'table-screens') {
+			this.screens = changedScreens(this.screens, message);
 			return;
 		}
 		if (message.type === 'table-said') {

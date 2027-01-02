@@ -336,7 +336,7 @@ export class Room extends DurableObject<RoomEnv> {
 	/** A picture on its open table and whose room it is, for an admin with the picture's link. */
 	async tablePicture(hash: string) {
 		const room = await this.load();
-		const picture = room && (await this.table.picture(hash));
+		const picture = room && (await this.table.pictureToHide(hash));
 		return picture && { ...picture, account: (await reportedRoom(this.ctx, room))?.account };
 	}
 
@@ -462,9 +462,8 @@ export class Room extends DurableObject<RoomEnv> {
 		if (message.type.startsWith('voice-'))
 			return voice.voiceMessage(live, ws, who, JSON.parse(raw), room);
 		if (message.type === 'listing' && who.role === 'host') {
-			const listed = await listing.listingMessage(live, ws, message.listing);
-			const now = listed === undefined ? undefined : await this.load();
-			return now && followListing(live, now, listed!);
+			const change = await listing.listingMessage(live, ws, message.listing);
+			return change && followListing(live, change);
 		}
 		if (isTableMessage(message)) return this.table.receive(ws, who, message, room);
 		if (isLobbyMessage(message)) return lobbyMessage(live, ws, who, message, room);

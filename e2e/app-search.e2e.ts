@@ -14,11 +14,17 @@ test('the icon opens a search of the whole app, and closing it brings the page b
 	await page.goto('/library');
 	const bar = page.getByTestId('page-bar');
 	const height = (await bar.boundingBox())!.height;
+	const circle = (await icon(page).boundingBox())!;
 	await icon(page).tap();
 	await expect(field(page)).toBeFocused();
 	if (phone) {
 		await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
 	} else {
+		// The box's round end is where the icon's circle was.
+		const box = (await page.getByTestId('page-bar').locator('.search-field').boundingBox())!;
+		expect(box.x + box.width).toBeCloseTo(circle.x + circle.width, 0);
+		expect(box.y).toBeCloseTo(circle.y, 0);
+		expect(box.height).toBeCloseTo(circle.height, 0);
 		// Over the page's own controls, which wait underneath in the same row.
 		expect((await bar.boundingBox())!.height).toBeCloseTo(height, 0);
 		await expect(page.getByTestId('page-actions')).toHaveAttribute('inert');
@@ -28,6 +34,8 @@ test('the icon opens a search of the whole app, and closing it brings the page b
 	await expect(group(page, 'Pages').getByRole('link')).toContainText(['Background Builder']);
 	await expect(group(page, 'Settings').getByRole('button').first()).toBeVisible();
 	await expect(group(page, 'Help')).toBeVisible();
+	// Settings are read for it off the page: drawn on it, they held up the first letter typed.
+	await expect(page.locator('[data-setting]')).toHaveCount(0);
 	await field(page).fill('zzqx');
 	await expect(results(page)).toHaveText('No matches');
 
