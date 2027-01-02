@@ -156,8 +156,8 @@
 		const corner = on.dataset.corner?.split(',').map(Number) as AreaCorner | undefined;
 		return { area: area.id, corner, drags: corner || on.dataset.held ? area : undefined };
 	}
-	const moveArea = ({ seers: _seers, known: _known, ...area }: HiddenArea) =>
-		table.act({ do: 'area-move', ...area });
+	const moveArea = ({ id, x, y, width, height, angle }: HiddenArea) =>
+		table.act({ do: 'area-move', id, x, y, width, height, ...(angle ? { angle } : {}) });
 
 	function pointerdown(event: PointerEvent) {
 		if (event.pointerType === 'mouse' && event.button !== 0) return;

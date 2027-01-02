@@ -32,7 +32,8 @@
 	const open = $derived(known === 'all');
 
 	const gameCall = gameCallOf();
-	const keyOf = ({ count: _count, ...kind }: HeldKind) => JSON.stringify(kind);
+	const keyOf = ({ shape, size, square, back }: HeldKind) =>
+		JSON.stringify([shape, size, square, back]);
 	/** Every kind someone holds, each with its place beside every name, so a card moves nobody along. */
 	const kinds = $derived([
 		...new Map(
