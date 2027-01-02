@@ -17,6 +17,8 @@ const FIXED_ROOM = [
 	'GenericGuessToken.svelte',
 	'GiftCard.svelte',
 	'InfoTokenTile.svelte',
+	'PrintCard.svelte',
+	'PrintStage.svelte',
 	'QrCode.svelte',
 	'RailTabs.svelte',
 	'ReminderToken.svelte',

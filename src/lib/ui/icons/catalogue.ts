@@ -315,6 +315,12 @@ export const ICON_SLOTS = {
 		label: 'Back beside',
 		choices: ['ph:arrows-in-line-horizontal', 'ph:arrow-line-right']
 	},
+	/** Closes a game's sidebar to its tabs, and opens it (Trevor, 2027-01-01). */
+	sidebarShut: {
+		label: 'Close sidebar',
+		choices: ['ph:arrow-line-right', 'ph:caret-double-right']
+	},
+	sidebarOpen: { label: 'Open sidebar', choices: ['ph:arrow-line-left', 'ph:caret-double-left'] },
 	showToPlayer: { label: 'Show to player', choices: ['ph:eye', 'ph:device-mobile'] },
 	/** Covers the whole screen, so a glance at it shows nothing (Trevor, 2026-10-26); a screen
 	 * pulled down over the board (Trevor, 2026-10-27: "I do like projector screen. Feels like a

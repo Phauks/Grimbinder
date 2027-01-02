@@ -235,10 +235,8 @@ export class Lua {
 		lauxlib.luaL_checkstack(L, 8, null);
 		if (value === undefined || value === null) lua.lua_pushnil(L);
 		else if (typeof value === 'boolean') lua.lua_pushboolean(L, value);
-		else if (typeof value === 'number') {
-			if (Number.isInteger(value) && Math.abs(value) < 2 ** 31) lua.lua_pushinteger(L, value);
-			else lua.lua_pushnumber(L, value);
-		} else if (typeof value === 'string') lua.lua_pushstring(L, to_luastring(value));
+		else if (typeof value === 'number') lua.lua_pushnumber(L, value);
+		else if (typeof value === 'string') lua.lua_pushstring(L, to_luastring(value));
 		else if (isLuaFunction(value)) lua.lua_rawgeti(L, lua.LUA_REGISTRYINDEX, value.fn);
 		else if (isThing(value)) this.#made(L, '__thing', value.guid);
 		else if (isPlayer(value)) this.#made(L, '__player', value.player);

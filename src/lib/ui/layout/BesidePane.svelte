@@ -43,6 +43,8 @@
 		panels?: readonly BesidePanel[];
 		/** With `panels`: the grid's columns, and which of them is the content's. */
 		columns?: { widths: string; content: number };
+		/** The pane is closed down to its row of tabs: under the content, that is all it takes. */
+		shut?: boolean;
 		/** With `panels`: what drags a panel's edge towards the content, or the line over it. */
 		edge?: Snippet<[BesidePanel, 'side' | 'line']>;
 		/**
@@ -61,6 +63,7 @@
 		pane,
 		panels,
 		columns,
+		shut = false,
 		edge,
 		ownScroll = false,
 		children
@@ -88,6 +91,8 @@
 	 * `--beside-start` where a panel is on its left.
 	 */
 	let taken = $state({ start: 0, end: 0, bottom: 0 });
+	/** How tall a row of tabs alone is, under the content: one line of them or two. */
+	let row = $state(0);
 	$effect(() => {
 		const at = on;
 		const sides = placed.map((panel) => panel.side);
@@ -97,6 +102,7 @@
 		}
 		const measure = () => {
 			const rects = asides().map((aside) => aside.getBoundingClientRect());
+			row = at === 'under' ? (rects[0]?.height ?? 0) : 0;
 			// Up to the pane's edge, so the gap between the two is the content's too.
 			const right = rects.filter((_, i) => sides[i] === 'right').map((rect) => rect.left);
 			const left = rects.filter((_, i) => sides[i] === 'left').map((rect) => rect.right);
@@ -136,6 +142,7 @@
 	class="beside"
 	bind:this={box}
 	data-beside={on}
+	data-shut={shut || undefined}
 	data-halves={halves || undefined}
 	data-own-scroll={(on && ownScroll) || undefined}
 	style:--beside-room={room}
@@ -143,6 +150,7 @@
 	style:--content-column={on === 'side' ? columns?.content : undefined}
 	style:--beside-start={taken.start ? `${taken.start}px` : undefined}
 	style:--beside-end={taken.end ? `${taken.end}px` : undefined}
+	style:--beside-row={shut && row ? `${row}px` : undefined}
 	style:--beside-bottom={taken.bottom ? `${taken.bottom}px` : undefined}
 >
 	<div class="main" {@attach moreGlow}>{@render children()}</div>
@@ -284,12 +292,18 @@
 		min-height: 0;
 		overflow-y: auto;
 	}
+	.beside[data-beside='under'][data-shut] {
+		grid-template-rows: minmax(0, 1fr) auto;
+		& > .main {
+			--panel-room: max(0rem, calc(var(--room) - var(--kept) - var(--beside-row, 0rem)));
+		}
+	}
 	/* Typing in the content instead (the bank's search): the pane gives up what the keyboard
 	   covers, so the content keeps its room above the keyboard. */
-	.beside[data-beside='under']:has(> .main:focus-within) {
+	.beside[data-beside='under']:not([data-shut]):has(> .main:focus-within) {
 		grid-template-rows: minmax(0, 1fr) max(0rem, calc(0.4 * var(--room) - var(--kept)));
 	}
-	.beside[data-beside='under']:has(> .main:focus-within) > .main {
+	.beside[data-beside='under']:not([data-shut]):has(> .main:focus-within) > .main {
 		--panel-room: max(0rem, calc(0.6 * var(--room) - var(--space-2)));
 	}
 	/* Each column scrolls itself in the room given, the pane beside the content to its foot.

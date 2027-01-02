@@ -9,6 +9,7 @@
  *   with nobody watching a player may offer, who gives up their seat;
  * - a slow game (plan M198), off unless they turn it on (`SlowGame.standIn`): 3 days.
  */
+import { severalTowns } from './room-game-towns.ts';
 import type { RoomState } from './room.ts';
 
 /** How long a slow game's Storyteller is away before anyone may offer. */
@@ -66,9 +67,14 @@ export interface StandInView {
 	take?: true;
 }
 
-/** The Storyteller let the players choose someone to run this game while they are away. */
-export const allowsStandIn = ({ public: table }: RoomState) =>
-	!!(table?.slow ? table.slow.standIn : table?.standIn);
+/**
+ * The Storyteller let the players choose someone to run this game while they are away. Not one of
+ * several towns: whoever ran one would have them all.
+ */
+export const allowsStandIn = (room: RoomState) => {
+	const { public: table } = room;
+	return !severalTowns(room) && !!(table?.slow ? table.slow.standIn : table?.standIn);
+};
 const awayMs = (room: RoomState) => (room.public?.slow ? SLOW_AWAY_MS : LIVE_AWAY_MS);
 const isOver = (room: RoomState) => !!room.ended && room.ended.gameId === room.gameId;
 

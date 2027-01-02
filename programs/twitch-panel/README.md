@@ -29,7 +29,7 @@ Reviewers test without a game of ours running, so the setup page shows a made-up
 
 ## Change Log
 
-First version. Shows viewers the social deduction game being streamed: its script, votes and players.
+First version. Shows viewers the game being streamed: its script, votes and players.
 
 ## Testing instructions
 

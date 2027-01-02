@@ -298,24 +298,55 @@ math.pow = function(a, b) return a ^ b end
 math.atan2 = math.atan
 math.mod = math.fmod
 string.gfind = string.gmatch
--- MoonSharp has one kind of number, so a fraction is cut down where Lua 5.3 refuses it.
-local random, format = math.random, string.format
+-- MoonSharp has one kind of number, a fraction. Lua here has whole numbers too, in 32 bits, that
+-- start again past 2147483647, so what may be large is answered as a fraction (dialect.ts), and a
+-- fraction is cut down where Lua refuses it.
+local random, format, floor, ceil, number = math.random, string.format, math.floor, math.ceil, tonumber
+math.floor = function(a) return floor(a) + 0.0 end
+math.ceil = function(a) return ceil(a) + 0.0 end
 math.random = function(a, b)
 	if not a then return random() end
 	if not b then a, b = 1, a end
 	a, b = math.floor(a), math.floor(b)
-	-- Lua here counts in 32 bits, and makers number their timers from far larger ranges.
+	-- Makers number their timers from ranges far larger than 32 bits.
 	if b - a >= 2^31 - 1 or b >= 2^31 then return a + math.floor(random() * (b - a + 1)) end
-	return random(a, b)
+	return random(a, b) + 0.0
+end
+tonumber = function(text, base)
+	local hex = not base and type(text) == 'string' and text:match('^%s*0[xX](%x+)%s*$')
+	if hex then text, base = hex, 16 end
+	if not base then
+		local found = number(text)
+		return found and found + 0.0
+	end
+	if not number(text, base) then return nil end
+	local sign, digits = tostring(text):match('^%s*([+-]?)(%w+)')
+	local out = 0.0
+	for digit in digits:gmatch('.') do
+		local value = number(digit, 36)
+		if value >= base then return nil end
+		out = out * base + value
+	end
+	return sign == '-' and -out or out
+end
+-- The same 32 bits, as Lua here holds them: the upper half is below nought.
+local function bits(a)
+	local all = floor(a) % 2.0^32
+	return floor(all >= 2^31 and all - 2^32 or all)
 end
 string.format = function(how, ...)
 	local values, at = { ... }, 0
-	for spec in how:gsub('%%%%', ''):gmatch('%%[-+ #0-9.]*(%a)') do
+	how = how:gsub('%%([-+ #0-9.]*)([%a%%])', function(flags, kind)
+		if kind == '%' then return nil end
 		at = at + 1
-		if spec:match('[dixXoc]') and tonumber(values[at]) then
-			values[at] = math.floor(tonumber(values[at]))
-		end
-	end
+		local value = kind:match('[dixXoc]') and tonumber(values[at])
+		if not value then return nil end
+		value = math.floor(value)
+		local large = value >= 2^31 or value < -2^31
+		if large and kind:match('[xXo]') then value = bits(value) end
+		values[at] = value
+		if large and kind:match('[di]') then return '%' .. flags:gsub('%..*', '') .. '.0f' end
+	end)
 	return format(how, table.unpack(values, 1, select('#', ...)))
 end
 -- There a list ends at its first gap, and here it may go on past one.
@@ -328,11 +359,11 @@ table.concat = function(all, between, from, to)
 	return concat(all, between, from or 1, to)
 end
 bit32 = {
-	band = function(a, b) return a & b end,
-	bor = function(a, b) return a | b end,
-	bxor = function(a, b) return a ~ b end,
-	lshift = function(a, b) return a << b end,
-	rshift = function(a, b) return a >> b end
+	band = function(a, b) return (bits(a) & bits(b)) % 2.0^32 end,
+	bor = function(a, b) return (bits(a) | bits(b)) % 2.0^32 end,
+	bxor = function(a, b) return (bits(a) ~ bits(b)) % 2.0^32 end,
+	lshift = function(a, b) return (bits(a) << floor(b)) % 2.0^32 end,
+	rshift = function(a, b) return (bits(a) >> floor(b)) % 2.0^32 end
 }
 
 -- Each script's own globals: what it doesn't set itself is everyone's.

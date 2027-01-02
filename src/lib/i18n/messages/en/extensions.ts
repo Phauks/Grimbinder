@@ -12,7 +12,7 @@ export const extensions = {
 	'extensions.tabletop.in': 'Play its tables here',
 	'extensions.tabletop.out': 'Play your games there',
 	'extensions.tabletop.out.how':
-		'In your Library, open a game’s ⋯ menu and choose Download for Tabletop Simulator.',
+		'In your Library, open a game’s ⋯ menu and choose Print or export, then Tabletop Simulator.',
 	'extensions.own': 'Your Own App',
 	'extensions.own.line': 'Build on our API',
 	'extensions.own.title': 'Our API',

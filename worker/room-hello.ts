@@ -2,7 +2,6 @@
 import { countRoom } from './usage/count.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import {
-	hostView,
 	isRemoved,
 	join,
 	mustWait,
@@ -32,12 +31,13 @@ import {
 	tellAdminWatching,
 	type Attachment
 } from './room-sockets.ts';
-import { cameAt, runsRoom, storytellerId } from '../src/lib/core/sync/room-storytellers.ts';
-import { sendSharedGame, tellStorytellers } from './room-storytellers.ts';
+import { severalTowns } from '../src/lib/core/sync/room-game-towns.ts';
+import { runsRoom, storytellerId } from '../src/lib/core/sync/room-storytellers.ts';
+import { sendGames, tellGameTowns, tellHostTown } from './room-game-towns.ts';
+import { tellStorytellers } from './room-storytellers.ts';
 import { pageHello } from './room-stream-messages.ts';
 import { tellTowns, welcomeTown } from './room-towns.ts';
 import { claimHello } from './room-transfer.ts';
-import { watchersOf } from './room-views.ts';
 import { holdsHostKey, tellWaiting, waitAtDoor } from './room-waiting.ts';
 import { welcomePlayers } from './room-welcome.ts';
 
@@ -85,7 +85,9 @@ async function storytellerHello(
 	if (await movedAway(ctx, hash, message.place)) return refuseMoved(ws);
 	const id = storytellerId(hash);
 	const co = id !== storytellerId(room.hostKeyHash);
-	ws.serializeAttachment({ role: 'host', id, ...(co && { co }) } satisfies Attachment);
+	const town = Math.max(0, room.townGames?.indexOf(message.game ?? '') ?? 0);
+	const who: Attachment = { role: 'host', id, ...(co && { co }), ...(town && { inTown: town }) };
+	ws.serializeAttachment(who);
 	await linkAccount(ctx, ws, co ? coStoryteller(id) : STORYTELLER);
 	await countRoom(ctx, env, ws);
 	ctx.waitUntil(notePresence(ctx, env, ws, true).catch(() => {}));
@@ -95,11 +97,11 @@ async function storytellerHello(
 	const built = setInbox(setStorytellerBuild(back, message.builtAt), message.inbox);
 	if (built !== room) await live.save(built);
 	else live.followPro();
-	send(ws, hostView(built, presentMembers(ctx), cameAt(built, id)));
+	if (severalTowns(built)) tellGameTowns(ctx, built, ws);
+	tellHostTown(ctx, ws, built, town);
 	tellStorytellers(ctx, built);
-	await sendSharedGame(ctx, ws, built);
+	await sendGames(ctx, ws, built);
 	ctx.waitUntil(tellWaiting(live, built));
-	send(ws, { type: 'watchers', count: watchersOf(ctx, built) });
 	await tellTowns(ctx, { to: ws });
 	tellAdminWatching(ctx, { to: ws });
 	await sendListing(ctx.storage, ws);
