@@ -84,7 +84,7 @@
 		[data-frame='top'] dialog *
 	) {
 	border-radius: var(--button-radius);
-	background: var(--frame-key);
+	background: var(--frame-cell, var(--frame-key));
 	box-shadow: var(--button-ring);
 }
 /* Cornered as the buttons beside it. */
@@ -111,7 +111,7 @@
 
 /* Buttons joined in one plate, a line between each: what is done with the sidebar (PaneButtons), and
    a table's whole bar, its name first (TableGameScreen). The edge is drawn over them, and they are
-   cut to its corners. */
+   cut to its corners. They have no fill of theirs. */
 [data-frame='strip'],
 [data-frame='long'] {
 	--frame-seam: color-mix(in srgb, var(--frame-line) 55%, transparent);
@@ -131,12 +131,17 @@
 	pointer-events: none;
 }
 :is([data-frame='strip'], [data-frame='long']) :is(.button, .icon-button, .controls) {
+	--frame-cell: transparent;
+	--board-bar-background: transparent;
 	--button-edge: var(--frame-seam);
 	--button-ring: inset 1px 0 0 var(--frame-seam);
 	--button-radius: 0;
 	--radius-full: 0;
 	--plate-shape: none;
 	--plate-edge: polygon(0 0, 1px 0, 1px 100%, 0 100%);
+}
+:is([data-frame='strip'], [data-frame='long']) :is(.button, .icon-button) {
+	--surface: transparent;
 }
 /* Inside, where the plate doesn't cut it off. */
 :is([data-frame='strip'], [data-frame='long']) :is(.button, .icon-button):focus-visible {

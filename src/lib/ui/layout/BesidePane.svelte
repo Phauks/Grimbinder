@@ -254,7 +254,7 @@
 	   as long as the column: only a mouse can hit it, so only a mouse gets it (PanelEdge). */
 	.edge {
 		/* Under the top bar, whose last button is in the gap. */
-		--under: var(--edge-top, 0rem);
+		--under: var(--under-bar, 0rem);
 		position: sticky;
 		top: var(--under);
 		z-index: var(--z-raised);
