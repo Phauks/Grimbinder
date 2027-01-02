@@ -17,6 +17,7 @@
 		editedText,
 		placeText,
 		siteText,
+		typesText,
 		weekdaysText
 	} from './event-text.ts';
 
@@ -59,9 +60,20 @@
 
 {#snippet about()}
 	<div class="words">
-		{#each paragraphs(event.about) as paragraph, i (i)}<p><WebText text={paragraph} /></p>{/each}
+		{#snippet words()}
+			{#each paragraphs(event.about) as paragraph, i (i)}<p><WebText text={paragraph} /></p>{/each}
+		{/snippet}
+		{#if event.quoted}
+			<blockquote cite={event.quoted}>{@render words()}</blockquote>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- the organiser's page, checked by parseLink -->
+			<a class="from" href={event.quoted} target="_blank" rel="noopener noreferrer nofollow"
+				>{t('events.quotedFrom', { site: siteText(event.quoted) })}</a
+			>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		{:else}{@render words()}{/if}
 	</div>
 {/snippet}
+{#snippet types()}{typesText(event.types ?? [])}{/snippet}
 {#snippet gallery()}
 	<div class="gallery">
 		{#key event.id}<PictureGallery {pictures} onLost={(src) => lost.add(src)} />{/key}
@@ -155,6 +167,7 @@
 		>
 		<p>{t('events.notOurs')}</p>
 	</div>
+	{#if event.types}{@render part(t('events.types'), types)}{/if}
 	{#if event.about}{@render part(t('events.about'), about)}{/if}
 	{#if pictures.length}{@render part(t('events.pictures'), gallery)}{/if}
 	{@render part(t('events.conduct'), conduct)}
@@ -320,6 +333,20 @@
 		display: grid;
 		gap: var(--space-3);
 		max-width: 65ch;
+	}
+	blockquote {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding-inline-start: var(--space-4);
+		border-inline-start: 3px solid var(--border); /* px-ok: a hairline rule */
+	}
+	.from {
+		justify-self: start;
+		align-content: center;
+		min-height: var(--tap-target);
+		color: var(--on-surface-muted);
+		font-size: 0.95rem;
 	}
 	.words p {
 		line-height: calc(1.55 * var(--line-spacing));

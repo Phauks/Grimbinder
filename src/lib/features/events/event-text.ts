@@ -1,4 +1,10 @@
-import type { EventContent, EventDay, EventPart, EventPlace } from '#lib/core/events/events.ts';
+import type {
+	EventContent,
+	EventDay,
+	EventPart,
+	EventPlace,
+	EventType
+} from '#lib/core/events/events.ts';
 import type { ProfileLink } from '#lib/core/profile/links.ts';
 import { linkFacts } from '#lib/core/profile/links.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -14,16 +20,22 @@ const day = (at: EventDay, format: Intl.DateTimeFormatOptions) =>
 
 const PART_NAMES = {
 	name: 'events.name',
+	types: 'events.types',
 	when: 'events.when',
 	where: 'events.where',
 	tickets: 'events.tickets',
 	ages: 'events.ages',
 	site: 'events.site',
 	about: 'events.about',
+	quoted: 'events.quoted',
 	pictures: 'events.pictures',
 	conduct: 'events.conduct',
 	links: 'events.links'
 } as const satisfies Record<EventPart, string>;
+
+/** "Social deduction, Board games". */
+export const typesText = (types: readonly EventType[]) =>
+	types.map((type) => t(`events.types.${type}`)).join(', ');
 
 /** What an admin changed: "Tickets, Ages, and Links". */
 export const editedText = (parts: readonly EventPart[]) =>

@@ -52,6 +52,8 @@ async function fill(page: Page, name: string) {
 	await expect(form.getByTestId('publish-picture')).toHaveCount(1);
 	// Left in the field, not added by hand.
 	await form.getByLabel('Paste a link').fill('https://discord.gg/example');
+	await expect(send).toBeDisabled();
+	await form.getByRole('button', { name: 'Board games' }).tap();
 	await expect(send).toBeEnabled();
 	await send.tap();
 	await expect(form).toBeHidden();
@@ -100,6 +102,7 @@ test('someone suggests an event, an admin adds it, and anyone reads it', async (
 		'href',
 		/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Town\+Hall%2C\+Galway%2C\+Ireland$/
 	);
+	await expect(facts).toContainText('Board games');
 	await expect(facts).toContainText('From €20');
 	await expect(facts.getByRole('link', { name: 'Visit example.com' })).toHaveAttribute(
 		'href',
@@ -115,6 +118,13 @@ test('someone suggests an event, an admin adds it, and anyone reads it', async (
 	expect((await file).suggestedFilename()).toMatch(/\.ics$/);
 	await reader.goto('/events');
 	await reader.getByLabel('Search events').fill(name);
+	await expect(row(reader, name)).toHaveCount(1);
+	const type = reader.getByTestId('events-type');
+	await type.tap();
+	await reader.getByRole('option', { name: 'Wargames' }).tap();
+	await expect(row(reader, name)).toHaveCount(0);
+	await type.tap();
+	await reader.getByRole('option', { name: 'Board games' }).tap();
 	await expect(row(reader, name)).toHaveCount(1);
 	await reader.getByLabel('Search events').fill('nothing is called this');
 	await expect(reader.getByText('No events')).toBeVisible();
