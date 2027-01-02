@@ -27,6 +27,7 @@ import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts
 import { settleFollowing } from '../src/lib/core/sync/room-follow.ts';
 import { storytellerLeft } from '../src/lib/core/sync/room-stand-in.ts';
 import { roomIdleMs } from '../src/lib/core/sync/slow-game.ts';
+import { isUnfinished } from '../src/lib/core/sync/unfinished-game.ts';
 import { roomFile } from './room-files.ts';
 import { linkGame, previewResponse } from './room-preview.ts';
 import { liveGameIndex } from './live-games.ts';
@@ -43,6 +44,7 @@ import { pictureState } from './pictures/state.ts';
 import {
 	closeAdmin,
 	closeAll,
+	closeSocket,
 	hostConnected,
 	send,
 	tellAdminWatching,
@@ -89,6 +91,7 @@ import type { Maintenance } from '../src/lib/core/maintenance/maintenance.ts';
 import { DeviceSockets } from './device-sockets.ts';
 import type { RoomEnv } from './room-env.ts';
 import { nextRoomMoment, notExpired, setRoomAlarm } from './room-alarm.ts';
+import { KEEPS_GAME, rest, restedEnough, resting, wakeFor } from './room-rest.ts';
 import { passSlowMoment, slowMessage } from '../src/lib/core/sync/slow-room.ts';
 import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
 import { signMessage, withoutMessages } from '../src/lib/core/sync/room-messages.ts';
@@ -145,7 +148,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private readonly sockets = new DeviceSockets(this.ctx, this.env);
 	/** The open table its people move pieces on. */
 	private readonly table = new RoomTable(this.ctx);
-	/** How long the expiry last gave the room; undefined since the object woke. */
+	/** How long the expiry last gave the room; undefined since the object woke, or the room rests. */
 	private keptMs: number | undefined;
 	/** The game's next moment the alarm is set for, as `keptMs`. */
 	private nextAt: number | undefined;
@@ -163,7 +166,8 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/**
 	 * Pushes the expiry back; called on every connection and message. A room is deleted once
-	 * nobody has used it for `roomIdleMs`: Durable Object storage otherwise persists until deleted.
+	 * nobody has used it for `roomIdleMs`, or rests if its game isn't finished (room-rest.ts):
+	 * Durable Object storage otherwise persists until deleted.
 	 * The object itself hibernates after ~10 s idle and costs nothing then
 	 * (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/).
 	 */
@@ -187,23 +191,62 @@ export class Room extends DurableObject<RoomEnv> {
 			settleChat(this.parts, next);
 			return setRoomAlarm(this.ctx.storage, next, expires);
 		}
-		closeAll(this.ctx, 'Room expired');
+		const kept = await resting(this.ctx.storage);
+		if (kept && !restedEnough(kept)) return rest(this.ctx, kept.room, kept.usedAt);
 		// Its game stopped being played when the room last heard from anyone.
-		await this.forget('expired', Date.now() - (room ? roomIdleMs(room) : 0));
+		const usedAt = kept?.usedAt ?? Date.now() - (room ? roomIdleMs(room) : 0);
+		if (room && (await this.keepsGame(room))) return this.rest(room, usedAt);
+		closeAll(this.ctx, 'Room expired');
+		await this.forget('expired', usedAt, kept?.room);
+	}
+
+	private async keepsGame(room: RoomState): Promise<boolean> {
+		if (!(await this.ctx.storage.get(KEEPS_GAME))) return false;
+		return isUnfinished(room, await this.table.piecesOut(room));
+	}
+
+	/** Keeps the game for whoever comes back to it, and nothing else of the room. */
+	private async rest(room: RoomState, usedAt: number): Promise<void> {
+		// A device left open all day connects again, to the game alone.
+		for (const ws of this.ctx.getWebSockets()) closeSocket(ws, 1012, 'Room resting');
+		const { code, groups } = await this.endOutside();
+		await this.table.rest(room);
+		await rest(this.ctx, room, usedAt);
+		this.keptMs = undefined;
+		if (code) await liveGameIndex(this.env).remove(code);
+		await tellDiscord(this.env, groups);
+	}
+
+	/** A device back in its game opens the room again, as its hello says who it is. */
+	private async wake(message: ClientMessage): Promise<RoomState | undefined> {
+		if (await wakeFor(this.ctx.storage, message)) {
+			const code = await this.ctx.storage.get<string>('code');
+			if (code) await liveGameIndex(this.env).add(code);
+		}
+		return this.load();
+	}
+
+	/** Ends any recording and stream. Gives the room's code and the groups that show it. */
+	private async endOutside(): Promise<{ code?: string; groups: string[] }> {
+		await voice.recordGone(this.ctx, this.env);
+		await streamGone(this.parts);
+		const code = await this.ctx.storage.get<string>('code');
+		return { code, groups: (await roomFriendsView(this.ctx)).groups };
 	}
 
 	/** Deletes the room and takes it off the admins' list, ending its game and any recording. */
-	private async forget(finish: 'closed' | 'expired', ended: number): Promise<void> {
-		const code = await this.ctx.storage.get<string>('code');
-		await voice.recordGone(this.ctx, this.env);
-		await streamGone(this.parts);
-		const room = await this.load();
+	private async forget(
+		finish: 'closed' | 'expired',
+		ended: number,
+		rested?: RoomState
+	): Promise<void> {
+		const { code, groups } = await this.endOutside();
+		const room = rested ?? (await this.load());
 		const last: LedgerGame[] = [];
 		for (const at of room ? liveTowns(this.ctx, room) : []) {
 			const game = await finishOnLeaving(at.ctx.storage, this.env, code, at.room, finish, ended);
 			if (game) last.push(game);
 		}
-		const { groups } = await roomFriendsView(this.ctx);
 		await this.ctx.storage.deleteAll();
 		if (code) await liveGameIndex(this.env).remove(code);
 		for (const game of last) await sendFinished(this.env, game);
@@ -215,9 +258,9 @@ export class Room extends DurableObject<RoomEnv> {
 	 * its own code for the admins' list (rooms opened before it was kept are not listed).
 	 */
 	async open(hostKeyHash: string, code?: string, country?: string): Promise<boolean> {
-		if (await this.load()) return false;
+		if ((await this.load()) || (await resting(this.ctx.storage))) return false;
 		const room = newStoredRoom(hostKeyHash);
-		await this.ctx.storage.put('room', room);
+		await this.ctx.storage.put({ room, [KEEPS_GAME]: true });
 		if (country) await this.ctx.storage.put(listing.COUNTRY_KEY, country);
 		if (code) {
 			await this.ctx.storage.put('code', code);
@@ -392,7 +435,7 @@ export class Room extends DurableObject<RoomEnv> {
 		if (!message) return;
 		const about = message.type === 'in-game-town' ? message.message?.type : message.type;
 		if (!messageFits(raw.length, about, who?.role === 'host')) return;
-		const room = await this.load();
+		const room = (await this.load()) ?? (await this.wake(message));
 		if (!room) return refuseNoRoom(ws);
 		const word = stoppedInMessage(message);
 		if (word) return send(ws, { type: 'word-stopped', word });

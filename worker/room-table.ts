@@ -393,6 +393,29 @@ export class RoomTable {
 		send(ws, { type: 'table-inside', id, rev: piece?.rev ?? 0, pieces });
 	}
 
+	/** Whether the room's table has anything on it, or in someone's hand. */
+	async piecesOut({ lobby }: RoomState): Promise<boolean> {
+		await this.#read(lobby?.table);
+		return this.#table.pieces.size > 0;
+	}
+
+	/** Nobody is there to run the table's scripts: they stop, and are started again by hand. */
+	async rest(room: RoomState): Promise<void> {
+		const id = room.lobby?.table;
+		await this.#read(id);
+		if (!id) return;
+		if (this.#scripts !== undefined) await this.#stopScripts(id);
+		// Who left the room isn't named in its log either.
+		const names = new Set([
+			...room.members.map((m) => m.name),
+			...Object.values(numberedNames(room))
+		]);
+		const left = (line: TableDone) => !names.has(line.by);
+		const final = this.#table.log.filter(left).map((line) => line.id);
+		const log = this.#table.log.map((line) => (left(line) ? { ...line, by: '' } : line));
+		await this.#store(id, { ...this.#table, log }, { set: [], gone: [], final });
+	}
+
 	/** The room is this now: the pieces of any other table go, and scripts of a host it had before. */
 	async follow({ lobby, hostKeyHash }: RoomState): Promise<void> {
 		const id = lobby?.table;
