@@ -202,7 +202,7 @@
 		{
 			id: 'ended',
 			label: t('room.gameHistory.ended'),
-			width: 'minmax(10rem, 14fr)',
+			width: 'minmax(6.5rem, 14fr)',
 			value: (g) => g.ended
 		},
 		{

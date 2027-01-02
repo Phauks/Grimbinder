@@ -64,14 +64,14 @@
 			label: t('admin-log.what'),
 			rowHeader: true,
 			flush: true,
-			width: 'minmax(8rem, 20fr)',
+			width: 'minmax(7.25rem, 20fr)',
 			value: doneWords
 		},
 		{
 			id: 'by',
 			label: t('admin-log.by'),
 			flush: true,
-			width: 'minmax(5.5rem, 14fr)',
+			width: 'minmax(5.25rem, 14fr)',
 			secondLine: true,
 			filterKind: 'pick',
 			value: byWords
@@ -80,7 +80,7 @@
 			id: 'source',
 			label: t('admin-log.source'),
 			flush: true,
-			width: 'minmax(6.5rem, 17fr)',
+			width: 'minmax(5.5rem, 17fr)',
 			secondLine: true,
 			filterKind: 'pick',
 			// Both, so the filter offers every key's changes and one key's.

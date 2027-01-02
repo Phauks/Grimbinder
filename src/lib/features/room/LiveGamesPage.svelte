@@ -81,7 +81,7 @@
 			flush: true,
 			label: t('room.liveGames.script'),
 			rowHeader: true,
-			width: 'minmax(6rem, 26fr)',
+			width: 'minmax(5rem, 26fr)',
 			value: scriptName
 		},
 		{
@@ -140,7 +140,7 @@
 			id: 'active',
 			flush: true,
 			label: t('room.liveGames.active'),
-			width: 'minmax(6.75rem, 12fr)',
+			width: 'minmax(6.5rem, 12fr)',
 			wide: true,
 			value: (g) => g.active
 		}

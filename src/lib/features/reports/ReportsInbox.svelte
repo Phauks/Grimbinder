@@ -115,7 +115,7 @@
 		id: 'sent',
 		flush: true,
 		label: t('reports.sentAt'),
-		width: 'minmax(10rem, 12fr)',
+		width: 'minmax(clamp(6.5rem, 12vw, 10rem), 12fr)',
 		wide: true,
 		value: (r) => r.createdAt
 	});

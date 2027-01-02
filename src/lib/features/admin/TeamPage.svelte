@@ -155,7 +155,7 @@
 			id: 'by',
 			label: t('team.by'),
 			flush: true,
-			width: 'minmax(9rem, 16fr)',
+			width: 'minmax(clamp(6.5rem, 11vw, 9rem), 16fr)',
 			wide: true,
 			value: given
 		},
