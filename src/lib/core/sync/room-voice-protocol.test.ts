@@ -269,12 +269,18 @@ describe('how long a call description may be', () => {
 		expect(messageFits(answer.length, 'message', false)).toBe(false);
 	});
 
-	it('takes only a Discord link for a call on Discord, and only from who holds the switches', () => {
+	it('takes an external call with a Discord link or none, and only from who holds the switches', () => {
 		const link = 'https://discord.gg/aB3xyz';
 		const away = parseVoiceMessage({ type: 'voice-discord', link: 'discord.gg/aB3xyz' });
-		expect(away).toEqual({ type: 'voice-discord', link });
+		expect(away).toEqual({ type: 'voice-discord', external: true, link });
 		expect(storytellerOnly(away!)).toBe(true);
+		expect(parseVoiceMessage({ type: 'voice-discord', external: true })).toEqual({
+			type: 'voice-discord',
+			external: true
+		});
 		expect(parseVoiceMessage({ type: 'voice-discord' })).toEqual({ type: 'voice-discord' });
-		expect(parseVoiceMessage({ type: 'voice-discord', link: 'https://example.com/x' })).toBeNull();
+		expect(
+			parseVoiceMessage({ type: 'voice-discord', external: true, link: 'https://example.com/x' })
+		).toBeNull();
 	});
 });

@@ -41,6 +41,7 @@ export const WORKS_ON = {
 	art: ['art'],
 	layers: ['art'],
 	clock: ['art'],
+	dice: ['art'],
 	sounds: ['sounds']
 } as const satisfies Record<string, readonly CreditWork[]>;
 export type CreditGroup = keyof typeof WORKS_ON;
@@ -58,7 +59,7 @@ const MAX_OF_ITEM = MAX_PICTURES + 2;
 /** The most room an item's credits may take, in characters of JSON. */
 export const MAX_CREDITS_CHARS = 100_000;
 
-const PLACE = /^(item|(pictures|characters|art|layers|clock|sounds)\.[A-Za-z0-9_.-]{1,100})$/;
+const PLACE = /^(item|(pictures|characters|art|layers|clock|dice|sounds)\.[A-Za-z0-9_.-]{1,100})$/;
 
 /** An item's credits as sent or stored, checked; undefined when any part is wrong. */
 export function readItemCredits(value: unknown): PartCredits[] | undefined {
@@ -206,6 +207,7 @@ function partsOf(kind: SharedKind, file: unknown): CreditablePart[] {
 		return parts;
 	}
 	if (kind === 'nomination-clock') return picturesIn(file, 'clock');
+	if (kind === 'dice-set') return isObject(file) ? picturesIn(file.sides, 'dice') : [];
 	if (kind === 'background' && isObject(file) && Array.isArray(file.layers)) {
 		return file.layers.flatMap((layer: unknown, i): CreditablePart[] =>
 			isObject(layer) && isPicture(layer.picture)

@@ -79,7 +79,12 @@
 		display: grid;
 		min-block-size: 0;
 	}
+	/* On the menu's ground, so that only what is open has the page's glow behind it. */
 	.wide .list {
 		border-inline-end: 1px solid var(--border);
+		background: var(--surface-raised);
+	}
+	.wide .list :global([aria-current]:not([aria-current='false'])) {
+		box-shadow: inset 0.25rem 0 var(--heading);
 	}
 </style>

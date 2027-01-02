@@ -88,7 +88,7 @@
 	 * behind the content stops at the content's edge and is centred on it rather than on the
 	 * whole screen (Trevor, 2026-11-17: "the background is not centered on the actual part on
 	 * the grim"). `--beside-end` and `--beside-bottom`, for whatever is fixed inside the content;
-	 * `--beside-start` where a panel is on its left.
+	 * `--beside-start` where a panel or the app's sidebar is on its left.
 	 */
 	let taken = $state({ start: 0, end: 0, bottom: 0 });
 	/** How tall a row of tabs alone is, under the content: one line of them or two. */
@@ -106,8 +106,9 @@
 			// Up to the pane's edge, so the gap between the two is the content's too.
 			const right = rects.filter((_, i) => sides[i] === 'right').map((rect) => rect.left);
 			const left = rects.filter((_, i) => sides[i] === 'left').map((rect) => rect.right);
+			const from = box?.getBoundingClientRect().left ?? 0;
 			taken = {
-				start: at === 'side' ? Math.max(0, ...left) : 0,
+				start: at === 'side' ? Math.max(0, from, ...left) : 0,
 				end:
 					at === 'side'
 						? Math.max(0, window.innerWidth - Math.min(...right, window.innerWidth))

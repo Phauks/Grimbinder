@@ -88,6 +88,7 @@ const LOOKS: readonly WorkshopKind[] = [
 	'theme',
 	'art-pack',
 	'nomination-clock',
+	'dice-set',
 	'laurel-motion'
 ];
 

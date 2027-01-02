@@ -4,6 +4,7 @@
  */
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+import { readDiceSetFile } from '#lib/core/dice-sets/dice-set-file.ts';
 import { readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
@@ -23,6 +24,8 @@ import {
 import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';
+import { diceSetFiles, ownDiceFiles } from '#lib/features/dice-sets/dice-set-store.ts';
+import { diceSets, myDice } from '#lib/features/dice-sets/dice-sets.svelte.ts';
 import { clockFiles } from '#lib/features/nomination-clock/clock-store.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
@@ -135,6 +138,11 @@ const backgrounds: MediaPart = {
 	}
 };
 
+function readDice(text: string) {
+	const read = readDiceSetFile(parsed(text), text.length);
+	return read.ok ? read.set : undefined;
+}
+
 /** By the name each ref starts with (`ui/media-index.ts`). */
 export const MEDIA_PARTS: Readonly<Record<string, MediaPart>> = {
 	art: packs(artPackFiles, characterArt, (text) => {
@@ -149,6 +157,8 @@ export const MEDIA_PARTS: Readonly<Record<string, MediaPart>> = {
 		const read = readClockFile(parsed(text), text.length);
 		return read.ok ? read.clock : undefined;
 	}),
+	dice: packs(diceSetFiles, diceSets, readDice),
+	'own-dice': packs(ownDiceFiles, myDice, readDice),
 	scene: packs(backgroundFiles, libraryBackgrounds, (text) => {
 		const read = readBackgroundFile(parsed(text));
 		return read.ok ? read.file : undefined;

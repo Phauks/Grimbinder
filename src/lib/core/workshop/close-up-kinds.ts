@@ -39,8 +39,8 @@ export interface CloseUpSound {
 	wave?: number[];
 }
 
-/** Kinds drawn from their whole file, which is small. */
-export const WHOLE_FILE = ['background', 'laurel', 'laurel-motion', 'theme'] as const;
+/** Kinds drawn from their whole file, all of which is seen. */
+export const WHOLE_FILE = ['background', 'laurel', 'laurel-motion', 'theme', 'dice-set'] as const;
 type WholeKind = (typeof WHOLE_FILE)[number];
 
 export type CloseUp =

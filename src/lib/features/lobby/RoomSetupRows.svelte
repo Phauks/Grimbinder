@@ -106,7 +106,7 @@
 	<div class="row">
 		<span class="what">{t('voice.call.title')}</span>
 		<span class="value" data-testid="room-call"
-			>{#if call?.discord}{t('voice.discord.there')}{:else if call?.on}{t(
+			>{#if call?.external}{t('voice.discord.there')}{:else if call?.on}{t(
 					'voice.discord.here'
 				)}{:else}<NoneState inline />{/if}</span
 		>

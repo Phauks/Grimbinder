@@ -1,4 +1,4 @@
-/** The streamed game's script: what !script is answered with in chat, and what the panel lists. */
+/** The streamed game and its script: what !game is answered with in chat, and what the panel lists. */
 import type { LoadedScript } from '#lib/core/data/index.ts';
 import type { StreamGame } from '#lib/core/stream/stream-protocol.ts';
 import { shownScript } from '#lib/features/scripts/shown-script.ts';
@@ -18,8 +18,14 @@ export function scriptOf(game: StreamGame): LoadedScript | undefined {
 	return script && (script.meta.name ?? '') === game.script ? script : undefined;
 }
 
-/** The script's name and a link that opens it. */
-export async function scriptAnswer(game: StreamGame): Promise<string | undefined> {
+/** What a game played without a board is called. */
+export const partyName = (game: StreamGame): string | undefined =>
+	game.party === undefined ? undefined : game.party || t('open-table.title');
+
+/** The script's name and a link that opens it; for a game with none its own, and where it is played. */
+export async function gameAnswer(game: StreamGame): Promise<string | undefined> {
+	const party = partyName(game);
+	if (party) return t('twitch.said.script', { name: party, link: `${location.origin}/play` });
 	const script = scriptOf(game);
 	if (!script) return undefined;
 	const { name } = shownScript(script);

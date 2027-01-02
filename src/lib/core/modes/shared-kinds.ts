@@ -17,6 +17,7 @@ export const SHARED_KINDS = [
 	'info-tokens',
 	'theme',
 	'nomination-clock',
+	'dice-set',
 	'connector',
 	'converter'
 ] as const;

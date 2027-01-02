@@ -619,6 +619,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
+				// Made in the Library or in Theme, and shared on the Workshop (plan M249).
+				id: 'dice-sets',
+				icon: 'roll',
+				title: 'showcase.diceSets',
+				line: 'showcase.diceSetsLine',
+				target: { page: '/library' }
+			},
+			{
 				// Workshop items worn round your seat, picked in the Profile (Trevor, 2026-12-18).
 				id: 'laurels',
 				icon: 'laurel',

@@ -370,6 +370,12 @@
 			flex-basis: calc(9 * var(--u));
 			min-width: calc(9 * var(--u));
 		}
+		/* Two drop-downs share the row under the search box. */
+		.bar:global([data-stacked])
+			.toolbar:has(> :global([data-scope='select'] ~ [data-scope='select']))
+			> :global(:is(.search-field, .search-box)) {
+			flex-basis: 100%;
+		}
 		/* Beside the search box, before the drop-downs' row. */
 		.bar:global([data-stacked])
 			.toolbar:has(> :global(:is(.search-field, .search-box)))

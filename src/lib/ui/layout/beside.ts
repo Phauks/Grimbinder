@@ -6,14 +6,23 @@
  */
 export type BesidePlacement = 'side' | 'under';
 
-/** `width` and `height` in px, `rem` the root font size in px. */
+/** How wide a screen must be for a column on its right, in rem. */
+const SIDE = 50;
+/**
+ * The same beside the app's sidebar, which takes 16 of a small laptop's 64: a little less, so
+ * the pane is there rather than a phone's tabs.
+ */
+export const SIDE_BY_MENU = 46;
+
+/** `width` and `height` in px, `rem` the root font size in px, `side` as `SIDE`. */
 export function besidePlacement(
 	width: number,
 	height: number,
-	rem: number
+	rem: number,
+	side = SIDE
 ): BesidePlacement | undefined {
 	if (!width) return undefined;
-	if (width >= 50 * rem) return 'side';
+	if (width >= side * rem) return 'side';
 	if (width >= 36 * rem && height >= 50 * rem) return 'under';
 	return undefined;
 }

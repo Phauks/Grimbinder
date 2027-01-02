@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { ListedEvent } from './events.svelte.ts';
-	import { countryText, dayNumber, sameMonth, shortDay, weekdaysText } from './event-text.ts';
+	import { countryText, dayNumber, sameMonth, monthDay, weekdaysText } from './event-text.ts';
 
 	/** Some events under one heading, such as a month's, each opening beside the list. */
 	interface Props {
@@ -33,7 +33,7 @@
 						<span class="sub"
 							>{sameMonth(event)
 								? weekdaysText(event, 'short')
-								: t('events.toDay', { to: shortDay(event.to) })}</span
+								: t('events.toDay', { to: monthDay(event.to) })}</span
 						>
 					</span>
 					<span class="what">

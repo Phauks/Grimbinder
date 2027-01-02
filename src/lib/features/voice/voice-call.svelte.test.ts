@@ -3,6 +3,7 @@ import { FULL_OFFER, type VoiceServerMessage } from '#lib/core/sync/room-voice-p
 import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
 import { cameraSize } from './call-pictures.ts';
 import { callSettings } from './call-settings.svelte.ts';
+import { KEEP_MS } from './spare-camera.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 
 /** Every camera and microphone track opened, to see which are still on. */
@@ -52,6 +53,8 @@ afterEach(() => {
 });
 
 const live = () => cameras.filter((track) => track.readyState === 'live').length;
+/** A camera turned off runs on for a moment. */
+const LET_GO = { timeout: KEEP_MS + 1000 };
 /** Microphones held now: while there is one, the device says it is in use. */
 const listening = () => microphones.filter((track) => track.readyState === 'live').length;
 
@@ -73,7 +76,7 @@ describe('the camera at the month’s data limit', () => {
 		expect(live()).toBe(1);
 
 		say({ type: 'voice-cameras-off' });
-		await expect.poll(live).toBe(0);
+		await expect.poll(live, LET_GO).toBe(0);
 		expect(call.muted.video).toBe(true);
 		expect(call.canShow).toBe(false);
 		// The Storyteller's own switch still says what the Storyteller picked.
@@ -108,13 +111,70 @@ describe('the camera while the connection is slow', () => {
 		await call.join({ mic: true, camera: true });
 		const chosen = vi.spyOn(call.watch, 'cameraChosen');
 		call.mute('video', true, false);
-		await expect.poll(live).toBe(0);
+		await expect.poll(live, LET_GO).toBe(0);
 		call.mute('video', false, false);
 		await expect.poll(live).toBe(1);
 		expect(chosen).not.toHaveBeenCalled();
 		call.mute('video', true);
 		call.mute('video', false);
 		expect(chosen).toHaveBeenCalledOnce();
+	});
+});
+
+describe('a camera button pressed again and again', () => {
+	const press = (times: number) => {
+		for (let i = 0; i < times; i++) call.mute('video', !call.muted.video);
+	};
+
+	it('never stops the camera, which is the same one once it is left on', async () => {
+		await call.join({ mic: true, camera: true });
+		const stop = vi.spyOn(cameras[0], 'stop');
+		press(6);
+		await expect.poll(() => call.local?.getVideoTracks()).toEqual([cameras[0]]);
+		expect(stop).not.toHaveBeenCalled();
+		expect(cameras).toHaveLength(1);
+	});
+
+	it('shows nobody a camera that is off, and lets it go a moment later', async () => {
+		await call.join({ mic: true, camera: true });
+		press(5);
+		await expect.poll(() => call.local?.getVideoTracks()).toEqual([]);
+		expect(live()).toBe(1);
+		await expect.poll(live, LET_GO).toBe(0);
+		expect(cameras).toHaveLength(1);
+	});
+
+	it('starts one camera, however slowly it starts', async () => {
+		await call.join({ mic: true, camera: false });
+		const open = vi.mocked(navigator.mediaDevices.getUserMedia).getMockImplementation()!;
+		const started = Promise.withResolvers<void>();
+		vi.mocked(navigator.mediaDevices.getUserMedia).mockImplementation(async (wanted) => {
+			await started.promise;
+			return open(wanted);
+		});
+		press(5);
+		started.resolve();
+		await expect.poll(() => call.local?.getVideoTracks().length).toBe(1);
+		expect(cameras).toHaveLength(1);
+		expect(live()).toBe(1);
+	});
+
+	it('opens it anew when its picture is to be another', async () => {
+		await call.join({ mic: true, camera: true });
+		press(1);
+		await expect.poll(() => call.local?.getVideoTracks()).toEqual([]);
+		vi.spyOn(call.keeper, 'deviceFor').mockReturnValue('another');
+		press(1);
+		await expect.poll(() => call.local?.getVideoTracks()).toEqual([cameras[1]]);
+		expect(live()).toBe(1);
+	});
+
+	it('goes at once when this device leaves the call', async () => {
+		await call.join({ mic: true, camera: true });
+		press(1);
+		await expect.poll(() => call.local?.getVideoTracks()).toEqual([]);
+		call.leave();
+		expect(live()).toBe(0);
 	});
 });
 
