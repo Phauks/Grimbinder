@@ -1,6 +1,6 @@
 # The Midnight Saloon
 
-A touch-first host's board for social deduction games, played at a table or online, written in TypeScript and Svelte 5 and hosted on Cloudflare Workers. It is a clean-room rewrite inspired by Pocket Grimoire; no Pocket Grimoire code is used.
+A touch-first app for hosting and playing games, at a table or online, written in TypeScript and Svelte 5 and hosted on Cloudflare Workers. It is a clean-room rewrite inspired by Pocket Grimoire; no Pocket Grimoire code is used.
 
 ## Stack
 

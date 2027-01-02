@@ -21,8 +21,10 @@
 	import SettingChoice from '#lib/ui/settings/SettingChoice.svelte';
 
 	const does = $derived<Fact[]>([
+		{ icon: 'library', name: t('about.does.kinds'), text: t('about.does.kinds.text') },
 		{ icon: 'players', name: t('about.does.where'), text: t('about.does.where.text') },
-		{ icon: 'night', name: t('about.does.host'), text: t('about.does.host.text') },
+		{ icon: 'timer', name: t('about.does.host'), text: t('about.does.host.text') },
+		{ icon: 'deal', name: t('about.does.table'), text: t('about.does.table.text') },
 		{ icon: 'buildMode', name: t('about.does.make'), text: t('about.does.make.text') },
 		{ icon: 'account', name: t('about.does.free'), text: t('about.does.free.text') },
 		{ icon: 'download', name: t('about.does.offline'), text: t('about.does.offline.text') }
