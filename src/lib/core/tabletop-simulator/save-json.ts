@@ -18,7 +18,7 @@ export function text(value: unknown): string {
 
 /** The host Steam moved its pictures from still stands in older tables; it no longer answers. */
 const OLD_HOST = 'cloud-3.steamusercontent.com';
-const NEW_HOST = 'steamusercontent-a.akamaihd.net';
+export const NEW_HOST = 'steamusercontent-a.akamaihd.net';
 
 /**
  * Where the same picture lets a browser read it: Google Drive, Dropbox and Imgur's pages send a

@@ -178,9 +178,11 @@ export async function openInRoom(
 	const sending = atMost(SENT_AT_ONCE);
 	const copyLink = async (link: string, these: readonly PictureCopy[]) => {
 		const made = await fetching(async () => {
-			const original = signal.aborted ? undefined : await loadedPicture(link);
+			const original = signal.aborted
+				? undefined
+				: await loadedPicture(link, these.some(({ part }) => part) ? 'sheet' : 'whole');
 			if (original) return unpacking(() => copiesOf(original, these, share));
-			for (const _ of these) share.took(0);
+			these.forEach(() => share.took(0));
 			return [];
 		});
 		await Promise.all(

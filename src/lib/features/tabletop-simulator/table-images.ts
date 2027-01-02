@@ -15,7 +15,7 @@ const LEAST = 3_000;
 const SIDES = [320, 256, 192, 128, 96];
 
 async function unpacked(url: string): Promise<ImageBitmap | undefined> {
-	const picture = await loadedPicture(url);
+	const picture = await loadedPicture(url, 'sheet');
 	return picture && createImageBitmap(picture).catch(() => undefined);
 }
 
