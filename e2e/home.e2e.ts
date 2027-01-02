@@ -3,6 +3,7 @@ import { APP_NAME } from '../src/lib/core/brand.ts';
 import { addGameFiles } from './game-files.ts';
 import { addPlayers, chooseScript, createGame } from './new-game.ts';
 import { openMenu } from './shell.ts';
+import { allYourGames } from './join-game-page.ts';
 
 // Home (plan M69, Trevor 2026-11-06: option A, with the room code typed on Home itself).
 test('Home starts a game and takes a room code', async ({ page }) => {
@@ -78,7 +79,7 @@ test('a word game still going is the last game, and in Join game', async ({ page
 
 	// Join game lists it with the towns kept with no Storyteller.
 	await page.goto('/join-game');
-	const row = page.getByTestId('players-only-games').getByRole('link');
+	const row = page.getByTestId('your-games').getByRole('link');
 	await expect(row).toContainText('Imposter');
 	await expect(row).toContainText('3 players');
 
@@ -241,7 +242,7 @@ test('nothing on Home moves as its games and lists arrive', async ({ page }) => 
 	expect((await heading.boundingBox())!.y).toBeCloseTo(before, 0);
 });
 
-test('Your games is one list of every game but the last, and All opens Join game', async ({
+test('Your games is one list of every game but the last, and See all has that one too', async ({
 	page
 }) => {
 	await addGameFiles(page, 'imposter', 'out-of-place');
@@ -270,9 +271,11 @@ test('Your games is one list of every game but the last, and All opens Join game
 	await page.route('**/api/room/222112', (route) => route.fulfill({ json: { open: false } }));
 	await page.goto('/');
 	await expect(page.getByRole('main').getByTestId('last-game')).toContainText('Imposter');
-	const rows = page.getByTestId('home-your-games').getByRole('listitem');
+	const rows = page.getByTestId('your-games').getByRole('listitem');
 	await expect(rows).toHaveText([/Bad Blood.*Player · Storyteller: Jonas/s, /Out of Place/]);
-	await page.getByRole('link', { name: 'All your games' }).tap();
-	await expect(page).toHaveURL(/\/join-game#private$/);
-	await expect(page.getByTestId('players-only-games').getByRole('link')).toHaveCount(2);
+	await expect((await allYourGames(page)).getByRole('listitem')).toHaveText([
+		/Imposter/,
+		/Bad Blood/,
+		/Out of Place/
+	]);
 });

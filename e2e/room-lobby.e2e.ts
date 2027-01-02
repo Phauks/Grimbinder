@@ -9,6 +9,7 @@ import { chooseScript, toBoard } from './new-game.ts';
 import { closePane, openPlayers } from './players.ts';
 import { joins, named, openRoom } from './room-people.ts';
 import { nameSeat } from './seat-name.ts';
+import { foundGame } from './join-game-page.ts';
 
 /**
  * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
@@ -191,9 +192,9 @@ test('the Room turns public before it has a game, and private again', async ({ b
 	// Anyone finds it in Public games, which says no game is chosen and names nobody there.
 	const bob = await signedIn(browser, 'roomfinder');
 	await bob.page.goto('/join-game');
-	await bob.page.getByRole('tab', { name: 'Public' }).tap();
-	const listed = bob.page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
+	const listed = foundGame(bob.page, name);
 	await expect(listed).toContainText('No game yet');
+	await expect(listed.getByRole('button', { name: `Join ${name}` })).toBeEnabled();
 	await bob.page.goto(`/public-games/${code}`);
 	await expect(bob.page.getByText('No game yet')).toBeVisible();
 	await expect(bob.page.getByTestId('public-game-join')).toBeEnabled();
@@ -208,9 +209,9 @@ test('the Room turns public before it has a game, and private again', async ({ b
 	await row.getByText('Private', { exact: true }).tap();
 	await expect(row.getByRole('radio', { name: 'Private' })).toBeChecked();
 	await expect(row.getByTestId('room-listing')).toHaveText('None');
+	const read = bob.page.waitForResponse((r) => r.url().endsWith('/api/public-games'));
 	await bob.page.goto('/join-game');
-	await expect(bob.page.getByRole('tab', { name: 'Public' })).toBeVisible();
-	await bob.page.getByRole('tab', { name: 'Public' }).tap();
+	await read;
 	await expect(listed).toHaveCount(0);
 
 	// Public once more is one press: the listing is kept.

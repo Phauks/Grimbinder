@@ -328,6 +328,17 @@ export interface ScheduleSummary {
 	remind: ScheduleReminder;
 	/** How many friends are going (plan M242), in a list, for a viewer who may see who is. */
 	friends?: number;
+	/** In a list: where it shows, as far as this viewer may know. Neither for one only its link opens. */
+	shownIn?: ScheduleShownIn;
+	tags?: PublicTag[];
+	players?: PublicPlayers;
+}
+
+/** Where a game in a list shows. */
+export interface ScheduleShownIn {
+	public?: true;
+	/** The names of the groups it shows in that the viewer is a member of. */
+	groups?: string[];
 }
 
 /**

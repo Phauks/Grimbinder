@@ -31,6 +31,7 @@ import { buildBag, openStep, setPlayers } from './bag-steps.ts';
 import { addSpecialRules } from './special-rules.ts';
 import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 import { addGameModes } from './game-mode-files.ts';
+import { allYourGames } from './join-game-page.ts';
 
 // The app's special rules and game modes are in the Workshop (Trevor, 2026-12-23 and
 // 2026-12-25); these play them.
@@ -2166,7 +2167,8 @@ test(
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/deal$/);
 		// The game is named for its mode and rules wherever it is listed.
 		await page.goto('/join-game');
-		await expect(page.getByTestId('game-mode').first()).toContainText(
+		const saved = await allYourGames(page);
+		await expect(saved.getByTestId('game-mode').first()).toContainText(
 			'Whale Buffet + Stowed Away + A Script of Infinite Possibilities'
 		);
 	}

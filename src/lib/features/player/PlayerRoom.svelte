@@ -33,15 +33,11 @@
 	const enter = (next: string) => (onCode ? onCode(next) : (code = next));
 </script>
 
-<!-- Loaded once Join game shows it: a device already in a room never does. -->
-{#snippet beside()}{#await import('#lib/features/room/GamesToResume.svelte') then { default: GamesToResume }}<GamesToResume
-			onOpen={enter}
-		/>{/await}{/snippet}
 {#key code}
 	<JoinPanel
 		{code}
 		onCode={enter}
-		{beside}
+		bar
 		entry={initialCode !== undefined}
 		joining={joinRoom}
 		{onVoting}

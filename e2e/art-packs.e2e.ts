@@ -6,6 +6,7 @@ import { openSettingsDialog } from './shell.ts';
 import { adult, liveRoom, signedIn } from './friends.ts';
 import { openListing } from './players.ts';
 import { letIn } from './waiting.ts';
+import { foundGame } from './join-game-page.ts';
 
 // Trevor (2026-12-17): "allow loading art packs separate from games, so that players can use
 // different art for characters. Allow this to be loaded from a storytellers device." He picked
@@ -192,7 +193,7 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 	await adult(visitor.page);
 	const page = visitor.page;
 	await page.goto('/join-game#public');
-	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
+	const row = foundGame(page, name);
 	await expect(row.getByTestId('own-files-mark')).toHaveText('Own files');
 	await page.goto(`/public-games/${code}`);
 	await expect(page.getByTestId('own-files-mark')).toBeVisible();

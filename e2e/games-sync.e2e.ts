@@ -48,7 +48,7 @@ test('a saved game carries on, ends and is deleted on another signed-in device',
 	await other.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
 	await signIn(other, email);
 	await other.goto('/join-game');
-	const saved = other.getByRole('region', { name: 'Saved games' }).getByRole('link');
+	const saved = other.getByTestId('your-games').getByRole('link');
 	await expect(async () => {
 		await lookNow(other);
 		await expect(saved).toHaveCount(1, { timeout: 2000 });
@@ -116,7 +116,7 @@ async function expectOneGame(page: Page, board: string, name: string) {
 	);
 	await expect(page.getByText('A game was changed on two devices')).toHaveCount(0);
 	await page.goto('/join-game');
-	const saved = page.getByRole('region', { name: 'Saved games' }).getByRole('link');
+	const saved = page.getByTestId('your-games').getByRole('link');
 	await expect(saved).toHaveCount(1);
 	await page.goto(board);
 	await expect(seatOne(page, name)).toBeVisible();

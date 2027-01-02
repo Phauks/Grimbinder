@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { shownScript } from '#lib/features/scripts/shown-script.ts';
 	import { PlayerDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
-	import GroupGames from '#lib/features/groups/GroupGames.svelte';
-	import JoinTabs from '#lib/features/room/JoinTabs.svelte';
+	import JoinGameActions from '#lib/features/room/JoinGameActions.svelte';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -518,6 +517,7 @@
 		     2026-10-23); the settings cog does (plan E2), except on Join game until this phone is
 		     in a room (Trevor, 2026-10-29). -->
 		{#snippet actions()}
+			{#if join && !joining}<JoinGameActions />{/if}
 			<PlayerScriptActions
 				{script}
 				{version}
@@ -548,15 +548,12 @@
 			<p role="alert">{t('player.loadFailed', { error })}</p>
 			<Button onclick={() => void start()}>{t('errors.tryAgain')}</Button>
 		{:else}
-			<!-- Join game's code form is its Private tab, beside Public games (Trevor, 2026-12-18). -->
+			<div class="room-slot" {@attach holdsRoomRow}></div>
 			{#if join && !joining}
-				<JoinTabs>
-					{#snippet privateTab()}
-						<div class="room-slot" {@attach holdsRoomRow}></div>
-						<GroupGames onJoin={openRoom} />
-					{/snippet}
-				</JoinTabs>
-			{:else}<div class="room-slot" {@attach holdsRoomRow}></div>{/if}
+				{#await import('#lib/features/room/JoinGame.svelte') then { default: JoinGame }}<JoinGame
+						onJoin={openRoom}
+					/>{/await}
+			{/if}
 			{#if offline}<OfflineGame room={offlineScript.room} />{/if}
 		{/if}
 		{#if voting}

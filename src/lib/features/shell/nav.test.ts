@@ -64,7 +64,7 @@ describe('navigation', () => {
 		// Player view is reached from a join code, not the menu (Trevor, 2026-10-19).
 		expect(NAV_ITEMS.some((item) => item.id === 'play')).toBe(false);
 		// Join game and Resume game are one page (Trevor, 2026-10-28).
-		// Public games are Join game's Public tab (Trevor, 2026-12-18).
+		// Public games are in Join game's list (Trevor, 2026-12-18 and 2027-01-02).
 		expect(NAV_SECTIONS[0].items.map((item) => item.id)).toEqual(['home', 'room', 'join']);
 		// Discover is the Workshop's front page (Trevor, 2026-12-26).
 		expect(NAV_SECTIONS[1].items[0].id).toBe('discover');

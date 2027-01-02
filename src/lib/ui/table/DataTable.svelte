@@ -29,6 +29,7 @@
 	} from '#lib/ui/table/column-filter.ts';
 	import { HiddenColumns, TableWidths } from '#lib/ui/table/column-widths.svelte.ts';
 	import { rowTap } from './row-tap.ts';
+	import TablePart from './TablePart.svelte';
 	import TableTools from '#lib/ui/table/TableTools.svelte';
 	import { MAX_WIDTH, columnTrack } from '#lib/ui/table/column-widths.ts';
 	import { RowPaging } from '#lib/ui/table/row-paging.svelte.ts';
@@ -115,6 +116,13 @@
 		 */
 		moreRows?: number;
 		onend?: () => void;
+		/**
+		 * The rows in parts under a heading each, shown though one has none (Join game's Open now
+		 * and Coming up). Not with `pageSize`.
+		 */
+		sections?: readonly { id: string; label: string; none: string }[];
+		/** With `sections`: the one a row is in. */
+		sectionOf?: (row: T) => string;
 		/** False: every column shown, with no column picker (the Character Lab's rows, plan M47). */
 		controls?: boolean;
 	}
@@ -151,6 +159,8 @@
 		oncount,
 		onrows,
 		hideKey,
+		sections,
+		sectionOf,
 		controls = true
 	}: Props = $props();
 
@@ -275,6 +285,8 @@
 		onend: () => onend?.()
 	});
 
+	const inPart = (id: string) => paging.drawn.filter((row) => sectionOf?.(row) === id);
+
 	/** Tracks the same 40rem limit as the container query below. */
 	function watchWidth(element: HTMLElement) {
 		const check = () => {
@@ -322,6 +334,53 @@
 		return sort?.column === column.id ? sort.direction : 'none';
 	}
 </script>
+
+{#snippet line(row: T)}
+	{@const id = key(row)}
+	{@const ready = !lazy || built.has(id)}
+	<!-- A row far from the screen is only its row header: no empty cells, so switching to the
+	     table or re-sorting creates a few hundred elements, not a few thousand. -->
+	<tr
+		{...rowAttrs?.(row)}
+		data-row-key={lazy ? id : undefined}
+		class:selected={rowSelected?.(row)}
+		class:pending={!ready}
+		{@attach lazy && near(() => built.add(id), undefined, root)}
+	>
+		{#each columns as column, c (column.id)}
+			{#if column.rowHeader}
+				<th
+					scope="row"
+					data-col={column.id}
+					class:lead={column === kept[0]}
+					class:flush={column.flush}
+					class:sticky={c < stickyStarts.length}
+					class:sticky-end={c === stickyStarts.length - 1}
+					style:--sticky-start={stickyStarts[c]}
+					style:--col={ready ? undefined : c + 1}
+					>{#if ready || !rowLabel}{@render cell(row, column)}{:else}{rowLabel(row)}{/if}</th
+				>
+			{:else if ready}
+				<td
+					data-col={column.id}
+					data-label={column.label}
+					class:wide={column.wide}
+					class:wider={column.wider}
+					class:end={column.align === 'end'}
+					class:stack-head={column.stackHead}
+					class:lead={column === kept[0]}
+					class:flush={column.flush}
+					class:tail={column === secondLine.at(-1)}
+					class:sticky={c < stickyStarts.length}
+					class:sticky-end={c === stickyStarts.length - 1}
+					style:--sticky-start={stickyStarts[c]}
+				>
+					{@render cell(row, column)}
+				</td>
+			{/if}
+		{/each}
+	</tr>
+{/snippet}
 
 <!--
 	One table for the whole app (Scripts, Reference). Rows are grid rows with the same fixed
@@ -438,78 +497,43 @@
 				</tr>
 			</thead>
 			<tbody bind:this={body} {@attach rowTap}>
-				{#each paging.drawn as row (key(row))}
-					{@const id = key(row)}
-					{@const ready = !lazy || built.has(id)}
-					<!--
-						A row far from the screen is only its row header: no empty cells, so switching
-						to the table or re-sorting creates a few hundred elements, not a few thousand.
-					-->
-					<tr
-						{...rowAttrs?.(row)}
-						data-row-key={lazy ? id : undefined}
-						class:selected={rowSelected?.(row)}
-						class:pending={!ready}
-						{@attach lazy && near(() => built.add(id), undefined, root)}
-					>
-						{#each columns as column, c (column.id)}
-							{#if column.rowHeader}
-								<th
-									scope="row"
-									data-col={column.id}
-									class:lead={column === kept[0]}
-									class:flush={column.flush}
-									class:sticky={c < stickyStarts.length}
-									class:sticky-end={c === stickyStarts.length - 1}
-									style:--sticky-start={stickyStarts[c]}
-									style:--col={ready ? undefined : c + 1}
-									>{#if ready || !rowLabel}{@render cell(row, column)}{:else}{rowLabel(
-											row
-										)}{/if}</th
-								>
-							{:else if ready}
-								<td
-									data-col={column.id}
-									data-label={column.label}
-									class:wide={column.wide}
-									class:wider={column.wider}
-									class:end={column.align === 'end'}
-									class:stack-head={column.stackHead}
-									class:lead={column === kept[0]}
-									class:flush={column.flush}
-									class:tail={column === secondLine.at(-1)}
-									class:sticky={c < stickyStarts.length}
-									class:sticky-end={c === stickyStarts.length - 1}
-									style:--sticky-start={stickyStarts[c]}
-								>
-									{@render cell(row, column)}
-								</td>
-							{/if}
-						{/each}
-					</tr>
-				{:else}
-					{#if waiting}
-						{#each { length: WAITING_ROWS }, row (row)}
-							<tr class="waiting" aria-hidden="true">
-								{#each columns as column (column.id)}
-									<td
-										data-col={column.id}
-										class:wide={column.wide}
-										class:wider={column.wider}
-										class:end={column.align === 'end'}
-										class:lead={column === kept[0]}
-										class:tail={column === secondLine.at(-1)}
-									>
-										{#if waitingCell}{@render waitingCell(column, row)}{:else}<Placeholder
-												width="60%"
-											/>{/if}
-									</td>
-								{/each}
-							</tr>
-						{/each}
-					{:else}
-						<tr class="empty"><NoneState as="td" colspan={columns.length} {...none} /></tr>
+				{#each sections ?? [undefined] as part (part?.id)}
+					{#if part}
+						<TablePart label={part.label} count={inPart(part.id).length} columns={columns.length} />
 					{/if}
+					{#each part ? inPart(part.id) : paging.drawn as row (key(row))}
+						{@render line(row)}
+					{:else}
+						{#if waiting}
+							{#each { length: WAITING_ROWS }, row (row)}
+								<tr class="waiting" aria-hidden="true">
+									{#each columns as column (column.id)}
+										<td
+											data-col={column.id}
+											class:wide={column.wide}
+											class:wider={column.wider}
+											class:end={column.align === 'end'}
+											class:lead={column === kept[0]}
+											class:tail={column === secondLine.at(-1)}
+										>
+											{#if waitingCell}{@render waitingCell(column, row)}{:else}<Placeholder
+													width="60%"
+												/>{/if}
+										</td>
+									{/each}
+								</tr>
+							{/each}
+						{:else}
+							<tr class="empty"
+								><NoneState
+									as="td"
+									colspan={columns.length}
+									icon={none.icon}
+									text={part?.none ?? none.text}
+								/></tr
+							>
+						{/if}
+					{/each}
 				{/each}
 				{#if paging.undrawn > 0}
 					<!-- Comes near the screen: more rows are drawn (a new watcher each time). -->

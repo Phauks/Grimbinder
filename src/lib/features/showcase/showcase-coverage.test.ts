@@ -68,7 +68,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/forum/[n]': 'one post, opened from the Forum, which is shown',
 	'/forum/request/[id]': 'a request kept private, opened from the Forum, which is shown',
 	'/join/[code]': "a room's link; Join game is shown",
-	'/public-games/[code]': "a listed game's page; Join game's Public tab is shown",
+	'/public-games/[code]': "a listed game's page; Join game's list is shown",
 	'/one-night/[game]': 'a one night game from the Workshop, which is shown',
 	'/word-games/[game]': 'a secret word game from the Workshop, which is shown',
 	'/question-games/[game]': 'a secret word game of questions from the Workshop, which is shown',

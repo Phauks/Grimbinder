@@ -24,7 +24,6 @@ export const groups = {
 	'groups.members': 'Members: {count}',
 	'groups.gamesNow': 'Games now: {count}',
 	'groups.games': 'Games now',
-	'groups.gamesOn': 'Games in your groups',
 	'groups.membersTitle': 'Members',
 	'groups.pro': 'Pro',
 	'groups.proFor': 'Pro for {name}',

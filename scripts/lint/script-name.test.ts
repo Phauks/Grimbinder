@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const eslint = new ESLint({ cwd: root });
 
-async function problems(code: string, filePath = 'src/lib/features/room/YourGames.svelte') {
+async function problems(code: string, filePath = 'src/lib/features/game/YourGames.svelte') {
 	const [result] = await eslint.lintText(`<script lang="ts">\n${code}\n</script>\n`, { filePath });
 	return result.messages.filter((m) => m.ruleId === 'grim/script-name').length;
 }
