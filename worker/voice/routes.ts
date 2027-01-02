@@ -7,7 +7,7 @@ import { clientAddress, text } from '../http.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
 
 export interface VoiceRoutesEnv extends LimitsEnv {
-	/** The voice Worker, `grim-games-voice`. */
+	/** The voice Worker, `the-midnight-saloon-voice`. */
 	VOICE?: Fetcher;
 	NARRATOR_LINES?: RateLimit;
 }

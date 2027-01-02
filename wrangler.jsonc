@@ -3,7 +3,7 @@
 // Cloudflare Workers Builds deploys it from GitHub: `main` -> production, the one branch.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "grim-games",
+	"name": "the-midnight-saloon",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-10-01",
 	// Observability settings supplied by Trevor from the Cloudflare dashboard (2026-10-15).
@@ -196,10 +196,10 @@
 	// binding reaches that Worker's production deployment.
 	// The narrator's voice is made and kept by a Worker of its own (wrangler.voice.jsonc).
 	"services": [
-		{ "binding": "DATA", "service": "grim-games-data" },
-		{ "binding": "VOICE", "service": "grim-games-voice" },
+		{ "binding": "DATA", "service": "the-midnight-saloon-data" },
+		{ "binding": "VOICE", "service": "the-midnight-saloon-voice" },
 		// What admins write on the public status page (worker/status/).
-		{ "binding": "STATUS", "service": "grim-games-status", "entrypoint": "StatusDesk" }
+		{ "binding": "STATUS", "service": "the-midnight-saloon-status", "entrypoint": "StatusDesk" }
 	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
@@ -207,8 +207,8 @@
 	// a live stream (worker/stream-notes.ts). The bucket deletes every object after 30 days, as the
 	// privacy policy says: a lifecycle rule set on the bucket itself, not here.
 	"r2_buckets": [
-		{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" },
-		{ "binding": "RECORDINGS", "bucket_name": "grim-games-recordings" }
+		{ "binding": "BUILD_FILES", "bucket_name": "the-midnight-saloon-build-files" },
+		{ "binding": "RECORDINGS", "bucket_name": "the-midnight-saloon-recordings" }
 	],
 	// The site's own state: whether it is closed for maintenance (worker/maintenance.ts). Previews
 	// have none, so a fix can be tried on one meanwhile.
@@ -226,13 +226,15 @@
 		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [
-			{ "binding": "DATA", "service": "grim-games-data" },
-			{ "binding": "VOICE", "service": "grim-games-voice" },
-			{ "binding": "STATUS", "service": "grim-games-status", "entrypoint": "StatusDesk" }
+			{ "binding": "DATA", "service": "the-midnight-saloon-data" },
+			{ "binding": "VOICE", "service": "the-midnight-saloon-voice" },
+			{ "binding": "STATUS", "service": "the-midnight-saloon-status", "entrypoint": "StatusDesk" }
 		],
 		// Test builds keep their recordings and stream notes apart from the live site's, with the same
 		// 30 days.
-		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
+		"r2_buckets": [
+			{ "binding": "RECORDINGS", "bucket_name": "the-midnight-saloon-recordings-preview" }
+		],
 		"durable_objects": {
 			"bindings": [
 				{ "name": "ROOMS", "class_name": "Room" },

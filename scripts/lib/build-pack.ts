@@ -9,7 +9,7 @@ import {
 } from '../../worker/kept-build-index.ts';
 
 /** The bucket, as wrangler.jsonc names it too. */
-export const BUILD_FILES_BUCKET = 'grim-games-build-files';
+export const BUILD_FILES_BUCKET = 'the-midnight-saloon-build-files';
 /** Builds kept: a changeover needs two, more when deploys come close together. */
 export const BUILDS_KEPT = 5;
 
