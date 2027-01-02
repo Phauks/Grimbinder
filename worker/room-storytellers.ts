@@ -14,6 +14,7 @@ import {
 	storytellersOf,
 	type StorytellerEntry
 } from '../src/lib/core/sync/room-storytellers.ts';
+import { isTownsGame } from '../src/lib/core/sync/room-game-towns.ts';
 import type { RoomState, ServerMessage } from '../src/lib/core/sync/room.ts';
 import {
 	shareLog,
@@ -32,7 +33,8 @@ import { storytellerGone } from './room-accounts.ts';
 import { forgetChatBlocks } from './room-chat-blocks.ts';
 import { newStoryteller } from './room-chat.ts';
 import { passSlowNews } from './room-slow-news.ts';
-import { closeSocket, send, sendToRoles, type Attachment } from './room-sockets.ts';
+import { closeSocket, send, type Attachment } from './room-sockets.ts';
+import { townOfContext, wholeContext } from './town-context.ts';
 import { storytellersToTown } from './room-voice-talks.ts';
 
 /** What of the room this needs. */
@@ -73,14 +75,16 @@ const isOver = (room: RoomState) => !!room.ended && room.ended.gameId === room.g
 
 /** Each Storyteller's device here now, in the order they connected. */
 function hostsHere(ctx: DurableObjectState, going?: WebSocket): { ws: WebSocket; who: Host }[] {
-	return ctx.getWebSockets().flatMap((ws) => {
-		const who = ws.deserializeAttachment() as Attachment | null;
-		if (who?.role !== 'host' || ws === going || ws.readyState !== WebSocket.OPEN) return [];
-		return [{ ws, who }];
-	});
+	return wholeContext(ctx)
+		.getWebSockets()
+		.flatMap((ws) => {
+			const who = ws.deserializeAttachment() as Attachment | null;
+			if (who?.role !== 'host' || ws === going || ws.readyState !== WebSocket.OPEN) return [];
+			return [{ ws, who }];
+		});
 }
 
-/** The device that tells the players' devices of the game: the first Storyteller's here. */
+/** The device that tells the players' devices of the game: the first Storyteller's here, in that town. */
 function publisher(room: RoomState, hosts: { ws: WebSocket; who: Host }[]): WebSocket | undefined {
 	for (const { id } of storytellersOf(room)) {
 		const host = hosts.find(({ who }) => who.id === id);
@@ -96,19 +100,25 @@ export function tellStorytellers(
 	going?: WebSocket
 ): void {
 	const hosts = hostsHere(ctx, going);
-	const publishes = publisher(room, hosts);
+	const inTheTown = (town = 0) => hosts.filter(({ who }) => (who.inTown ?? 0) === town);
 	for (const { ws, who: me } of hosts) {
 		const list = storytellersOf(room).map((one): StorytellerEntry => {
 			const here = hosts.filter(({ who }) => who.id === one.id);
 			const at = here.find(({ who }) => who.at)?.who.at;
+			const town = here[0]?.who.inTown;
 			return {
 				...one,
 				...(here.length && { here: true }),
 				...(one.id === me.id && { you: true }),
-				...(at && { at })
+				...(at && { at }),
+				...(town && { town })
 			};
 		});
-		send(ws, { type: 'storytellers', list, publishes: ws === publishes });
+		send(ws, {
+			type: 'storytellers',
+			list,
+			publishes: ws === publisher(room, inTheTown(me.inTown))
+		});
 	}
 }
 
@@ -125,6 +135,17 @@ export async function askForGame(ctx: DurableObjectState, room: RoomState): Prom
 	for (const { ws } of hostsHere(ctx)) send(ws, { type: 'share-wanted' });
 }
 
+/**
+ * News of the game in `ctx`'s town to a Storyteller's device, which may have another one open
+ * (room-game-towns.ts) and keeps this one for its Towns tab.
+ */
+function sendGameNews(ctx: DurableObjectState, ws: WebSocket, message: ServerMessage): void {
+	const town = townOfContext(ctx);
+	const { inTown: open = 0 } = ws.deserializeAttachment() as Host;
+	if (town === undefined || town === open) return send(ws, message);
+	send(ws, { type: 'from-game-town', town, message });
+}
+
 /** The shared game to a device that joins, or lost count; or asks a device with one for it. */
 export async function sendSharedGame(
 	ctx: DurableObjectState,
@@ -133,11 +154,11 @@ export async function sendSharedGame(
 ): Promise<void> {
 	if (!isShared(room)) return;
 	const log = await ctx.storage.get<SharedLogState>(LOG);
-	if (!log && isOver(room)) return send(ws, endedNews(room));
-	if (!log) return send(ws, { type: 'share-wanted' });
+	if (!log && isOver(room)) return sendGameNews(ctx, ws, endedNews(room));
+	if (!log) return sendGameNews(ctx, ws, { type: 'share-wanted' });
 	const entries = await ctx.storage.list<LogEntry>({ prefix: ENTRY });
 	const desk = await ctx.storage.list<DeskValue>({ prefix: DESK });
-	send(ws, {
+	sendGameNews(ctx, ws, {
 		type: 'shared-game',
 		gameId: log.gameId,
 		version: log.version,
@@ -193,6 +214,7 @@ async function shareGame(
 	room: RoomState
 ): Promise<void> {
 	if (!isShared(room) || typeof gameId !== 'string' || typeof id !== 'string') return;
+	if (!isTownsGame(room, gameId)) return;
 	if (typeof version !== 'number') return;
 	const { entries, cursor } = log ?? {};
 	if (!Array.isArray(entries) || !entries.every((e) => Array.isArray(e?.events))) return;
@@ -228,7 +250,8 @@ async function changeGame(
 		await storage.put(entryKey(log.cursor), change.entry);
 	}
 	await storage.put(LOG, next);
-	sendToRoles(ctx, ['host'], { type: 'shared-change', id, after, change });
+	for (const { ws } of hostsHere(ctx))
+		sendGameNews(ctx, ws, { type: 'shared-change', id, after, change });
 }
 
 /** What changed beside the log: for every device here, and for one that joins later. */
@@ -247,7 +270,7 @@ async function changeDesk(
 	}
 	const news = { type: 'desk', gameId, part, change } as const;
 	for (const { ws: host } of hostsHere(ctx))
-		send(host, host === ws ? { ...news, mine: true } : news);
+		sendGameNews(ctx, host, host === ws ? { ...news, mine: true } : news);
 }
 
 /** A Storyteller leaves, or is taken off by another: their device runs the room no longer. */

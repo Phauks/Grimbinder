@@ -7,6 +7,7 @@
  * (core/sync/room-stand-in.ts). A room with such a moment to come keeps when it expires, so the
  * alarm can tell which of the two it rang for.
  */
+import { everyTown } from '../src/lib/core/sync/room-game-towns.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { nextAwayMoment } from '../src/lib/core/sync/room-stand-in.ts';
 import { nextSlowMoment } from '../src/lib/core/sync/slow-room.ts';
@@ -17,8 +18,12 @@ const EXPIRES = 'expiresAt';
 const SLACK_MS = 60 * 1000;
 
 /** When something next happens in the room's game with the time alone, if ever. */
-export const nextRoomMoment = (room: RoomState): number | undefined =>
-	room.public?.slow ? nextSlowMoment(room) : nextAwayMoment(room, Date.now());
+export const nextRoomMoment = (room: RoomState): number | undefined => {
+	const moments = everyTown(room).flatMap(
+		(seen) => (seen.public?.slow ? nextSlowMoment(seen) : nextAwayMoment(seen, Date.now())) ?? []
+	);
+	return moments.length ? Math.min(...moments) : undefined;
+};
 
 /** Rings when the room expires, or at its game's next moment when that is sooner. */
 export async function setRoomAlarm(

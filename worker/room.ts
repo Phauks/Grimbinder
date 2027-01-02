@@ -8,8 +8,16 @@ import {
 	MAX_WHOLE_GAME_BYTES,
 	messageFits,
 	parseClientMessage,
+	type ClientMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
+import {
+	inEachTown,
+	inTown,
+	isGameTownsMessage,
+	isTown
+} from '../src/lib/core/sync/room-game-towns.ts';
+import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import type { MoveClaim } from '../src/lib/core/sync/room-move.ts';
 import type { LiveGame } from '../src/lib/core/sync/live-games.ts';
 import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
@@ -94,6 +102,13 @@ import {
 import { hello } from './room-hello.ts';
 import { tellSlowNews } from './room-slow-news.ts';
 import { talkByText } from './room-slow-talk.ts';
+import {
+	followMembers,
+	gameTownsMessage,
+	liveTown,
+	liveTowns,
+	messageTown
+} from './room-game-towns.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerSays } from './room-player.ts';
 import { storytellerSays } from './room-storyteller.ts';
@@ -161,13 +176,13 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await this.load();
 		const expires = room && (await notExpired(this.ctx.storage));
 		if (room && expires) {
-			const next = passSlowMoment(room, Date.now());
+			const next = inEachTown(room, (seen) => passSlowMoment(seen, Date.now()));
 			// Nobody used the room, so its expiry stays: `save` sees nothing to push back.
 			this.keptMs = roomIdleMs(next);
 			this.nextAt = nextRoomMoment(next);
 			// With nothing to store, the time alone changed what its devices see (room-stand-in.ts).
 			if (next !== room) await this.save(next);
-			else tellViewsOf(this.ctx, next);
+			else for (const at of liveTowns(this.ctx, next)) tellViewsOf(at.ctx, at.room);
 			settleChat(this.parts, next);
 			return setRoomAlarm(this.ctx.storage, next, expires);
 		}
@@ -181,18 +196,16 @@ export class Room extends DurableObject<RoomEnv> {
 		const code = await this.ctx.storage.get<string>('code');
 		await voice.recordGone(this.ctx, this.env);
 		await streamGone(this.parts);
-		const last = await finishOnLeaving(
-			this.ctx.storage,
-			this.env,
-			code,
-			await this.load(),
-			finish,
-			ended
-		);
+		const room = await this.load();
+		const last: LedgerGame[] = [];
+		for (const at of room ? liveTowns(this.ctx, room) : []) {
+			const game = await finishOnLeaving(at.ctx.storage, this.env, code, at.room, finish, ended);
+			if (game) last.push(game);
+		}
 		const { groups } = await roomFriendsView(this.ctx);
 		await this.ctx.storage.deleteAll();
 		if (code) await liveGameIndex(this.env).remove(code);
-		if (last) await sendFinished(this.env, last);
+		for (const game of last) await sendFinished(this.env, game);
 		await tellDiscord(this.env, groups);
 	}
 
@@ -375,7 +388,9 @@ export class Room extends DurableObject<RoomEnv> {
 		const limit = who?.role === 'host' ? LARGEST : MAX_HOST_MESSAGE_BYTES;
 		if (typeof raw !== 'string' || raw.length > limit) return;
 		const message = parseClientMessage(raw);
-		if (!message || !messageFits(raw.length, message.type, who?.role === 'host')) return;
+		if (!message) return;
+		const about = message.type === 'in-game-town' ? message.message?.type : message.type;
+		if (!messageFits(raw.length, about, who?.role === 'host')) return;
 		const room = await this.load();
 		if (!room) return refuseNoRoom(ws);
 		const word = stoppedInMessage(message);
@@ -404,18 +419,38 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 		if (isTableMessage(message)) return this.table.receive(ws, who, message, room);
 		if (isLobbyMessage(message)) return lobbyMessage(live, ws, who, message, room);
+		if (isGameTownsMessage(message))
+			return who.role === 'host' ? gameTownsMessage(live, ws, message, room) : undefined;
+		if (message.type !== 'in-game-town') {
+			const town = messageTown(room, who, message);
+			return this.gameMessage(room, town, ws, who, message);
+		}
+		if (who.role !== 'host' || !isTown(room, message.town)) return;
+		const inner = parseClientMessage(JSON.stringify(message.message ?? null));
+		if (inner) return this.gameMessage(room, message.town, ws, who, inner);
+	}
 
+	/** What a device says of the game: in its `town`, or with none, of the whole room. */
+	private async gameMessage(
+		whole: RoomState,
+		town: number | undefined,
+		ws: WebSocket,
+		who: Extract<Attachment, { role: 'host' | 'player' }>,
+		message: ClientMessage
+	): Promise<void> {
+		const live = town === undefined ? this.parts : liveTown(this.parts, whole, town);
+		const room = town === undefined ? whole : inTown(whole, town);
 		// Votes on nominations, and the Storyteller chat (storyteller-chat.ts).
 		const by = who.role === 'host' ? STORYTELLER : who.memberId;
 		const voted = slowMessage(room, by, message) ?? nominationVoteMessage(room, by, message);
 		const given = !voted && nightInfoMessage(room, by, message);
 		if (given) {
 			if (given === room) return;
-			await this.save(given);
-			return giveNightInfo(this.ctx, given, message);
+			await live.save(given);
+			return giveNightInfo(live.ctx, given, message);
 		}
 		const secret = !voted && secretChoiceMessage(room, by, message);
-		if (secret) return secret === room ? undefined : this.save(secret);
+		if (secret) return secret === room ? undefined : live.save(secret);
 		const id = crypto.randomUUID();
 		const desk = voted || deskMessage(room, by, message, Date.now(), id);
 		if (desk) {
@@ -423,7 +458,7 @@ export class Room extends DurableObject<RoomEnv> {
 			const writer = socketAccount(this.ctx, ws);
 			if (writer && keepsPrivateChat(desk))
 				this.ctx.waitUntil(noteWriter(this.ctx, this.env, writer));
-			return this.save(signMessage(desk, id, writer));
+			return live.save(signMessage(desk, id, writer));
 		}
 
 		if (who.role === 'host' && isStorytellersMessage(message))
@@ -459,9 +494,11 @@ export class Room extends DurableObject<RoomEnv> {
 			const room = await this.load();
 			if (room && who.role === 'claim') await claimGone(this.parts, room, who.keyHash);
 			else if (room) {
-				tellHost(this.ctx, room, ws);
-				tellPlayers(this.ctx, room, ws);
-				tellWatchers(this.ctx, room, ws);
+				for (const at of liveTowns(this.ctx, room)) {
+					tellHost(at.ctx, at.room, ws);
+					tellPlayers(at.ctx, at.room, ws);
+					tellWatchers(at.ctx, at.room, ws);
+				}
 				this.ctx.waitUntil(tellWaiting(this.parts, room, ws));
 			}
 		}
@@ -475,24 +512,30 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** Stores the room and sends every device its updated view. */
 	private async save(given: RoomState): Promise<void> {
-		const room = settleFollowing(await dropOldCopy(given, this.ctx.storage), Date.now());
+		// One town's view of the room is put back in it first (`liveTown`).
+		if (given.seenFrom !== undefined) throw new Error('Only one town of the room, not saved');
+		const kept = await dropOldCopy(given, this.ctx.storage);
+		const room = inEachTown(kept, (seen) => settleFollowing(seen, Date.now()));
 		const before = room.public?.slow && (await this.load());
 		await this.ctx.storage.put('room', room);
 		await this.table.follow(room);
-		await followShared(this.ctx, room);
+		await followMembers(this.ctx, room);
+		const towns = liveTowns(this.ctx, room);
+		for (const at of towns) await followShared(at.ctx, at.room);
 		// A slow game came to the table or ended, so the room is kept for longer or less, or the
 		// game's next moment is another one.
 		if (roomIdleMs(room) !== this.keptMs || nextRoomMoment(room) !== this.nextAt)
 			await this.touch(room);
-		tellWatchers(this.ctx, room);
+		for (const at of towns) tellWatchers(at.ctx, at.room);
 		voice.followVoiceRoster(this.parts, room);
 		stream.tellPagesNow(this.parts, room);
 		this.followPro();
 		this.ctx.waitUntil(followMarks(this.parts));
-		tellViewsOf(this.ctx, room);
-		if (before) {
-			this.ctx.waitUntil(talkByText(this.parts, before, room));
-			this.ctx.waitUntil(tellSlowNews(this.ctx, this.env, before, room));
+		for (const at of towns) tellViewsOf(at.ctx, at.room);
+		for (const { town, ctx, room: now } of before ? towns : []) {
+			const was = inTown(before!, town);
+			this.ctx.waitUntil(talkByText(liveTown(this.parts, room, town), was, now));
+			this.ctx.waitUntil(tellSlowNews(ctx, this.env, was, now));
 		}
 		// After the views: the Storyteller's device acts on what it hears first.
 		this.ctx.waitUntil(tellWaiting(this.parts, room));
