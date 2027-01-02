@@ -104,6 +104,7 @@
 		"whatwg-url",
 		"zimmerframe"
 	],
+	"pictures": [],
 	"crates": [
 		"android_system_properties",
 		"async-recursion",

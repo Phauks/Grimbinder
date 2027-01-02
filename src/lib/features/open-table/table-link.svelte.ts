@@ -15,6 +15,8 @@ import {
 	type ShownPiece,
 	type Size
 } from '#lib/core/open-table/pieces.ts';
+import type { TableBook } from '#lib/core/open-table/books.ts';
+import type { Seating } from '#lib/core/open-table/places.ts';
 import type { CardsState, ListedCard } from '#lib/core/open-table/card-list.ts';
 import { changedButtons, type ScriptButton } from '#lib/core/open-table/script-buttons.ts';
 import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
@@ -49,6 +51,8 @@ export class TableLink {
 	/** How big it is, and what it was opened from, when it was. */
 	size = $state.raw<Size>(TABLE_SIZE);
 	name = $state<string>();
+	/** Where people sit, on a table with places for them. */
+	seating = $state.raw<Seating>();
 	/** The oldest line first. */
 	log = $state.raw<readonly TableLine[]>([]);
 	held = $state.raw<Readonly<Record<string, Held>>>({});
@@ -63,6 +67,8 @@ export class TableLink {
 	/** Whether this table has a list of its cards to read, and the list once it was asked for. */
 	cardsState = $state<CardsState>('none');
 	cards = $state.raw<readonly ListedCard[]>();
+	/** The game's rulebooks. */
+	books = $state.raw<readonly TableBook[]>([]);
 	/** They run now, so the host's device is sent every hand. */
 	scripts = $state(false);
 	/** Hears what they say that nobody is to miss. */
@@ -154,6 +160,7 @@ export class TableLink {
 			this.pieces = asMap(message.pieces);
 			this.size = message.size;
 			this.name = message.name;
+			this.seating = message.seating;
 			this.log = message.log;
 			this.hand = message.hand;
 			this.hands = message.hands;
@@ -161,6 +168,7 @@ export class TableLink {
 			this.buttons = message.buttons ?? [];
 			this.scripts = !!message.scripts;
 			this.#cardsAre(message.cards);
+			this.books = message.books;
 			// What was seen inside may be out of date now.
 			this.inside = undefined;
 			return;
@@ -170,8 +178,16 @@ export class TableLink {
 			this.inside = pieces.length ? { id, rev, pieces } : undefined;
 			return;
 		}
+		if (message.type === 'table-seating') {
+			this.seating = message.seating;
+			return;
+		}
 		if (message.type === 'table-cards-are') {
 			this.#cardsAre(message.cards);
+			return;
+		}
+		if (message.type === 'table-books') {
+			this.books = message.books;
 			return;
 		}
 		if (message.type === 'table-cards') {

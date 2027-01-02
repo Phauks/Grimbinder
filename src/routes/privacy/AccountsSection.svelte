@@ -232,6 +232,12 @@
 			also write Workshop issues and replies under your username. The key itself is stored only as a
 			hash. Revoking a key deletes it.
 		</li>
+		<li>
+			Webhooks you set up: the address, what you want to hear about, a secret stored so we can sign
+			what we send, and whether the last one arrived, which we keep for 30 days. We send that
+			address what changed and its id, never names or what anyone wrote. Deleting the webhook
+			deletes all of this, though its address can stay in our logs for up to 7 days.
+		</li>
 	</ul>
 	<p>
 		Your browser keeps the session in a cookie that is sent only to our server and read only when

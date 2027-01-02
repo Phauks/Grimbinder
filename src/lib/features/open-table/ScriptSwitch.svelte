@@ -32,7 +32,7 @@
 	<ActionRow
 		icon="script"
 		label={t('open-table.scripts.read')}
-		href="{resolve('/import-table/scripts')}#table"
+		href="{resolve('/import-table/scripts')}#table={encodeURIComponent(tableScripts.kept.table)}"
 	/>
 	<ActionRow
 		icon="warning"

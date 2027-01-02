@@ -411,6 +411,18 @@
 		padding-left: calc(var(--menu-inset) + env(safe-area-inset-left));
 		padding-right: var(--menu-inset);
 	}
+	/*
+	 * Its own layer for as long as it is open, not only while it fades or slides. Without this the
+	 * browser makes a new layer as the animation starts, and a phone could show a frame or two
+	 * before that was drawn: the panel vanished, its rows still there over the page (Trevor,
+	 * 2027-01-01: "weird flickering between screens"). e2e/animations.e2e.ts checks it.
+	 */
+	:global([data-scope='dialog']:is([data-part='backdrop'], [data-part='content'])) {
+		will-change: opacity;
+	}
+	:global([data-scope='dialog'][data-part='content'][data-size='side']) {
+		will-change: transform;
+	}
 	:global([data-scope='dialog'][data-part='content'][data-size='side'][data-state='open']) {
 		animation: side-in var(--duration-normal) var(--ease-out);
 	}

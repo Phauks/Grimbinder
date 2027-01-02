@@ -24,7 +24,8 @@ import {
 	THING_MISSING
 } from './missing-commands.ts';
 import { colorNamed, isPlace, list, num, place, table, words } from './values.ts';
-import { SEAT_COLORS, type Seat, type Thing } from './world.ts';
+import { SEAT_COLORS } from '../lying.ts';
+import type { Seat, Thing } from './world.ts';
 import {
 	ref,
 	refs,

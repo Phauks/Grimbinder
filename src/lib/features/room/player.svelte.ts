@@ -25,16 +25,19 @@ import type { FollowedNotes } from '#lib/core/sync/follow-notes.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { isForTheTable, type TableServerMessage } from '#lib/core/sync/room-table.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
-import { noteSlowRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
+import { noteRoomGame, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import {
 	deviceKey,
+	notesOf,
 	playerName,
+	roomTable,
 	savedPlayerName,
 	setLastRoom,
 	setTable
 } from './room-memory.svelte.ts';
 import { RoomSocket } from './room-socket.svelte.ts';
+import { gameGoing } from './unfinished-room.ts';
 import { travellersInPlay } from '#lib/features/player/travellers-in-play.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 import { avatarCheck } from '#lib/features/player/avatar-check.svelte.ts';
@@ -65,6 +68,8 @@ const NO_NOTES: FollowedNotes = { notes: [], guesses: {} };
 
 export class RoomPlayer {
 	view = $state.raw<PlayerView>();
+	/** Their Storyteller moved them to another town, and they haven't put that away yet. */
+	moved = $state(false);
 	/** While this phone waits to be let in (room-waiting.ts): all it knows of the room. */
 	waiting = $state.raw<WaitingView>();
 	/** The game's script as the room sent it, with its file's checksum (own-files.ts). */
@@ -252,7 +257,7 @@ export class RoomPlayer {
 					this.view = asFollowed(m);
 					this.#askNotes();
 					news.saw(!!m.public?.slow);
-					noteSlowRoom(code, !!m.public?.slow);
+					noteRoomGame(code, { slow: !!m.public?.slow, ...gameGoing(m) });
 					if (joining && m.me?.name) {
 						joining = false;
 						countGame('game-joined');
@@ -277,12 +282,22 @@ export class RoomPlayer {
 					const rules = m.public?.rules;
 					const players = dealtSeats(m.public?.seats ?? []).dealt;
 					const ruleCharacters = m.public?.ruleCharacters;
+					const town = m.me?.seatId && m.place?.town;
+					// Their Storyteller moved them: said once, also when this device was away.
+					if (
+						typeof town === 'number' &&
+						roomTable.town !== undefined &&
+						roomTable.town !== town &&
+						roomTable.gameId === notesOf(m)
+					)
+						this.moved = true;
 					setTable(code, {
 						...(storyteller ? { storyteller } : {}),
 						...(storytellerLook ? { storytellerLook } : {}),
 						...(travellers.length ? { travellers } : {}),
 						...(rules?.length ? { rules } : {}),
-						...(m.gameId ? { gameId: m.gameId } : {}),
+						...(m.gameId ? { gameId: notesOf(m) } : {}),
+						...(typeof town === 'number' ? { town } : {}),
 						...(players ? { players } : {}),
 						...(ruleCharacters?.length ? { ruleCharacters } : {})
 					});

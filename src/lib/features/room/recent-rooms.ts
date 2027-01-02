@@ -7,9 +7,9 @@ import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:room-recent';
-/** Slow games come on top of these: weeks of other games never push one off the list. */
+/** Games still going on come on top of these: other rooms never push one off the list. */
 export const MAX_RECENT_ROOMS = 5;
-export const MAX_SLOW_ROOMS = 20;
+export const MAX_GOING_ROOMS = 20;
 
 export interface RecentRoom {
 	code: string;
@@ -24,13 +24,16 @@ export interface RecentRoom {
 	town?: true;
 	/** A slow game (plan M198), once the room said so. */
 	slow?: true;
+	/** Its game had begun and wasn't over, so the room keeps it for weeks (plan M259). */
+	going?: true;
 }
 
-/** The newest few, and every slow game. */
+/** The newest few, and every game still going on. */
 function kept(rooms: RecentRoom[]): RecentRoom[] {
-	const quick = rooms.filter((r) => !r.slow).slice(0, MAX_RECENT_ROOMS);
-	const slow = rooms.filter((r) => r.slow).slice(0, MAX_SLOW_ROOMS);
-	return rooms.filter((r) => quick.includes(r) || slow.includes(r));
+	const lasts = (r: RecentRoom) => !!r.slow || !!r.going;
+	const others = rooms.filter((r) => !lasts(r)).slice(0, MAX_RECENT_ROOMS);
+	const going = rooms.filter(lasts).slice(0, MAX_GOING_ROOMS);
+	return rooms.filter((r) => others.includes(r) || going.includes(r));
 }
 
 export function parseRecentRooms(raw: unknown): RecentRoom[] {
@@ -38,7 +41,7 @@ export function parseRecentRooms(raw: unknown): RecentRoom[] {
 	const rooms: RecentRoom[] = [];
 	for (const item of raw) {
 		if (typeof item !== 'object' || item === null) continue;
-		const { code, script, at, town, slow } = item as Record<string, unknown>;
+		const { code, script, at, town, slow, going } = item as Record<string, unknown>;
 		const valid = typeof code === 'string' ? normaliseRoomCode(code) : null;
 		if (!valid || typeof at !== 'number' || rooms.some((r) => r.code === valid)) continue;
 		rooms.push({
@@ -46,7 +49,8 @@ export function parseRecentRooms(raw: unknown): RecentRoom[] {
 			...(typeof script === 'string' ? { script } : {}),
 			at,
 			...(town === true ? { town } : {}),
-			...(slow === true ? { slow } : {})
+			...(slow === true ? { slow } : {}),
+			...(going === true ? { going } : {})
 		});
 	}
 	return kept(rooms);
@@ -65,7 +69,8 @@ export function withRecentRoom(rooms: RecentRoom[], room: RecentRoom): RecentRoo
 			...(script !== undefined ? { script } : {}),
 			at: room.at,
 			...(room.town ? { town: true as const } : {}),
-			...((room.slow ?? old?.slow) ? { slow: true as const } : {})
+			...((room.slow ?? old?.slow) ? { slow: true as const } : {}),
+			...((room.going ?? old?.going) ? { going: true as const } : {})
 		},
 		...rooms.filter((r) => r.code !== room.code)
 	]);
@@ -83,18 +88,27 @@ export function rememberRoom(code: string, script?: string, town = false): void 
 	);
 }
 
-/** Whether room `code` plays a slow game now, as the room says. */
-export function noteSlowRoom(code: string, slow: boolean): void {
+/** What room `code` plays now, as the room says: a slow game, or one that goes on, by its name. */
+export function noteRoomGame(
+	code: string,
+	{ slow, going, name }: { slow: boolean; going: boolean; name?: string }
+): void {
 	const rooms = recentRooms();
-	if (!rooms.some((r) => r.code === code && !!r.slow !== slow)) return;
+	const room = rooms.find((r) => r.code === code);
+	if (!room) return;
+	const script = name ?? room.script;
+	if (!!room.slow === slow && !!room.going === going && room.script === script) return;
+	const { slow: _slow, going: _going, ...rest } = room;
+	void [_slow, _going];
+	const next: RecentRoom = {
+		...rest,
+		...(script !== undefined && { script }),
+		...(slow && { slow }),
+		...(going && { going })
+	};
 	writeStored(
 		KEY,
-		rooms.map((r) => {
-			if (r.code !== code) return r;
-			const { slow: _was, ...rest } = r;
-			void _was;
-			return slow ? { ...rest, slow } : rest;
-		})
+		rooms.map((r) => (r === room ? next : r))
 	);
 }
 

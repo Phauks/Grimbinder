@@ -18,8 +18,11 @@ export class SurfaceView {
 	/** The room there is, in CSS pixels. */
 	width = $state(0);
 	height = $state(0);
-	/** The table's place in the middle of the room, and its zoom; none until someone moves it. */
-	#own = $state.raw<{ x: number; y: number; scale: number }>();
+	/**
+	 * The table's place in the middle of the room, and its zoom; none until someone moves it.
+	 * Without a zoom of its own all of it shows, also once its room is another size.
+	 */
+	#own = $state.raw<{ x: number; y: number; scale?: number }>();
 
 	/** CSS pixels a unit at which the whole table shows. */
 	readonly #whole = $derived(
@@ -39,7 +42,7 @@ export class SurfaceView {
 		CLOSEST * Math.min(this.width / TABLE_SIZE.width, this.height / TABLE_SIZE.height)
 	);
 	/** CSS pixels a unit. */
-	readonly scale = $derived(this.#own?.scale ?? this.#start);
+	readonly scale = $derived(this.#own ? Math.max(this.#own.scale ?? 0, this.#whole) : this.#start);
 	readonly #middle = $derived(this.#own ?? { x: this.table.width / 2, y: this.table.height / 2 });
 	/** Where the table's top left corner is in the room. */
 	readonly left = $derived(this.width / 2 - this.#middle.x * this.scale);
@@ -86,7 +89,7 @@ export class SurfaceView {
 		this.#own = {
 			x: within(x, this.table.width),
 			y: within(y, this.table.height),
-			scale
+			...(scale > this.#whole ? { scale } : {})
 		};
 	}
 }

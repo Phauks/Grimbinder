@@ -79,6 +79,7 @@ import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { stream } from '#lib/i18n/messages/en/stream.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { callHost } from '#lib/i18n/messages/en/call-host.ts';
+import { rulebooks } from '#lib/i18n/messages/en/rulebooks.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { extensions } from '#lib/i18n/messages/en/extensions.ts';
 import { twitch } from '#lib/i18n/messages/en/twitch.ts';
@@ -104,6 +105,7 @@ import { themes } from '#lib/i18n/messages/en/themes.ts';
 import { languages } from '#lib/i18n/messages/en/languages.ts';
 import { laurels } from '#lib/i18n/messages/en/laurels.ts';
 import { apiKeys } from '#lib/i18n/messages/en/api-keys.ts';
+import { webhooks } from '#lib/i18n/messages/en/webhooks.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
 import { admin } from '#lib/i18n/messages/en/admin.ts';
 import { table } from '#lib/i18n/messages/en/table.ts';
@@ -154,6 +156,7 @@ export const en = {
 	...guesses,
 	...messages,
 	...callHost,
+	...rulebooks,
 	...rulings,
 	...extensions,
 	...twitch,
@@ -225,6 +228,7 @@ export const en = {
 	...layers,
 	...nominationClock,
 	...apiKeys,
+	...webhooks,
 	...twoRooms,
 	...table,
 	...search

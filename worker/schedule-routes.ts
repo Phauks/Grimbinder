@@ -44,6 +44,7 @@ import { ringFor } from './schedule-ringer.ts';
 import { remote } from './shared-data.ts';
 import { picksPlace, type GameRecord, type ScheduledGame, type ScheduleList } from './schedule.ts';
 import { refuseWords } from './stopped-words.ts';
+import { tellWebhooks } from './webhooks/tell.ts';
 
 export type ScheduleEnv = FriendsEnv;
 type Env = ScheduleEnv;
@@ -202,7 +203,7 @@ function seesPlace(record: GameRecord, viewer: string | undefined): boolean {
  * Whether `viewer` is told who is going: its poster, those going, waiting or who might go, and
  * its groups.
  */
-async function seesPeople(
+export async function seesPeople(
 	env: Env,
 	record: GameRecord,
 	viewer: string | undefined
@@ -330,8 +331,8 @@ export async function mayNotifyGroups(env: Env, account: string): Promise<boolea
 }
 
 /**
- * A game newly showing in the groups `codes`: their members who asked to hear of games there
- * are told, once each, however many of the groups they are in. A group hears of a game once,
+ * A game newly showing in the groups `codes`: their members' webhooks, and those who asked to hear
+ * of games there, are told, once each, however many of the groups they are in. A group hears of a game once,
  * nobody hears from someone they blocked or were blocked by, and a poster notifies only so often.
  */
 async function tellMembers(
@@ -344,7 +345,11 @@ async function tellMembers(
 		const fresh = await scheduledGame(env, game.id)?.tellGroups(codes);
 		if (!fresh?.length) return;
 		if (!(await mayNotifyGroups(env, poster))) return;
-		const told = new Set(await friendBook(env, poster).apart());
+		const apart = new Set([poster, ...(await friendBook(env, poster).apart())]);
+		const members = await Promise.all(fresh.map((code) => friendGroup(env, code).members()));
+		const others = members.flat().filter((member) => !apart.has(member));
+		await tellWebhooks(env, others, 'game.new', { game: game.id });
+		const told = new Set(apart);
 		for (const code of fresh) {
 			const group = friendGroup(env, code);
 			const [info, members] = await Promise.all([group.info(), group.notified(poster)]);

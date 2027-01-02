@@ -356,5 +356,6 @@ export const trickParty = (rules: TrickRules): TrickParty => ({
 	act: trickAct,
 	seatView: trickSeatView,
 	tableView: trickTableView,
+	over: (game) => game.phase === 'done',
 	waitingOn: waitingFor
 });

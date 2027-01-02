@@ -86,5 +86,6 @@ export const MIGRATED_PATHS: readonly string[] = [
 
 export const ALLOWED_TEXT: Readonly<Record<string, readonly string[]>> = {
 	// The start of a web address, the same in every language.
+	'src/lib/features/account/webhooks/WebhookDialog.svelte': ['https://'],
 	'src/lib/features/modes/ScriptPicker.svelte': ['https://']
 };

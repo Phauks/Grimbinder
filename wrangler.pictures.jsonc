@@ -3,7 +3,7 @@
 // (scripts/deploy-beside.ts).
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "grim-games-pictures",
+	"name": "the-midnight-saloon-pictures",
 	"main": "worker/picture-check/service.ts",
 	"compatibility_date": "2026-10-01",
 	"workers_dev": false,

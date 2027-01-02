@@ -31,10 +31,10 @@
 	 * The scripts of an imported Tabletop Simulator game, to learn how it was made (Trevor,
 	 * 2027-01-02, picked "B: Steps first"): every button and everything that runs by itself,
 	 * what the chosen one does step by step, and its code. Only read, never run or changed
-	 * here. It reads the file this device keeps: the one being imported, or with `#table` in the
-	 * address the one on the open table.
+	 * here. It reads the file this device keeps: the one being imported, or with `#table=` and its
+	 * id in the address the one of that open table.
 	 */
-	const fromTable = $derived(page.url.hash === '#table');
+	const fromTable = $derived(new URLSearchParams(page.url.hash.slice(1)).get('table'));
 	/** Room for the list, the steps and the code side by side. */
 	const beside = new MediaQuery('min-width: 64rem', true);
 
@@ -47,7 +47,7 @@
 	let scripts = $state.raw<TableScript[]>();
 	let name = $state('');
 	onMount(async () => {
-		const json = fromTable ? (await keptScripts())?.source.json : await importedJson();
+		const json = fromTable ? (await keptScripts(fromTable))?.source.json : await importedJson();
 		name = text(json?.SaveName);
 		scripts = json ? tableScripts(json) : [];
 	});

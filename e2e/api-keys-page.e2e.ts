@@ -147,3 +147,51 @@ test('an admin makes an admin key apart from other keys, and the admin log has i
 	await expect(log).toContainText('Admin key made');
 	await expect(log).toContainText('Admin key revoked');
 });
+
+test('a webhook is set up, its secret shown once, then edited, turned off and deleted', async ({
+	page
+}) => {
+	await signIn(page, `webhooks-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`);
+	await page.goto('/account');
+	await page.getByRole('link', { name: 'Webhooks' }).tap();
+	await expect(page).toHaveURL(/\/account\/webhooks$/);
+	await expect(page.getByTestId('no-webhooks')).toBeVisible();
+
+	await page.getByRole('button', { name: 'New webhook' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'New webhook' });
+	const save = dialog.getByRole('button', { name: 'Check and save' });
+	await dialog.getByLabel('Name').fill('Friday bot');
+	await flip(dialog, 'A game you’re in opens');
+	// Only a public https address will do.
+	await dialog.getByLabel('Address').fill('https://192.168.0.1/');
+	await expect(save).toBeDisabled();
+	await dialog.getByLabel('Address').fill('https://bot.example.com/games');
+	await save.tap();
+
+	const made = page.getByRole('dialog', { name: 'Friday bot' });
+	const secret = (await made.getByTestId('made-secret').textContent()) ?? '';
+	expect(secret).toMatch(/^whsec_.{44}$/);
+	await made.getByRole('button', { name: 'Done' }).tap();
+
+	const card = page.getByTestId('webhook-card');
+	await expect(card).toContainText('https://bot.example.com/games');
+	await expect(card).toContainText('A game you’re in opens');
+	await expect(page.getByText(secret)).toHaveCount(0);
+
+	await card.getByRole('button', { name: 'Edit Friday bot' }).tap();
+	const editor = page.getByRole('dialog', { name: 'Edit Friday bot' });
+	await flip(editor, 'A new News post');
+	await editor.getByRole('button', { name: 'Check and save' }).tap();
+	await expect(card).toContainText('A new News post');
+
+	await flip(card, 'On');
+	await page.reload();
+	await expect(card.getByRole('checkbox', { name: 'On' })).not.toBeChecked();
+
+	await card.getByRole('button', { name: 'Delete Friday bot' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Delete Friday bot?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(page.getByTestId('no-webhooks')).toBeVisible();
+});

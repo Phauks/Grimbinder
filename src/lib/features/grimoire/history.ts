@@ -19,6 +19,7 @@ import { reminderPrompt } from '#lib/core/rules/reminders/reminder-prompts.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { listed, movedTowns } from './history-towns.ts';
 
 export type HistoryPart =
 	/** Words; `seats` are the seats they name (History's filter, Trevor 2026-10-19). */
@@ -521,14 +522,16 @@ function describeEntry(
 		const changed = entry.events.filter((e) => e.type === 'CharacterAssigned').length;
 		return [
 			text('Added '),
-			...added.flatMap((seatId, i) => [
-				...(i === 0 ? [] : [text(i === added.length - 1 ? ' and ' : ', ')]),
-				seatName(after, seatId)
-			]),
+			...listed(added.map((seatId) => seatName(after, seatId))),
 			text(added.length === 1 ? ' as a late player' : ' as late players'),
 			...(changed ? [text(`, ${changed} changed`)] : [])
 		];
 	}
+	if (entry.command === 'MoveBetweenTowns')
+		return movedTowns(
+			entry.events.flatMap((e) => (e.type === 'SeatRemoved' ? [seatPart(before, e.seatId)] : [])),
+			entry.events.flatMap((e) => (e.type === 'SeatAdded' ? [seatName(after, e.seatId)] : []))
+		);
 	const reorder = entry.events.find((e) => e.type === 'SeatingReordered');
 	if (reorder?.type === 'SeatingReordered' && before) {
 		const was = before.seating;

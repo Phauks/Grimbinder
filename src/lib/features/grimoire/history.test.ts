@@ -37,6 +37,24 @@ const named = (s: GameSession, name: string) =>
 	s.game.seating.find((id) => s.game.seats[id].playerName === name)!;
 
 describe('historyItems', () => {
+	it('says who went to another town and who came from one', () => {
+		const other = play((s) => ({
+			type: 'RenameSeat',
+			seatId: first(s),
+			playerName: 'Gus' as never
+		}));
+		const [seat] = other.game.seating.map((id) => other.game.seats[id]);
+		const session = play((s) => ({
+			type: 'MoveBetweenTowns',
+			left: [first(s), second(s)],
+			came: [{ seat, position: 0 }]
+		}));
+		const [{ parts }] = historyItems(session.log.entries, session.log.cursor, characters);
+		expect(parts.map((p) => (p.kind === 'text' ? p.text : 'name' in p && p.name)).join('')).toBe(
+			'Seat 1 and Seat 2 went to another town, Gus came from another town'
+		);
+	});
+
 	// Trevor (2026-10-18): drawing a token and confirming it are one line, and one step.
 	it('words a confirmed draw as one line saying which token the seat drew', () => {
 		const tile = (s: GameSession) => s.game.bag!.order[0];
