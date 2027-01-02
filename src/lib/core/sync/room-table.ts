@@ -4,6 +4,7 @@
  * nobody has a seat to be given and someone who joins late plays too. Its pieces are kept apart
  * from the room, and a change sends only what changed, never the whole room's view.
  */
+import type { TableBook } from '../open-table/books.ts';
 import type { TableLine } from '../open-table/acts.ts';
 import type { ButtonChange, ScriptButton } from '../open-table/script-buttons.ts';
 import type { ScriptFeed, ScriptsWait } from '../open-table/script-change.ts';
@@ -28,7 +29,13 @@ export type TableMessage =
 export type TableHostMessage =
 	/** Whether people may read the list of the game's cards. */
 	| { type: 'table-cards-show'; on: unknown }
-	/** Gives the hand of member `from`, who isn't here, to member `to`, or puts it down here. */
+	/** One more rulebook for everyone (core/open-table/books.ts), or one less. */
+	| { type: 'table-book-add'; book: unknown }
+	| { type: 'table-book-remove'; id: unknown }
+	| GiveHandMessage;
+
+/** Gives the hand of member `from`, who isn't here, to member `to`, or puts it down here. */
+export type GiveHandMessage =
 	| { type: 'table-give-hand'; from: unknown; to: unknown }
 	| { type: 'table-give-hand'; from: unknown; x: unknown; y: unknown };
 
@@ -71,7 +78,9 @@ export type TableServerMessage =
 			/** Its scripts run, so the device that runs the room is sent every hand. */
 			scripts?: true;
 			cards: CardsState;
+			books: TableBook[];
 	  }
+	| { type: 'table-books'; books: TableBook[] }
 	/** Someone sat down. */
 	| { type: 'table-seating'; seating: Seating }
 	/** The host let people read the list of its cards, or stopped it. */
@@ -104,6 +113,7 @@ export type TableServerMessage =
 
 const FOR_THE_TABLE = {
 	'table-all': true,
+	'table-books': true,
 	'table-buttons': true,
 	'table-cards': true,
 	'table-cards-are': true,

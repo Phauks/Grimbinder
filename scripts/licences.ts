@@ -4,7 +4,7 @@
  * where the library goes.
  *
  * - The website's come from the built files' source maps, so a library that is only used by the
- *   server, a test or a tool isn't listed.
+ *   server, a test or a tool isn't listed, and from Cargo for the PDF reader's pictures.
  * - The apps' come from Cargo and Go, for the systems we build for (`TARGETS`), without what
  *   only runs while building.
  *
@@ -46,13 +46,12 @@ const TARGETS = [
 ];
 
 /**
- * Files the site serves as they are, so no source map names them (vite.config.ts `OCR_FILES`),
+ * Files the site serves as they are, so no source map names them (vite.config.ts `filesOnUse`),
  * then what two of its libraries were already built with.
  */
 const SERVED_WHOLE = [
 	'tesseract.js-core',
 	'@tesseract.js-data/eng',
-	'pdfjs-dist',
 	...['bmp-js', 'idb-keyval', 'is-url', 'wasm-feature-detect', 'zlibjs'], // tesseract.js
 	...['onnxruntime-common', 'flatbuffers'] // onnxruntime-web
 ];
@@ -140,12 +139,22 @@ type Crate = {
 	source: string | null;
 };
 
-function crates(program: string): Found[] {
+function crates(program: string, targets: readonly string[], more: string[] = []): Found[] {
 	const shipped = new Set(
-		TARGETS.flatMap((target) =>
+		targets.flatMap((target) =>
 			run(
 				'cargo',
-				['tree', '--locked', '-e', 'normal,no-proc-macro', '--target', target, '--prefix', 'none'],
+				[
+					'tree',
+					...more,
+					'--locked',
+					'-e',
+					'normal,no-proc-macro',
+					'--target',
+					target,
+					'--prefix',
+					'none'
+				],
 				program
 			)
 				.split('\n')
@@ -153,7 +162,7 @@ function crates(program: string): Found[] {
 		)
 	);
 	const { packages } = JSON.parse(
-		run('cargo', ['metadata', '--locked', '--format-version', '1'], program)
+		run('cargo', ['metadata', ...more, '--locked', '--format-version', '1'], program)
 	) as { packages: Crate[] };
 	const folder = (crate: Crate) => {
 		const beside = packages.find(({ name }) => name === SAME_TEXT[crate.name]);
@@ -246,15 +255,24 @@ function listed(found: Found[]): Library[] {
 }
 
 const list: LibraryList = {
-	website: listed(website()),
-	apps: listed([...crates('programs/app'), ...goModules(), ...others()])
+	website: listed([
+		...website(),
+		...crates('programs/pdf-pictures', ['wasm32-unknown-unknown'], ['--all-features'])
+	]),
+	apps: listed([...crates('programs/app', TARGETS), ...goModules(), ...others()])
 };
 
-const names = { website: npmNames(root), crates: crateNames(root), go: goNames(root) };
+const names = {
+	website: npmNames(root),
+	pictures: crateNames(root, 'programs/pdf-pictures'),
+	crates: crateNames(root),
+	go: goNames(root)
+};
 const inSite = new Set(list.website.map((one) => one.name));
 const inApps = new Set(list.apps.map((one) => one.name));
 const leftOut = {
 	website: names.website.filter((name) => !inSite.has(name)),
+	pictures: names.pictures.filter((name) => !inSite.has(name)),
 	crates: names.crates.filter((name) => !inApps.has(name)),
 	go: names.go.filter((name) => !inApps.has(name))
 };

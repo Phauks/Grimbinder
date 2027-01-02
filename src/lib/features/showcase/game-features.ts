@@ -339,6 +339,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="room-open-table"]'
 			},
 			{
+				// A game's PDF, beside the same table (plan M262).
+				id: 'rulebooks',
+				icon: 'glossary',
+				title: 'showcase.rulebooks',
+				line: 'showcase.rulebooksLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// The vote opens a room, which the demo never does.
 				id: 'room-vote',
 				icon: 'vote',

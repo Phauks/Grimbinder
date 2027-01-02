@@ -5,6 +5,12 @@
  */
 import { runsRoom } from '../src/lib/core/sync/room-storytellers.ts';
 import {
+	MAX_BOOKS,
+	readBook,
+	withoutSame,
+	type TableBook
+} from '../src/lib/core/open-table/books.ts';
+import {
 	changedTable,
 	readTableAct,
 	shownLine,
@@ -62,12 +68,14 @@ import {
 	MAX_TABLE_PICTURES,
 	MAX_TABLE_PICTURES_BYTES,
 	parseRoomTablePath,
+	type GiveHandMessage,
 	type HandCounts,
 	type TableHostMessage,
 	type TableMessage,
 	type TableScriptMessage,
 	type TableServerMessage
 } from '../src/lib/core/sync/room-table.ts';
+import { handToGive } from './room-give-hand.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
 
 const PREFIX = 'table:';
@@ -101,6 +109,8 @@ interface Head {
 	/** The list of its cards, in how many parts, and whether the host keeps it closed. */
 	cards?: CardParts;
 	cardsHidden?: true;
+	/** Its rulebooks. */
+	books?: TableBook[];
 }
 
 interface CardParts {
@@ -160,6 +170,7 @@ export class RoomTable {
 	#buttons: ScriptButton[] = [];
 	#cards: CardParts | undefined;
 	#cardsHidden = false;
+	#books: TableBook[] = [];
 
 	constructor(ctx: DurableObjectState) {
 		this.#ctx = ctx;
@@ -188,6 +199,11 @@ export class RoomTable {
 			if (who.role !== 'host') return;
 			await this.#read(id);
 			return this.#giveHand(id, message, room);
+		}
+		if (message.type === 'table-book-add' || message.type === 'table-book-remove') {
+			if (who.role !== 'host') return;
+			await this.#read(id);
+			return this.#changeBooks(id, message);
 		}
 		if (who.role !== 'player') return;
 		await this.#read(id);
@@ -239,36 +255,17 @@ export class RoomTable {
 	}
 
 	/** Hands on the cards of someone who isn't here, to someone who is, or to the table. */
-	async #giveHand(
-		id: string,
-		message: Extract<TableHostMessage, { type: 'table-give-hand' }>,
-		room: RoomState
-	): Promise<void> {
-		const { from } = message;
-		const present = presentMembers(this.#ctx);
-		const numbered = numberedNames(room, present);
-		const person = (member: unknown) => {
-			const name = room.members.find((m) => m.memberId === member)?.name;
-			return name && { member: member as string, name: numbered[member as string] ?? name };
-		};
-		const by = person(room.lobby?.runner);
-		// Who is here keeps their own hand.
-		if (!by || typeof from !== 'string' || present.has(from)) return;
-		const to = 'to' in message ? present.has(message.to as string) && person(message.to) : message;
-		if (!to) return;
-		if ('x' in to && !(Number.isFinite(to.x) && Number.isFinite(to.y))) return;
+	async #giveHand(id: string, message: GiveHandMessage, room: RoomState): Promise<void> {
 		const before = this.#table;
-		const place = 'x' in to ? onTable(to.x as number, to.y as number, before.size) : to;
-		const change = giveHand(
-			before,
-			{ by: by.name, from: person(from) || { member: from }, to: place },
-			{ id: () => crypto.randomUUID(), now: Date.now(), random }
-		);
+		const given = handToGive(message, room, presentMembers(this.#ctx), before.size);
+		const chance = { id: () => crypto.randomUUID(), now: Date.now(), random };
+		const change = given && giveHand(before, given, chance);
 		if (!change) return;
 		const next = changedTable(before, change);
 		await this.#store(id, next, change);
-		this.#tellChange(by.member, before, next, change);
-		this.#tellScripts({ type: 'change', by: by.member, set: change.set, gone: change.gone });
+		const by = room.lobby!.runner!;
+		this.#tellChange(by, before, next, change);
+		this.#tellScripts({ type: 'change', by, set: change.set, gone: change.gone });
 	}
 
 	/* The list of the game's cards (core/open-table/card-list.ts). */
@@ -284,6 +281,21 @@ export class RoomTable {
 		this.#cardsHidden = !on;
 		await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
 		this.#tell({ type: 'table-cards-are', cards: this.#cardsState() });
+	}
+
+	async #changeBooks(
+		id: string,
+		change: Extract<TableHostMessage, { type: `table-book-${string}` }>
+	): Promise<void> {
+		const adds = change.type === 'table-book-add';
+		const added = adds ? readBook(change.book, crypto.randomUUID()) : undefined;
+		const next = adds
+			? withoutSame([...this.#books, ...(added ? [added] : [])])
+			: this.#books.filter((book) => book.id !== change.id);
+		if (next.length === this.#books.length || next.length > MAX_BOOKS) return;
+		this.#books = next;
+		await this.#ctx.storage.put(HEAD, this.#head(id, this.#table));
+		this.#tell({ type: 'table-books', books: next });
 	}
 
 	async #tellCards(ws: WebSocket): Promise<void> {
@@ -509,6 +521,7 @@ export class RoomTable {
 		this.#buttons = [];
 		this.#cards = undefined;
 		this.#cardsHidden = false;
+		this.#books = [];
 		await this.#clearPieces();
 		await this.#dropPictures(() => true);
 	}
@@ -615,7 +628,8 @@ export class RoomTable {
 		const loaded = readLoadedTable(parsed(file), () => crypto.randomUUID());
 		if (!loaded) return new Response('Not a table', { status: 422 });
 		await this.#read(id);
-		const { name, size, pieces, seating } = loaded;
+		const { name, size, pieces, seating, books } = loaded;
+		this.#books = books;
 		this.#table = {
 			...(name ? { name } : {}),
 			size,
@@ -668,7 +682,8 @@ export class RoomTable {
 			...(seating ? { seating } : {}),
 			...(this.#scripts === undefined ? {} : { scripts: this.#scripts, runner: this.#runner }),
 			...(this.#cards ? { cards: this.#cards } : {}),
-			...(this.#cardsHidden ? { cardsHidden: true as const } : {})
+			...(this.#cardsHidden ? { cardsHidden: true as const } : {}),
+			...(this.#books.length ? { books: this.#books } : {})
 		};
 	}
 
@@ -684,6 +699,7 @@ export class RoomTable {
 		this.#runner = head.runner;
 		this.#cards = head.cards;
 		this.#cardsHidden = !!head.cardsHidden;
+		this.#books = head.books ?? [];
 		this.#buttons = (await this.#ctx.storage.get<ScriptButton[]>(BUTTONS)) ?? [];
 		const pieces = await this.#ctx.storage.list<Piece>({ prefix: PIECE });
 		const lines = await this.#ctx.storage.list<TableDone>({ prefix: LINE });
@@ -743,7 +759,8 @@ export class RoomTable {
 			hand: handOf(pieces.values(), member),
 			...(this.#buttons.length ? { buttons: this.#buttons } : {}),
 			...(this.#scripts === undefined ? {} : { scripts: true as const }),
-			cards: this.#cardsState()
+			cards: this.#cardsState(),
+			books: this.#books
 		});
 	}
 

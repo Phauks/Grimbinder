@@ -52,6 +52,12 @@ describe('precached', () => {
 		expect(precached('/ocr/eng.traineddata.gz')).toBe(false);
 	});
 
+	it('leaves the PDF reader until a PDF is opened', () => {
+		expect(precached('/pdf/6.5.438-1/fax.wasm')).toBe(false);
+		expect(cachedOnUse('/pdf/6.5.438-1/fax.wasm')).toBe(true);
+		expect(precached('/_app/immutable/assets/pdf.worker.min-CEZja-vj.js')).toBe(false);
+	});
+
 	it('leaves the coverings of the book’s other looks until one is seen', () => {
 		expect(precached('/_app/immutable/assets/leather.CEZja-vj.webp')).toBe(true);
 		const other = '/_app/immutable/assets/leather-midnight.CEZja-vj.webp';
