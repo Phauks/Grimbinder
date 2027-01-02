@@ -254,6 +254,18 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		expect(JSON.stringify(pieces)).not.toContain('https://');
 	});
 
+	it('copies what is in view first, the widest of all, then what is on the most pieces', () => {
+		const inBag = ['often', 'rare', 'often'].map((name) => token(name));
+		const links = pictureCopies(
+			lay(
+				token('small'),
+				{ Name: 'Bag', Nickname: 'Bag', ContainedObjects: inBag, ...at(5, 5) },
+				token('board', 0, 0, at(0, 0, { scaleX: 9, scaleZ: 9 }))
+			)
+		).map(({ link }) => link.replace(/.*\/|\.png$/g, ''));
+		expect(links).toEqual(['board', 'small', 'often', 'rare']);
+	});
+
 	it('makes a tile as wide as its picture, and a round one round', () => {
 		const tile = (Nickname: string, Type: number) => {
 			const { CustomImage } = token(Nickname);
@@ -352,16 +364,16 @@ describe('a Tabletop Simulator table laid out on the open table', () => {
 		const copies = pictureCopies(layout);
 		const whole = { columns: 10, rows: 7 };
 		expect(copies.map(({ link, part }) => [link, part])).toEqual([
+			[FRONTS, { ...whole, column: 9, row: 6, across: 1, down: 1 }],
 			[BACK, undefined],
-			[FRONTS, { ...whole, column: 0, row: 0, across: 3, down: 2 }],
-			[FRONTS, { ...whole, column: 9, row: 6, across: 1, down: 1 }]
+			[FRONTS, { ...whole, column: 0, row: 0, across: 3, down: 2 }]
 		]);
 		const room = new Map(copies.map(({ key }, i) => [key, { file: file(i), ratio: 1 }]));
 		const [deck] = withPictures(layout, room);
 		expect(deck.pile.map(({ front }) => front.picture)).toEqual([
-			{ file: file(1), square: { columns: 3, rows: 2, at: 0 } },
-			{ file: file(1), square: { columns: 3, rows: 2, at: 4 } },
-			{ file: file(2) }
+			{ file: file(2), square: { columns: 3, rows: 2, at: 0 } },
+			{ file: file(2), square: { columns: 3, rows: 2, at: 4 } },
+			{ file: file(0) }
 		]);
 	});
 

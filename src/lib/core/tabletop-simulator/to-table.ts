@@ -13,6 +13,7 @@ import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
 import {
 	facesIn,
 	facesOf,
+	faceUp,
 	MAX_ABOUT,
 	MAX_FACES,
 	MAX_NAME_WORDS,
@@ -543,9 +544,20 @@ function copyOf({ file: link, square }: FacePicture): {
 	};
 }
 
-/** Everything to copy, each once, what is on the most pieces first. */
+/**
+ * Everything to copy, each once, in the order to do without them last: what is in view on the
+ * table, the widest first, as a board's picture is the game; then what is on the most pieces.
+ */
 export function pictureCopies(layout: TableLayout): PictureCopy[] {
 	const uses = new Map<string, { copy: PictureCopy; count: number }>();
+	const inView = new Map<string, number>();
+	for (const piece of layout.pieces) {
+		const { picture } = faceUp(piece);
+		if (!picture) continue;
+		const { key } = copyOf(picture).copy;
+		inView.set(key, Math.max(inView.get(key) ?? 0, piece.size?.width ?? 1));
+	}
+	const widest = ({ copy }: { copy: PictureCopy }) => inView.get(copy.key) ?? 0;
 	for (const { picture } of allFaces(layout)) {
 		if (!picture) continue;
 		const { copy } = copyOf(picture);
@@ -553,7 +565,9 @@ export function pictureCopies(layout: TableLayout): PictureCopy[] {
 		if (use) use.count++;
 		else uses.set(copy.key, { copy, count: 1 });
 	}
-	return [...uses.values()].sort((a, b) => b.count - a.count).map(({ copy }) => copy);
+	return [...uses.values()]
+		.sort((a, b) => widest(b) - widest(a) || b.count - a.count)
+		.map(({ copy }) => copy);
 }
 
 /**
